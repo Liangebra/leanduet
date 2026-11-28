@@ -405,6 +405,22 @@ until independent checking and author-intent review occur. This classification
 now has a bounded structural alternative family for element introduction and
 witness extraction, described below.
 
+### Identity-based propagation of open proof states
+
+When entering a case arm or child goal, inherited open status is resolved in
+the parent scope and projected into the child by binding identity. A local
+binder with the same display name shadows the parent object and does not
+inherit its open status. A direct unresolved step remains an
+`open-obligation`; a structurally usable proof that depends on an open parent
+object is `depends-on-open`. These states remain distinct from Lean
+elaboration, kernel verification, and mathematical fidelity. Sequential case
+programs preserve both branch graphs and later parent narration while an
+earlier result remains open; a later use carries the dependency instead of
+making that result look closed. Regression cases cover nested conjunction
+proofs, case assumptions, classical reductio binders, and universal binders
+that shadow open names. This is identity-aware status propagation within the
+supported grammar, not a general dependency-driven evaluator.
+
 ### Structural candidates for element requests
 
 The controlled phrases `take an element x satisfying $P(x)$` and
