@@ -272,7 +272,14 @@ the same records must therefore rename slot references, not substitute one
 mathematical object for another. LeanDuet.ScopedSemantics.reindexFormula
 specializes capture-avoiding substitution to variables, and
 denote_reindexFormula proves that interpretation follows the corresponding
-environment reindexing. The IR integration test checks the browser projections
+environment reindexing. The erasure map into the generic scope-indexed term language also
+commutes with this reindexing: `eraseFormula_reindex` expresses the same
+slot permutation as capture-avoiding substitution by variables. On the bounded
+Nat fragment, the integration path is therefore browser projection → typed
+formula → generic scoped syntax, with Lean checking both the denotation and
+erasure equations. It still does not establish a map from arbitrary browser
+expressions to native Lean `Expr`.
+The IR integration test checks the browser projections
 before and after reordering the same ids, verifies the exact renaming under a
 quantifier binder, and compiles the denotation equation. This covers only
 explicit Nat contexts; it does not prove persistent identity reconciliation
