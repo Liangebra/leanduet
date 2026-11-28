@@ -448,23 +448,23 @@ test('conjunction parser enforces the same bounded nonblank-line budget as case 
 });
 
 
-test('sequential case scopes compose with ordinary facts between blocks',()=>{
+test('sequential case scopes compose with an ordinary fact and parent dependency',()=>{
  const input=[
   'cases h, establish hP : $P$',
   '  left case hp',
   '    $P$ | hp',
   '  right case hp2',
   '    $P$ | hp2',
-  'establish hQ : $Q$ | q',
-  'cases k, establish hQ2 : $Q$',
+  'establish hP2 : $P$ | hP',
+  'cases k, establish hPQ : $P ∧ Q$',
   '  left case hq',
-  '    $Q$ | hq',
+  '    $P ∧ Q$ | And.intro using hP2 and hq',
   '  right case hq2',
-  '    $Q$ | hq2',
-  '$P ∧ Q$ | And.intro using hP and hQ2'
+  '    $P ∧ Q$ | And.intro using hP2 and hq2',
+  '$P ∧ Q$ | hPQ'
  ].join('\n');
  const facts=new Map([
-  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q']
  ]);
  const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
  assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
@@ -472,8 +472,11 @@ test('sequential case scopes compose with ordinary facts between blocks',()=>{
  const cases=result.graph.nodes.filter(node=>node.kind==='cases');
  assert.equal(cases.length,2);
  assert.ok(cases.every(node=>node.branches.every(branch=>branch.status==='complete')));
- assert.ok(cases[1].branches[0].graph.nodes.some(node=>node.name==='hP'),
-  'the second split inherits the first split result from the parent context');
+ const left=cases[1].branches[0].graph;
+ const inherited=left.nodes.find(node=>node.kind==='context'&&node.name==='hP2');
+ const proof=left.nodes.find(node=>node.kind==='conclude');
+ assert.ok(inherited,'the second split inherits the ordinary parent fact');
+ assert.ok(proof?.dependencies.includes(inherited.id),proof);
  assert.match(result.term,/cases h with[\s\S]*cases k with[\s\S]*And\.intro/);
 });
 
