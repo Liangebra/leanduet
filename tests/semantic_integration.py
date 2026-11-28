@@ -172,8 +172,36 @@ check_operation(
             {"kind":"conclude","type":"(k + 1) + 0 = k + 1","application":"congrArg (Nat.succ) ih"},
         ]},
     ], inductionVariable="n"),
-    ["induction n with", "exact rfl", "congrArg (Nat.succ) ih"],
+    ["induction n with", "exact rfl", "change k + 0 = k at ih", "congrArg (Nat.succ) ih"],
 )
+
+# Lean must reject a false scope claim even when the supplied child proof
+# could avoid using the claimed induction hypothesis.
+wrong_ih_plan = {**induction_plan, "subgoals":[
+    induction_plan["subgoals"][0],
+    {**induction_plan["subgoals"][1], "contextDelta":[
+        induction_plan["subgoals"][1]["contextDelta"][0],
+        {**induction_plan["subgoals"][1]["contextDelta"][1], "type":"True"},
+    ]},
+]}
+wrong_ih_step = operation_step("nat-induction", induction_goal, wrong_ih_plan, [
+    {"id":"base","goal":"0 + 0 = 0","steps":[
+        {"kind":"conclude","type":"0 + 0 = 0","application":"rfl"},
+    ]},
+    {"id":"successor","goal":"(k + 1) + 0 = k + 1","steps":[
+        {"kind":"conclude","type":"(k + 1) + 0 = k + 1","application":"congrArg (Nat.succ) ih"},
+    ]},
+], inductionVariable="n")
+try:
+    infer_chain(
+        "theorem structured_nat_induction : ∀ n : Nat, n + 0 = n := by\n  intro n\n  induction n with\n  | zero => rfl\n  | succ k ih => simpa using congrArg Nat.succ ih",
+        "root", [wrong_ih_step],
+    )
+except ValueError as error:
+    assert "Lean semantic check failed" in str(error), error
+else:
+    raise AssertionError("Lean accepted an induction scope with a false hypothesis type")
+print("Lean rejected a false induction-hypothesis scope annotation")
 print("Lean independently elaborated conjunction, equivalence, explicit classical reductio, existential introduction, and Nat induction goal operations")
 
 
