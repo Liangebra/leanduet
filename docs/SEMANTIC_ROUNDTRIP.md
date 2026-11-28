@@ -24,6 +24,15 @@ and transitive dependence on open obligations. Unresolved prose still blocks
 fragment export; explicit formula-only obligations may be exported as
 `exact?` searches, never as checked proofs.
 
+Nested proof scopes distinguish a direct open obligation from a result that
+depends on an open parent binding. Inherited open state is resolved to the
+visible binding identity before entering a case or child goal, so a local
+binder that shadows the same display name does not inherit the parent's
+status. Later rows can remain structurally available while carrying the open
+dependency. This status propagation says nothing about Lean verification or
+narrative fidelity.
+
+
 ## Cross-revision identity
 
 Draft correspondence compares goal formulas and context types by their
