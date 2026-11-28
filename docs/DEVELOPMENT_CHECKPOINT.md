@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `2ee3b3afa23610554661d2676a43cff4045d3f69`, after PR #95.
+- `main` is at `d08d8711fb840fdce4151d3c488d9600a2204353`, after PR #92.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -48,6 +48,10 @@ Updated 2026-11-28 (UTC).
 - PR #95's merge triggered main push Tests run `46192648205` and Pages
   deployment run `46192648215`. These are post-merge workflow records,
   distinct from the exact-head PR run above.
+- PR #92 (“Refresh semantic checkpoint after scoped proof work”) merged as
+  `d08d8711fb840fdce4151d3c488d9600a2204353`. Its exact-head Tests run
+  `46192807248` passed. The resulting main Tests run `46194514032` and Pages
+  deployment `46194514017` also passed.
 
 ## Proof scopes and open status
 
