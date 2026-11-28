@@ -285,3 +285,34 @@ test('a selected proof candidate follows typed context objects across a safe reo
  assert.deepEqual([...migrateDraftChoices(original,current,selected)],
   [[2,newCandidate.choice??newCandidate.term]]);
 });
+
+test('dependent root declarations retain identity when reordered after their prerequisites',()=>{
+ const typedFacts=new Map([['n','Nat'],['i','Fin n'],['z','Nat']]);
+ const graphFor=names=>draftProof('',names,typedFacts).graph;
+ const beforeGraph=graphFor(['n','i','z']);
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=graphFor(['z','n','i']);
+ const after=reconcileDraftIdentity(before,afterGraph);
+ const beforeN=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const beforeI=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ const afterN=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const afterI=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ assert.ok(beforeI.dependencies.includes(beforeN.id));
+ assert.ok(afterI.dependencies.includes(afterN.id));
+ assert.equal(after.ids.get(afterN.id),before.ids.get(beforeN.id));
+ assert.equal(after.ids.get(afterI.id),before.ids.get(beforeI.id));
+});
+
+test('a dependent declaration moved before its prerequisite retires root identities',()=>{
+ const typedFacts=new Map([['n','Nat'],['i','Fin n']]);
+ const graphFor=names=>draftProof('',names,typedFacts).graph;
+ const beforeGraph=graphFor(['n','i']);
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=graphFor(['i','n']);
+ const after=reconcileDraftIdentity(before,afterGraph);
+ for(const name of ['n','i']){
+  const oldNode=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  const newNode=afterGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  assert.notEqual(after.ids.get(newNode.id),before.ids.get(oldNode.id));
+ }
+});
