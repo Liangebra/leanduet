@@ -49,8 +49,26 @@ def operation_step(kind, target, plan, children, **fields):
     step.update(fields)
     return step
 
-def check_operation(source, step, fragments):
-    result = infer_chain(source, "root", [step])
+def check_operation(source, step, fragments, required_context=()):
+    # The operation replaces one proof occurrence at its actual Lean scope.
+    # A theorem-level root may be a lambda over its binders, so selecting root
+    # for a proposition that refers to those binders loses the local context.
+    path = "root"
+    if required_context:
+        target = step["type"]
+        context = set(required_context)
+        candidates = [
+            node for node in walk(extract(source)["tree"])
+            if node.get("type") == target
+            and node.get("editable")
+            and node.get("kind") != "hypothesis"
+            and context.issubset({entry.get("name") for entry in node.get("scope", [])})
+        ]
+        assert candidates, (target, required_context, extract(source)["tree"])
+        # Prefer the innermost matching proof occurrence, where the captured
+        # context records the exact hypotheses used by the operation.
+        path = max(candidates, key=lambda node: len(node.get("path", "")))["path"]
+    result = infer_chain(source, path, [step])
     assert result["status"] == "inferred", result
     assert result["bindings"] == [], result
     for fragment in fragments:
@@ -70,6 +88,7 @@ check_operation(
         {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
     ]),
     ["constructor", "exact hp", "exact hq"],
+    required_context=["P", "Q", "hp", "hq"],
 )
 
 iff_goal = "P ↔ Q"
@@ -91,6 +110,7 @@ check_operation(
         ]},
     ]),
     ["Iff.intro", "hpq hp", "hqp hq"],
+    required_context=["P", "Q", "hpq", "hqp"],
 )
 
 classical_goal = "P"
@@ -108,6 +128,7 @@ check_operation(
         ]},
     ], assumptionName="hnot", assumptionType="(¬ P)"),
     ["Classical.byContradiction", "intro hnot", "hnn hnot"],
+    required_context=["P", "hnn"],
 )
 
 exists_goal = "∃ n : Nat, n = 0"
@@ -123,6 +144,7 @@ check_operation(
         ]},
     ], witness="x"),
     ["refine ⟨x, ?_⟩", "show x = 0", "exact hx"],
+    required_context=["x", "hx"],
 )
 
 induction_goal = "∀ n : Nat, n + 0 = n"
