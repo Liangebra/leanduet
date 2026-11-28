@@ -53,6 +53,38 @@ function restrictedQuantifier(ast,quantifier){
     membership.left?.kind!=='id'||membership.left.value!==ast.name)return null;
  return {name:ast.name,domain:ast.domain,set:membership.right,property:body.right};
 }
+function freeFormulaNames(...expressions){
+ const names=new Set();
+ function visit(tree){
+  if(tree.kind==='free')names.add(tree.name);
+  for(const value of Object.values(tree))if(value&&typeof value==='object'){
+   if(Array.isArray(value))value.forEach(visit);else visit(value);
+  }
+ }
+ for(const expression of expressions)if(expression)
+  visit(compileFormula(expression,{syntax:'lean'}).scoped);
+ return [...names];
+}
+
+/**
+ * Reusing a display name is safe only when opening the matching universal
+ * binder makes that spelling the new local object, or the child goal and
+ * annotation do not refer to the old object.
+ */
+export function canShadowGoalIntroduction(target,operation,binding,name){
+ let opensSameUniversal=false;
+ try{
+  const ast=compileFormula(target,{syntax:'lean'}).ast;
+  opensSameUniversal=binding?.kind==='universal-variable'&&
+   ['universal-introduction','bounded-universal-introduction'].includes(operation?.kind)&&
+   ((ast.kind==='binder'&&ast.op==='∀')||
+    (ast.kind==='bounded'&&ast.op==='∀'));
+ }catch{return false;}
+ const childStillNeedsParent=!opensSameUniversal&&
+  freeFormulaNames(operation.subgoals[0]?.goal).includes(name);
+ return !childStillNeedsParent&&!freeFormulaNames(binding?.type).includes(name);
+}
+
 function inferredIntroductionType(ast,kind){
  if(kind==='introduce'&&ast.kind==='binder'&&ast.op==='∀'&&ast.domain)return renderFormula(ast.domain);
  if(kind==='introduce'&&ast.kind==='binary'&&ast.op==='→')return renderFormula(ast.left);

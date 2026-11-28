@@ -1,6 +1,6 @@
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {buildDraftGraph} from './draft-graph.mjs';
-import {planGoalOperation,existentialBindings} from './context-extension.mjs';
+import {planGoalOperation,existentialBindings,canShadowGoalIntroduction} from './context-extension.mjs';
 import {constrainPropositions,candidateChoice} from './proposition-constraints.mjs';
 import {discourseFrame,discourseCandidates} from './discourse.mjs';
 import {parseRuleIntent} from './rule-intent.mjs';
@@ -21,19 +21,6 @@ function freeNames(...expressions){
  function visit(t){if(t.kind==='free')names.add(t.name);for(const v of Object.values(t))if(v&&typeof v==='object'){if(Array.isArray(v))v.forEach(visit);else visit(v);}}
  for(const expression of expressions)if(expression)visit(compileFormula(expression,{syntax:'lean'}).scoped);
  return [...names];
-}
-function explicitBinderCanShadowParent(target,operation,binding,name){
- let openedUniversalUnderSameName=false;
- try{
-  const ast=compileFormula(target,{syntax:'lean'}).ast;
-  openedUniversalUnderSameName=binding?.kind==='universal-variable'&&
-   ['universal-introduction','bounded-universal-introduction'].includes(operation?.kind)&&
-   ((ast.kind==='binder'&&ast.op==='∀'&&ast.name===name)||
-    (ast.kind==='bounded'&&ast.op==='∀'&&ast.name===name));
- }catch{return false;}
- const residualKeepsParentName=!openedUniversalUnderSameName&&
-  freeNames(operation.subgoals[0]?.goal).includes(name);
- return !residualKeepsParentName&&!freeNames(binding?.type).includes(name);
 }
 function unwrap(s){let body=s.trim(),modifiers=[];for(let i=0;i<4;i++){const m=marker.exec(body);if(!m)break;modifiers.push(m[0].trim());body=body.slice(m[0].length);}return {body,modifiers};}
 function parseLine(raw){
@@ -310,7 +297,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
       if(choices.has(line)&&!p.selectedElementCandidate)throw resolutionError('An introduction has no proof candidate choice.','incompatible-choice');
      const goalOperation=planGoalOperation(remainingGoal,{kind:p.kind,name:p.name,type:p.type});
      const binding=goalOperation.subgoals[0].contextDelta[0];
-     if(occupied.has(p.name)&&!explicitBinderCanShadowParent(remainingGoal,goalOperation,binding,p.name))
+     if(occupied.has(p.name)&&!canShadowGoalIntroduction(remainingGoal,goalOperation,binding,p.name))
       throw resolutionError('A same-named introduction would capture a visible parent reference; choose a fresh spelling.','incompatible-choice');
      p={...p,type:binding.type};
      const names=freeNames(p.type);

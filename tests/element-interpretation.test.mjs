@@ -247,3 +247,68 @@ test('a newly visible witness invalidates old operation domains and matches a co
  assert.equal(coldReuse,0);
  assert.deepEqual(actual,expected);
 });
+
+
+test('a goal binder may safely shadow an outer display name without reusing its identity',()=>{
+ const scope=['x','P','hall'];
+ const facts=new Map([['x','Nat'],['P','Nat → Prop'],['hall','∀ (x : Nat), P x']]);
+ const request=parseElementRequest('take x : $Nat$ satisfying $P(x)$');
+ const result=elementInterpretationCandidates(request,{goal:'∀ (x : Nat), P x',scope,facts,
+  scopeIds:['outer-x','predicate','universal-proof']});
+ assert.equal(result.status,'unique');
+ assert.equal(result.candidates[0].operation,'universal-introduction');
+
+ const input='take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x';
+ const options={goal:'∀ (x : Nat), P x',scopeIds:['outer-x','predicate','universal-proof']};
+ const draft=draftProof(input,scope,facts,options);
+ assert.equal(draft.complete,true,JSON.stringify(draft.rows,null,2));
+ const session=createDraftSession();
+ session.evaluate(input,scope,facts,options);
+ const replay=session.evaluate(input,scope,facts,options);
+ assert.equal(replay.reusedRows,2);
+ const {reusedRows,...incremental}=replay;
+ const {reusedRows:coldReused,...cold}=draft;
+ assert.equal(reusedRows,2);
+ assert.equal(coldReused,0);
+ assert.deepEqual(incremental,cold,'warm and cold semantic graphs agree for the shadowed binder');
+ const outer=draft.graph.nodes.find(node=>node.id==='context:0');
+ const introduced=draft.graph.nodes.find(node=>node.kind==='introduce');
+ const conclusion=draft.graph.nodes.find(node=>node.kind==='conclude');
+ assert.ok(outer&&introduced&&conclusion);
+ assert.notEqual(outer.id,introduced.id);
+ assert.ok(conclusion.dependencies.includes(introduced.id));
+ assert.ok(!conclusion.dependencies.includes(outer.id),
+  'the conclusion refers to the universal binder identity, not the shadowed parent object');
+});
+
+test('a reused element name is rejected when the residual goal still refers to the parent object',()=>{
+ const request=parseElementRequest('take x : $Nat$ satisfying $P(x)$');
+ const result=elementInterpretationCandidates(request,{goal:'∀ y : Nat, P x',
+  scope:['x','P'],facts:new Map([['x','Nat'],['P','Nat → Prop']])});
+ assert.equal(result.candidates.length,0);
+ assert.equal(result.status,'no-supported-match');
+});
+
+
+test('a universal binder can be alpha-renamed to an outer display name safely',()=>{
+ const scope=['x','P','hall'];
+ const facts=new Map([['x','Nat'],['P','Nat → Prop'],['hall','∀ n : Nat, P n']]);
+ const request=parseElementRequest('take x : $Nat$ satisfying $P(x)$');
+ const candidates=elementInterpretationCandidates(request,{goal:'∀ y : Nat, P y',scope,facts,
+  scopeIds:['outer-x','predicate','universal-proof']});
+ assert.equal(candidates.status,'unique');
+ assert.equal(candidates.candidates[0].operation,'universal-introduction');
+
+ const input='take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x';
+ const result=createDraftSession().evaluate(input,scope,facts,{goal:'∀ y : Nat, P y'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.match(result.term,/intro x[\s\S]*exact hall x/);
+ const outer=result.graph.nodes.find(node=>node.id==='context:0');
+ const introduced=result.graph.nodes.find(node=>node.kind==='introduce');
+ const conclusion=result.graph.nodes.find(node=>node.kind==='conclude');
+ assert.ok(outer&&introduced&&conclusion);
+ assert.notEqual(outer.id,introduced.id);
+ assert.ok(conclusion.dependencies.includes(introduced.id));
+ assert.ok(!conclusion.dependencies.includes(outer.id),
+  'the renamed universal binder must not resolve to the same-named outer object');
+});

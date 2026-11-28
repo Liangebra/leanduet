@@ -3,7 +3,7 @@
 // is admitted only when the current goal or a typed existential premise
 // supplies its mathematical justification.
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
-import {planGoalOperation,existentialBindings} from './context-extension.mjs';
+import {planGoalOperation,existentialBindings,canShadowGoalIntroduction} from './context-extension.mjs';
 
 const identifier="[A-Za-z_][A-Za-z0-9_']{0,63}";
 const delimited='(?:\\$[^$\\n]+\\$|\\\\\\([^]*?\\\\\\))';
@@ -105,7 +105,9 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
    const binding=operation.subgoals[0].contextDelta[0];
    const property=operation.focusProperty||operation.subgoals[0].goal;
    const restriction=operation.restrictionSet||null;
-   if(!scope.includes(request.name)&&compatibleType(request.type,binding.type)&&
+   const nameIsAvailable=!scope.includes(request.name)||
+    canShadowGoalIntroduction(goal,operation,binding,request.name);
+   if(nameIsAvailable&&compatibleType(request.type,binding.type)&&
       sameRestriction(request.restriction,restriction)&&sameScopedFormula(request.property,property,{syntax:'lean'})){
     const key=JSON.stringify([request.name,binding.type,restriction,property,restrictionRefs.key]);
     add({kind:'introduce',name:request.name,type:binding.type,term:'introduce '+request.name,

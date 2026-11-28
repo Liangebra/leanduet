@@ -876,6 +876,35 @@ $P(h)$ | hp h""")
             expect(shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
             shadow_page.close()
 
+            element_shadow_page=browser.new_page(viewport={"width":1440,"height":900})
+            element_shadow_page.on("pageerror",lambda error:errors.append(str(error)))
+            element_shadow_page.goto(url)
+            element_shadow_source="""theorem element_binder_shadow (x : Nat) (P : Nat → Prop)
+    (hall : ∀ n : Nat, P n) : ∀ x : Nat, P x := by
+  intro x
+  exact hall x
+"""
+            element_shadow_page.locator("#lean").fill(element_shadow_source)
+            element_shadow_page.once("dialog",lambda d:d.accept())
+            element_shadow_page.locator("#adopt").click()
+            element_shadow_page.locator('[data-view="typed"]').click()
+            element_shadow_page.locator("#extractTerm").click()
+            expect(element_shadow_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
+            select_typed_edit(element_shadow_page,exact_type="∀ (x : Nat), P x")
+            element_shadow_page.locator("#chainEditor summary").click()
+            element_shadow_page.locator("#chainFormat").select_option("natural")
+            element_shadow_page.locator("#chainText").fill("""take x : $Nat$ satisfying $P(x)$
+$P(x)$ | hall x""")
+            element_shadow_page.locator("#compileChain").click()
+            expect(element_shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"intro x[\s\S]*exact hall x"))
+            element_shadow_page.locator("#checkPatch").click()
+            expect(element_shadow_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            element_shadow_page.once("dialog",lambda d:d.accept())
+            element_shadow_page.locator("#applyPatch").click()
+            element_shadow_page.locator("#check").click()
+            expect(element_shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
+            element_shadow_page.close()
+
             assert not errors, errors
             browser.close()
         print("Browser smoke test passed")
