@@ -44,18 +44,21 @@ An unresolved prefix remains visible in the semantic graph and prevents the
 combined draft from being complete, even when later case blocks are structurally
 usable. This is still a bounded parser for supported inference lines and
 explicit binary disjunctions, not general mathematical prose or arbitrary
-inductive case analysis. Case frames now have separate bounded row-prefix
-caches whose keys include parent binding identities and types, goal, source
-offsets, choices, and open/closed continuation state. A bounded exact-result
-cache handles replay of a complete root scoped program. The graph is still
-rebuilt after structural edits. Tests compare edited sequences with cold
-evaluation, including a newly added same-typed premise that must invalidate
-candidate sets. In one local synthetic run, exact replay of an eight-level,
-41-line case program measured 1.273 ms median / 1.568 ms P95 versus 6.186 /
-8.503 ms before scoped caching; ordinary linear replay and edited structures
-did not show a speedup. These measurements are workload-specific, not a
-general latency guarantee. The structured backend integration compiles a
-generated interleaved sequence with Lean in CI.
+inductive case analysis. Case frames use bounded row-prefix caches within stable scoped identities.
+A branch cache namespace includes the resolved disjunction binding, the
+explicit result name, and the constructor; physical source lines remain
+separate addresses. For ordinary rows, unchanged prefixes can be reused after
+a source-line shift, with cached graph addresses rebased to the new lines.
+Candidate-choice keys remain tied to physical lines. Drafts containing
+cross-row proposition-hole or element-operation constraints retain an
+offset-sensitive key because their candidate relations still refer to source
+locations. A bounded exact-result cache handles replay of a complete root
+scoped program. The semantic graph is rebuilt after structural edits.
+Regressions compare cached and cold results after shifted edits, source-object
+changes, nested shadowing, and later constraints that change an operation
+candidate. The backend integration compiles the nested shadowed case sequence
+with Lean. Benchmark figures are recorded only for the exact CI workload and
+do not establish a general speedup.
 
 ## Child-goal operations
 
@@ -155,12 +158,14 @@ not inferred by the browser: Lean elaboration remains necessary.
 
 The browser uses bounded syntax, semantic row-prefix, per-scope, and exact
 root-result caches. Context, object identities and types, planned local names,
-source line position, conclusion role and explicit choices are part of reuse
-conditions. A reused prefix restores the scope, generated-name counter and
-open obligations before recomputing the remaining suffix. The graph is rebuilt
-for each structural edit. Regression tests compare incremental and full
-results, including negative candidate dependencies. This is not arbitrary DAG
-scheduling or general cross-revision identity reconciliation.
+relative row position, conclusion role and explicit choices are part of reuse
+conditions; ordinary physical line addresses are rebased separately. A reused
+prefix restores the scope, generated-name counter and open obligations before
+recomputing the remaining suffix. Cross-row candidate constraints still use an
+offset-sensitive key. The graph is rebuilt for each structural edit.
+Regression tests compare incremental and full results, including negative
+candidate dependencies. This is not arbitrary DAG scheduling or general
+cross-revision identity reconciliation.
 
 ## Conservative wording repair
 
@@ -180,15 +185,16 @@ text and checks that subsequent edits invalidate the staged patch.
 latency comparison; results are environment-dependent and do not establish a
 real-world latency guarantee. More realistic mathematical corpora and
 cross-version bidirectional testing are still required.
-`tests/fixtures/mathlib-cases.json` stores two small Mathlib cases with their
+`tests/fixtures/mathlib-cases.json` stores four small Mathlib cases with
 prose, controlled drafts, expected structures and theorem headers: compactness
-of a continuous image (topology), and multiplication closure of a subgroup
-(abstract algebra). The JavaScript tests consume the same records, and the
-pinned Mathlib integration compiles both generated candidates. The second case
-also checks that the proof dependency view retains the subgroup, operands,
-membership facts and group structure. These are corpus seeds, not broad
-analysis or algebra coverage; only the compact-image case currently exercises
-the local-lemma syntax.
+of a continuous image, subgroup multiplication closure, linear-map additivity
+(with a local edit variant), and continuity of function composition. The
+JavaScript tests consume the same records, and the pinned Mathlib integration
+compiles all four candidates against Mathlib 4.19. The subgroup case checks
+that its dependency view retains the subgroup, operands, membership facts and
+group structure; the edited linear-map case checks a local source change. These
+are corpus seeds, not broad analysis or algebra coverage. Only the compact
+image case currently exercises local-lemma syntax.
 
 ## Cross-revision draft correspondence (conservative subset)
 
