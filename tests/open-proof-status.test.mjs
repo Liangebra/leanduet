@@ -52,7 +52,7 @@ test('case branches preserve nested dependencies on an open premise',()=>{
   '        $P$ | hP',
   '      second goal',
   '        $Q$ | hQ'
- ].join('\\n');
+ ].join('\n');
  const context=new Map([['h','P ∨ P'],['hP','P'],['hQ','Q']]);
  const result=compileNaturalDraft(input,[...context.keys()],context,{
   goal:'P ∧ Q',openBindings:['hP']
