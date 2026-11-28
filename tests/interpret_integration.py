@@ -283,7 +283,12 @@ shadow_intro_source="""theorem backend_lexical_intro (Q : Prop) (hq : Q) (P : Na
   intro h
   exact hp h
 """
-shadow_intro_backend=infer_chain(shadow_intro_source,"root",shadow_intro_steps)
+shadow_intro_nodes=list(walk(extract(shadow_intro_source)["tree"]))
+shadow_intro_parent_names={"Q","hq","P","hp"}
+shadow_intro_node=next(n for n in shadow_intro_nodes
+    if "∀" in n.get("type","") and "P h" in n.get("type","")
+    and {d.get("name") for d in n.get("scope",[])}==shadow_intro_parent_names)
+shadow_intro_backend=infer_chain(shadow_intro_source,shadow_intro_node["path"],shadow_intro_steps)
 assert shadow_intro_backend["status"]=="inferred",shadow_intro_backend
 assert "have h : Q" in shadow_intro_backend["term"],shadow_intro_backend
 assert "intro h" in shadow_intro_backend["term"],shadow_intro_backend
@@ -304,7 +309,11 @@ case_shadow_source="""theorem backend_case_shadow (P Q R : Prop) (hpQ : Q) (h : 
   | inl hp => exact f hp
   | inr hq => exact g hq
 """
-case_shadow_backend=infer_chain(case_shadow_source,"root",case_shadow_steps)
+case_shadow_nodes=list(walk(extract(case_shadow_source)["tree"]))
+case_shadow_parent_names={"P","Q","R","hpQ","h","f","g"}
+case_shadow_node=next(n for n in case_shadow_nodes if n.get("type")=="R"
+    and {d.get("name") for d in n.get("scope",[])}==case_shadow_parent_names)
+case_shadow_backend=infer_chain(case_shadow_source,case_shadow_node["path"],case_shadow_steps)
 assert case_shadow_backend["status"]=="inferred",case_shadow_backend
 assert "have hp : Q" in case_shadow_backend["term"],case_shadow_backend
 assert "cases h with" in case_shadow_backend["term"],case_shadow_backend
