@@ -346,9 +346,10 @@ theorem denote_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
         rw [denote_liftSub_env] at envAgreement
         exact Eq.mpr envAgreement hx
 
-/-- Reindex a scoped formula when context slots are reassigned. This is
-    renaming, not substitution: the same declaration identities occupy the
-    new slots, and their mathematical values are unchanged. -/
+/-- Reindex a scoped formula along an explicit map from old slots to
+    new slots. When that map is a permutation induced by stable declaration
+    ids, this represents an identity-preserving context reorder. The function
+    itself does not certify that the map is bijective. -/
 def reindexFormula {n m : Nat} (r : Fin n → Fin m) (p : Formula n) : Formula m :=
   substFormula (fun i => NatExpr.var (r i)) p
 
