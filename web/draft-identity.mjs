@@ -40,19 +40,26 @@ function contextSignatureKey(node){
  try{return JSON.stringify([node.name,!!node.ambiguousName,compileFormula(node.type,{syntax:'lean'}).scoped]);}
  catch{return null;}
 }
-function contextDependencyView(node,byId,ownGroups,otherGroups){
+function contextDependencyView(node,byId,ownGroups,otherGroups,ownContexts){
  const dependencies=[];
  for(const id of node.dependencies||[]){
   const target=byId.get(id),key=target&&contextSignatureKey(target);
   if(key===null||key===undefined||ownGroups.get(key)?.length!==1||otherGroups.get(key)?.length!==1)return null;
   dependencies.push(key);
  }
- const unresolved=[...(node.formula?.unresolvedNames||[])].sort();
+ // A free name may remain unresolved because several local declarations now
+ // collide with it. Preserve that negative lookup dependency as well as its
+ // spelling, or a newly ambiguous local context could look unchanged.
+ const unresolved=[...(node.formula?.unresolvedNames||[])].sort().map(name=>[
+  name,
+  ownContexts.filter(context=>context.name===name)
+   .map(context=>JSON.stringify([contextSignatureKey(context),!!context.ambiguousName])).sort()
+ ]);
  return JSON.stringify([dependencies.sort(),unresolved]);
 }
-function sameRootDeclarationDependencies(oldNode,newNode,oldById,newById,oldGroups,newGroups){
- const oldView=contextDependencyView(oldNode,oldById,oldGroups,newGroups);
- const newView=contextDependencyView(newNode,newById,newGroups,oldGroups);
+function sameRootDeclarationDependencies(oldNode,newNode,oldById,newById,oldGroups,newGroups,oldContexts,newContexts){
+ const oldView=contextDependencyView(oldNode,oldById,oldGroups,newGroups,oldContexts);
+ const newView=contextDependencyView(newNode,newById,newGroups,oldGroups,newContexts);
  return oldView!==null&&oldView===newView;
 }
 function sameTypeText(a,b){
@@ -186,7 +193,7 @@ export function reconcileDraftIdentity(previous,graph){
     const key=contextSignatureKey(node),oldMatches=key===null?[]:oldBySignature.get(key)||[],
      newMatches=key===null?[]:newBySignature.get(key)||[];
     if(oldMatches.length===1&&newMatches.length===1&&
-       sameRootDeclarationDependencies(oldMatches[0],node,oldContextById,newContextById,oldBySignature,newBySignature)){
+       sameRootDeclarationDependencies(oldMatches[0],node,oldContextById,newContextById,oldBySignature,newBySignature,oldContexts,newContexts)){
      mapToPrior(node.id,oldMatches[0].id);continue;
     }
    }
