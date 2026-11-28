@@ -749,3 +749,39 @@ assert nested_case_backend["status"]=="inferred",nested_case_backend
 assert nested_case_backend["term"].count("cases h with")==2,nested_case_backend
 assert [binding["name"] for binding in nested_case_backend["bindings"]]==["outer"],nested_case_backend
 print("Nested shadowed disjunction source resolves consistently in the browser and Lean backend")
+
+
+# The second case arm uses the result returned by the first split through an
+# ordinary local fact. Compile this exact browser-generated nested term with Lean.
+cross_case_script = r"""
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q']]);
+const input=[
+ 'cases h, establish hP : $P$',
+ '  left case hp',
+ '    $P$ | hp',
+ '  right case hp2',
+ '    $P$ | hp2',
+ 'establish hP2 : $P$ | hP',
+ 'cases k, establish hPQ : $P ∧ Q$',
+ '  left case hq',
+ '    $P ∧ Q$ | And.intro using hP2 and hq',
+ '  right case hq2',
+ '    $P ∧ Q$ | And.intro using hP2 and hq2',
+ '$P ∧ Q$ | hPQ'
+].join('\n');
+const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+if(!result.complete)throw new Error(JSON.stringify(result.rows));
+console.log(JSON.stringify(result.term));
+"""
+cross_case_term = json.loads(subprocess.run(
+    ["node", "--input-type=module"], input=cross_case_script, text=True,
+    cwd=root, check=True, capture_output=True).stdout)
+with TemporaryDirectory() as tmp:
+    target = Path(tmp) / "SequentialCaseDependency.lean"
+    target.write_text(
+        "theorem sequential_case_parent_dependency (P Q : Prop) "
+        "(h : P ∨ P) (k : Q ∨ Q) : P ∧ Q := " + cross_case_term + "\n",
+        encoding="utf-8")
+    subprocess.run(["lean", str(target)], cwd=root, check=True)
+print("Sequential case result used inside later branch accepted by Lean")

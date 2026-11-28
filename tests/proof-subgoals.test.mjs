@@ -446,3 +446,73 @@ test('conjunction parser enforces the same bounded nonblank-line budget as case 
  const input=`split conjunction\n  first goal\n${body}\n  second goal\n    $Q$ | hq`;
  assert.throws(()=>compileNaturalDraft(input,['hq'],new Map([['hq','Q']]),{goal:'P ∧ Q'}),/at most 64 nonblank lines/);
 });
+
+
+test('sequential case scopes compose with an ordinary fact and parent dependency',()=>{
+ const input=[
+  'cases h, establish hP : $P$',
+  '  left case hp',
+  '    $P$ | hp',
+  '  right case hp2',
+  '    $P$ | hp2',
+  'establish hP2 : $P$ | hP',
+  'cases k, establish hPQ : $P ∧ Q$',
+  '  left case hq',
+  '    $P ∧ Q$ | And.intro using hP2 and hq',
+  '  right case hq2',
+  '    $P ∧ Q$ | And.intro using hP2 and hq2',
+  '$P ∧ Q$ | hPQ'
+ ].join('\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.deepEqual(result.steps.map(step=>step.kind),['cases','establish','cases','conclude']);
+ const cases=result.graph.nodes.filter(node=>node.kind==='cases');
+ assert.equal(cases.length,2);
+ assert.ok(cases.every(node=>node.branches.every(branch=>branch.status==='complete')));
+ const left=cases[1].branches[0].graph;
+ const inherited=left.nodes.find(node=>node.kind==='context'&&node.name==='hP2');
+ const proof=left.nodes.find(node=>node.kind==='conclude');
+ assert.ok(inherited,'the second split inherits the ordinary parent fact');
+ assert.ok(proof?.dependencies.includes(inherited.id),proof);
+ assert.match(result.term,/cases h with[\s\S]*cases k with[\s\S]*And\.intro/);
+});
+
+test('an open case result keeps later continuations and marks dependent proof rows',()=>{
+ const input=[
+  'cases h, establish hP : $P$',
+  '  left case hp',
+  '    $P$',
+  '  right case hp2',
+  '    $P$ | hp2',
+  'establish hQ : $Q$ | q',
+  'cases k, establish hQ2 : $Q$',
+  '  left case hq',
+  '    $Q$ | hq',
+  '  right case hq2',
+  '    $Q$ | hq2',
+  '$P ∧ Q$ | And.intro using hP and hQ2'
+ ].join('\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,true,'the exact-search obligation remains structurally renderable');
+ const firstCase=result.graph.nodes.find(node=>node.kind==='cases'&&node.name==='hP');
+ assert.deepEqual(firstCase.branches.map(branch=>branch.status),['open-obligation','complete']);
+ assert.ok(result.rows.some(row=>row.raw==='$P$'&&row.proofStatus==='open'),
+  'the unresolved branch proof remains explicit');
+ assert.ok(result.rows.some(row=>row.step?.kind==='establish'&&row.name==='hQ'),
+  'ordinary parent narration after the open result remains represented');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.name==='hQ2');
+ assert.ok(later,'the later case block remains in the parent graph');
+ assert.equal(later.branches.length,2);
+ assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
+  'both later branch graphs remain useful while the earlier result is open');
+ const conclusion=result.rows.find(row=>row.raw==='$P ∧ Q$ | And.intro using hP and hQ2');
+ assert.equal(conclusion.proofStatus,'depends-on-open');
+ assert.ok(conclusion.dependencies.includes('hP'),conclusion.dependencies);
+ assert.ok(result.openBindings.includes('hP'),result.openBindings);
+});

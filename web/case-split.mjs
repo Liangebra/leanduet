@@ -244,6 +244,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
  const hasOpenProof=branchResults.some(({result})=>!proofDraftClosesGoal(result));
  const proofStatus=hasOpenProof?'open':branchDependencies.some(id=>inheritedOpenIds.has(id))?'depends-on-open':'candidate';
  const branchProofIds=branches.map(branch=>branch.resultId).filter(Boolean);
+ const caseOpenBindings=proofStatus==='candidate'?[...openBindings]:[...new Set([...openBindings,parsed.resultName])];
  const scopedOperation={...goalOperation,subgoals:branchResults.map(({branch,child})=>{
   const index=branch.constructor==='inl'?0:1,subgoal=goalOperation.subgoals[index];
   return {...subgoal,contextDelta:subgoal.contextDelta.map(binding=>({...binding,
@@ -284,7 +285,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
   preserveTail:true,compileSegment,cache});
  let tailResult;
  if(parsed.tail.length){
-  tailResult=compileSegment(parsed.tail.map(x=>x.raw).join('\n'),resultFrame,{goal,choices,lineOffset:parsed.tailLineOffset,closedNames:[...expired],openBindings,incompleteContext,cache});
+  tailResult=compileSegment(parsed.tail.map(x=>x.raw).join('\n'),resultFrame,{goal,choices,lineOffset:parsed.tailLineOffset,closedNames:[...expired],openBindings:caseOpenBindings,incompleteContext,cache});
  }else{
   if(goal&&!sameScopedFormula(parsed.type,goal))return incomplete(input,parsed,branchResults,frame,{goal,
    reason:'The case result does not structurally match the enclosing goal; supply a parent continuation.',resolutionStatus:'incompatible-target',cache});
@@ -300,6 +301,6 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
  const complete=tailResult.complete&&!incompleteContext;
  const reusedRows=branchResults.reduce((total,item)=>total+(item.result?.reusedRows||0),0)+(tailResult.reusedRows||0);
  return {rows,steps,complete,completionKind:complete?'structural-export-ready':'incomplete',leanVerification:'not-run',semanticFidelity:'not-assessed',reusedRows,
-  openBindings:tailResult.openBindings||[],remainingGoal:tailResult.remainingGoal,graph,
+  openBindings:[...new Set([...caseOpenBindings,...(tailResult.openBindings||[])])],remainingGoal:tailResult.remainingGoal,graph,
   term:complete?renderChain(steps):null};
 }
