@@ -119,6 +119,33 @@ class SemanticTests(unittest.TestCase):
                     semantic.infer_chain("theorem t : True := by\n  trivial", "root", [bad])
                 run.assert_not_called()
 
+    def test_nat_induction_rejects_a_false_base_context_extension_before_lean(self):
+        step = {
+            "kind":"nat-induction", "type":"∀ n : Nat, n = n", "inductionVariable":"n",
+            "goalOperation":{
+                "kind":"nat-induction", "parentGoal":"∀ n : Nat, n = n", "logic":"inductive",
+                "inductionVariable":"n", "stepName":"k", "inductionHypothesisName":"ih",
+                "closure":{"kind":"recursor","name":"Nat.rec"},
+                "subgoals":[
+                    {"id":"base","goal":"0 = 0","contextDelta":[
+                        {"name":"ghost","type":"True","kind":"assumption"}
+                    ]},
+                    {"id":"successor","goal":"(k + 1) = (k + 1)","contextDelta":[
+                        {"name":"k","type":"Nat","kind":"induction-variable"},
+                        {"name":"ih","type":"k = k","kind":"induction-hypothesis"},
+                    ]},
+                ],
+            },
+            "subgoals":[
+                {"id":"base","goal":"0 = 0","steps":[{"kind":"conclude","type":"0 = 0","application":"rfl"}]},
+                {"id":"successor","goal":"(k + 1) = (k + 1)","steps":[{"kind":"conclude","type":"(k + 1) = (k + 1)","application":"rfl"}]},
+            ],
+        }
+        with patch("semantic._run_lean") as run:
+            with self.assertRaisesRegex(ValueError, "planned variable and induction hypothesis"):
+                semantic.infer_chain("theorem t : True := by\\n  trivial", "root", [step])
+            run.assert_not_called()
+
     def test_classical_reductio_requires_a_classical_assumption_delta(self):
         step = {
             "kind":"classical-reductio", "type":"P", "assumptionName":"hnot", "assumptionType":"(¬ P)",
