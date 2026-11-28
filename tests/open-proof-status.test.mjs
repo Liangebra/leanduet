@@ -107,7 +107,7 @@ test('a universal variable may shadow an open parent name without inheriting its
  const input=[
   'take an element x satisfying $R(x)$',
   '$R(x)$ | h x'
- ].join('\\n');
+ ].join('\n');
  const result=compileNaturalDraft(input,[...context.keys()],context,{
   goal:'∀ y : Nat, R y',openBindings:['x']
  });
