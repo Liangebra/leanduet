@@ -98,3 +98,21 @@ test('a child assumption shadowing an open parent name is not an open dependency
  assert.equal(operation.proofStatus,'candidate');
  assert.equal(operation.subgoals[0].status,'complete');
 });
+
+test('a universal variable may shadow an open parent name without inheriting its status',()=>{
+ const context=new Map([
+  ['x','∀ t : Nat, R t'],
+  ['h','∀ t : Nat, R t']
+ ]);
+ const input=[
+  'take an element x satisfying $R(x)$',
+  '$R(x)$ | h x'
+ ].join('\\n');
+ const result=compileNaturalDraft(input,[...context.keys()],context,{
+  goal:'∀ y : Nat, R y',openBindings:['x']
+ });
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.equal(result.rows[0].step.kind,'introduce');
+ assert.equal(result.rows[1].proofStatus,'candidate');
+ assert.deepEqual(result.rows[1].dependencies,[]);
+});
