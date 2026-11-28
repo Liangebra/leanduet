@@ -477,13 +477,77 @@ test('sequential case scopes compose with ordinary facts between blocks',()=>{
  assert.match(result.term,/cases h with[\s\S]*cases k with[\s\S]*And\.intro/);
 });
 
-test('an open case retains ordinary continuation and a later case structure',()=>{
+test('an open case result keeps later continuations and marks dependent proof rows',()=>{
  const input=[
   'cases h, establish hP : $P$',
   '  left case hp',
   '    $P$ | hp',
   '  right case hp2',
-  '    $P$ | an unsupported proof rule',
+  '    $P,
+  'establish hQ : $Q$ | q',
+  'cases k, establish hQ2 : $Q$',
+  '  left case hq',
+  '    $Q$ | hq',
+  '  right case hq2',
+  '    $Q$ | hq2',
+  '$P ∧ Q$ | And.intro using hP and hQ2'
+ ].join('\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,true,'an exact-search obligation remains structurally renderable');
+ const firstCase=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='h');
+ assert.deepEqual(firstCase.branches.map(branch=>branch.status),['open-obligation','complete']);
+ assert.ok(result.rows.some(row=>row.raw==='$P
+ assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
+  'ordinary parent narration after the unfinished split remains represented');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='k');
+ assert.ok(later,'the later case block remains in the parent graph');
+ assert.equal(later.branches.length,2);
+ assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
+  'both later branch graphs remain useful while the earlier branch is open');
+ const final=t;
+ const conclusion=result.rows.find(row=>row.raw==='$P ∧ Q$ | And.intro using hP and hQ2');
+ assert.equal(conclusion.proofStatus,'depends-on-open');
+ assert.ok(conclusion.dependencies.includes('hP'),conclusion.dependencies);
+});
+,
+  'establish hQ : $Q$ | q',
+  'cases k, establish hQ2 : $Q$',
+  '  left case hq',
+  '    $Q$ | hq',
+  '  right case hq2',
+  '    $Q$ | hq2',
+  '$P ∧ Q$ | And.intro using hP and hQ2'
+ ].join('\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,false);
+ assert.equal(result.term,null);
+ assert.ok(result.rows.some(row=>row.raw.includes('unsupported proof rule')),
+  'the unfinished branch remains visible');
+ assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
+  'ordinary parent narration after the unfinished split remains represented');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='k');
+ assert.ok(later,'the later case block remains in the parent graph');
+ assert.equal(later.branches.length,2);
+ assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
+  'both later branch graphs remain useful while the earlier branch is open');
+});
+&&row.proofStatus==='open'),
+  'the unresolved branch proof remains explicit');
+ assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
+  'ordinary parent narration after the unfinished split remains represented');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='k');
+ assert.ok(later,'the later case block remains in the parent graph');
+ assert.equal(later.branches.length,2);
+ assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
+  'both later branch graphs remain useful while the earlier branch is open');
+});
+,
   'establish hQ : $Q$ | q',
   'cases k, establish hQ2 : $Q$',
   '  left case hq',
