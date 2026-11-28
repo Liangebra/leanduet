@@ -110,11 +110,17 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  let remainingGoal=goal;
  const constraintResults=new Map();
  let serial=1;const rows=[],steps=[],openNames=new Set(inheritedOpen),serials=[];let blocked=false,reusedRows=0;
- const localIdentities=new Map(),scopeCounts=new Map();
+ const localIdentities=new Map(),scopeCounts=new Map(),openIdentityIds=new Set();
  for(const name of scope)scopeCounts.set(name,(scopeCounts.get(name)||0)+1);
- scope.forEach((name,index)=>{if(scopeCounts.get(name)===1&&visible.has(name)&&scopeIds[index])localIdentities.set(name,scopeIds[index]);});
+ scope.forEach((name,index)=>{if(scopeCounts.get(name)===1&&visible.has(name))localIdentities.set(name,scopeIds[index]||'context:'+index);});
+ for(const name of inheritedOpen){const id=localIdentities.get(name);if(id)openIdentityIds.add(id);else openNames.delete(name);}
+ const isOpenName=name=>openIdentityIds.has(localIdentities.get(name));
+ const markOpen=name=>{const id=localIdentities.get(name);if(id){openIdentityIds.add(id);openNames.add(name);}};
  const identityAt=line=>scopePrefix==='root'?'line:'+line:scopePrefix+'/line:'+line;
- const remember=(name,line,suffix='')=>localIdentities.set(name,identityAt(line)+suffix);
+ const remember=(name,line,suffix='')=>{
+  const id=identityAt(line)+suffix;localIdentities.set(name,id);
+  if(openIdentityIds.has(id))openNames.add(name);else openNames.delete(name);
+ };
  // The context and all planned names affect the entire draft. Under the
  // same context, reuse only an identical prefix, including choice and
  // conclusion-vs-intermediate role. Reconstruct its local scope exactly.
@@ -150,11 +156,11 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
     steps.push(row.step);
     if(['establish','define','introduce','assume','obtain'].includes(row.step.kind)){
      const {name,type}=row.step;occupied.add(name);visible.add(name);facts.set(name,type);remember(name,row.line);
-     if(row.proofStatus!=='candidate')openNames.add(name);
+     if(row.proofStatus!=='candidate')markOpen(name);
      if(row.step.kind==='obtain'){
       const {evidenceName,evidenceType,copy}=row.step;
       occupied.add(copy);occupied.add(evidenceName);visible.add(evidenceName);facts.set(evidenceName,evidenceType);remember(evidenceName,row.line,':evidence');
-      if(row.proofStatus!=='candidate')openNames.add(evidenceName);
+      if(row.proofStatus!=='candidate')markOpen(evidenceName);
      }
      if(['introduce','assume'].includes(row.step.kind)){remainingGoal=row.remainingGoal;ambiguousNames=ambiguousNames.filter(name=>name!==row.step.name);}
     }
@@ -180,7 +186,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
   // an established theorem and no incomplete draft is exported.
   if(p&&!['define','introduce','assume','infer-proposition','obtain','element-request'].includes(p.kind)&&!last&&!p.conclusion&&(!p.name||!occupied.has(p.name))&&!unavailable(p.type)){
    const step=makeStep(p,false,'?',line);
-   openNames.add(step.name);steps.push(step);row.step=step;
+   markOpen(step.name);steps.push(step);row.step=step;
   }
   rows.push(row);
  }
@@ -275,7 +281,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
        if(candidates.every(c=>JSON.stringify(compileFormula(c.type,{syntax:'lean'}).scoped)===canonical)&&!unavailable(type)){
         p={...p,type};
         const step=makeStep(p,false,'?',line);
-        openNames.add(step.name);steps.push(step);
+        markOpen(step.name);steps.push(step);
         details.step=step;
         details.reason='The proposition type is determined, but its proof is ambiguous; choose a proof candidate.';
        }
@@ -286,13 +292,13 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      p={...p,type:picked.type};
      if(unavailable(p.type))throw Error('The inferred proposition refers to an unavailable local object.');
      if(!visible.has(p.source)){
-      const step=makeStep(p,false,'?',line);openNames.add(step.name);steps.push(step);
+      const step=makeStep(p,false,'?',line);markOpen(step.name);steps.push(step);
       unresolved(p,raw,line,last,{step,candidates,domain,constraints,constraintGroup:group,dependencies:[p.source],resolutionStatus:'needs-context',reason:'The proposition type is determined, but its projection source is still unresolved.'});continue;
      }
-     const dependencies=[...new Set([...picked.premises,...freeNames(picked.type)].filter(n=>openNames.has(n)))];
+     const dependencies=[...new Set([...picked.premises,...freeNames(picked.type)].filter(isOpenName))];
      const proofStatus=dependencies.length?'depends-on-open':'candidate';
      const step=makeStep(p,false,picked.term,line);
-     if(dependencies.length)openNames.add(step.name);
+     if(dependencies.length)markOpen(step.name);
      rows.push({...p,line,status:blocked?'provisional':'translated',proofStatus,resolutionStatus:candidateResolution(proofStatus),dependencies,step,candidates,domain,constraints,constraintGroup:group});steps.push(step);continue;
     }
     if(p.kind==='obtain'){
@@ -308,14 +314,14 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      let copy=stem;
      // Keep the original premise available; destructure a fresh copy.
      let suffix=0;while(occupied.has(copy)||planned.has(copy))copy=stem+'_'+(++suffix);
-     const dependencies=[...new Set([p.source,...freeNames(types.type,types.evidenceType)].filter(n=>openNames.has(n)))];
+     const dependencies=[...new Set([p.source,...freeNames(types.type,types.evidenceType)].filter(isOpenName))];
      const proofStatus=dependencies.length?'depends-on-open':'candidate';
      const step={kind:'obtain',source:p.source,name:p.name,evidenceName:p.evidenceName,copy,...types};
      occupied.add(copy);
      for(const [name,type] of [[step.name,step.type],[step.evidenceName,step.evidenceType]]){
       occupied.add(name);visible.add(name);facts.set(name,type);
       remember(name,line,name===step.evidenceName?':evidence':'');
-      if(dependencies.length)openNames.add(name);
+      if(dependencies.length)markOpen(name);
      }
      rows.push({...p,...types,line,status:blocked?'provisional':'translated',proofStatus,resolutionStatus:candidateResolution(proofStatus),dependencies,step,candidates:operationCandidates});steps.push(step);continue;
     }
@@ -338,8 +344,8 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      const step={kind:p.kind,name:p.name,type:p.type,goalOperation:scopedOperation};
      occupied.add(p.name);visible.add(p.name);facts.set(p.name,p.type);
      remember(p.name,line);
-     const dependencies=names.filter(n=>openNames.has(n));
-     if(dependencies.length)openNames.add(p.name);
+     const dependencies=names.filter(isOpenName);
+     if(dependencies.length)markOpen(p.name);
      const proofStatus=dependencies.length?'depends-on-open':'candidate';
      rows.push({...p,line,status:'translated',proofStatus,resolutionStatus:candidateResolution(proofStatus),dependencies,remainingGoal,step,candidates:operationCandidates});steps.push(step);continue;
     }
@@ -349,12 +355,12 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
       if(choices.has(line))throw resolutionError('A definition has no proof candidate choice.','incompatible-choice');
      const free=freeNames(p.type,p.value);
      for(const n of free)if((planned.has(n)||occupied.has(n)||closed.has(n))&&!visible.has(n))throw Error('Ambiguous or forward reference in definition: '+n);
-     const dependencies=[...free].filter(n=>openNames.has(n));
+     const dependencies=[...free].filter(isOpenName);
      const proofStatus=dependencies.length?'depends-on-open':'candidate';
      const step={kind:'define',name:p.name,type:p.type,value:p.value};
      occupied.add(p.name);visible.add(p.name);facts.set(p.name,p.type);
      remember(p.name,line);
-     if(dependencies.length)openNames.add(p.name);
+     if(dependencies.length)markOpen(p.name);
      rows.push({...p,line,status:blocked?'provisional':'translated',proofStatus,resolutionStatus:candidateResolution(proofStatus),dependencies,step,candidates:[]});steps.push(step);continue;
     }
      if(p.conclusion&&!last)throw resolutionError('A conclusion must be the last inference.','incompatible-target');
@@ -416,10 +422,10 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      if(localTypeMatches===false){const error=Error('Surface type of local premise '+application+' ('+facts.get(application)+') differs structurally from conclusion ('+p.type+'); Lean definitional equality has not been checked.');error.resolutionStatus='incompatible-target';throw error;}
     }
     const applicationPremises=candidates.find(c=>c.term===application)?.premises||application.split(/\s+/);
-    const dependencies=[...new Set([...applicationPremises,...freeNames(p.type)].filter(name=>openNames.has(name)))];
+    const dependencies=[...new Set([...applicationPremises,...freeNames(p.type)].filter(isOpenName))];
     const proofStatus=application==='?'?'open':dependencies.length?'depends-on-open':'candidate';
      const step=makeStep(p,last,application,line);
-    if(step.kind==='establish'&&proofStatus!=='candidate')openNames.add(step.name);
+    if(step.kind==='establish'&&proofStatus!=='candidate')markOpen(step.name);
     const resolutionStatus=application==='?'?(candidates.length?'needs-choice':'open-obligation'):candidateResolution(proofStatus);
     rows.push({...p,line,status:blocked?'provisional':'translated',proofStatus,resolutionStatus,dependencies,step,candidates});steps.push(step);
    }catch(e){unresolved(p,raw,line,last,{resolutionStatus:e.resolutionStatus,reason:e.message});}
