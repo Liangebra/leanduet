@@ -421,6 +421,16 @@ theorem eraseFormula_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
       rw [ih (liftSub s)]
       rw [eraseNat_liftSub s]
 
+/-- The typed fragment's erasure into the generic scope IR preserves
+    identity-based context reindexing as variable substitution. -/
+theorem eraseFormula_reindex {n m : Nat} (p : Formula n) (r : Fin n → Fin m) :
+    eraseFormula (reindexFormula r p) =
+      LeanDuet.Scoped.subst
+        (fun i => (LeanDuet.Scoped.Term.var (r i) : LeanDuet.Scoped.Term m))
+        (eraseFormula p) := by
+  simpa [reindexFormula, eraseNat] using
+    (eraseFormula_subst p (fun i => NatExpr.var (r i)))
+
 /-- A substitution into two free variables specializes to a one-variable
     context without capturing the binder in the formula. -/
 example (ρ : Env 1) :
