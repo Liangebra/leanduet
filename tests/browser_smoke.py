@@ -924,6 +924,59 @@ $P(x)$ | hall x""")
             expect(element_shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
             element_shadow_page.close()
 
+            # A result computed for an older editor revision must not replace the
+            # current revision's unchecked status.
+            stale_page=browser.new_page(viewport={"width":1440,"height":900})
+            stale_page.on("pageerror",lambda error:errors.append(str(error)))
+            stale_page.add_init_script("""(() => {
+              const nativeFetch=window.fetch.bind(window);
+              window.__pendingChecks=[];
+              window.fetch=(input,init)=>{
+                const requestUrl=typeof input==='string'?input:input.url;
+                if(requestUrl.endsWith('/api/check')) {
+                  const pending={signal:init?.signal};
+                  return new Promise(resolve=>{
+                    pending.resolve=resolve;
+                    window.__pendingChecks.push(pending);
+                  });
+                }
+                return nativeFetch(input,init);
+              };
+              window.__finishCheck=(index,status,output)=>{
+                window.__pendingChecks[index].resolve(new Response(
+                  JSON.stringify({status,output}),
+                  {status:200,headers:{'content-type':'application/json'}}
+                ));
+              };
+            })();""")
+            stale_page.goto(url)
+            stale_page.locator("#check").click()
+            stale_page.wait_for_function("window.__pendingChecks?.length === 1")
+            stale_source=stale_page.locator("#lean").input_value()
+            revised_source=stale_source.replace("exact hqr hq","exact hqr (hpq hp)")
+            assert revised_source!=stale_source
+            stale_page.locator("#lean").fill(revised_source)
+            expect(stale_page.locator("#leanDirty")).to_have_text("Edited")
+            expect(stale_page.locator("#verifyState")).to_have_text("Not checked")
+            assert stale_page.evaluate("window.__pendingChecks[0].signal?.aborted") is True
+            expect(stale_page.locator("#check")).to_be_enabled()
+            stale_page.locator("#fromLean").click()
+            expect(stale_page.locator("#leanDirty")).to_have_text("Synced")
+            expect(stale_page.locator("#proseDirty")).to_have_text("Synced")
+            stale_page.locator("#check").click()
+            stale_page.wait_for_function("window.__pendingChecks?.length === 2")
+            expect(stale_page.locator("#verifyState")).to_have_text("Checking…")
+            stale_page.evaluate("window.__finishCheck(0,'passed','STALE REVISION RESULT')")
+            expect(stale_page.locator("#verifyState")).to_have_text("Checking…")
+            expect(stale_page.locator("#output")).to_have_text("Running Lean…")
+            expect(stale_page.locator("#check")).to_be_disabled()
+            stale_page.evaluate("window.__finishCheck(1,'passed','CURRENT REVISION RESULT')")
+            expect(stale_page.locator("#verifyState")).to_have_text("Lean passed")
+            expect(stale_page.locator("#output")).to_have_text("CURRENT REVISION RESULT")
+            expect(stale_page.locator("#output")).not_to_contain_text("STALE REVISION RESULT")
+            expect(stale_page.locator("#check")).to_be_enabled()
+            stale_page.close()
+
             assert not errors, errors
             browser.close()
         print("Browser smoke test passed")

@@ -54,3 +54,13 @@ local alpha-rename cannot preserve a choice after the referenced global
 constant changes. The browser lacks the name-resolution evidence needed to
 recognize all valid field-notation rewrites, so some safe migrations may be
 missed.
+
+
+## Asynchronous checker responses
+
+A checker result is displayed only if it belongs to the current editor revision
+and the newest request generation. Edits abort the browser request and make
+the check control available for the edited source; late out-of-order responses
+are ignored. The regression uses synthetic responses to test this client-side
+freshness rule, not Lean correctness. Browser abort does not ensure that the
+server subprocess stops; the backend retains its 30-second timeout.

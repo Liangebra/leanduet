@@ -271,6 +271,19 @@ may drop a choice that could have been preserved safely with elaborated-name
 evidence. It is a conservative source-level correspondence rule, not a proof
 of semantic equivalence or a general bidirectional lens.
 
+## Asynchronous Lean check result freshness
+
+The browser associates a Lean check request with both the current editor
+revision and a monotonically increasing request generation. Editing either
+representation aborts the in-flight browser fetch, invalidates its generation
+and releases the control for a new check. The generation and revision checks
+remain authoritative if a transport still resolves an aborted request. A
+browser regression deliberately resolves an old synthetic response after a
+new request and verifies that the old result is not rendered. This is a UI
+freshness guarantee only: the test response is synthetic, and browser abort
+does not guarantee that the server stops a running Lean subprocess. The
+backend still applies its existing 30-second subprocess timeout.
+
 ## Browser formula to native IR regression (Issue #10)
 
 `tests/ir_integration.py` now drives the browser formula parser on nested

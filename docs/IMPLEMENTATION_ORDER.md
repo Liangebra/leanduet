@@ -159,7 +159,11 @@ source line position, conclusion role and explicit choices are part of reuse
 conditions. A reused prefix restores the scope, generated-name counter and
 open obligations before recomputing the remaining suffix. The graph is rebuilt
 for each structural edit. Regression tests compare incremental and full
-results, including negative candidate dependencies. This is not arbitrary DAG
+results, including negative candidate dependencies. A browser Lean check is
+bound to its editor revision and request generation: edits abort its fetch and
+release the control, and late responses cannot overwrite a newer check. The
+client abort does not guarantee termination of an already-running backend
+subprocess, which retains a 30-second timeout. This is not arbitrary DAG
 scheduling or general cross-revision identity reconciliation.
 
 ## Conservative wording repair
@@ -180,15 +184,15 @@ text and checks that subsequent edits invalidate the staged patch.
 latency comparison; results are environment-dependent and do not establish a
 real-world latency guarantee. More realistic mathematical corpora and
 cross-version bidirectional testing are still required.
-`tests/fixtures/mathlib-cases.json` stores two small Mathlib cases with their
-prose, controlled drafts, expected structures and theorem headers: compactness
-of a continuous image (topology), and multiplication closure of a subgroup
-(abstract algebra). The JavaScript tests consume the same records, and the
-pinned Mathlib integration compiles both generated candidates. The second case
-also checks that the proof dependency view retains the subgroup, operands,
-membership facts and group structure. These are corpus seeds, not broad
-analysis or algebra coverage; only the compact-image case currently exercises
-the local-lemma syntax.
+`tests/fixtures/mathlib-cases.json` stores five natural-draft fixtures:
+compact images, subgroup multiplication, linear-map additivity, continuous
+composition and submodule addition. The pinned Mathlib integration compiles
+generated candidates; it also checks context and instance dependencies, a
+variable-order edit, a local-lemma proof, and same-typed premise identity.
+Separate proof-refactoring fixtures cover derivative addition, compact image,
+submodule addition and dependent `Fin (n + 1)` witnesses, including local-let
+shape changes. These are reviewed acceptance cases, not broad analysis or
+algebra coverage.
 
 ## Cross-revision draft correspondence (conservative subset)
 

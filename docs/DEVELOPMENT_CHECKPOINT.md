@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `bedf5b8cb8d31d62e5efc08a3a5b0c5389ea5f5c`, after PR #94.
+- `main` is at `2ee3b3afa23610554661d2676a43cff4045d3f69`, after PR #95.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -38,9 +38,16 @@ Updated 2026-11-28 (UTC).
 - PR #22 is merged. Its exact-head Tests run `45965395531` passed; its
   physical source-line mapping, residual-goal matching and local-object
   lifetime fixes remain part of the baseline.
-- On the merged #94 main commit, Pages deployment run `46187967101` passed.
-  The full push Tests run `46187967094` was still in progress at this checkpoint;
-  PR #94's exact-head full Tests run above had passed.
+- PR #94's merged-main push Tests run `46187967094` passed all 29 steps, and
+  Pages deployment `46187967101` passed.
+- PR #95 (“Cancel stale browser Lean checks on edits”) merged as
+  `2ee3b3afa23610554661d2676a43cff4045d3f69`. Exact-head full Tests run `46190505705` passed, including
+  the Playwright out-of-order-response regression. That test uses controlled
+  synthetic responses to validate UI freshness; it does not use them as Lean
+  verification results.
+- PR #95's merge triggered main push Tests run `46192648205` and Pages
+  deployment run `46192648215`. These are post-merge workflow records,
+  distinct from the exact-head PR run above.
 
 ## Proof scopes and open status
 
@@ -78,6 +85,18 @@ Lean model and backend integration steps passed. The generated browser term is
 still independently validated by Lean; a structural draft marked complete is
 not itself an elaboration or kernel-check result.
 
+## Asynchronous Lean check freshness
+
+PR #95 binds each browser check response to its editor revision and request
+generation. An edit aborts the browser fetch and releases the check control so
+the new revision can be checked immediately. A late response is ignored even
+if the transport resolves after abort. The browser regression resolves the old
+synthetic response after a newer request and verifies it cannot replace the
+current status. This establishes client display consistency, not Lean
+verification. Aborting the browser request does not guarantee cancellation of
+an already-running Lean subprocess; the backend keeps its existing 30-second
+timeout.
+
 ## Supported operations and boundaries
 
 The supported scope-aware operations include universal and implication
@@ -98,15 +117,16 @@ unrestricted natural prose and general structure unification are not inferred.
 
 ## Mathlib corpus and semantic dependency evidence
 
-The reviewed fixture set spans compact images, subgroup and submodule closure,
-linear-map additivity, continuous composition, derivatives, dependent
-`Fin (n + 1)` witnesses, local-let proof-shape counterexamples, and distinct
-same-typed premises. PR #90 adds English, Chinese and Japanese aliases for
-`Submodule.add_mem`; the fixture checks that the selected premise identity
-`h2` is used while same-typed `h1` is excluded, and the pinned Mathlib
-integration compiles the generated candidate and checks algebraic instance
-closure. PR #91 checks a dependent existential witness candidate over
-`Fin (n + 1)` and compiles the generated term against pinned Mathlib.
+The reviewed natural-draft fixtures cover five Mathlib examples: compact
+images, subgroup multiplication, linear-map additivity (including a variable
+order edit), continuous composition, and submodule addition. The pinned
+Mathlib integration compiles generated candidates and checks selected context
+and type-class dependencies for these cases. Separate proof-refactoring
+fixtures cover derivatives, compact images, submodule addition and dependent
+`Fin (n + 1)` witnesses, including local-let shape changes and distinct
+same-typed premises. PR #90 checks the cited `h2` identity rather than
+same-typed `h1`; PR #91 compiles the bounded dependent existential candidate
+against pinned Mathlib.
 
 These are reviewed acceptance examples, not broad natural-language coverage.
 Statement matching, candidate structure, context dependency, Lean elaboration,
@@ -148,9 +168,8 @@ The original dependency order in
 Current effort is centered on stage 2 (scope/context), with bounded work in
 stages 3, 4, 5, 6, 7 and 8.
 
-1. Confirm the #94 main push Tests run has completed and retain the successful
-   Pages deployment evidence; exact PR-head checks and post-merge checks are
-   separate records.
+1. Preserve the verified distinction between exact-head CI and post-merge
+   main Tests / Pages runs; PR #95's merged-main checks are recorded above.
 2. Continue Issue #4 with source-anchored IDs for unambiguous insertions,
    deletions and moves; test repeated steps and concurrent-edit conflicts, and
    compare incremental results with cold recomputation.
