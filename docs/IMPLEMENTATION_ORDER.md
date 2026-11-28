@@ -418,11 +418,13 @@ programs preserve both branch graphs and later parent narration while an
 earlier result remains open; a later use carries the dependency instead of
 making that result look closed. Regression cases cover nested conjunction
 proofs, case assumptions, classical reductio binders, and universal binders
-that shadow open names. This is identity-aware status propagation within the
+that shadow open names. This is identity-aware status propagation within
+the supported grammar, not a general dependency-driven evaluator.
+
 The shared `proofScopeOpenIds` and `projectOpenProofBindings` helpers in
 `proof-scope.mjs` provide this projection to case, child-goal, and local-lemma
 operations. An ambiguous duplicate root label resolves to no identity and
-cannot acquire open state by choosing the last occurrence. supported grammar, not a general dependency-driven evaluator.
+cannot acquire open state by choosing the last occurrence.
 
 ### Structural candidates for element requests
 
