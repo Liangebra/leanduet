@@ -299,10 +299,10 @@ test('a universal binder can be alpha-renamed to an outer display name safely',(
  assert.equal(candidates.status,'unique');
  assert.equal(candidates.candidates[0].operation,'universal-introduction');
 
- const input='take x : $Nat$ satisfying $P(x)$\\n$P(x)$ | hall x';
+ const input='take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x';
  const result=createDraftSession().evaluate(input,scope,facts,{goal:'∀ y : Nat, P y'});
  assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
- assert.match(result.term,/intro x[\\s\\S]*exact hall x/);
+ assert.match(result.term,/intro x[\s\S]*exact hall x/);
  const outer=result.graph.nodes.find(node=>node.id==='context:0');
  const introduced=result.graph.nodes.find(node=>node.kind==='introduce');
  const conclusion=result.graph.nodes.find(node=>node.kind==='conclude');
