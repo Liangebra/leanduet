@@ -290,6 +290,7 @@ shadow_intro_node=next(n for n in shadow_intro_nodes
     and {d.get("name") for d in n.get("scope",[])}==shadow_intro_parent_names)
 shadow_intro_backend=infer_chain(shadow_intro_source,shadow_intro_node["path"],shadow_intro_steps)
 assert shadow_intro_backend["status"]=="inferred",shadow_intro_backend
+assert [binding["type"] for binding in shadow_intro_backend["bindings"]]==["Q","Nat"],shadow_intro_backend
 assert "have h : Q" in shadow_intro_backend["term"],shadow_intro_backend
 assert "intro h" in shadow_intro_backend["term"],shadow_intro_backend
 assert "exact hp h" in shadow_intro_backend["term"],shadow_intro_backend
