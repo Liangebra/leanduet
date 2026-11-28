@@ -22,6 +22,19 @@ function freeNames(...expressions){
  for(const expression of expressions)if(expression)visit(compileFormula(expression,{syntax:'lean'}).scoped);
  return [...names];
 }
+function explicitBinderCanShadowParent(target,operation,binding,name){
+ let openedUniversalUnderSameName=false;
+ try{
+  const ast=compileFormula(target,{syntax:'lean'}).ast;
+  openedUniversalUnderSameName=binding?.kind==='universal-variable'&&
+   ['universal-introduction','bounded-universal-introduction'].includes(operation?.kind)&&
+   ((ast.kind==='binder'&&ast.op==='∀'&&ast.name===name)||
+    (ast.kind==='bounded'&&ast.op==='∀'&&ast.name===name));
+ }catch{return false;}
+ const residualKeepsParentName=!openedUniversalUnderSameName&&
+  freeNames(operation.subgoals[0]?.goal).includes(name);
+ return !residualKeepsParentName&&!freeNames(binding?.type).includes(name);
+}
 function unwrap(s){let body=s.trim(),modifiers=[];for(let i=0;i<4;i++){const m=marker.exec(body);if(!m)break;modifiers.push(m[0].trim());body=body.slice(m[0].length);}return {body,modifiers};}
 function parseLine(raw){
  const {body,modifiers}=unwrap(raw);
@@ -86,7 +99,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  if(lines.length>16)throw Error('Use at most sixteen inference lines.');
  const closed=new Set(closedNames);
  const occupied=new Set(scope),visible=new Set(scope.filter((x,i)=>scope.indexOf(x)===i&&scope.lastIndexOf(x)===i));
- const ambiguousNames=[...new Set(scope.filter(name=>scope.indexOf(name)!==scope.lastIndexOf(name)))];
+ let ambiguousNames=[...new Set(scope.filter(name=>scope.indexOf(name)!==scope.lastIndexOf(name)))];
  // Cache syntax by exact text, independently of context. Cached errors are
  // deterministic syntax diagnostics, not semantic failures.
  const syntax=cache?(cache.syntax??=new Map()):new Map();
@@ -128,7 +141,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
       occupied.add(copy);occupied.add(evidenceName);visible.add(evidenceName);facts.set(evidenceName,evidenceType);remember(evidenceName,row.line,':evidence');
       if(row.proofStatus!=='candidate')openNames.add(evidenceName);
      }
-     if(['introduce','assume'].includes(row.step.kind))remainingGoal=row.remainingGoal;
+     if(['introduce','assume'].includes(row.step.kind)){remainingGoal=row.remainingGoal;ambiguousNames=ambiguousNames.filter(name=>name!==row.step.name);}
     }
    }
    reusedRows++;
@@ -294,13 +307,16 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
     if(['introduce','assume'].includes(p.kind)){
       if(last)throw resolutionError('An introduction must be followed by a conclusion.','incompatible-target');
       if(blocked)throw resolutionError('Resolve preceding incomplete wording before extending the goal.','needs-context');
-      if(occupied.has(p.name))throw resolutionError('This local name already exists.','incompatible-choice');
       if(choices.has(line)&&!p.selectedElementCandidate)throw resolutionError('An introduction has no proof candidate choice.','incompatible-choice');
      const goalOperation=planGoalOperation(remainingGoal,{kind:p.kind,name:p.name,type:p.type});
-     p={...p,type:goalOperation.subgoals[0].contextDelta[0].type};
+     const binding=goalOperation.subgoals[0].contextDelta[0];
+     if(occupied.has(p.name)&&!explicitBinderCanShadowParent(remainingGoal,goalOperation,binding,p.name))
+      throw resolutionError('A same-named introduction would capture a visible parent reference; choose a fresh spelling.','incompatible-choice');
+     p={...p,type:binding.type};
      const names=freeNames(p.type);
      for(const n of names)if((planned.has(n)||occupied.has(n)||closed.has(n))&&!visible.has(n))throw Error('Ambiguous or forward reference in introduction: '+n);
      remainingGoal=goalOperation.subgoals[0].goal;
+     ambiguousNames=ambiguousNames.filter(name=>name!==p.name);
      const scopedOperation={...goalOperation,subgoals:goalOperation.subgoals.map(subgoal=>({...subgoal,
       contextDelta:subgoal.contextDelta.map(binding=>({...binding,id:'line:'+line}))
      }))};
@@ -438,14 +454,15 @@ function evaluateScopeAware(input,scope=[],context=new Map(),options={}){
  function extendFromDraft(currentFrame,result){
   let next=currentFrame;
   const idAt=line=>next.id==='root'?'line:'+line:next.id+'/line:'+line;
-  function add(id,name,type,kind){next=extendProofScope(next,{id,name,type,kind});}
+  function add(id,name,type,kind,allowShadow=false){next=extendProofScope(next,{id,name,type,kind},{allowShadow});}
   for(const row of result.rows){
    const step=row.step;if(!step)continue;
    const id=idAt(row.line);
    if(step.kind==='obtain'){
     add(id,step.name,step.type,'witness');
     add(id+':evidence',step.evidenceName,step.evidenceType,'evidence');
-   }else if(['establish','introduce','assume','define'].includes(step.kind))add(id,step.name,step.type,step.kind);
+   }else if(['establish','introduce','assume','define'].includes(step.kind))
+    add(id,step.name,step.type,step.kind,['introduce','assume'].includes(step.kind));
   }
   return next;
  }

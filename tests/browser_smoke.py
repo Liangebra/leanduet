@@ -811,6 +811,46 @@ $R$ | gr localQ"""
             expect(alpha_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
             alpha_page.close()
 
+            shadow_page=browser.new_page(viewport={"width":1440,"height":900})
+            shadow_page.on("pageerror",lambda error:errors.append(str(error)))
+            shadow_page.goto(url)
+            shadow_source="""theorem binder_shadow (x : Nat) (P Q R : Nat → Prop)
+    (h : ∀ n : Nat, P n ∨ Q n)
+    (f : ∀ n : Nat, P n → R n)
+    (g : ∀ n : Nat, Q n → R n) : ∀ x : Nat, R x := by
+  intro x
+  have hPQ : P x ∨ Q x := h x
+  cases hPQ with
+  | inl hp => exact f x hp
+  | inr hq => exact g x hq
+"""
+            shadow_page.locator("#lean").fill(shadow_source)
+            shadow_page.once("dialog",lambda d:d.accept())
+            shadow_page.locator("#adopt").click()
+            shadow_page.locator('[data-view="typed"]').click()
+            shadow_page.locator("#extractTerm").click()
+            expect(shadow_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
+            select_typed_edit(shadow_page,exact_type="∀ (x : Nat), R x")
+            shadow_page.locator("#chainEditor summary").click()
+            shadow_page.locator("#chainFormat").select_option("natural")
+            shadow_page.locator("#chainText").fill("""take x : $Nat$
+establish hPQ : $P(x) ∨ Q(x)$ | h x
+cases hPQ, establish hR : $R(x)$
+  left case hp
+    $R(x)$ | f x hp
+  right case hq
+    $R(x)$ | g x hq
+$R(x)$ | hR""")
+            shadow_page.locator("#compileChain").click()
+            expect(shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"intro x[\s\S]*cases hPQ with[\s\S]*exact f x hp[\s\S]*exact g x hq"))
+            shadow_page.locator("#checkPatch").click()
+            expect(shadow_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            shadow_page.once("dialog",lambda d:d.accept())
+            shadow_page.locator("#applyPatch").click()
+            shadow_page.locator("#check").click()
+            expect(shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
+            shadow_page.close()
+
             assert not errors, errors
             browser.close()
         print("Browser smoke test passed")

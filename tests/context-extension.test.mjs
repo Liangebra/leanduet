@@ -484,3 +484,74 @@ test('all branch-local declarations, not only case binders, expire after closure
  const bound=session.evaluate(prefix+'$∀ temporary : Nat, P$ | external_rule',scope,facts,{goal:'∀ temporary : Nat, P'});
  assert.equal(bound.complete,true,'a bound variable with the same spelling is not an escaping reference');
 });
+
+
+test('an explicit universal binder shadows the old display name with a new identity',()=>{
+ const scope=['x','P','hx'];
+ const facts=new Map([['x','Nat'],['P','Nat → Prop'],['hx','∀ n : Nat, P n']]);
+ const result=draftProof('take x : $Nat$\n$P(x)$ | hx x',scope,facts,{
+  goal:'∀ (x : Nat), P x',scopeIds:['outer-x','predicate','universal-proof']
+ });
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.match(result.term,/intro x[\s\S]*change Nat at x[\s\S]*exact hx x/);
+ const outer=result.graph.nodes.find(node=>node.id==='context:0');
+ const inner=result.graph.nodes.find(node=>node.id==='line:1');
+ const conclusion=result.graph.nodes.find(node=>node.id==='line:2');
+ assert.ok(outer&&inner&&conclusion);
+ assert.equal(outer.kind,'context');
+ assert.equal(inner.kind,'introduce');
+ assert.notEqual(outer.id,inner.id);
+ assert.ok(conclusion.dependencies.includes(inner.id),'the proposition uses the introduced object');
+ assert.ok(!conclusion.dependencies.includes(outer.id),'the old object is shadowed in the child goal');
+
+ const ambiguous=draftProof('take x : $Nat$\n$P(x)$ | hx x',
+  ['x','x','P','hx'],facts,{goal:'∀ (x : Nat), P x'});
+ assert.equal(ambiguous.complete,true,JSON.stringify(ambiguous.rows,null,2));
+ const local=ambiguous.graph.nodes.find(node=>node.id==='line:1');
+ const resultNode=ambiguous.graph.nodes.find(node=>node.id==='line:2');
+ assert.equal(local.kind,'introduce');
+ assert.ok(resultNode.dependencies.includes(local.id),
+  'the lexical introduction resolves its spelling even when the parent spelling was ambiguous');
+});
+
+test('a reused binder name cannot capture a parent reference in its residual goal',()=>{
+ const result=draftProof('take x : $Nat$\n$R(x)$ | h',
+  ['x','R','h'],new Map([['x','Nat'],['R','Nat → Prop'],['h','Prop']]),
+  {goal:'∀ y : Nat, R x'});
+ assert.equal(result.complete,false);
+ assert.match(result.rows[0].reason,/capture|fresh spelling/);
+});
+
+
+test('a shadowed quantifier identity flows into a nested case and matches cold recomputation',()=>{
+ const scope=['x','P','Q','R','h','f','g'];
+ const facts=new Map([
+  ['x','Nat'],['P','Nat → Prop'],['Q','Nat → Prop'],['R','Nat → Prop'],
+  ['h','∀ n : Nat, P n ∨ Q n'],
+  ['f','∀ n : Nat, P n → R n'],['g','∀ n : Nat, Q n → R n']
+ ]);
+ const input='take x : $Nat$\n'+
+  'establish hPQ : $P(x) ∨ Q(x)$ | h x\n'+
+  'cases hPQ, establish hR : $R(x)$\n'+
+  '  left case hp\n    $R(x)$ | f x hp\n'+
+  '  right case hq\n    $R(x)$ | g x hq\n'+
+  '$R(x)$ | hR';
+ const goal='∀ (x : Nat), R x';
+ const session=createDraftSession();
+ const result=session.evaluate(input,scope,facts,{goal});
+ const cold=compileNaturalDraft(input,scope,facts,{goal});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ const stripReuse=({reusedRows,...rest})=>rest;
+ assert.deepEqual(stripReuse(result),stripReuse(cold));
+ assert.match(result.term,/intro x[\s\S]*cases hPQ with[\s\S]*exact f x hp[\s\S]*exact g x hq/);
+ const caseNode=result.graph.nodes.find(node=>node.kind==='cases');
+ assert.equal(caseNode.branches.length,2);
+ assert.ok(caseNode.branches.every(branch=>branch.status==='complete'));
+
+ const editedInput=input.replaceAll('x','y');
+ const edited=session.evaluate(editedInput,scope,facts,{goal});
+ const editedCold=compileNaturalDraft(editedInput,scope,facts,{goal});
+ assert.equal(edited.complete,true,JSON.stringify(edited.rows,null,2));
+ assert.deepEqual(stripReuse(edited),stripReuse(editedCold),
+  'changing the displayed binder name must preserve incremental/full semantic equality');
+});
