@@ -114,3 +114,15 @@ export function proofScopeBindings(scope){
 }
 export function proofScopeNames(scope){return proofScopeBindings(scope).map(binding=>binding.name);}
 export function proofScopeFacts(scope){return new Map(proofScopeBindings(scope).filter(binding=>binding.type!==null).map(binding=>[binding.name,binding.type]));}
+
+/** Resolve open labels once, retaining only uniquely visible binding identities. */
+export function proofScopeOpenIds(scope,names=[]){
+ return new Set(names.map(name=>resolveProofName(scope,name))
+  .filter(result=>result.status==='resolved').map(result=>result.binding.id));
+}
+
+/** Carry open status into a child only when that exact parent object is visible. */
+export function projectOpenProofBindings(parent,child,names=[]){
+ const openIds=proofScopeOpenIds(parent,names);
+ return proofScopeBindings(child).filter(binding=>openIds.has(binding.id)).map(binding=>binding.name);
+}
