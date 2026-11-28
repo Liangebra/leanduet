@@ -151,9 +151,9 @@ assert not ctx["f"]["dependsOnValue"] and not ctx["x"]["dependsOnValue"],ctx
 print("Dependent context closure retained the type of a referenced local object")
 
 # A local let's value can create a context dependency even when its type does not.
-let_source = """theorem local_definition_dependency (n : Nat) : Nat := by
+let_source = """theorem local_definition_dependency (n : Nat) : ∃ k : Nat, k = n + 1 := by
   let m := n + 1
-  exact m
+  exact ⟨m, rfl⟩
 """
 let_tree=extract(let_source)["tree"]
 let_node=next(n for n in walk(let_tree) if n["kind"]=="let" and n.get("binder")=="m")
