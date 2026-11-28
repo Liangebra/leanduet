@@ -52,6 +52,67 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             errors=[]
             page.on("pageerror",lambda error:errors.append(str(error)))
             page.goto(url)
+            structured_goal_bridge=page.evaluate("""async () => {
+                const {compileNaturalDraft}=await import('/natural-draft.mjs');
+                const andGoal='P ∧ Q';
+                const andContext=new Map([['P','Prop'],['Q','Prop'],['hp','P'],['hq','Q']]);
+                const andDraft=compileNaturalDraft([
+                    'split conjunction','  first goal','    $P$ | hp','  second goal','    $Q$ | hq'
+                ].join('\\n'),['P','Q','hp','hq'],andContext,{goal:andGoal});
+                const andSource=[
+                    'theorem browser_bridge_and (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by',
+                    '  exact ⟨hp, hq⟩'
+                ].join('\\n');
+                const natGoal='∀ n : Nat, n = n';
+                const natDraft=compileNaturalDraft([
+                    'induction n','  zero case','    $0 = 0$ | rfl',
+                    '  successor case','    $n_step + 1 = n_step + 1$ | rfl'
+                ].join('\\n'),[],new Map(),{goal:natGoal});
+                const natSource=[
+                    'theorem browser_bridge_nat : ∀ n : Nat, n = n := by',
+                    '  intro n','  rfl'
+                ].join('\\n');
+                async function sendToLean(source,goal,draft,names){
+                    const step=draft.steps.at(-1);
+                    const request=(endpoint,body)=>fetch(endpoint,{method:'POST',
+                        headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+                    const structureResponse=await request('/api/structure',{source});
+                    const structure=await structureResponse.json();
+                    if(!structureResponse.ok)return {draftComplete:draft.complete,structureStatus:structureResponse.status,error:structure.error};
+                    const nodes=[],pending=[structure.tree];
+                    while(pending.length){const node=pending.pop();if(!node)continue;nodes.push(node);pending.push(...(node.children||[]));}
+                    const inScope=node=>names.every(name=>(node.scope||[]).some(entry=>entry.name===name));
+                    let candidates=nodes.filter(node=>node.editable&&node.kind!=='hypothesis'&&node.kind!=='witness'&&node.type===goal&&inScope(node));
+                    if(!candidates.length){
+                        const closure=step.goalOperation?.closure?.name;
+                        candidates=nodes.filter(node=>node.editable&&node.kind!=='hypothesis'&&node.kind!=='witness'&&node.reference===closure&&inScope(node));
+                    }
+                    if(!candidates.length)return {draftComplete:draft.complete,structureStatus:200,error:'No scoped Lean occurrence matched the draft goal.'};
+                    candidates.sort((a,b)=>b.path.length-a.path.length);
+                    const chainResponse=await request('/api/chain',{source,path:candidates[0].path,steps:[step]});
+                    const result=await chainResponse.json();
+                    return {draftComplete:draft.complete,frontendVerification:draft.leanVerification,
+                        structureStatus:structureResponse.status,chainStatus:chainResponse.status,
+                        operationKind:step.kind,planKind:step.goalOperation?.kind,
+                        backendStatus:result.status,term:result.term,error:result.error};
+                }
+                return [
+                    await sendToLean(andSource,andGoal,andDraft,['P','Q','hp','hq']),
+                    await sendToLean(natSource,natGoal,natDraft,[])
+                ];
+            }""")
+            assert len(structured_goal_bridge)==2,structured_goal_bridge
+            bridge_and,bridge_nat=structured_goal_bridge
+            for bridge in structured_goal_bridge:
+                assert bridge["draftComplete"],bridge
+                assert bridge["structureStatus"]==200,bridge
+                assert bridge["chainStatus"]==200,bridge
+                assert bridge["backendStatus"]=="inferred",bridge
+            assert bridge_and["operationKind"]=="and-intro",bridge_and
+            assert "exact hp" in bridge_and["term"] and "exact hq" in bridge_and["term"],bridge_and
+            assert bridge_nat["operationKind"]=="nat-induction",bridge_nat
+            assert "change n_step = n_step at ih" in bridge_nat["term"],bridge_nat
+            
             submodule_candidate_projection=page.evaluate("""async () => {
                 const {compileNaturalDraft}=await import('/natural-draft.mjs');
                 const context=new Map([
