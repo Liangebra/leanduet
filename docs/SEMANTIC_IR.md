@@ -166,19 +166,25 @@ assumptions and intermediate declarations are not traced out of their scope.
 The supported operation is binary disjunction elimination only, bounded to
 eight nested splits and 64 nonblank surface lines. It does not provide general
 inductive case analysis, contradiction, or unrestricted branching prose
-parsing. Recomputing a case block is currently a full block evaluation;
-branch-aware prefix caching remains future work.
+parsing. Scoped row-prefix caches reuse an unchanged prefix only when the
+resolved disjunction object, named case result, and branch constructor keep the
+same scope identity. Physical source addresses are rebased separately.
+Cross-row proposition-hole and element-operation constraints retain an
+offset-sensitive key until their source references can be rebased safely.
+The parent graph and affected block wrappers are still rebuilt; this is bounded
+row reuse, not a shared subtree scheduler.
 
 At the top level and within a branch, supported ordinary inference lines may
 now occur before, between, and after multiple case blocks. The evaluator
 compiles each linear prefix as a continuation rather than prematurely treating
 its last line as the theorem conclusion, extends the structured scope with
-those local declarations, and then parses the next case block. The same
-physical source-line addresses flow into the nested parser. If an earlier
+those local declarations, and then parses the next case block. If an earlier
 linear segment contains an unresolved row, later case structure remains in the
-graph but the combined draft stays incomplete. This composition does not
-broaden the accepted sentence grammar, and nested case bodies are still
-recomputed rather than incrementally reused.
+graph but the combined draft stays incomplete. Cached and cold evaluations are
+compared after line shifts, sibling-preserving edits, nested shadowing, and
+candidate changes; the structured backend separately elaborates a nested case
+with a same-named branch-local source. This composition does not broaden the
+accepted sentence grammar.
 
 ### Named local-lemma return
 
