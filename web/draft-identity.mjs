@@ -102,11 +102,16 @@ function operationLineKey(node){
  return JSON.stringify([node.origin||node.kind,node.kind,operation.kind,operation.logic||null,
   formulaShape(operation.parentGoal),subgoals,closure.kind||null,closureKey,operation.witness||null]);
 }
-const lineKey=n=>{
- if(n.kind==='establish'&&typeof n.name==='string'&&typeof n.type==='string')
-  return JSON.stringify(['named-proof-object',n.name,n.type]);
- return n.origin==='element-request'?JSON.stringify([n.origin,n.raw]):operationLineKey(n)||JSON.stringify([n.origin||n.kind,n.raw]);
-};
+function explicitProofFactKey(node){
+ if(node?.kind!=='establish'||node.nameOrigin!=='explicit'||
+    typeof node.name!=='string'||typeof node.type!=='string')return null;
+ try{return JSON.stringify(['named-proof-object',node.name,compileFormula(node.type,{syntax:'lean'}).scoped]);}
+ catch{return null;}
+}
+const lineKey=n=>explicitProofFactKey(n)||(
+ n.origin==='element-request'?JSON.stringify([n.origin,n.raw]):
+ operationLineKey(n)||JSON.stringify([n.origin||n.kind,n.raw])
+);
 function candidateKey(c,ids,nodesById=new Map(),renamedNames=new Map()){
  if(c.dependencies.some(id=>!ids.has(id)))return null;
  if(c.type&&!c.formula?.tree)return null;
