@@ -46,9 +46,9 @@ compiles the model with the existing `lean/Scoped.lean` check.
 
 The browser exports `toScopedSemantics`, a partial structural map from a
 closed surface formula to versioned JSON with an explicit context size and
-de Bruijn indices. It accepts only explicit Nat binders, bound Nat variables,
-zero, addition, equality, conjunction, implication, truth, falsity, and
-explicitly typed Nat existential binders. An unannotated binder, free
+de Bruijn indices. It accepts only explicit Nat binders, bound Nat variables, zero, addition,
+equality, conjunction, implication, disjunction, negation, equivalence, truth,
+falsity, and explicitly typed Nat existential binders. An unannotated binder, free
 identifier or predicate, nonzero numeral, non-Nat quantifier or other
 unsupported operator returns a coded `ScopedSemanticsError`; the
 projection does not infer a domain or declaration identity.
@@ -61,6 +61,21 @@ renderer on nested universal and existential binders, alpha-renaming,
 same-name shadowing, arithmetic, connectives, truth, and falsity. This is a
 one-way, closed-formula regression bridge. It is not a general decoder, not a
 natural-language or proof-route correspondence.
+
+### Intuitionistic connectives in the typed fragment
+
+The Lean model also includes `disj`, `neg` and `equiv`, interpreted as `∨`,
+`→ False` and `↔` in Lean's proposition universe. The generic `denote_subst`
+proof and the erasure-to-`LeanDuet.Scoped.Term` substitution proof cover these
+constructors, including beneath quantifiers; a mixed quantified regression
+replaces an outer variable while retaining the bound slot. This is a property
+of the bounded Lean syntax and its interpretation, not a classical principle.
+
+The browser's closed-formula and explicit local-Nat projections export
+these constructors, and the IR integration lowers them independently into both
+the typed syntax and its generic erasure. Free proposition names still need
+typed declaration identities, and the projection does not resolve arbitrary
+predicates, dependent domains, or natural-language proof routes.
 
 ## Explicit local Nat contexts
 

@@ -137,6 +137,24 @@ test('bounded scoped semantic projection retains typed constructors and bound id
   left:{kind:'var',index:0},right:{kind:'var',index:0}}}});
 });
 
+test('typed projection supports disjunction, intuitionistic negation and equivalence',()=>{
+ const closed=toScopedSemantics(String.raw`\forall n : \mathbb{N}, (n = 0 \lor n = n) \iff \neg (n = 0)`);
+ const v={kind:'var',index:0},z={kind:'zero'};
+ const eq0={kind:'equal',left:v,right:z};
+ assert.deepEqual(closed.formula,{kind:'all',body:{kind:'equiv',
+  left:{kind:'disj',left:eq0,right:{kind:'equal',left:v,right:v}},
+  right:{kind:'neg',body:eq0}
+ }});
+ const notAlias=toScopedSemantics('∀ (n : Nat), Not (n = 0)',{syntax:'lean'});
+ assert.deepEqual(notAlias.formula,{kind:'all',body:{kind:'neg',body:eq0}});
+ const context=[{id:'object-x',name:'x',type:'Nat'}];
+ const local=toScopedSemanticsInContext('(x = 0 ∨ x = x) ↔ ¬ (x = 0)',{context});
+ assert.deepEqual(local.formula,{kind:'equiv',
+  left:{kind:'disj',left:{kind:'equal',left:v,right:z},right:{kind:'equal',left:v,right:v}},
+  right:{kind:'neg',body:{kind:'equal',left:v,right:z}}
+ });
+});
+
 test('scoped semantic projection reports unsupported mathematics instead of guessing',()=>{
  const cases=[
   ['∀ n : Nat, P(n)','unsupported-predicate'],
