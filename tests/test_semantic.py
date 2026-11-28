@@ -143,7 +143,7 @@ class SemanticTests(unittest.TestCase):
         }
         with patch("semantic._run_lean") as run:
             with self.assertRaisesRegex(ValueError, "planned variable and induction hypothesis"):
-                semantic.infer_chain("theorem t : True := by\\n  trivial", "root", [step])
+                semantic.infer_chain("theorem t : True := by\n  trivial", "root", [step])
             run.assert_not_called()
 
     def test_classical_reductio_requires_a_classical_assumption_delta(self):
