@@ -297,7 +297,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
       if(choices.has(line)&&!p.selectedElementCandidate)throw resolutionError('An introduction has no proof candidate choice.','incompatible-choice');
      const goalOperation=planGoalOperation(remainingGoal,{kind:p.kind,name:p.name,type:p.type});
      const binding=goalOperation.subgoals[0].contextDelta[0];
-     if(occupied.has(p.name)&&!explicitBinderCanShadowParent(remainingGoal,goalOperation,binding,p.name))
+     if(occupied.has(p.name)&&!canShadowGoalIntroduction(remainingGoal,goalOperation,binding,p.name))
       throw resolutionError('A same-named introduction would capture a visible parent reference; choose a fresh spelling.','incompatible-choice');
      p={...p,type:binding.type};
      const names=freeNames(p.type);
