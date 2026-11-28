@@ -153,7 +153,6 @@ function incomplete(input,parsed,branchResults,frame,{goal,choices,closedNames=[
   status:!closed?'open':proofDraftClosesGoal(result)?'complete':'open-obligation'
  }));
  const branchProofIds=branches.map(branch=>branch.resultId).filter(Boolean);
- const caseOpenBindings=proofStatus==='candidate'?[...openBindings]:[...new Set([...openBindings,parsed.resultName])];
  const row={kind:'cases',raw:parsed.head.raw.trim(),line,status:'unresolved',proofStatus:'open',resolutionStatus,reason,
   name:parsed.resultName,type:parsed.type,source:parsed.source,graphId:scopedLineId(frame,line),step:null,branches,branchProofIds};
  const graph=remapProofGraph(buildDraftGraph(proofScopeNames(frame),proofScopeFacts(frame),[row],{goal}),frame);
@@ -245,6 +244,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
  const hasOpenProof=branchResults.some(({result})=>!proofDraftClosesGoal(result));
  const proofStatus=hasOpenProof?'open':branchDependencies.some(id=>inheritedOpenIds.has(id))?'depends-on-open':'candidate';
  const branchProofIds=branches.map(branch=>branch.resultId).filter(Boolean);
+ const caseOpenBindings=proofStatus==='candidate'?[...openBindings]:[...new Set([...openBindings,parsed.resultName])];
  const scopedOperation={...goalOperation,subgoals:branchResults.map(({branch,child})=>{
   const index=branch.constructor==='inl'?0:1,subgoal=goalOperation.subgoals[index];
   return {...subgoal,contextDelta:subgoal.contextDelta.map(binding=>({...binding,
