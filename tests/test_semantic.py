@@ -35,7 +35,7 @@ class SemanticTests(unittest.TestCase):
         self.assertTrue(semantic._ordered_application("Exists.intro a (And.intro hm hp)"))
         self.assertTrue(semantic._ordered_application("f (g (h x))"))
         self.assertTrue(semantic._ordered_application("?"))
-        for bad in ("f (g x", "f g)", "f (by exact h)", "f sorry", "f (g x); sorry", "f (g x)\\n#check Nat", "f " + "x "*9):
+        for bad in ("f (g x", "f g)", "f (by exact h)", "f sorry", "f (g x); sorry", "f (g x)\n#check Nat", "f " + "x "*9):
             self.assertFalse(semantic._ordered_application(bad),bad)
 
     @patch("semantic._run_lean", return_value={"localType":"R","bindings":[{"name":"x","type":"Nat"},{"name":"hx","type":"P x"}]})
@@ -85,14 +85,14 @@ class SemanticTests(unittest.TestCase):
             ],
         }
         result = semantic.infer_chain(
-            "theorem t (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\\n  exact ⟨hp,hq⟩",
+            "theorem t (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\n  exact ⟨hp,hq⟩",
             "root", [step]
         )
         generated = run.call_args.args[0]
         self.assertEqual(result["bindings"], [])
         self.assertIn("show P ∧ Q", generated)
-        self.assertIn("constructor\\n  ·\\n    show P\\n    exact hp", generated)
-        self.assertIn("  ·\\n    show Q\\n    exact hq", generated)
+        self.assertIn("constructor\n  ·\n    show P\n    exact hp", generated)
+        self.assertIn("  ·\n    show Q\n    exact hq", generated)
 
     def test_structured_goal_operation_rejects_mismatched_child_before_lean(self):
         step = {
@@ -112,7 +112,7 @@ class SemanticTests(unittest.TestCase):
         }
         with patch("semantic._run_lean") as run:
             with self.assertRaisesRegex(ValueError, "does not match its planned goal"):
-                semantic.infer_chain("theorem t : True := by\\n  trivial", "root", [step])
+                semantic.infer_chain("theorem t : True := by\n  trivial", "root", [step])
             run.assert_not_called()
 
     def test_local_lemma_interface_rejects_wrong_goal_and_shadowing_before_lean(self):
