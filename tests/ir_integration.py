@@ -613,18 +613,27 @@ print("Existential browser formulas preserve witness scope under context substit
 # projection changes Fin slots; the formal reindexing law relates the two
 # formulas without replacing either object's value.
 reordered_context = [local_context[1], local_context[0]]
-reordered_projection = compile_context_scoped_formula(context_formula_text, reordered_context)
+identity_sensitive_context_formula = "x + y = x"
+old_identity_projection = compile_context_scoped_formula(
+    identity_sensitive_context_formula, local_context)
+reordered_projection = compile_context_scoped_formula(
+    identity_sensitive_context_formula, reordered_context)
 assert reordered_projection["context"] == reordered_context, reordered_projection
 assert {entry["id"] for entry in reordered_projection["context"]} == {
-    entry["id"] for entry in context_projection["context"]
+    entry["id"] for entry in old_identity_projection["context"]
 }, reordered_projection
+assert old_identity_projection["formula"] == {
+    "kind":"equal",
+    "left":{"kind":"add","left":{"kind":"var","index":1},"right":{"kind":"var","index":0}},
+    "right":{"kind":"var","index":1},
+}, old_identity_projection
 assert reordered_projection["formula"] == {
     "kind":"equal",
     "left":{"kind":"add","left":{"kind":"var","index":0},"right":{"kind":"var","index":1}},
-    "right":{"kind":"add","left":{"kind":"var","index":1},"right":{"kind":"var","index":0}},
+    "right":{"kind":"var","index":0},
 }, reordered_projection
 
-old_context_formula = lean_formula(context_projection["formula"], 2)
+old_context_formula = lean_formula(old_identity_projection["formula"], 2)
 new_context_formula = lean_formula(reordered_projection["formula"], 2)
 reordered_quantifier_source = "∀ z : Nat, x + z = y + z"
 old_quantified_projection = compile_context_scoped_formula(
