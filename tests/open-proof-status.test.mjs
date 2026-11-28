@@ -36,3 +36,31 @@ test('a direct exact-search hole stays an open obligation rather than a dependen
  assert.equal(operation.proofStatus,'open');
  assert.deepEqual(operation.subgoals.map(subgoal=>subgoal.status),['open-obligation','complete']);
 });
+
+test('case branches preserve nested dependencies on an open premise',()=>{
+ const input=[
+  'case split h, establish hR : $P ∧ Q$',
+  '  left case hp',
+  '    split conjunction',
+  '      first goal',
+  '        $P$ | hP',
+  '      second goal',
+  '        $Q$ | hQ',
+  '  right case hq',
+  '    split conjunction',
+  '      first goal',
+  '        $P$ | hP',
+  '      second goal',
+  '        $Q$ | hQ'
+ ].join('\\n');
+ const context=new Map([['h','P ∨ P'],['hP','P'],['hQ','Q']]);
+ const result=compileNaturalDraft(input,[...context.keys()],context,{
+  goal:'P ∧ Q',openBindings:['hP']
+ });
+ assert.equal(result.complete,true,'the case result remains a structural candidate');
+ const cases=result.rows.find(row=>row.kind==='cases');
+ assert.equal(cases.proofStatus,'depends-on-open');
+ assert.deepEqual(cases.branches.map(branch=>branch.status),['depends-on-open','depends-on-open']);
+ assert.equal(result.rows.filter(row=>row.kind==='and-intro').length,2);
+ assert.ok(result.rows.filter(row=>row.kind==='and-intro').every(row=>row.proofStatus==='depends-on-open'));
+});
