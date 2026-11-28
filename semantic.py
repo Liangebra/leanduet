@@ -413,7 +413,8 @@ def infer_chain(source, path, steps, project=None):
                         operation.get("inductionVariable") != induction_variable or
                         not isinstance(step_name, str) or not re.fullmatch(_SIMPLE, step_name) or
                         not isinstance(hypothesis_name, str) or not re.fullmatch(_SIMPLE, hypothesis_name) or
-                        step_name == hypothesis_name or not isinstance(delta, list) or len(delta) != 2 or
+                        step_name == hypothesis_name or planned[0].get("contextDelta") != [] or
+                        not isinstance(delta, list) or len(delta) != 2 or
                         not isinstance(delta[0], dict) or not isinstance(delta[1], dict) or
                         delta[0].get("name") != step_name or delta[0].get("type") != "Nat" or
                         delta[0].get("kind") != "induction-variable" or
