@@ -216,7 +216,7 @@
       {
         "kind": "conclude",
         "claim": "((x + y) ∈ S)",
-        "application": "S.add_mem h2 hy"
+        "application": "Submodule.add_mem S h2 hy"
       }
     ],
     "expectedStepKinds": [
