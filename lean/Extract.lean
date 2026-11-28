@@ -22,12 +22,19 @@ partial def shape (e : Expr) : Expr :=
 
 def sameShape (a b : Expr) : Bool := Expr.equal (shape a) (shape b)
 
-/-- A declaration depends on an earlier declaration through its type or let value.
-    This is a syntactic relation on local free-variable identities. -/
+/-- Syntactic dependency in a local declaration's type. -/
+def declTypeDepends (d : LocalDecl) (id : FVarId) : Bool :=
+  d.type.containsFVar id
+
+/-- Syntactic dependency in a local let value. -/
+def declValueDepends (d : LocalDecl) (id : FVarId) : Bool :=
+  match d.value? with
+  | some v => v.containsFVar id
+  | none => false
+
+/-- The transitive telescope closure uses both declaration types and let values. -/
 def declDepends (d : LocalDecl) (id : FVarId) : Bool :=
-  d.type.containsFVar id || (match d.value? with
-    | some v => v.containsFVar id
-    | none => false)
+  declTypeDepends d id || declValueDepends d id
 
 /-- The local context is ordered by introduction. Close the used declarations
     backwards through their dependent types and local definitions. -/
@@ -54,17 +61,38 @@ def localScope (goal : Expr) (editable : Bool) (term : Expr) : MetaM (Array Json
     if !d.isImplementationDetail then
       let matchesType ← if editable then isDefEq d.type goal else pure false
       let mut dependencies : Array Json := #[]
+      let mut typeDependencies : Array Json := #[]
+      let mut valueDependencies : Array Json := #[]
       let mut hiddenDependencies := 0
+      let mut hiddenTypeDependencies := 0
+      let mut hiddenValueDependencies := 0
       for earlier in locals do
-        if earlier.index < d.index && declDepends d earlier.fvarId then
-          if earlier.isImplementationDetail then
-            hiddenDependencies := hiddenDependencies + 1
-          else
-            dependencies := dependencies.push (toJson earlier.index)
+        if earlier.index < d.index then
+          let typeDepends := declTypeDepends d earlier.fvarId
+          let valueDepends := declValueDepends d earlier.fvarId
+          if typeDepends || valueDepends then
+            if earlier.isImplementationDetail then
+              hiddenDependencies := hiddenDependencies + 1
+            else
+              dependencies := dependencies.push (toJson earlier.index)
+          if typeDepends then
+            if earlier.isImplementationDetail then
+              hiddenTypeDependencies := hiddenTypeDependencies + 1
+            else
+              typeDependencies := typeDependencies.push (toJson earlier.index)
+          if valueDepends then
+            if earlier.isImplementationDetail then
+              hiddenValueDependencies := hiddenValueDependencies + 1
+            else
+              valueDependencies := valueDependencies.push (toJson earlier.index)
       entries := entries.push (Json.mkObj [
         ("matchesGoal", toJson matchesType), ("name", toJson d.userName.toString),
         ("contextIndex", toJson d.index), ("dependsOn", Json.arr dependencies),
+        ("dependsOnType", Json.arr typeDependencies),
+        ("dependsOnValue", Json.arr valueDependencies),
         ("hiddenDependencies", toJson hiddenDependencies),
+        ("hiddenTypeDependencies", toJson hiddenTypeDependencies),
+        ("hiddenValueDependencies", toJson hiddenValueDependencies),
         ("usedInTerm", toJson (term.containsFVar d.fvarId)),
         ("usedInType", toJson (goal.containsFVar d.fvarId)),
         ("neededForContext", toJson (needed.contains d.fvarId)),
