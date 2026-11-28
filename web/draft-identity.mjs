@@ -102,7 +102,19 @@ function operationLineKey(node){
  return JSON.stringify([node.origin||node.kind,node.kind,operation.kind,operation.logic||null,
   formulaShape(operation.parentGoal),subgoals,closure.kind||null,closureKey,operation.witness||null]);
 }
-const lineKey=n=>n.origin==='element-request'?JSON.stringify([n.origin,n.raw]):operationLineKey(n)||JSON.stringify([n.origin||n.kind,n.raw]);
+function explicitProofFactKey(node){
+ // Inferred proposition rows may carry a temporary selected type. Their
+ // identity is the inference occurrence and candidate domain, not that
+ // provisional choice. Only an author-written surface type anchors a fact.
+ if(node?.kind!=='establish'||node.origin==='infer-proposition'||node.nameOrigin!=='explicit'||
+    typeof node.name!=='string'||typeof node.type!=='string')return null;
+ try{return JSON.stringify(['named-proof-object',node.name,compileFormula(node.type,{syntax:'lean'}).scoped]);}
+ catch{return null;}
+}
+const lineKey=n=>explicitProofFactKey(n)||(
+ n.origin==='element-request'?JSON.stringify([n.origin,n.raw]):
+ operationLineKey(n)||JSON.stringify([n.origin||n.kind,n.raw])
+);
 function candidateKey(c,ids,nodesById=new Map(),renamedNames=new Map()){
  if(c.dependencies.some(id=>!ids.has(id)))return null;
  if(c.type&&!c.formula?.tree)return null;
@@ -153,6 +165,11 @@ function matchingContent(a,b,oldIds,newIds){
  const oldScope=(a.scopeRefs||[]).map(x=>oldIds.get(x));
  const newScope=(b.scopeRefs||[]).map(x=>newIds.get(x));
  if(oldScope.includes(undefined)||newScope.includes(undefined)||!same(oldScope,newScope))return false;
+ if(a.kind==='cases'||b.kind==='cases'){
+  if(a.kind!=='cases'||b.kind!=='cases')return false;
+  const oldSource=oldIds.get(a.sourceRef),newSource=newIds.get(b.sourceRef);
+  if(oldSource===undefined||newSource===undefined||oldSource!==newSource)return false;
+ }
  if(a.origin==='element-request'&&b.origin===a.origin)return a.raw===b.raw;
  if(a.origin==='infer-proposition'&&b.origin===a.origin){
   // The hole is the introduction; resolving its type is not a new
@@ -160,6 +177,14 @@ function matchingContent(a,b,oldIds,newIds){
   const left=(a.typeDomain||[]).map(c=>candidateKey(c,oldIds));
   const right=(b.typeDomain||[]).map(c=>candidateKey(c,newIds));
   return left.length>0&&!left.includes(null)&&!right.includes(null)&&same(left,right);
+ }
+ const namedFact=explicitProofFactKey(a);
+ if(namedFact&&namedFact===explicitProofFactKey(b)){
+  // The author named the proposition and wrote its type explicitly. Its
+  // proof term is a construction route, so changing that route updates
+  // dependencies without replacing the proposition object.
+  return !!a.formula.tree&&!!b.formula.tree&&
+   same(stableTree(a.formula.tree,oldIds),stableTree(b.formula.tree,newIds));
  }
  return !!a.formula.tree&&!!b.formula.tree&&same(stableTree(a.formula.tree,oldIds),stableTree(b.formula.tree,newIds))&&same(stableTree(a.value?.tree,oldIds),stableTree(b.value?.tree,newIds));
 }

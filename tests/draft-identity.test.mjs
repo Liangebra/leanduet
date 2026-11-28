@@ -14,11 +14,11 @@ test('unique unchanged occurrences retain identity when source lines move',()=>{
  assert.equal(current.ids.get('line:3'),old.ids.get('line:2'));
  assert.deepEqual([...migrateDraftChoices(old,current,choices)],[[2,'And.right h']]);
 });
-test('changing a statement does not automatically transfer its identity or selection',()=>{
+test('editing a named fact proof route keeps its proposition identity but drops a stale selection',()=>{
  const choices=new Map([[1,'And.right h']]);
  const old=reconcileDraftIdentity(null,graph(original,facts,choices));
  const current=reconcileDraftIdentity(old,graph(original.replace('from h','And.right using h')));
- assert.notEqual(current.ids.get('line:1'),old.ids.get('line:1'));
+ assert.equal(current.ids.get('line:1'),old.ids.get('line:1'));
  assert.equal(migrateDraftChoices(old,current,choices).size,0);
 });
 test('same wording with ambiguous repeated occurrences is not reconciled',()=>{
@@ -384,4 +384,140 @@ test('ambiguous new context names invalidate unresolved type references without 
  const newUnrelated=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='g');
  assert.equal(after.ids.get(newUnrelated.id),before.ids.get(oldUnrelated.id),
   'a context whose unresolved names did not change keeps its identity');
+});
+
+
+test('named child facts keep identity through unrelated local proof insertions',()=>{
+ const ctx=new Map([['P','Prop'],['h','P ∨ P']]),scope=[...ctx.keys()];
+ const base='cases h, establish hR : $P$\n'+
+  '  left case hp\n    establish ha : $P$ | hp\n    $P$ | ha\n'+
+  '  right case hq\n    establish ha : $P$ | hq\n    $P$ | ha\n'+
+  '$P$ | hR';
+ const extended=base.replace('    establish ha : $P$ | hp\n',
+  '    establish hb : $P$ | hp\n    establish ha : $P$ | hp\n');
+ const evaluate=text=>compileNaturalDraft(text,scope,ctx,{goal:'P'});
+ const beforeResult=evaluate(base),extendedResult=evaluate(extended);
+ assert.equal(beforeResult.complete,true,JSON.stringify(beforeResult.rows,null,2));
+ assert.equal(extendedResult.complete,true,JSON.stringify(extendedResult.rows,null,2));
+ const before=reconcileDraftIdentity(null,beforeResult.graph);
+ const withInsertion=reconcileDraftIdentity(before,extendedResult.graph);
+ const cases=result=>result.graph.nodes.find(node=>node.kind==='cases');
+ const branch=(result,constructor)=>cases(result).branches.find(item=>item.constructor===constructor).graph;
+ const local=(graph,name)=>graph.nodes.find(node=>node.kind==='establish'&&node.name===name);
+ const leftBefore=branch(beforeResult,'inl'),leftExtended=branch(extendedResult,'inl');
+ const rightBefore=branch(beforeResult,'inr'),rightExtended=branch(extendedResult,'inr');
+ const oldLeft=local(leftBefore,'ha'),newLeft=local(leftExtended,'ha');
+ const oldRight=local(rightBefore,'ha'),newRight=local(rightExtended,'ha');
+ assert.ok(oldLeft&&newLeft&&oldRight&&newRight,JSON.stringify({left:leftBefore.nodes,right:rightBefore.nodes},null,2));
+ assert.notEqual(newLeft.id,oldLeft.id,'the physical child address shifts after insertion');
+ assert.equal(withInsertion.ids.get(newLeft.id),before.ids.get(oldLeft.id),
+  'the named left fact retains its identity after an unrelated local proof is inserted');
+ assert.equal(withInsertion.ids.get(newRight.id),before.ids.get(oldRight.id),
+  'the same display name in the sibling branch retains its separate identity');
+ assert.notEqual(before.ids.get(oldLeft.id),before.ids.get(oldRight.id),
+  'sibling facts with the same name and type remain different objects');
+ const oldConclusion=leftBefore.nodes.find(node=>node.kind==='conclude'&&node.raw==='$P$ | ha');
+ const newConclusion=leftExtended.nodes.find(node=>node.kind==='conclude'&&node.raw==='$P$ | ha');
+ assert.ok(oldConclusion&&newConclusion);
+ assert.equal(withInsertion.ids.get(newConclusion.id),before.ids.get(oldConclusion.id),
+  'the branch conclusion keeps identity when its cited local fact is matched');
+ const afterRemoval=reconcileDraftIdentity(withInsertion,beforeResult.graph);
+ assert.equal(afterRemoval.ids.get(oldLeft.id),withInsertion.ids.get(newLeft.id),
+  'the fact identity survives removing the unrelated local proof');
+ assert.equal(afterRemoval.ids.get(oldConclusion.id),withInsertion.ids.get(newConclusion.id),
+  'the dependent conclusion identity survives the reverse edit');
+});
+
+test('changing a named fact proof route updates premise edges and preserves a downstream choice',()=>{
+ const scope=['P','hp','hq'];
+ const facts=new Map([['P','Prop'],['hp','P'],['hq','P']]);
+ const source=premise=>'establish ha : $P$ | '+premise+'\n$P$';
+ const choices=new Map([[2,'ha']]);
+ const beforeResult=draftProof(source('hp'),scope,facts,{goal:'P',choices});
+ const afterResult=draftProof(source('hq'),scope,facts,{goal:'P'});
+ assert.equal(beforeResult.complete,true,JSON.stringify(beforeResult.rows,null,2));
+ assert.equal(afterResult.complete,true,JSON.stringify(afterResult.rows,null,2));
+ const before=reconcileDraftIdentity(null,beforeResult.graph);
+ const after=reconcileDraftIdentity(before,afterResult.graph);
+ const beforeFact=beforeResult.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ const afterFact=afterResult.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ assert.ok(beforeFact&&afterFact);
+ assert.equal(beforeFact.nameOrigin,'explicit');
+ assert.equal(after.ids.get(afterFact.id),before.ids.get(beforeFact.id),
+  'the same proposition keeps identity while its construction route changes');
+ const oldHp=beforeResult.graph.nodes.find(node=>node.name==='hp'&&node.id.startsWith('context:'));
+ const newHq=afterResult.graph.nodes.find(node=>node.name==='hq'&&node.id.startsWith('context:'));
+ assert.ok(oldHp&&newHq,JSON.stringify(beforeResult.graph.nodes,null,2));
+ assert.ok(beforeFact.dependencies.includes(oldHp.id));
+ assert.ok(afterFact.dependencies.includes(newHq.id));
+ assert.notDeepEqual(afterFact.dependencies,beforeFact.dependencies,
+  'the graph replaces the proof dependency edge independently of object identity');
+ assert.deepEqual([...migrateDraftChoices(before,after,choices)],[[2,'ha']],
+  'the downstream choice follows ha because its selected premise identity is unchanged');
+ const oldWithConclusion=draftProof('establish ha : $P$ | hp\n$P$ | ha',scope,facts,{goal:'P'});
+ const otherFacts=new Map([...facts,['Q','Prop']]);
+ const otherScope=[...scope,'Q'];
+ const changedType=draftProof('establish ha : $Q$ | hq\n$P$ | hp',otherScope,otherFacts,{goal:'P'});
+ const prior=reconcileDraftIdentity(null,oldWithConclusion.graph);
+ const changed=reconcileDraftIdentity(prior,changedType.graph);
+ const priorFact=oldWithConclusion.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ const changedFact=changedType.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ assert.notEqual(changed.ids.get(changedFact.id),prior.ids.get(priorFact.id),
+  'a change to the proposition type retires the local fact identity');
+});
+
+
+test('changing a disjunction source retires its case and branch-local identities',()=>{
+ const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
+ const scope=[...facts.keys()];
+ const source='cases h, establish hR : $P$\n'+
+  '  left case hp\n    $P$ | hp\n'+
+  '  right case hq\n    $P$ | hq\n'+
+  '$P$ | hR';
+ const make=text=>compileNaturalDraft(text,scope,facts,{goal:'P'}).graph;
+ const oldGraph=make(source),newGraph=make(source.replace('cases h,','cases j,'));
+ const old=reconcileDraftIdentity(null,oldGraph);
+ const current=reconcileDraftIdentity(old,newGraph);
+ const oldCase=oldGraph.nodes.find(node=>node.kind==='cases');
+ const newCase=newGraph.nodes.find(node=>node.kind==='cases');
+ assert.ok(oldCase?.sourceRef&&newCase?.sourceRef);
+ assert.notEqual(old.ids.get(oldCase.sourceRef),current.ids.get(newCase.sourceRef),
+  'the branch context is rooted in a different parent object');
+ assert.notEqual(current.ids.get(newCase.id),old.ids.get(oldCase.id),
+  'same target and branch types do not make two case eliminations the same operation');
+ assert.notEqual(current.ids.get(newCase.branches[0].binding.id),old.ids.get(oldCase.branches[0].binding.id),
+  'branch-local assumptions follow their source elimination');
+});
+
+
+test('a nested case split records the locally shadowing source object',()=>{
+ const facts=new Map([['P','Prop'],['h','(P ∨ P) ∨ (P ∨ P)']]);
+ const scope=[...facts.keys()];
+ const source=[
+  'cases h, establish outer : $P$',
+  '  left case h',
+  '    cases h, establish inner : $P$',
+  '      left case hx',
+  '        $P$ | hx',
+  '      right case hy',
+  '        $P$ | hy',
+  '    $P$ | inner',
+  '  right case r',
+  '    cases r, establish innerR : $P$',
+  '      left case r1',
+  '        $P$ | r1',
+  '      right case r2',
+  '        $P$ | r2',
+  '    $P$ | innerR',
+  '$P$ | outer'
+ ].join('\n');
+ const result=compileNaturalDraft(source,scope,facts,{goal:'P'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ const outer=result.graph.nodes.find(node=>node.kind==='cases');
+ const left=outer.branches.find(branch=>branch.constructor==='inl');
+ const inner=left.graph.nodes.find(node=>node.kind==='cases');
+ assert.ok(outer.sourceRef&&left.binding?.id&&inner);
+ assert.equal(inner.sourceRef,left.binding.id,
+  'the inner split uses the shadowing branch assumption, not the same-named root context');
+ assert.notEqual(inner.sourceRef,outer.sourceRef);
 });

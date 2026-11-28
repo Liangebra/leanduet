@@ -248,7 +248,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
    id:child.localBindingIds[0],scopeId:child.id
   }))};
  })};
- const step={kind:'cases',source:parsed.source,name:parsed.resultName,type:parsed.type,branches,goalOperation:scopedOperation};
+ const step={kind:'cases',source:parsed.source,sourceRef:sourceBinding.binding.id,name:parsed.resultName,type:parsed.type,branches,goalOperation:scopedOperation};
  const caseRow={kind:'cases',name:parsed.resultName,type:parsed.type,raw:parsed.head.raw.trim(),line:parsed.head.line,
   graphId:parentResultId,status:'translated',proofStatus,resolutionStatus:proofStatus==='open'?'open-obligation':proofStatus==='depends-on-open'?'depends-on-open':'candidate-unverified',
   step,goalOperation:scopedOperation,branches,branchDependencies,branchProofIds,dependencies:[sourceBinding.binding.id,...branchDependencies,...branchProofIds]};
