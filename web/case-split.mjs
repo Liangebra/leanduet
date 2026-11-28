@@ -202,7 +202,9 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
   const hidden=resolveProofName(frame,branch.name);
   if(hidden.status!=='missing'&&(hasFreeName(parsed.type,branch.name)||hasFreeName(branchTypes[branch.constructor],branch.name)))
    throw Error('A branch-local name would capture a parent reference in the branch goal or assumption type; use a fresh spelling.');
-  const childId=frame.id+'/case:'+parsed.head.line+':'+branch.constructor;
+  // A branch cache follows both the resolved disjunction object and the
+  // explicitly named result. Source offsets remain separate from scope identity.
+  const childId=frame.id+'/case:'+sourceBinding.binding.id+':'+parsed.resultName+':'+branch.constructor;
   const child=forkProofScope(frame,{id:childId,goal:parsed.type,binding:{
    id:childId+':binding',name:branch.name,type:branchTypes[branch.constructor],kind:'case-assumption'
   },allowShadow:true});
