@@ -228,13 +228,16 @@ function scopedProp(node,contextSize) {
    scopedSemanticsFailure('unsupported-binder-domain','only an explicit Nat binder is supported');
   return {kind:constructor,body:scopedProp(node.body,contextSize+1)};
  }
+ if(node?.kind==='unary'){
+  if(node.op==='¬')return {kind:'neg',body:scopedProp(node.body,contextSize)};
+  scopedSemanticsFailure('unsupported-proposition-operator','the unary proposition operator '+node.op+' is not in this fragment');
+ }
  if(node?.kind==='binary'){
   if(node.op==='=')
    return {kind:'equal',left:scopedNatExpr(node.left,contextSize),right:scopedNatExpr(node.right,contextSize)};
-  if(node.op==='∧')
-   return {kind:'and',left:scopedProp(node.left,contextSize),right:scopedProp(node.right,contextSize)};
-  if(node.op==='→')
-   return {kind:'imp',left:scopedProp(node.left,contextSize),right:scopedProp(node.right,contextSize)};
+  const constructors={'∧':'and','→':'imp','∨':'disj','↔':'equiv'};
+  if(Object.hasOwn(constructors,node.op))
+   return {kind:constructors[node.op],left:scopedProp(node.left,contextSize),right:scopedProp(node.right,contextSize)};
   scopedSemanticsFailure('unsupported-proposition-operator','the proposition operator '+node.op+' is not in this fragment');
  }
  if(node?.kind==='call')
@@ -322,13 +325,16 @@ function contextualProp(node,context,depth) {
    scopedSemanticsFailure('unsupported-binder-domain','only an explicit Nat binder is supported');
   return {kind:constructor,body:contextualProp(node.body,context,depth+1)};
  }
+ if(node?.kind==='unary'){
+  if(node.op==='¬')return {kind:'neg',body:contextualProp(node.body,context,depth)};
+  scopedSemanticsFailure('unsupported-proposition-operator','the unary proposition operator '+node.op+' is not in this fragment');
+ }
  if(node?.kind==='binary'){
   if(node.op==='=')
    return {kind:'equal',left:contextualNatExpr(node.left,context,depth),right:contextualNatExpr(node.right,context,depth)};
-  if(node.op==='∧')
-   return {kind:'and',left:contextualProp(node.left,context,depth),right:contextualProp(node.right,context,depth)};
-  if(node.op==='→')
-   return {kind:'imp',left:contextualProp(node.left,context,depth),right:contextualProp(node.right,context,depth)};
+  const constructors={'∧':'and','→':'imp','∨':'disj','↔':'equiv'};
+  if(Object.hasOwn(constructors,node.op))
+   return {kind:constructors[node.op],left:contextualProp(node.left,context,depth),right:contextualProp(node.right,context,depth)};
   scopedSemanticsFailure('unsupported-proposition-operator','the proposition operator '+node.op+' is not in this fragment');
  }
  if(node?.kind==='call')
