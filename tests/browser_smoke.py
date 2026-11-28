@@ -867,7 +867,7 @@ take h : $Nat$
 $P(h)$ | hp h""")
             shadow_page.locator("#inferChain").click()
             expect(shadow_page.locator("#chainStatus")).to_contain_text("inferred by Lean",timeout=120000)
-            expect(shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"have h : Q[\\s\\S]*intro h[\\s\\S]*exact hp h"))
+            expect(shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"have h : Q[\s\S]*intro h[\s\S]*exact hp h"))
             shadow_page.locator("#checkPatch").click()
             expect(shadow_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
             shadow_page.once("dialog",lambda d:d.accept())
