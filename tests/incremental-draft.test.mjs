@@ -73,9 +73,9 @@ test('unchanged sibling proof rows are reused after an earlier branch edit and s
 test('same-typed disjunction sources have different branch cache scopes',()=>{
  const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
  const names=[...facts.keys()];
- const source='cases h, establish hr : $P$\\n'+
-  '  left case hp\\n    $P$ | hp\\n'+
-  '  right case hq\\n    $P$ | hq\\n'+
+ const source='cases h, establish hr : $P$\n'+
+  '  left case hp\n    $P$ | hp\n'+
+  '  right case hq\n    $P$ | hq\n'+
   '$P$ | hr';
  const session=createDraftSession();
  const before=session.evaluate(source,names,facts,{goal:'P'});
