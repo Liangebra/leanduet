@@ -249,6 +249,41 @@ let's value is `x` and its type depends on `n`, and confirms that the
 excluding same-typed `h1`. This is one checked dependent example, not a
 general proof of dependency minimality.
 
+A separate Mathlib fixture connects the bounded phrases for submodule
+addition to `Submodule.add_mem`. It contains distinct same-typed premises
+`h1 h2 : x ∈ S`; the selected candidate uses `h2`, and the graph retains
+that object's identity while excluding unused `h1`. The pinned integration
+compiles the browser-generated candidate and checks the required algebraic
+instances. English, Chinese and Japanese aliases resolve to this declaration.
+This is one explicitly curated concept link, not a general mathematical
+ontology or semantic theorem retriever.
+
+
+## Conservative candidate-choice migration across edits
+
+The browser carries a selected candidate across a local alpha-renaming only
+when the renamed references correspond to uniquely identified local
+dependencies. The normalizer rewrites unqualified identifiers; dotted names
+such as `Foo.image` remain unchanged. This prevents a local binder rename
+from making a changed global theorem appear to be the same candidate. Because
+the browser has no Lean name-resolution result for field notation, this rule
+may drop a choice that could have been preserved safely with elaborated-name
+evidence. It is a conservative source-level correspondence rule, not a proof
+of semantic equivalence or a general bidirectional lens.
+
+## Asynchronous Lean check result freshness
+
+The browser associates a Lean check request with both the current editor
+revision and a monotonically increasing request generation. Editing either
+representation aborts the in-flight browser fetch, invalidates its generation
+and releases the control for a new check. The generation and revision checks
+remain authoritative if a transport still resolves an aborted request. A
+browser regression deliberately resolves an old synthetic response after a
+new request and verifies that the old result is not rendered. This is a UI
+freshness guarantee only: the test response is synthetic, and browser abort
+does not guarantee that the server stops a running Lean subprocess. The
+backend still applies its existing 30-second subprocess timeout.
+
 ## Browser formula to native IR regression (Issue #10)
 
 `tests/ir_integration.py` now drives the browser formula parser on nested

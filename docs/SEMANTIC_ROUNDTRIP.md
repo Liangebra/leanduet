@@ -24,6 +24,15 @@ and transitive dependence on open obligations. Unresolved prose still blocks
 fragment export; explicit formula-only obligations may be exported as
 `exact?` searches, never as checked proofs.
 
+Nested proof scopes distinguish a direct open obligation from a result that
+depends on an open parent binding. Inherited open state is resolved to the
+visible binding identity before entering a case or child goal, so a local
+binder that shadows the same display name does not inherit the parent's
+status. Later rows can remain structurally available while carrying the open
+dependency. This status propagation says nothing about Lean verification or
+narrative fidelity.
+
+
 ## Cross-revision identity
 
 Draft correspondence compares goal formulas and context types by their
@@ -39,4 +48,19 @@ proof narrative is faithful. A selected candidate may follow a local
 alpha-renaming only when every renamed reference is a uniquely identified
 dependency in that candidate; ambiguous names and changed proof dependencies
 do not migrate. Unsupported or structurally changed targets or types do not
-retain correspondence.
+retain correspondence. PR #94 additionally limits spelling normalization to
+unqualified identifiers: dotted names such as `Foo.image` remain fixed, so a
+local alpha-rename cannot preserve a choice after the referenced global
+constant changes. The browser lacks the name-resolution evidence needed to
+recognize all valid field-notation rewrites, so some safe migrations may be
+missed.
+
+
+## Asynchronous checker responses
+
+A checker result is displayed only if it belongs to the current editor revision
+and the newest request generation. Edits abort the browser request and make
+the check control available for the edited source; late out-of-order responses
+are ignored. The regression uses synthetic responses to test this client-side
+freshness rule, not Lean correctness. Browser abort does not ensure that the
+server subprocess stops; the backend retains its 30-second timeout.

@@ -159,7 +159,11 @@ source line position, conclusion role and explicit choices are part of reuse
 conditions. A reused prefix restores the scope, generated-name counter and
 open obligations before recomputing the remaining suffix. The graph is rebuilt
 for each structural edit. Regression tests compare incremental and full
-results, including negative candidate dependencies. This is not arbitrary DAG
+results, including negative candidate dependencies. A browser Lean check is
+bound to its editor revision and request generation: edits abort its fetch and
+release the control, and late responses cannot overwrite a newer check. The
+client abort does not guarantee termination of an already-running backend
+subprocess, which retains a 30-second timeout. This is not arbitrary DAG
 scheduling or general cross-revision identity reconciliation.
 
 ## Conservative wording repair
@@ -180,15 +184,15 @@ text and checks that subsequent edits invalidate the staged patch.
 latency comparison; results are environment-dependent and do not establish a
 real-world latency guarantee. More realistic mathematical corpora and
 cross-version bidirectional testing are still required.
-`tests/fixtures/mathlib-cases.json` stores two small Mathlib cases with their
-prose, controlled drafts, expected structures and theorem headers: compactness
-of a continuous image (topology), and multiplication closure of a subgroup
-(abstract algebra). The JavaScript tests consume the same records, and the
-pinned Mathlib integration compiles both generated candidates. The second case
-also checks that the proof dependency view retains the subgroup, operands,
-membership facts and group structure. These are corpus seeds, not broad
-analysis or algebra coverage; only the compact-image case currently exercises
-the local-lemma syntax.
+`tests/fixtures/mathlib-cases.json` stores five natural-draft fixtures:
+compact images, subgroup multiplication, linear-map additivity, continuous
+composition and submodule addition. The pinned Mathlib integration compiles
+generated candidates; it also checks context and instance dependencies, a
+variable-order edit, a local-lemma proof, and same-typed premise identity.
+Separate proof-refactoring fixtures cover derivative addition, compact image,
+submodule addition and dependent `Fin (n + 1)` witnesses, including local-let
+shape changes. These are reviewed acceptance cases, not broad analysis or
+algebra coverage.
 
 ## Cross-revision draft correspondence (conservative subset)
 
@@ -198,8 +202,14 @@ references agree retain their IDs after insertions/deletions. Duplicate
 occurrences, altered text, changed context, or unresolved formula structure
 are not automatically equated. A selected candidate migrates only if its
 schema, term and mapped premise identities still agree. The browser always
-invalidates staged Lean output on edits. This is deliberately not arbitrary
-alpha-renaming, persistent workspace serialization, or kernel identity.
+invalidates staged Lean output on edits. PR #94 adds a narrower candidate-choice
+migration rule: unqualified local identifier tokens may be normalized under a
+unique local alpha-renaming, while dotted names such as `Foo.image` are kept
+literal. This prevents a local rename from masking a changed qualified
+declaration. The lexical rule can miss valid field-notation migrations; without
+Lean resolution, it makes no claim that a dotted token is definitely global.
+This is not arbitrary alpha-renaming, persistent workspace serialization, or
+kernel identity.
 
 ## Discourse-reference constraints
 
@@ -404,6 +414,27 @@ show that no mathematical explanation exists. At the result level,
 until independent checking and author-intent review occur. This classification
 now has a bounded structural alternative family for element introduction and
 witness extraction, described below.
+
+### Identity-based propagation of open proof states
+
+When entering a case arm or child goal, inherited open status is resolved in
+the parent scope and projected into the child by binding identity. A local
+binder with the same display name shadows the parent object and does not
+inherit its open status. A direct unresolved step remains an
+`open-obligation`; a structurally usable proof that depends on an open parent
+object is `depends-on-open`. These states remain distinct from Lean
+elaboration, kernel verification, and mathematical fidelity. Sequential case
+programs preserve both branch graphs and later parent narration while an
+earlier result remains open; a later use carries the dependency instead of
+making that result look closed. Regression cases cover nested conjunction
+proofs, case assumptions, classical reductio binders, and universal binders
+that shadow open names. This is identity-aware status propagation within
+the supported grammar, not a general dependency-driven evaluator.
+
+The shared `proofScopeOpenIds` and `projectOpenProofBindings` helpers in
+`proof-scope.mjs` provide this projection to case, child-goal, and local-lemma
+operations. An ambiguous duplicate root label resolves to no identity and
+cannot acquire open state by choosing the last occurrence.
 
 ### Structural candidates for element requests
 
