@@ -113,7 +113,7 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             assert bridge_and["operationKind"]=="and-intro",bridge_and
             assert "exact hp" in bridge_and["term"] and "exact hq" in bridge_and["term"],bridge_and
             assert bridge_nat["operationKind"]=="nat-induction",bridge_nat
-            assert "change n_step = n_step at ih" in bridge_nat["term"],bridge_nat
+            assert "change (n_step = n_step) at ih" in bridge_nat["term"],bridge_nat
             
             submodule_candidate_projection=page.evaluate("""async () => {
                 const {compileNaturalDraft}=await import('/natural-draft.mjs');
