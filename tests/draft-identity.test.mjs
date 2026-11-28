@@ -385,3 +385,82 @@ test('ambiguous new context names invalidate unresolved type references without 
  assert.equal(after.ids.get(newUnrelated.id),before.ids.get(oldUnrelated.id),
   'a context whose unresolved names did not change keeps its identity');
 });
+
+
+test('nested branch identities survive unrelated local context insertion and removal',()=>{
+ const ctx=new Map([['P','Prop'],['h','P ∨ P']]),scope=[...ctx.keys()];
+ const base='cases h, establish hR : $P$\\n'+
+  '  left case hp\\n    establish ha : $P$ | hp\\n    $P$ | ha\\n'+
+  '  right case hq\\n    establish ha : $P$ | hq\\n    $P$ | ha\\n'+
+  '$P$ | hR';
+ const extended=base.replace('    establish ha : $P$ | hp\\n',
+  '    establish hb : $P$ | hp\\n    establish ha : $P$ | hp\\n');
+ const evaluate=text=>compileNaturalDraft(text,scope,ctx,{goal:'P'});
+ const beforeResult=evaluate(base),extendedResult=evaluate(extended);
+ assert.equal(beforeResult.complete,true,JSON.stringify(beforeResult.rows,null,2));
+ assert.equal(extendedResult.complete,true,JSON.stringify(extendedResult.rows,null,2));
+ const before=reconcileDraftIdentity(null,beforeResult.graph);
+ const withInsertion=reconcileDraftIdentity(before,extendedResult.graph);
+ const cases=result=>result.graph.nodes.find(node=>node.kind==='cases');
+ const branch=(result,constructor)=>cases(result).branches.find(item=>item.constructor===constructor).graph;
+ const local=(graph,name)=>graph.nodes.find(node=>node.kind==='context'&&node.name===name);
+ const leftBefore=branch(beforeResult,'inl'),leftExtended=branch(extendedResult,'inl');
+ const rightBefore=branch(beforeResult,'inr'),rightExtended=branch(extendedResult,'inr');
+ const oldLeft=local(leftBefore,'ha'),newLeft=local(leftExtended,'ha');
+ const oldRight=local(rightBefore,'ha'),newRight=local(rightExtended,'ha');
+ assert.ok(oldLeft&&newLeft&&oldRight&&newRight);
+ assert.notEqual(newLeft.id,oldLeft.id,'the physical child address shifted after insertion');
+ assert.equal(withInsertion.ids.get(newLeft.id),before.ids.get(oldLeft.id),
+  'the left child object follows its unique local declaration signature');
+ assert.equal(withInsertion.ids.get(newRight.id),before.ids.get(oldRight.id),
+  'the same display name in the sibling scope retains its separate identity');
+ assert.notEqual(before.ids.get(oldLeft.id),before.ids.get(oldRight.id),
+  'same-named objects in sibling branches remain distinct');
+ const oldConclusion=leftBefore.nodes.find(node=>node.raw==='$P$ | ha');
+ const newConclusion=leftExtended.nodes.find(node=>node.raw==='$P$ | ha');
+ assert.ok(oldConclusion&&newConclusion);
+ assert.equal(withInsertion.ids.get(newConclusion.id),before.ids.get(oldConclusion.id),
+  'the dependent conclusion keeps identity after its referenced child object is matched');
+ const afterRemoval=reconcileDraftIdentity(withInsertion,beforeResult.graph);
+ assert.equal(afterRemoval.ids.get(oldLeft.id),withInsertion.ids.get(newLeft.id),
+  'removing the unrelated local declaration restores the same object correspondence');
+ assert.equal(afterRemoval.ids.get(oldConclusion.id),withInsertion.ids.get(newConclusion.id),
+  'the dependent conclusion identity survives the reverse edit');
+});
+
+test('ambiguous nested declarations are not guessed and do not cross sibling scopes',()=>{
+ const makeGraph=duplicateLeft=>{
+  const leftContexts=[
+   {id:'left:binding',kind:'context',name:'hp',type:'P',ambiguousName:false,dependencies:[]},
+   {id:'left:ha',kind:'context',name:'ha',type:'P',ambiguousName:!!duplicateLeft,dependencies:[]},
+   ...(duplicateLeft?[{id:'left:ha2',kind:'context',name:'ha',type:'P',ambiguousName:true,dependencies:[]}]:[])
+  ];
+  const rightContexts=[
+   {id:'right:binding',kind:'context',name:'hq',type:'P',ambiguousName:false,dependencies:[]},
+   {id:'right:ha',kind:'context',name:'ha',type:'P',ambiguousName:false,dependencies:[]}
+  ];
+  const caseNode={id:'line:1',kind:'cases',origin:'cases',raw:'cases h',scopeRefs:['context:h'],dependencies:[],
+   formula:{tree:{kind:'id',value:'P'}},value:null,alternatives:[],branches:[
+    {id:'left:case',constructor:'inl',binding:{id:'left:binding'},graph:{goal:'P',nodes:[...leftContexts]}},
+    {id:'right:case',constructor:'inr',binding:{id:'right:binding'},graph:{goal:'P',nodes:rightContexts}}
+   ]};
+  return {schema:1,identity:'revision-local',goal:'P',nodes:[
+   {id:'context:h',kind:'context',name:'h',type:'P ∨ P',ambiguousName:false,dependencies:[]},caseNode
+  ]};
+ };
+ const originalGraph=makeGraph(false),ambiguousGraph=makeGraph(true);
+ const before=reconcileDraftIdentity(null,originalGraph);
+ const after=reconcileDraftIdentity(before,ambiguousGraph);
+ const oldCases=originalGraph.nodes.find(node=>node.kind==='cases');
+ const newCases=ambiguousGraph.nodes.find(node=>node.kind==='cases');
+ const oldLeft=oldCases.branches[0].graph.nodes.find(node=>node.name==='ha');
+ const newLeft=newCases.branches[0].graph.nodes.find(node=>node.name==='ha');
+ const oldRight=oldCases.branches[1].graph.nodes.find(node=>node.name==='ha');
+ const newRight=newCases.branches[1].graph.nodes.find(node=>node.name==='ha');
+ assert.notEqual(after.ids.get(newLeft.id),before.ids.get(oldLeft.id),
+  'a now-ambiguous local declaration does not inherit a unique object identity');
+ assert.equal(after.ids.get(newRight.id),before.ids.get(oldRight.id),
+  'an unchanged sibling declaration remains scoped to its own branch');
+ assert.notEqual(before.ids.get(oldLeft.id),before.ids.get(oldRight.id),
+  'matching signatures in different branches never share identity');
+});
