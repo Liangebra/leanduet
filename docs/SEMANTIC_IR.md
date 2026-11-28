@@ -249,6 +249,16 @@ let's value is `x` and its type depends on `n`, and confirms that the
 excluding same-typed `h1`. This is one checked dependent example, not a
 general proof of dependency minimality.
 
+A separate Mathlib fixture connects the bounded phrases for submodule
+addition to `Submodule.add_mem`. It contains distinct same-typed premises
+`h1 h2 : x ∈ S`; the selected candidate uses `h2`, and the graph retains
+that object's identity while excluding unused `h1`. The pinned integration
+compiles the browser-generated candidate and checks the required algebraic
+instances. English, Chinese and Japanese aliases resolve to this declaration.
+This is one explicitly curated concept link, not a general mathematical
+ontology or semantic theorem retriever.
+
+
 ## Browser formula to native IR regression (Issue #10)
 
 `tests/ir_integration.py` now drives the browser formula parser on nested
