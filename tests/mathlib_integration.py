@@ -134,6 +134,29 @@ witness_needed={declaration["name"] for declaration in exists_intro["scope"]
 assert set(dependent_witness["expectedContextClosure"]).issubset(witness_needed),exists_intro
 print("Mathlib dependent witness: extracted term retains carrier, predicate, witness, and evidence dependencies")
 
+# Send the same browser-generated operation plan through the backend's scoped
+# Lean occurrence replacement. The generated candidate and this replacement
+# are independently elaborated under the dependent Fin context.
+dependent_operation_script=r"""
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const example="""+json.dumps(dependent_witness,ensure_ascii=False)+r""";
+const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
+if(!result.complete||result.steps.at(-1)?.kind!=='exists-intro')throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.steps.at(-1)));
+"""
+dependent_operation=json.loads(subprocess.run(
+    ["node","--input-type=module"],input=dependent_operation_script,text=True,
+    cwd=root,check=True,capture_output=True).stdout)
+assert dependent_operation["goalOperation"]["kind"]=="existential-introduction",dependent_operation
+backend_dependent_operation=infer_chain(
+    dependent_witness_source,exists_intro["path"],[dependent_operation],project)
+assert backend_dependent_operation["status"]=="inferred",backend_dependent_operation
+assert backend_dependent_operation["bindings"]==[],backend_dependent_operation
+assert "refine ⟨x, ?_⟩" in backend_dependent_operation["term"],backend_dependent_operation
+assert "exact hx" in backend_dependent_operation["term"],backend_dependent_operation
+print("Mathlib dependent witness: browser operation re-elaborated by the Lean backend at the scoped Exists.intro occurrence")
+
+
 # This second corpus case crosses from topology to abstract algebra. The prose
 # names the subgroup closure rule and supplies its two membership premises;
 # the goal, data dependencies, and theorem application are checked separately.
