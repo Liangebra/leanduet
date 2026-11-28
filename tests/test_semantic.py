@@ -1,3 +1,4 @@
+import copy
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -93,6 +94,49 @@ class SemanticTests(unittest.TestCase):
         self.assertIn("show P ∧ Q", generated)
         self.assertIn(r"constructor\n  ·\n    show P\n    exact hp", generated)
         self.assertIn(r"  ·\n    show Q\n    exact hq", generated)
+
+    def test_goal_operation_rejects_false_context_deltas_before_lean(self):
+        base = {
+            "kind":"and-intro", "type":"P ∧ Q",
+            "goalOperation":{
+                "kind":"conjunction-introduction", "parentGoal":"P ∧ Q", "logic":"intuitionistic",
+                "closure":{"kind":"constructor","name":"And.intro"},
+                "subgoals":[
+                    {"id":"first","goal":"P","contextDelta":[]},
+                    {"id":"second","goal":"Q","contextDelta":[]},
+                ],
+            },
+            "subgoals":[
+                {"id":"first","goal":"P","steps":[{"kind":"conclude","type":"P","application":"hp"}]},
+                {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
+            ],
+        }
+        for delta in ([{"name":"ghost","type":"True","kind":"assumption"}], None, "not-a-delta"):
+            with self.subTest(delta=delta), patch("semantic._run_lean") as run:
+                bad = copy.deepcopy(base)
+                bad["goalOperation"]["subgoals"][0]["contextDelta"] = delta
+                with self.assertRaisesRegex(ValueError, "does not introduce child-local objects"):
+                    semantic.infer_chain("theorem t : True := by\n  trivial", "root", [bad])
+                run.assert_not_called()
+
+    def test_classical_reductio_requires_a_classical_assumption_delta(self):
+        step = {
+            "kind":"classical-reductio", "type":"P", "assumptionName":"hnot", "assumptionType":"(¬ P)",
+            "goalOperation":{
+                "kind":"classical-reductio", "parentGoal":"P", "logic":"classical",
+                "closure":{"kind":"classical-principle","name":"Classical.byContradiction"},
+                "subgoals":[{"id":"contradiction","goal":"False","contextDelta":[
+                    {"name":"hnot","type":"(¬ P)","kind":"local-definition"}
+                ]}],
+            },
+            "subgoals":[{"id":"contradiction","goal":"False","steps":[
+                {"kind":"conclude","type":"False","application":"hnn hnot"}
+            ]}],
+        }
+        with patch("semantic._run_lean") as run:
+            with self.assertRaisesRegex(ValueError, "planned local negation assumption"):
+                semantic.infer_chain("theorem t : True := by\n  trivial", "root", [step])
+            run.assert_not_called()
 
     def test_structured_goal_operation_rejects_mismatched_child_before_lean(self):
         step = {
