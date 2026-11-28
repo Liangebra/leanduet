@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from semantic import extract
+from semantic import extract, infer_chain
 source = """theorem composition (P Q R : Prop) (hpq : P → Q) (hqr : Q → R) : P → R := by
   intro hp
   exact hqr (hpq hp)
@@ -31,6 +31,124 @@ ex_falso_source = """theorem intuitionistic_contradiction_elimination (P Q : Pro
 ex_falso_result=extract(ex_falso_source)
 assert ex_falso_result["declaration"]=="intuitionistic_contradiction_elimination",ex_falso_result
 print("Lean independently elaborated negation elimination and subsequent intuitionistic ex falso")
+# These structured operations use the same scoped child-goal contract as the
+# browser draft. infer_chain rebuilds each candidate inside the selected Lean
+# theorem, so success below is an independent Lean elaboration check.
+from semantic import infer_chain
+
+def operation_plan(kind, target, logic, closure_kind, closure_name, subgoals, **fields):
+    plan = {
+        "kind": kind, "parentGoal": target, "logic": logic,
+        "closure": {"kind": closure_kind, "name": closure_name},
+        "subgoals": subgoals,
+    }
+    plan.update(fields)
+    return plan
+
+def operation_step(kind, target, plan, children, **fields):
+    step = {"kind": kind, "type": target, "goalOperation": plan, "subgoals": children}
+    step.update(fields)
+    return step
+
+def check_operation(source, step, fragments):
+    result = infer_chain(source, "root", [step])
+    assert result["status"] == "inferred", result
+    assert result["bindings"] == [], result
+    for fragment in fragments:
+        assert fragment in result["term"], result["term"]
+    return result
+
+and_goal = "P ∧ Q"
+and_plan = operation_plan("conjunction-introduction", and_goal, "intuitionistic",
+    "constructor", "And.intro", [
+        {"id":"first","goal":"P","contextDelta":[]},
+        {"id":"second","goal":"Q","contextDelta":[]},
+    ])
+check_operation(
+    "theorem structured_and (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\\n  exact ⟨hp,hq⟩",
+    operation_step("and-intro", and_goal, and_plan, [
+        {"id":"first","goal":"P","steps":[{"kind":"conclude","type":"P","application":"hp"}]},
+        {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
+    ]),
+    ["constructor", "exact hp", "exact hq"],
+)
+
+iff_goal = "P ↔ Q"
+iff_plan = operation_plan("iff-introduction", iff_goal, "intuitionistic",
+    "constructor", "Iff.intro", [
+        {"id":"forward","goal":"(P → Q)","contextDelta":[]},
+        {"id":"reverse","goal":"(Q → P)","contextDelta":[]},
+    ])
+check_operation(
+    "theorem structured_iff (P Q : Prop) (hpq : P → Q) (hqp : Q → P) : P ↔ Q := by\\n  exact ⟨hpq,hqp⟩",
+    operation_step("iff-intro", iff_goal, iff_plan, [
+        {"id":"forward","goal":"(P → Q)","steps":[
+            {"kind":"introduce","name":"hp","type":"P"},
+            {"kind":"conclude","type":"Q","application":"hpq hp"},
+        ]},
+        {"id":"reverse","goal":"(Q → P)","steps":[
+            {"kind":"introduce","name":"hq","type":"Q"},
+            {"kind":"conclude","type":"P","application":"hqp hq"},
+        ]},
+    ]),
+    ["Iff.intro", "hpq hp", "hqp hq"],
+)
+
+classical_goal = "P"
+classical_plan = operation_plan("classical-reductio", classical_goal, "classical",
+    "classical-principle", "Classical.byContradiction", [
+        {"id":"contradiction","goal":"False","contextDelta":[
+            {"name":"hnot","type":"(¬ P)","kind":"classical-assumption"},
+        ]},
+    ])
+check_operation(
+    "theorem structured_classical (P : Prop) (hnn : ¬ ¬ P) : P := by\\n  exact Classical.byContradiction (fun h => hnn h)",
+    operation_step("classical-reductio", classical_goal, classical_plan, [
+        {"id":"contradiction","goal":"False","steps":[
+            {"kind":"conclude","type":"False","application":"hnn hnot"},
+        ]},
+    ], assumptionName="hnot", assumptionType="(¬ P)"),
+    ["Classical.byContradiction", "intro hnot", "hnn hnot"],
+)
+
+exists_goal = "∃ n : Nat, n = 0"
+exists_plan = operation_plan("existential-introduction", exists_goal, "dependent-function",
+    "constructor", "Exists.intro", [
+        {"id":"witness-property","goal":"x = 0","contextDelta":[]},
+    ], witness="x", witnessId="context:x")
+check_operation(
+    "theorem structured_exists (x : Nat) (hx : x = 0) : ∃ n : Nat, n = 0 := by\\n  exact ⟨x,hx⟩",
+    operation_step("exists-intro", exists_goal, exists_plan, [
+        {"id":"witness-property","goal":"x = 0","steps":[
+            {"kind":"conclude","type":"x = 0","application":"hx"},
+        ]},
+    ], witness="x"),
+    ["refine ⟨x, ?_⟩", "show x = 0", "exact hx"],
+)
+
+induction_goal = "∀ n : Nat, n + 0 = n"
+induction_plan = operation_plan("nat-induction", induction_goal, "inductive",
+    "recursor", "Nat.rec", [
+        {"id":"base","goal":"0 + 0 = 0","contextDelta":[]},
+        {"id":"successor","goal":"(k + 1) + 0 = k + 1","contextDelta":[
+            {"name":"k","type":"Nat","kind":"induction-variable"},
+            {"name":"ih","type":"k + 0 = k","kind":"induction-hypothesis"},
+        ]},
+    ], inductionVariable="n", stepName="k", inductionHypothesisName="ih")
+check_operation(
+    "theorem structured_nat_induction : ∀ n : Nat, n + 0 = n := by\\n  intro n\\n  induction n with\\n  | zero => rfl\\n  | succ k ih => simpa using congrArg Nat.succ ih",
+    operation_step("nat-induction", induction_goal, induction_plan, [
+        {"id":"base","goal":"0 + 0 = 0","steps":[
+            {"kind":"conclude","type":"0 + 0 = 0","application":"rfl"},
+        ]},
+        {"id":"successor","goal":"(k + 1) + 0 = k + 1","steps":[
+            {"kind":"conclude","type":"(k + 1) + 0 = k + 1","application":"congrArg (Nat.succ) ih"},
+        ]},
+    ], inductionVariable="n"),
+    ["induction n with", "exact rfl", "congrArg (Nat.succ) ih"],
+)
+print("Lean independently elaborated conjunction, equivalence, explicit classical reductio, existential introduction, and Nat induction goal operations")
+
 
 # The readable type keeps source binder names; its structural companion erases
 # only binder display names and metadata. Bound-variable occurrences remain.
