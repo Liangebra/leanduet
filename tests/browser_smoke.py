@@ -54,6 +54,7 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             page.goto(url)
             structured_goal_bridge=page.evaluate("""async () => {
                 const {compileNaturalDraft}=await import('/natural-draft.mjs');
+                const {sameScopedFormula}=await import('/math-formula.mjs');
                 const andGoal='P ∧ Q';
                 const andContext=new Map([['P','Prop'],['Q','Prop'],['hp','P'],['hq','Q']]);
                 const andDraft=compileNaturalDraft([
@@ -82,12 +83,13 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
                     const nodes=[],pending=[structure.tree];
                     while(pending.length){const node=pending.pop();if(!node)continue;nodes.push(node);pending.push(...(node.children||[]));}
                     const inScope=node=>names.every(name=>(node.scope||[]).some(entry=>entry.name===name));
-                    let candidates=nodes.filter(node=>node.editable&&node.kind!=='hypothesis'&&node.kind!=='witness'&&node.type===goal&&inScope(node));
+                    const typeMatches=node=>typeof node.type==='string'&&sameScopedFormula(node.type,goal,{syntax:'lean'});
+                    let candidates=nodes.filter(node=>node.editable&&node.kind!=='hypothesis'&&node.kind!=='witness'&&typeMatches(node)&&inScope(node));
                     if(!candidates.length){
                         const closure=step.goalOperation?.closure?.name;
                         candidates=nodes.filter(node=>node.editable&&node.kind!=='hypothesis'&&node.kind!=='witness'&&node.reference===closure&&inScope(node));
                     }
-                    if(!candidates.length)return {draftComplete:draft.complete,structureStatus:200,error:'No scoped Lean occurrence matched the draft goal.'};
+                    if(!candidates.length)return {draftComplete:draft.complete,structureStatus:200,error:'No scoped Lean occurrence matched the draft goal.',available:nodes.filter(node=>node.editable).map(node=>({kind:node.kind,type:node.type,reference:node.reference,scope:(node.scope||[]).map(entry=>entry.name)}))};
                     candidates.sort((a,b)=>b.path.length-a.path.length);
                     const chainResponse=await request('/api/chain',{source,path:candidates[0].path,steps:[step]});
                     const result=await chainResponse.json();
@@ -106,7 +108,7 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             for bridge in structured_goal_bridge:
                 assert bridge["draftComplete"],bridge
                 assert bridge["structureStatus"]==200,bridge
-                assert bridge["chainStatus"]==200,bridge
+                assert bridge.get("chainStatus")==200,bridge
                 assert bridge["backendStatus"]=="inferred",bridge
             assert bridge_and["operationKind"]=="and-intro",bridge_and
             assert "exact hp" in bridge_and["term"] and "exact hq" in bridge_and["term"],bridge_and
