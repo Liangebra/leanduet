@@ -62,6 +62,20 @@ same-name shadowing, arithmetic, connectives, truth, and falsity. This is a
 one-way, closed-formula regression bridge. It is not a general decoder, not a
 natural-language or proof-route correspondence.
 
+### Intuitionistic connectives in the typed fragment
+
+The Lean model also includes `disj`, `neg` and `equiv`, interpreted as `∨`,
+`→ False` and `↔` in Lean's proposition universe. The generic `denote_subst`
+proof and the erasure-to-`LeanDuet.Scoped.Term` substitution proof cover these
+constructors, including beneath quantifiers; a mixed quantified regression
+replaces an outer variable while retaining the bound slot. This is a property
+of the bounded Lean syntax and its interpretation, not a classical principle.
+
+The browser projection described above has not yet been extended to export
+these constructors. The added formal fragment therefore does not imply
+browser-to-Lean connective coverage, arbitrary proposition support, or a
+semantic correspondence for proof routes.
+
 ## Explicit local Nat contexts
 
 A separate `toScopedSemanticsInContext` projection accepts an explicit finite
