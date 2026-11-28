@@ -1,7 +1,7 @@
 import {buildDraftGraph} from './draft-graph.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {planGoalOperation} from './context-extension.mjs';
-import {closeProofScope,extendProofScope,forkGoalScope,proofScopeFacts,proofScopeNames,resolveProofName} from './proof-scope.mjs';
+import {closeProofScope,extendProofScope,forkGoalScope,proofScopeBindings,proofScopeFacts,proofScopeNames,resolveProofName} from './proof-scope.mjs';
 import {renderChain} from './proof-chain.mjs';
 import {graphNodes,proofContextDependencies,proofResultId,remapProofGraph} from './case-split.mjs';
 
@@ -52,6 +52,11 @@ export function goalOperationHeader(text){
 }
 export function hasGoalOperationHeader(text){return !!goalOperationHeader(text);}
 export function hasConjunctionGoalHeader(text){return goalOperationHeader(text)?.kind==='conjunction-introduction';}
+
+function visibleOpenBindings(parent,child,openBindings){
+ const identities=new Set(openBindings.map(name=>resolveProofName(parent,name)).filter(result=>result.status==='resolved').map(result=>result.binding.id));
+ return proofScopeBindings(child).filter(binding=>identities.has(binding.id)).map(binding=>binding.name);
+}
 
 function parseBlock(input,lineOffset){
  if(typeof input!=='string'||input.length>12000)throw Error('Draft exceeds 12000 characters.');
@@ -168,7 +173,7 @@ export function compileGoalOperationProgram(input,frame,{goal=null,choices=new M
   const child=forkGoalScope(frame,{id:childId,goal:plan.goal,bindings,allowShadow:true});
   const siblingNames=reserved.flatMap((names,siblingIndex)=>siblingIndex===index?[]:[...names]);
   const result=compileSegment(subgoal.sourceLines.join('\n'),child,{goal:plan.goal,choices,lineOffset:subgoal.bodyLineOffset,
-   closedNames:[...new Set([...closedNames,...siblingNames])],openBindings,cache});
+   closedNames:[...new Set([...closedNames,...siblingNames])],openBindings:visibleOpenBindings(frame,child,openBindings),cache});
   let closed=null;
   if(result.complete){
    const conclusion=result.steps.at(-1);
