@@ -470,9 +470,9 @@ test('changing a named fact proof route updates premise edges and preserves a do
 test('changing a disjunction source retires its case and branch-local identities',()=>{
  const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
  const scope=[...facts.keys()];
- const source='cases h, establish hR : $P$\\n'+
-  '  left case hp\\n    $P$ | hp\\n'+
-  '  right case hq\\n    $P$ | hq\\n'+
+ const source='cases h, establish hR : $P$\n'+
+  '  left case hp\n    $P$ | hp\n'+
+  '  right case hq\n    $P$ | hq\n'+
   '$P$ | hR';
  const make=text=>compileNaturalDraft(text,scope,facts,{goal:'P'}).graph;
  const oldGraph=make(source),newGraph=make(source.replace('cases h,','cases j,'));
