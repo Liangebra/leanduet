@@ -265,3 +265,26 @@ the JavaScript parser implements `ScopedSemantics`, that all browser ASTs map
 to native `Expr`, or that structural equality is general mathematical
 equivalence. Free identifiers, dependent domains, partial formulas and other
 unsupported grammar remain outside this test.
+
+
+### Identity-preserving context reindexing
+
+For the explicit Nat-context projection, ordered context records map unique
+names to de Bruijn slots and retain stable ids as metadata. Reordering the same
+records should reindex those slots; it should not substitute one mathematical
+object for another. The map from old slots to new slots is supplied by the
+caller. Only when that map is the permutation induced by the stable ids does it
+represent an identity-preserving reorder; the Lean function does not check the
+ids or prove bijectivity.
+
+LeanDuet.ScopedSemantics.reindexFormula specializes substitution to variables.
+The denotation theorem states how interpretation follows the supplied slot map.
+The erasure theorem shows that the same map commutes with forgetting the typed
+Nat/Prop annotations into the generic scope-indexed term language. The IR
+integration test checks the browser projections before and after reordering
+the same ids, compiles the formula reindexing and denotation equations, and
+checks erasure through a quantifier binder.
+
+This bridge covers only explicit Nat contexts. It does not prove persistent
+identity reconciliation, dependent-context reindexing, or a map from arbitrary
+browser expressions to native Lean Expr.
