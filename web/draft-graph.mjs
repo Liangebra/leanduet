@@ -82,7 +82,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
   const goalOperation=step?.goalOperation||row.goalOperation;
   const subgoalRefs=subgoalStep?[...(row.dependencies||[]),...(subgoals||[]).flatMap(subgoal=>subgoal.dependencies||[]),...(subgoals||[]).map(subgoal=>subgoal.resultId).filter(Boolean)]:[];
   const fallbackKind=row.kind==='cases'?'cases':subgoalKinds.has(row.kind)?row.kind:'unresolved';
-  const node={id,kind:step?.kind||fallbackKind,name:step?.name||(row.kind==='infer-proposition'?row.name:row.name||null),type:row.type||null,raw:row.raw,modifiers:row.modifiers||[],formula:parsed,
+  const node={id,kind:step?.kind||fallbackKind,name:step?.name||(row.kind==='infer-proposition'?row.name:row.name||null),...(step?.nameOrigin?{nameOrigin:step.nameOrigin}:{}),type:row.type||null,raw:row.raw,modifiers:row.modifiers||[],formula:parsed,
    proofStatus:row.proofStatus||'open',resolutionStatus:row.resolutionStatus||'open-obligation',status:row.status,application,alternatives,value,...(row.domain?{origin:'infer-proposition',typeDomain:row.domain.map(alternative),constraints:row.constraints,constraintRefs,constraintGroup:group?.id||null}:{}),
    ...(branches?{branches}:{}),...(subgoals?{subgoals}:{}),...(goalOperation?{goalOperation}:{}),
    ...(row.operationConstraint?{operationConstraint:row.operationConstraint}:{}),...(row.rejectedCandidates?{rejectedCandidates:row.rejectedCandidates}:{}),
