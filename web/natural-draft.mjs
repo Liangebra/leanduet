@@ -97,10 +97,16 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
   syntax.set(raw,entry);return entry;
  });
  const planned=new Set(parsed.flatMap(p=>[p.value?.name,p.value?.evidenceName]).filter(Boolean));
- const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')?JSON.stringify([input,[...choices]]):null;
+ // Joint inference constraints contain cross-row source addresses. Keep
+ // their cache key offset-sensitive until that whole candidate graph can be
+ // rebased; ordinary proof rows below have a row-local address map.
+ const lookahead=parsed.some(p=>['infer-proposition','element-request'].includes(p.value?.kind))
+  ?JSON.stringify([input,[...choices],lineOffset]):null;
  const inheritedOpen=[...new Set(openBindings)];
- const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lineOffset,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
- const signatures=lines.map(({raw,line},i)=>JSON.stringify([raw,line,i===lines.length-1&&!continuation,choices.has(line),choices.get(line)]));
+ const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
+ const signatures=lines.map(({raw,line},index)=>JSON.stringify([
+  raw,index,index===lines.length-1&&!continuation,choices.has(line),choices.get(line)
+ ]));
  let remainingGoal=goal;
  const constraintResults=new Map();
  let serial=1;const rows=[],steps=[],openNames=new Set(inheritedOpen),serials=[];let blocked=false,reusedRows=0;
@@ -113,9 +119,31 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // same context, reuse only an identical prefix, including choice and
  // conclusion-vs-intermediate role. Reconstruct its local scope exactly.
  const previous=cache?.previous;
+ const rebasedLines=new Map();
+ const lineAddressKeys=new Set(['id','scopeId','resultId','bindingId','graphId','parentId','dependencies','refs']);
+ function rebaseCachedValue(value,key=''){
+  if(typeof value==='string'){
+   if(!lineAddressKeys.has(key))return value;
+   return value.replace(/(^|[^A-Za-z0-9_])line:(\d+)/g,(match,prefix,number)=>
+    prefix+'line:'+(rebasedLines.get(Number(number))??Number(number)));
+  }
+  if(Array.isArray(value))return value.map(child=>rebaseCachedValue(child,key));
+  if(value&&typeof value==='object'){
+   const copy={};
+   for(const [childKey,child] of Object.entries(value)){
+    if(childKey==='line'&&Number.isInteger(child))copy[childKey]=rebasedLines.get(child)??child;
+    else copy[childKey]=rebaseCachedValue(child,childKey);
+   }
+   return copy;
+  }
+  return value;
+ }
  if(previous?.key===key){
   while(reusedRows<signatures.length&&signatures[reusedRows]===previous.signatures[reusedRows]){
-   const row=previous.rows[reusedRows];if(!row)break;
+   const priorRow=previous.rows[reusedRows],currentLine=lines[reusedRows]?.line;
+   if(!priorRow||!Number.isInteger(currentLine))break;
+   if(Number.isInteger(priorRow.line))rebasedLines.set(priorRow.line,currentLine);
+   const row=rebaseCachedValue(priorRow);
    rows.push(row);serials.push(previous.serials[reusedRows]);
    if(row.status==='unresolved')blocked=true;
    if(row.step){

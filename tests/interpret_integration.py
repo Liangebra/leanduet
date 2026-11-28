@@ -699,3 +699,53 @@ console.log(JSON.stringify(result.term));
         assert (pair.get("kind")=="apply" and pair.get("reference")=="And.intro") or \
                (pair.get("kind")=="opaque" and pair.get("truncated") is True),pair
     print("Lean-compiled aligned set case:",real_math_case["id"])
+
+
+# A nested split must resolve a repeated source spelling to the branch-local
+# disjunction, and the emitted scoped steps must elaborate with Lean's lexical
+# shadowing while returning only the outer result to the parent context.
+nested_case_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['P','Prop'],['h','(P ∨ P) ∨ (P ∨ P)']]);
+const input=`cases h, establish outer : $P$
+  left case h
+    cases h, establish inner : $P$
+      left case hx
+        $P$ | hx
+      right case hy
+        $P$ | hy
+    $P$ | inner
+  right case r
+    cases r, establish innerR : $P$
+      left case r1
+        $P$ | r1
+      right case r2
+        $P$ | r2
+    $P$ | innerR
+$P$ | outer`;
+const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P'});
+if(!result.complete)throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.steps));
+"""
+nested_case_steps=json.loads(subprocess.run(
+    ["node","--input-type=module"],input=nested_case_script,text=True,cwd=root,
+    check=True,capture_output=True).stdout)
+nested_case_source="""theorem backend_nested_case_shadow (P : Prop) (h : (P ∨ P) ∨ (P ∨ P)) : P := by
+  cases h with
+  | inl h =>
+      cases h with
+      | inl hx => exact hx
+      | inr hy => exact hy
+  | inr r =>
+      cases r with
+      | inl r1 => exact r1
+      | inr r2 => exact r2
+"""
+nested_case_nodes=list(walk(extract(nested_case_source)["tree"]))
+nested_case_node=next(node for node in nested_case_nodes
+    if node.get("type")=="P" and {decl.get("name") for decl in node.get("scope",[])}=={"P","h"})
+nested_case_backend=infer_chain(nested_case_source,nested_case_node["path"],nested_case_steps)
+assert nested_case_backend["status"]=="inferred",nested_case_backend
+assert nested_case_backend["term"].count("cases h with")==2,nested_case_backend
+assert [binding["name"] for binding in nested_case_backend["bindings"]]==["outer"],nested_case_backend
+print("Nested shadowed disjunction source resolves consistently in the browser and Lean backend")
