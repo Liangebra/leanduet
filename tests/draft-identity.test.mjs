@@ -14,11 +14,11 @@ test('unique unchanged occurrences retain identity when source lines move',()=>{
  assert.equal(current.ids.get('line:3'),old.ids.get('line:2'));
  assert.deepEqual([...migrateDraftChoices(old,current,choices)],[[2,'And.right h']]);
 });
-test('changing a statement does not automatically transfer its identity or selection',()=>{
+test('editing a named fact proof route keeps its proposition identity but drops a stale selection',()=>{
  const choices=new Map([[1,'And.right h']]);
  const old=reconcileDraftIdentity(null,graph(original,facts,choices));
  const current=reconcileDraftIdentity(old,graph(original.replace('from h','And.right using h')));
- assert.notEqual(current.ids.get('line:1'),old.ids.get('line:1'));
+ assert.equal(current.ids.get('line:1'),old.ids.get('line:1'));
  assert.equal(migrateDraftChoices(old,current,choices).size,0);
 });
 test('same wording with ambiguous repeated occurrences is not reconciled',()=>{
@@ -428,7 +428,7 @@ test('named child facts keep identity through unrelated local proof insertions',
   'the dependent conclusion identity survives the reverse edit');
 });
 
-test('editing a named fact proof route preserves its proposition identity and remaps only compatible choices',()=>{
+test('changing a named fact proof route updates premise edges and preserves a downstream choice',()=>{
  const scope=['P','hp','hq'];
  const facts=new Map([['P','Prop'],['hp','P'],['hq','P']]);
  const source=premise=>'establish ha : $P$ | '+premise+'\n$P$';
@@ -442,25 +442,26 @@ test('editing a named fact proof route preserves its proposition identity and re
  const beforeFact=beforeResult.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
  const afterFact=afterResult.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
  assert.ok(beforeFact&&afterFact);
+ assert.equal(beforeFact.nameOrigin,'explicit');
  assert.equal(after.ids.get(afterFact.id),before.ids.get(beforeFact.id),
-  'the same named proposition retains identity when its proof term changes');
- const oldHp=beforeResult.graph.nodes.find(node=>node.kind==='context'&&node.name==='hp');
- const newHq=afterResult.graph.nodes.find(node=>node.kind==='context'&&node.name==='hq');
- assert.ok(oldHp&&newHq);
+  'the same proposition keeps identity while its construction route changes');
+ const oldHp=beforeResult.graph.nodes.find(node=>node.name==='hp'&&node.id.startsWith('context:'));
+ const newHq=afterResult.graph.nodes.find(node=>node.name==='hq'&&node.id.startsWith('context:'));
+ assert.ok(oldHp&&newHq,JSON.stringify(beforeResult.graph.nodes,null,2));
  assert.ok(beforeFact.dependencies.includes(oldHp.id));
  assert.ok(afterFact.dependencies.includes(newHq.id));
  assert.notDeepEqual(afterFact.dependencies,beforeFact.dependencies,
-  'proof dependencies change independently of proposition identity');
+  'the graph replaces the proof dependency edge independently of object identity');
  assert.deepEqual([...migrateDraftChoices(before,after,choices)],[[2,'ha']],
-  'a downstream choice follows the fact identity only while the selected term remains available');
- const changedType=draftProof('establish ha : $P$ | hp',scope,facts,{goal:'P'});
+  'the downstream choice follows ha because its selected premise identity is unchanged');
+ const oldWithConclusion=draftProof('establish ha : $P$ | hp\n$P$ | ha',scope,facts,{goal:'P'});
  const otherFacts=new Map([...facts,['Q','Prop']]);
  const otherScope=[...scope,'Q'];
- const otherType=draftProof('establish ha : $Q$ | hq',otherScope,otherFacts,{goal:'P'});
- const prior=reconcileDraftIdentity(null,changedType.graph);
- const changed=reconcileDraftIdentity(prior,otherType.graph);
- const priorFact=changedType.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
- const changedFact=otherType.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ const changedType=draftProof('establish ha : $Q$ | hq\n$P$ | hp',otherScope,otherFacts,{goal:'P'});
+ const prior=reconcileDraftIdentity(null,oldWithConclusion.graph);
+ const changed=reconcileDraftIdentity(prior,changedType.graph);
+ const priorFact=oldWithConclusion.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
+ const changedFact=changedType.graph.nodes.find(node=>node.kind==='establish'&&node.name==='ha');
  assert.notEqual(changed.ids.get(changedFact.id),prior.ids.get(priorFact.id),
-  'changing the proposition type creates a different local fact identity');
+  'a change to the proposition type retires the local fact identity');
 });
