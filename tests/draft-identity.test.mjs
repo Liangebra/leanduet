@@ -488,3 +488,31 @@ test('changing a disjunction source retires its case and branch-local identities
  assert.notEqual(current.ids.get(newCase.branches[0].binding.id),old.ids.get(oldCase.branches[0].binding.id),
   'branch-local assumptions follow their source elimination');
 });
+
+
+test('a nested case split records the locally shadowing source object',()=>{
+ const facts=new Map([['P','Prop'],['h','P ∨ P']]);
+ const scope=[...facts.keys()];
+ const source=[
+  'cases h, establish outer : $P$',
+  '  left case h',
+  '    cases h, establish inner : $P$',
+  '      left case hx',
+  '        $P$ | hx',
+  '      right case hy',
+  '        $P$ | hy',
+  '    $P$ | inner',
+  '  right case hr',
+  '    $P$ | hr',
+  '$P$ | outer'
+ ].join('\n');
+ const result=compileNaturalDraft(source,scope,facts,{goal:'P'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ const outer=result.graph.nodes.find(node=>node.kind==='cases');
+ const left=outer.branches.find(branch=>branch.constructor==='inl');
+ const inner=left.graph.nodes.find(node=>node.kind==='cases');
+ assert.ok(outer.sourceRef&&left.binding?.id&&inner);
+ assert.equal(inner.sourceRef,left.binding.id,
+  'the inner split uses the shadowing branch assumption, not the same-named root context');
+ assert.notEqual(inner.sourceRef,outer.sourceRef);
+});
