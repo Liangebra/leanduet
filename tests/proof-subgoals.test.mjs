@@ -446,3 +446,65 @@ test('conjunction parser enforces the same bounded nonblank-line budget as case 
  const input=`split conjunction\n  first goal\n${body}\n  second goal\n    $Q$ | hq`;
  assert.throws(()=>compileNaturalDraft(input,['hq'],new Map([['hq','Q']]),{goal:'P ∧ Q'}),/at most 64 nonblank lines/);
 });
+
+
+test('sequential case scopes compose with ordinary facts between blocks',()=>{
+ const input=[
+  'cases h, establish hP : $P$',
+  '  left case hp',
+  '    $P$ | hp',
+  '  right case hp2',
+  '    $P$ | hp2',
+  'establish hQ : $Q$ | q',
+  'cases k, establish hQ2 : $Q$',
+  '  left case hq',
+  '    $Q$ | hq',
+  '  right case hq2',
+  '    $Q$ | hq2',
+  '$P ∧ Q$ | And.intro using hP and hQ2'
+ ].join('\\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.deepEqual(result.steps.map(step=>step.kind),['cases','establish','cases','conclude']);
+ const cases=result.graph.nodes.filter(node=>node.kind==='cases');
+ assert.equal(cases.length,2);
+ assert.ok(cases.every(node=>node.branches.every(branch=>branch.status==='complete')));
+ assert.ok(cases[1].branches[0].graph.nodes.some(node=>node.name==='hP'),
+  'the second split inherits the first split result from the parent context');
+ assert.match(result.term,/Or\\.elim[\\s\\S]*And\\.intro/);
+});
+
+test('an open case retains ordinary continuation and a later case structure',()=>{
+ const input=[
+  'cases h, establish hP : $P$',
+  '  left case hp',
+  '    $P$ | hp',
+  '  right case hp2',
+  '    unsupported mathematical sentence',
+  'establish hQ : $Q$ | q',
+  'cases k, establish hQ2 : $Q$',
+  '  left case hq',
+  '    $Q$ | hq',
+  '  right case hq2',
+  '    $Q$ | hq2',
+  '$P ∧ Q$ | And.intro using hP and hQ2'
+ ].join('\\n');
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
+ ]);
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
+ assert.equal(result.complete,false);
+ assert.equal(result.term,null);
+ assert.ok(result.rows.some(row=>row.raw==='unsupported mathematical sentence'),
+  'the unfinished branch remains visible');
+ assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
+  'ordinary parent narration after the unfinished split remains represented');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='k');
+ assert.ok(later,'the later case block remains in the parent graph');
+ assert.equal(later.branches.length,2);
+ assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
+  'both later branch graphs remain useful while the earlier branch is open');
+});
