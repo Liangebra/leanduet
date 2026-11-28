@@ -647,8 +647,6 @@ reindex_checks = [
     # Browser JSON nodes are compared to the typed formula and its generic erasure below.
     """def reverseNatSlots : Fin 2 → Fin 2 :=
   Fin.cases (1 : Fin 2) (fun _ : Fin 1 => (0 : Fin 2))
-def liftReverseNatSlots : Fin 3 → Fin 3 :=
-  Fin.cases (0 : Fin 3) (fun i => Fin.succ (reverseNatSlots i))
 def envXY (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
   Fin.cases y (fun _ : Fin 1 => x)
 def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
@@ -689,7 +687,9 @@ def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
     · rfl
     · rfl
   rw [envEq]""",
-    "example : LeanDuet.ScopedSemantics.reindexFormula liftReverseNatSlots ("
+    # Reindex the two outer context slots; reindexFormula lifts this map under ∀,
+    # keeping the bound variable fixed while swapping only the free context.
+    "example : LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots ("
     + old_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
     + new_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
 ]
