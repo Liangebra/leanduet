@@ -109,7 +109,7 @@ check_operation(
             {"kind":"conclude","type":"P","application":"hqp hq"},
         ]},
     ]),
-    ["Iff.intro", "hpq hp", "hqp hq"],
+    ["constructor", "exact hpq hp", "exact hqp hq"],
     required_context=["P", "Q", "hpq", "hqp"],
 )
 
