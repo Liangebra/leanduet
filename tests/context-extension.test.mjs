@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {draftProof,createDraftSession,compileNaturalDraft} from '../web/natural-draft.mjs';
 import {extendGoal,planGoalOperation} from '../web/context-extension.mjs';
 import {dependentNodes} from '../web/draft-graph.mjs';
-import {forkGoalScope,forkProofScope,proofScopeFacts,proofScopeNames,resolveProofName,rootProofScope} from '../web/proof-scope.mjs';
+import {forkGoalScope,forkProofScope,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,resolveProofName,rootProofScope} from '../web/proof-scope.mjs';
 const scope=['P'],facts=new Map();
 const input='任取 x : $Nat$\n假设 hp : $P(x)$\n$P(x)$ | hp';
 const goal='∀ z : Nat, P z → P z';
@@ -228,6 +228,24 @@ test('root duplicates remain ambiguous but a child may shadow their spelling',()
  assert.equal(resolveProofName(child,'h').binding.id,'branch:hp');
  assert.deepEqual(proofScopeNames(child),['h']);
  assert.equal(proofScopeFacts(child).get('h'),'Q');
+});
+
+test('open-proof state projects only through a uniquely visible parent identity',()=>{
+ const ambiguous=rootProofScope(['h','h'],new Map([['h','P']]));
+ assert.equal(resolveProofName(ambiguous,'h').status,'ambiguous');
+ assert.deepEqual([...proofScopeOpenIds(ambiguous,['h'])],[],
+  'an ambiguous root spelling cannot mark either context object as open');
+
+ const root=rootProofScope(['h','k'],new Map([['h','P'],['k','Q']]));
+ const child=forkGoalScope(root,{id:'child-inherit',goal:'P'});
+ assert.deepEqual([...proofScopeOpenIds(root,['h'])],['context:0']);
+ assert.deepEqual(projectOpenProofBindings(root,child,['h']),['h']);
+
+ const shadow=forkGoalScope(root,{id:'child-shadow-open',goal:'Q',
+  bindings:[{id:'child:local-h',name:'h',type:'Q'}],allowShadow:true});
+ assert.equal(resolveProofName(shadow,'h').binding.id,'child:local-h');
+ assert.deepEqual(projectOpenProofBindings(root,shadow,['h']),[],
+  'a child binding with the same label is a different object');
 });
 
 test('branch shadowing rejects parent references that the bounded formula view cannot capture safely',()=>{
