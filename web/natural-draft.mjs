@@ -97,9 +97,11 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
   syntax.set(raw,entry);return entry;
  });
  const planned=new Set(parsed.flatMap(p=>[p.value?.name,p.value?.evidenceName]).filter(Boolean));
- const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')?JSON.stringify([
-  lines.map(({raw})=>raw),lines.map(({line},index)=>[index,choices.get(line)])
- ]):null;
+ // Joint inference constraints contain cross-row source addresses. Keep
+ // their cache key offset-sensitive until that whole candidate graph can be
+ // rebased; ordinary proof rows below have a row-local address map.
+ const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')
+  ?JSON.stringify([input,[...choices],lineOffset]):null;
  const inheritedOpen=[...new Set(openBindings)];
  const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
  const signatures=lines.map(({raw,line},index)=>JSON.stringify([
