@@ -122,7 +122,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  function rebaseCachedValue(value,key=''){
   if(typeof value==='string'){
    if(!lineAddressKeys.has(key))return value;
-   return value.replace(/(^|[^A-Za-z0-9_])line:(\\d+)/g,(match,prefix,number)=>
+   return value.replace(/(^|[^A-Za-z0-9_])line:(\d+)/g,(match,prefix,number)=>
     prefix+'line:'+(rebasedLines.get(Number(number))??Number(number)));
   }
   if(Array.isArray(value))return value.map(child=>rebaseCachedValue(child,key));
