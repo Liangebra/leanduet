@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `e6f35dedb600ed438ca8693f3db038561b319bd6`, after PR #89.
+- `main` is at `126c1f64d888e9f5f570a9fd190a7f6dfde89586`, after PR #93.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -21,6 +21,11 @@ Updated 2026-11-28 (UTC).
   included Node tests, latency/cold-result comparison, Python unit tests,
   Lean models, semantic/search/LSP/interpretation/IR integrations, browser
   smoke, static-browser checks, demo-tree generation and screenshot upload.
+- PR #93 (“Centralize identity-based open proof propagation”) merged as
+  `126c1f64d888e9f5f570a9fd190a7f6dfde89586`. Its exact-head full Tests run
+  `46182728266` passed, including browser smoke, static-browser checks, and
+  screenshot upload. No separate Mathlib workflow was triggered because this
+  change only centralizes browser scope identity handling.
 - The connector returned no post-merge status or workflow runs for the new main
   commit. The last independently confirmed Pages deployment is the earlier
   run `46173524065` after PR #86; that does not establish deployment of the
@@ -45,7 +50,10 @@ carry a dependency on that result, and the incomplete branch, later branches
 and continuation stay represented. PR #89 resolves inherited open bindings
 against parent object identities before entering case or child-goal scopes.
 Thus a nested binder that shadows an open parent's spelling does not inherit
-the parent's status. A direct hole is `open-obligation`; a structurally
+the parent's status. PR #93 centralizes this resolution and child projection
+in `proofScopeOpenIds` and `projectOpenProofBindings`, used by case, child-goal
+and local-lemma operations. Ambiguous root names map to no open identity. A
+direct hole is `open-obligation`; a structurally
 usable proof depending on an open parent object is `depends-on-open`. The
 labels describe draft status, not Lean verification or mathematical fidelity.
 
@@ -109,7 +117,8 @@ attributed only to branch-row reuse. This synthetic workload does not
 establish general browser latency or scaling. The current evaluator rebuilds
 the semantic graph after structural edits; further reuse needs cold-result
 parity tests for each dependency class. PR #89's latency comparison step
-passed, but no new performance numbers are recorded here.
+passed for both PR #89 and PR #93, but no new performance numbers are
+recorded here.
 
 ## Current eight-stage position and next work
 
