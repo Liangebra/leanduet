@@ -91,8 +91,8 @@ class SemanticTests(unittest.TestCase):
         generated = run.call_args.args[0]
         self.assertEqual(result["bindings"], [])
         self.assertIn("show P ∧ Q", generated)
-        self.assertIn("constructor\n  ·\n    show P\n    exact hp", generated)
-        self.assertIn("  ·\n    show Q\n    exact hq", generated)
+        self.assertIn(r"constructor\n  ·\n    show P\n    exact hp", generated)
+        self.assertIn(r"  ·\n    show Q\n    exact hq", generated)
 
     def test_structured_goal_operation_rejects_mismatched_child_before_lean(self):
         step = {
