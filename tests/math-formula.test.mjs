@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileFormula,sameScopedFormula,toScopedSemantics,toScopedSemanticsInContext,toScopedSemanticsFromJudgment} from '../web/math-formula.mjs';
+import {compileFormula,sameScopedFormula,toScopedSemantics,toScopedSemanticsInContext,toScopedSemanticsFromJudgment,reindexScopedSemanticsContext} from '../web/math-formula.mjs';
 test('math expression grammar preserves precedence and binder structure',()=>{
  assert.equal(compileFormula(String.raw`$b = a$`).lean,'(b = a)');
  assert.equal(compileFormula(String.raw`P \land Q \to R`).lean,'((P ∧ Q) → R)');
@@ -234,4 +234,50 @@ test('a checked Lean judgment supplies the exact Nat context for browser project
  ]}).formula);
  assert.equal(projection.formula.left.left.index,1);
  assert.equal(projection.formula.left.right.index,0);
+});
+
+
+test('context reindexing follows stable ids across reordering and display renaming',()=>{
+ const originalContext=[
+  {id:'object-x',name:'x',type:'Nat'},
+  {id:'object-y',name:'y',type:'Nat'}
+ ];
+ const source=toScopedSemanticsInContext('x + y = x',{context:originalContext});
+ const renamedReorderedContext=[
+  {id:'object-y',name:'v',type:'Nat'},
+  {id:'object-x',name:'u',type:'Nat'}
+ ];
+ const moved=reindexScopedSemanticsContext(source,{context:renamedReorderedContext});
+ const parsedAgain=toScopedSemanticsInContext('u + v = u',{context:renamedReorderedContext});
+ assert.deepEqual(moved,parsedAgain);
+ assert.equal(source.formula.left.left.index,1);
+ assert.equal(moved.formula.left.left.index,0);
+ assert.equal(moved.context[0].id,'object-y');
+});
+
+test('context reindexing keeps binder indices fixed and shifts only outer context slots',()=>{
+ const beforeContext=[
+  {id:'object-x',name:'x',type:'Nat'},
+  {id:'object-y',name:'y',type:'Nat'}
+ ];
+ const afterContext=[beforeContext[1],beforeContext[0]];
+ const source=toScopedSemanticsInContext('∀ z : Nat, x + z = y',{context:beforeContext});
+ const moved=reindexScopedSemanticsContext(source,{context:afterContext});
+ const expected=toScopedSemanticsInContext('∀ z : Nat, x + z = y',{context:afterContext});
+ assert.deepEqual(moved,expected);
+ assert.equal(moved.formula.body.left.right.index,0,'the bound z stays at index zero');
+ assert.equal(moved.formula.body.left.left.index,1,'the x context slot follows its stable id');
+ assert.equal(moved.formula.body.right.index,2,'the y context slot is shifted across the binder');
+});
+
+test('context reindexing rejects changed identity sets, malformed projections, and unsupported types',()=>{
+ const source=toScopedSemanticsInContext('x = x',{context:[{id:'object-x',name:'x',type:'Nat'}]});
+ assert.throws(()=>reindexScopedSemanticsContext(source,{context:[{id:'object-y',name:'y',type:'Nat'}]}),
+  error=>error?.name==='ScopedSemanticsError'&&error.code==='context-identity-mismatch');
+ assert.throws(()=>reindexScopedSemanticsContext({...source,contextSize:0},{context:source.context}),
+  error=>error?.name==='ScopedSemanticsError'&&error.code==='invalid-context-size');
+ assert.throws(()=>reindexScopedSemanticsContext(source,{context:[{id:'object-x',name:'x',type:'Int'}]}),
+  error=>error?.name==='ScopedSemanticsError'&&error.code==='unsupported-context-type');
+ assert.throws(()=>reindexScopedSemanticsContext({...source,version:2},{context:source.context}),
+  error=>error?.name==='ScopedSemanticsError'&&error.code==='unsupported-context-projection');
 });
