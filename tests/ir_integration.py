@@ -607,3 +607,66 @@ with TemporaryDirectory() as tmp:
     subprocess.run(["lean",str(target)],cwd=root,check=True,capture_output=True,text=True)
 print("Existential browser formulas preserve witness scope under context substitution")
 
+
+
+# Reordering a serialized Nat context preserves declaration identity. The
+# projection changes Fin slots; the formal reindexing law relates the two
+# formulas without replacing either object's value.
+reordered_context = [local_context[1], local_context[0]]
+reordered_projection = compile_context_scoped_formula(context_formula_text, reordered_context)
+assert reordered_projection["context"] == reordered_context, reordered_projection
+assert {entry["id"] for entry in reordered_projection["context"]} == {
+    entry["id"] for entry in context_projection["context"]
+}, reordered_projection
+assert reordered_projection["formula"] == {
+    "kind":"equal",
+    "left":{"kind":"add","left":{"kind":"var","index":0},"right":{"kind":"var","index":1}},
+    "right":{"kind":"add","left":{"kind":"var","index":1},"right":{"kind":"var","index":0}},
+}, reordered_projection
+
+old_context_formula = lean_formula(context_projection["formula"], 2)
+new_context_formula = lean_formula(reordered_projection["formula"], 2)
+reordered_quantifier_source = "∀ z : Nat, x + z = y + z"
+old_quantified_projection = compile_context_scoped_formula(
+    reordered_quantifier_source, local_context)
+new_quantified_projection = compile_context_scoped_formula(
+    reordered_quantifier_source, reordered_context)
+old_quantified_formula = lean_formula(old_quantified_projection["formula"], 2)
+new_quantified_formula = lean_formula(new_quantified_projection["formula"], 2)
+
+reindex_checks = [
+    """def reverseNatSlots : Fin 2 → Fin 2 :=
+  Fin.cases (1 : Fin 2) (fun _ : Fin 1 => (0 : Fin 2))
+def liftReverseNatSlots : Fin 3 → Fin 3 :=
+  Fin.cases (0 : Fin 3) (fun i => Fin.succ (reverseNatSlots i))
+def envXY (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
+  Fin.cases y (fun _ : Fin 1 => x)
+def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
+  Fin.cases x (fun _ : Fin 1 => y)
+""",
+    "example : LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots ("
+    + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
+    + new_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
+    """example (x y : Nat) :
+    LeanDuet.ScopedSemantics.denote
+      (LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots
+        (""" + old_context_formula + """ : LeanDuet.ScopedSemantics.Formula 2))
+      (envYX x y) =
+    LeanDuet.ScopedSemantics.denote
+      (""" + old_context_formula + """ : LeanDuet.ScopedSemantics.Formula 2)
+      (envXY x y) := by
+  rw [LeanDuet.ScopedSemantics.denote_reindexFormula]
+  have envEq : (fun i : Fin 2 => envYX x y (reverseNatSlots i)) = envXY x y := by
+    funext i
+    fin_cases i <;> rfl
+  rw [envEq]""",
+    "example : LeanDuet.ScopedSemantics.reindexFormula liftReverseNatSlots ("
+    + old_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
+    + new_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
+]
+with TemporaryDirectory() as tmp:
+    target = Path(tmp) / "BrowserScopedContextReindexing.lean"
+    target.write_text(scoped_source + "\n\n" + "\n".join(reindex_checks) + "\n",
+                      encoding="utf-8")
+    subprocess.run(["lean", str(target)], cwd=root, check=True, capture_output=True, text=True)
+print("Stable-ID context reordering agrees with typed renaming, including under a binder")
