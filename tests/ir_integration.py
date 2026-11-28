@@ -644,6 +644,7 @@ old_quantified_formula = lean_formula(old_quantified_projection["formula"], 2)
 new_quantified_formula = lean_formula(new_quantified_projection["formula"], 2)
 
 reindex_checks = [
+    # Browser JSON nodes are compared to the typed formula and its generic erasure below.
     """def reverseNatSlots : Fin 2 → Fin 2 :=
   Fin.cases (1 : Fin 2) (fun _ : Fin 1 => (0 : Fin 2))
 def liftReverseNatSlots : Fin 3 → Fin 3 :=
@@ -656,6 +657,23 @@ def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
     "example : LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots ("
     + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
     + new_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
+    "example : LeanDuet.Scoped.eraseFormula ("
+    + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) = "
+    + lean_erased_formula({\"kind\":\"binary\",\"op\":\"=\",\"left\":{\"kind\":\"binary\",\"op\":\"+\",\"left\":{\"kind\":\"bound\",\"index\":1},\"right\":{\"kind\":\"bound\",\"index\":0}},\"right\":{\"kind\":\"bound\",\"index\":1}},2) + " := by rfl",
+    "example : LeanDuet.Scoped.subst (fun i : Fin 2 => LeanDuet.Scoped.Term.var (reverseNatSlots i)) "
+    + "((LeanDuet.ScopedSemantics.eraseFormula ("
+    + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2)) : LeanDuet.Scoped.Term 2) = "
+    + "(LeanDuet.ScopedSemantics.eraseFormula ("
+    + new_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) : LeanDuet.Scoped.Term 2) := by rfl",
+    """example :
+    LeanDuet.ScopedSemantics.eraseFormula
+      (LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots
+        (""" + old_context_formula + """ : LeanDuet.ScopedSemantics.Formula 2)) =
+    LeanDuet.Scoped.subst
+      (fun i : Fin 2 => LeanDuet.Scoped.Term.var (reverseNatSlots i))
+      (LeanDuet.ScopedSemantics.eraseFormula
+        (""" + old_context_formula + """ : LeanDuet.ScopedSemantics.Formula 2)) := by
+  exact LeanDuet.ScopedSemantics.eraseFormula_reindex _ _""",
     """example (x y : Nat) :
     LeanDuet.ScopedSemantics.denote
       (LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots
