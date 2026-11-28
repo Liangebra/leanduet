@@ -67,6 +67,54 @@ class SemanticTests(unittest.TestCase):
         self.assertEqual([binding["name"] for binding in result["bindings"]],["localQ"])
         self.assertIn("duet_trace localQ",run.call_args.args[0])
 
+    @patch("semantic._run_lean", return_value={"localType":"P ∧ Q","bindings":[]})
+    def test_structured_goal_operation_checks_the_plan_and_emits_child_targets(self, run):
+        operation = {
+            "kind":"conjunction-introduction", "parentGoal":"P ∧ Q", "logic":"intuitionistic",
+            "closure":{"kind":"constructor","name":"And.intro"},
+            "subgoals":[
+                {"id":"first","goal":"P","contextDelta":[]},
+                {"id":"second","goal":"Q","contextDelta":[]},
+            ],
+        }
+        step = {
+            "kind":"and-intro", "type":"P ∧ Q", "goalOperation":operation,
+            "subgoals":[
+                {"id":"first","goal":"P","steps":[{"kind":"conclude","type":"P","application":"hp"}]},
+                {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
+            ],
+        }
+        result = semantic.infer_chain(
+            "theorem t (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\\n  exact ⟨hp,hq⟩",
+            "root", [step]
+        )
+        generated = run.call_args.args[0]
+        self.assertEqual(result["bindings"], [])
+        self.assertIn("show P ∧ Q", generated)
+        self.assertIn("constructor\\n  ·\\n    show P\\n    exact hp", generated)
+        self.assertIn("  ·\\n    show Q\\n    exact hq", generated)
+
+    def test_structured_goal_operation_rejects_mismatched_child_before_lean(self):
+        step = {
+            "kind":"and-intro", "type":"P ∧ Q",
+            "goalOperation":{
+                "kind":"conjunction-introduction", "parentGoal":"P ∧ Q", "logic":"intuitionistic",
+                "closure":{"kind":"constructor","name":"And.intro"},
+                "subgoals":[
+                    {"id":"first","goal":"P","contextDelta":[]},
+                    {"id":"second","goal":"Q","contextDelta":[]},
+                ],
+            },
+            "subgoals":[
+                {"id":"first","goal":"R","steps":[{"kind":"conclude","type":"R","application":"hr"}]},
+                {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
+            ],
+        }
+        with patch("semantic._run_lean") as run:
+            with self.assertRaisesRegex(ValueError, "does not match its planned goal"):
+                semantic.infer_chain("theorem t : True := by\\n  trivial", "root", [step])
+            run.assert_not_called()
+
     def test_local_lemma_interface_rejects_wrong_goal_and_shadowing_before_lean(self):
         valid={"kind":"local-lemma","name":"localQ","type":"Q","subgoals":[
             {"id":"proof","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]}
