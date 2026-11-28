@@ -849,6 +849,31 @@ $R(x)$ | hR""")
             shadow_page.locator("#applyPatch").click()
             shadow_page.locator("#check").click()
             expect(shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
+            backend_shadow_source="""theorem chain_binder_shadow (Q : Prop) (hq : Q) (P : Nat → Prop) (hp : ∀ n : Nat, P n) : ∀ h : Nat, P h := by
+  intro h
+  exact hp h
+"""
+            shadow_page.locator("#lean").fill(backend_shadow_source)
+            shadow_page.once("dialog",lambda d:d.accept())
+            shadow_page.locator("#adopt").click()
+            shadow_page.locator('[data-view="typed"]').click()
+            shadow_page.locator("#extractTerm").click()
+            expect(shadow_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
+            select_typed_edit(shadow_page,exact_type="∀ (h : Nat), P h")
+            shadow_page.locator("#chainEditor summary").click()
+            shadow_page.locator("#chainFormat").select_option("natural")
+            shadow_page.locator("#chainText").fill("""establish h : $Q$ | hq
+take h : $Nat$
+$P(h)$ | hp h""")
+            shadow_page.locator("#inferChain").click()
+            expect(shadow_page.locator("#chainStatus")).to_contain_text("inferred by Lean",timeout=120000)
+            expect(shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"have h : Q[\\s\\S]*intro h[\\s\\S]*exact hp h"))
+            shadow_page.locator("#checkPatch").click()
+            expect(shadow_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            shadow_page.once("dialog",lambda d:d.accept())
+            shadow_page.locator("#applyPatch").click()
+            shadow_page.locator("#check").click()
+            expect(shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
             shadow_page.close()
 
             assert not errors, errors
