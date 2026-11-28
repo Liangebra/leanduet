@@ -603,8 +603,8 @@ test('case closure expires nested witnesses, evidence, definitions, lemmas, and 
   '  right case hright',
   '    assume hb : $Q$',
   '    $P$ | p'
- ].join('\\n');
- const valid=prefix+'\\n$Q → P$ | hImp';
+ ].join('\n');
+ const valid=prefix+'\n$Q → P$ | hImp';
  const options={goal:'Q → P'};
  const session=createDraftSession();
  const baseline=session.evaluate(valid,scope,facts,options);
@@ -631,7 +631,7 @@ test('case closure expires nested witnesses, evidence, definitions, lemmas, and 
   ['nested implication assumption','establish escaped : $ha$ | ?', 'ha']
  ];
  for(const [kind,line,name] of escaped){
-  const edited=prefix+'\\n'+line+'\\n$Q → P$ | hImp';
+  const edited=prefix+'\n'+line+'\n$Q → P$ | hImp';
   const incremental=session.evaluate(edited,scope,facts,options);
   const cold=createDraftSession().evaluate(edited,scope,facts,options);
   const {reusedRows,...actual}=incremental;
