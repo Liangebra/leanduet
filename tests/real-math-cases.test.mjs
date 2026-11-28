@@ -31,7 +31,7 @@ test('compact image preserves an explicitly named Mathlib rule and premises',()=
 });
 
 test('Mathlib corpus seed matches the existing structural candidate',()=>{
- for(const id of ['compact-image-continuous','subgroup-multiplication-closure','linear-map-additivity','continuous-function-composition'])
+ for(const id of ['compact-image-continuous','subgroup-multiplication-closure','linear-map-additivity','continuous-function-composition','submodule-addition-closure'])
   assert.ok(mathlibCases.some(example=>example.id===id),`missing Mathlib fixture: ${id}`);
  for(const example of mathlibCases){
   const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
@@ -72,4 +72,19 @@ test('compact-image local lemma returns only its stated proposition',()=>{
  assert.match(result.term,/have himage : \(IsCompact \(f '' s\)\) := by[\s\S]*exact IsCompact\.image hs hf[\s\S]*exact himage/);
  assert.equal(result.rows[0].proofStatus,'candidate');
  assert.equal(result.rows.at(-1).proofStatus,'candidate');
+});
+
+
+test('submodule addition cites the selected same-typed premise by identity',()=>{
+ const example=mathlibCases.find(value=>value.id==='submodule-addition-closure');
+ const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
+ assert.equal(result.complete,true);
+ assert.deepEqual(result.steps.map(step=>({kind:step.kind,claim:step.type,application:step.application})),example.expectedStructure);
+ assert.equal(result.rows.at(-1).proofStatus,'candidate');
+ const node=result.graph.nodes.find(value=>value.kind==='conclude');
+ assert.ok(node.dependencies.includes('context:2'),'the proof uses the submodule object S');
+ assert.ok(node.dependencies.includes('context:6'),'the proof cites h2 by identity');
+ assert.ok(node.dependencies.includes('context:7'),'the proof cites hy by identity');
+ assert.ok(!node.dependencies.includes('context:5'),'the same-typed but unused h1 is not a proof dependency');
+ assert.match(example.alignmentStatus,/same-typed premise identity/);
 });
