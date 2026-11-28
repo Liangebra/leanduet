@@ -33,7 +33,7 @@ assert ex_falso_result["declaration"]=="intuitionistic_contradiction_elimination
 print("Lean independently elaborated negation elimination and subsequent intuitionistic ex falso")
 # Negation introduction is intuitionistic: assume P and close False using a
 # supplied P -> False premise; the generated term contains no classical axiom.
-negation_source = "theorem structured_negation_intro : ∀ P : Prop, ¬ P → ¬ P := by\\n  intro P h\\n  exact h"
+negation_source = "theorem structured_negation_intro : ∀ P : Prop, ¬ P → ¬ P := by\n  intro P h\n  exact h"
 negation_steps = [
     {"kind":"introduce","name":"P","type":"Prop"},
     {"kind":"assume","name":"hnp","type":"(¬ P)"},
