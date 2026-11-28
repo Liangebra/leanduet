@@ -66,7 +66,8 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
   const selected=application&&application!=='?'?alternatives.find(c=>c.term===application&&(!c.type||c.type===row.type)):null;
   const proofRefs=application&&application!=='?'?(selected?.dependencies||refs(application.split(/\s+/))):[];
   const caseStep=step?.kind==='cases'||row.kind==='cases';
-  const caseRefs=caseStep?[...refs([step?.source||row.source]),...(row.branchDependencies||[]),...(row.branchProofIds||[])]:[];
+  const resolvedCaseSource=caseStep?(step?.sourceRef||row.sourceRef||refs([step?.source||row.source])[0]||null):null;
+  const caseRefs=caseStep?[...(resolvedCaseSource?[resolvedCaseSource]:[]),...(row.branchDependencies||[]),...(row.branchProofIds||[])]:[];
   const branches=caseStep?(step?.branches||row.branches||[]).map(branch=>({
    id:branch.id,resultId:branch.resultId||null,kind:'case-branch',constructor:branch.constructor,name:branch.name,
    type:branch.type,goal:branch.goal,
@@ -84,7 +85,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
   const fallbackKind=row.kind==='cases'?'cases':subgoalKinds.has(row.kind)?row.kind:'unresolved';
   const node={id,kind:step?.kind||fallbackKind,name:step?.name||(row.kind==='infer-proposition'?row.name:row.name||null),...(step?.nameOrigin?{nameOrigin:step.nameOrigin}:{}),type:row.type||null,raw:row.raw,modifiers:row.modifiers||[],formula:parsed,
    proofStatus:row.proofStatus||'open',resolutionStatus:row.resolutionStatus||'open-obligation',status:row.status,application,alternatives,value,...(row.domain?{origin:'infer-proposition',typeDomain:row.domain.map(alternative),constraints:row.constraints,constraintRefs,constraintGroup:group?.id||null}:{}),
-   ...(caseStep?{sourceRef:caseRefs[0]||null}:{}),
+   ...(caseStep?{sourceRef:resolvedCaseSource||caseRefs[0]||null}:{}),
    ...(branches?{branches}:{}),...(subgoals?{subgoals}:{}),...(goalOperation?{goalOperation}:{}),
    ...(row.operationConstraint?{operationConstraint:row.operationConstraint}:{}),...(row.rejectedCandidates?{rejectedCandidates:row.rejectedCandidates}:{}),
    ...(row.kind==='element-request'||row.selectedElementCandidate?{origin:'element-request'}:{}),
