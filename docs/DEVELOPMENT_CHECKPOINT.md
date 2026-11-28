@@ -195,8 +195,11 @@ The browser draft already models conjunction introduction, equivalence
 introduction, explicit classical reductio, existential introduction, and
 natural-number induction as parent goals with isolated child proofs. The
 Lean `infer_chain` adapter now accepts the same bounded operation shapes,
-checks operation metadata and ordered child-goal labels against the plan, and
-reconstructs each child proof under the generated Lean scope. Its emitted
+checks operation metadata, ordered child-goal labels and local-context
+deltas against the generated Lean scope. In natural induction, an explicit
+Lean change command checks that the planned induction-hypothesis type matches
+the recursor-generated hypothesis; constructor introductions reject spurious
+child-local declarations. Its emitted
 `show` obligations and the independent Lean elaboration check keep metadata
 from being treated as a proof. Reductio emits
 `Classical.byContradiction` only for an explicitly classical operation;
