@@ -555,3 +555,21 @@ test('a shadowed quantifier identity flows into a nested case and matches cold r
  assert.deepEqual(stripReuse(edited),stripReuse(editedCold),
   'changing the displayed binder name must preserve incremental/full semantic equality');
 });
+
+test('an explicit implication assumption shadows a root name with a distinct identity',()=>{
+ const facts=new Map([['h','Q'],['g','P → R']]);
+ const input='assume h : $P$\n$R$ | g h';
+ const result=compileNaturalDraft(input,['h','g'],facts,{goal:'P → R'});
+ assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
+ assert.match(result.term,/intro h[\s\S]*exact g h/);
+ const outer=result.graph.nodes.find(node=>node.id==='context:0');
+ const local=result.graph.nodes.find(node=>node.id==='line:1');
+ const conclusion=result.graph.nodes.find(node=>node.id==='line:2');
+ assert.equal(outer.name,'h');
+ assert.equal(local.kind,'assume');
+ assert.notEqual(outer.id,local.id);
+ assert.ok(conclusion.dependencies.includes(local.id));
+ assert.ok(!conclusion.dependencies.includes(outer.id),
+  'the conclusion must refer to the implication premise, not the shadowed root object');
+});
+
