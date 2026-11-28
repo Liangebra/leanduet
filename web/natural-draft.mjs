@@ -100,7 +100,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // Joint inference constraints contain cross-row source addresses. Keep
  // their cache key offset-sensitive until that whole candidate graph can be
  // rebased; ordinary proof rows below have a row-local address map.
- const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')
+ const lookahead=parsed.some(p=>['infer-proposition','element-request'].includes(p.value?.kind))
   ?JSON.stringify([input,[...choices],lineOffset]):null;
  const inheritedOpen=[...new Set(openBindings)];
  const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
