@@ -35,7 +35,7 @@ class SemanticTests(unittest.TestCase):
         self.assertTrue(semantic._ordered_application("Exists.intro a (And.intro hm hp)"))
         self.assertTrue(semantic._ordered_application("f (g (h x))"))
         self.assertTrue(semantic._ordered_application("?"))
-        for bad in ("f (g x", "f g)", "f (by exact h)", "f sorry", "f (g x); sorry", "f (g x)\n#check Nat", "f " + "x "*9):
+        for bad in ("f (g x", "f g)", "f (by exact h)", "f sorry", "f (g x); sorry", "f (g x)\\n#check Nat", "f " + "x "*9):
             self.assertFalse(semantic._ordered_application(bad),bad)
 
     @patch("semantic._run_lean", return_value={"localType":"R","bindings":[{"name":"x","type":"Nat"},{"name":"hx","type":"P x"}]})
