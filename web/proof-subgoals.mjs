@@ -308,7 +308,9 @@ export function compileLocalLemmaProgram(input,frame,{goal=null,choices=new Map(
  // including declarations in nested branches. Remember only their spellings
  // after the child closes so a later parent expression cannot accidentally
  // resolve to an out-of-scope object with the same display name.
- const expiredNames=graphNodes(childResult.graph).filter(node=>node.kind!=='context'&&node.name)
+ // Compare identities with the lemma parent, not graph node kinds: nested goal operations
+ // put local binders in context nodes, but those names expire with the child too.
+ const expiredNames=graphNodes(childResult.graph).filter(node=>node.name&&!parentIds.has(node.id))
   .map(node=>node.name);
  const tailResult=compileSegment(parsed.tail.join('\n'),lemmaScope,{goal,choices,lineOffset:parsed.tailLineOffset,
   closedNames:[...new Set([...closedNames,...expiredNames])],incompleteContext:!!incompleteContext||!structurallyRenderable||!proofClosed,
