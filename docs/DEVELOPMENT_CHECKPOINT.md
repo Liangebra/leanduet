@@ -16,12 +16,11 @@ Updated 2026-11-28 (UTC).
 - PR #85 was closed because its old-base cache work was superseded by PR #86.
 - PR #86 (“Reuse proof branches on stable scoped identities”) is merged as
   `73a0af5`. Its exact-head full Tests run `46171174240` and pinned Mathlib
-  run `46171174186` passed. Main's corresponding full Tests run
-  `46173524126` is still running at this checkpoint; Node, Python unit,
-  Lean model/adapter, semantic, search, LSP, and interpretation steps passed,
-  while IR integration and browser steps were still in progress. The Pages
-  deployment run `46173524065` succeeded after its failed deployment job was
-  rerun successfully.
+  run `46171174186` passed. Main's post-merge full Tests run
+  `46173524126` also passed, including Node and Python tests, Lean models,
+  semantic/search/LSP/interpretation/IR integrations, browser smoke, static
+  browser checks, demo-tree generation, and screenshot upload. The Pages
+  deployment run `46173524065` succeeded after a rerun of the deployment job.
 - PR #22 was inspected in its merged state before this work. No additional
   defect was found in the PR record; the cross-module follow-up in #86 adds
   cached-versus-cold identity regressions and a backend Lean integration case.
