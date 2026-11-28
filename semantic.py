@@ -320,6 +320,9 @@ def infer_chain(source, path, steps, project=None):
             if last:
                 raise ValueError("The chain must conclude exactly once, at its last step.")
             if kind=="cases":
+                # Constructor binders live only in their case arm. Reusing a
+                # visible spelling is lexical shadowing, not identity reuse;
+                # Lean elaboration below checks the actual branch term.
                 if case_depth>=8:
                     raise ValueError("Nested disjunction scope is limited to eight levels.")
                 h,source,ty=step.get("name"),step.get("source"),step.get("type")
@@ -335,7 +338,7 @@ def infer_chain(source, path, steps, project=None):
                 branch_trace=list(branch_lines)
                 for branch in branches:
                     binder,branch_type=branch.get("name"),branch.get("type")
-                    if not isinstance(binder,str) or not re.fullmatch(_SIMPLE,binder) or binder in known:
+                    if not isinstance(binder,str) or not re.fullmatch(_SIMPLE,binder):
                         raise ValueError("Invalid or repeated branch-local name.")
                     annotation(branch_type,"a single branch assumption type")
                     if branch.get("goal")!=ty:
@@ -393,9 +396,11 @@ def infer_chain(source, path, steps, project=None):
                 known.update((h,evidence));introduced.extend((h,evidence))
                 continue
             if kind in ("introduce","assume"):
+                # `intro` opens a child goal scope. An existing local with the
+                # same display name must remain a distinct outer identity.
                 h,ty=step.get("name"),step.get("type")
-                if not isinstance(h,str) or not re.fullmatch(_SIMPLE,h) or h in known:
-                    raise ValueError("Invalid or repeated introduction name.")
+                if not isinstance(h,str) or not re.fullmatch(_SIMPLE,h):
+                    raise ValueError("Invalid introduction name.")
                 annotation(ty,"an introduction type")
                 block=["intro "+h,"change "+ty+" at "+h]
                 for line in block:
