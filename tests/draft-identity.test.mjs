@@ -263,7 +263,7 @@ test('context reorder does not guess identity for duplicate declaration signatur
  assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:1'));
 });
 test('a selected proof candidate follows typed context objects across a safe reorder',()=>{
- const source='establish hp : $P$ | from h\\n$Q$ | from hp and f';
+ const source='establish hp : $P$ | from h\n$Q$ | from hp and f';
  const facts=new Map([['h','P ∧ P'],['f','P → Q']]);
  const make=scope=>draftProof(source,scope,facts,{choices:new Map([[1,'And.right h']])}).graph;
  const originalGraph=make(['h','f']);
