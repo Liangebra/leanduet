@@ -356,6 +356,78 @@ export function toScopedSemanticsInContext(text,{syntax='math',context=[]}={}) {
 }
 
 
+// Reorder a local Nat context by stable declaration identity. The caller must
+// supply exactly the same objects; this function neither infers identities nor
+// treats display-name similarity as evidence of object equality.
+function reindexContextTerm(node,depth,oldObjects,newPosition){
+ if(node?.kind==='var'){
+  if(!Number.isSafeInteger(node.index)||node.index<0)
+   scopedSemanticsFailure('invalid-context-index','a Nat variable index must be a non-negative safe integer');
+  if(node.index<depth)return {kind:'var',index:node.index};
+  const oldSlot=oldObjects.length-1-(node.index-depth);
+  if(oldSlot<0||oldSlot>=oldObjects.length)
+   scopedSemanticsFailure('invalid-context-index','a Nat variable is outside both its binders and explicit context');
+  const position=newPosition.get(oldObjects[oldSlot].id);
+  if(position===undefined)
+   scopedSemanticsFailure('context-identity-mismatch','the reordered context omits an object used by the formula');
+  return {kind:'var',index:depth+newPosition.size-1-position};
+ }
+ if(node?.kind==='zero')return {kind:'zero'};
+ if(node?.kind==='add')return {
+  kind:'add',
+  left:reindexContextTerm(node.left,depth,oldObjects,newPosition),
+  right:reindexContextTerm(node.right,depth,oldObjects,newPosition)
+ };
+ scopedSemanticsFailure('invalid-scoped-term','the formula context projection contains an unsupported Nat term');
+}
+function reindexContextProp(node,depth,oldObjects,newPosition){
+ if(node?.kind==='equal')return {
+  kind:'equal',
+  left:reindexContextTerm(node.left,depth,oldObjects,newPosition),
+  right:reindexContextTerm(node.right,depth,oldObjects,newPosition)
+ };
+ if(node?.kind==='and'||node?.kind==='imp')return {
+  kind:node.kind,
+  left:reindexContextProp(node.left,depth,oldObjects,newPosition),
+  right:reindexContextProp(node.right,depth,oldObjects,newPosition)
+ };
+ if(node?.kind==='all'||node?.kind==='exists')return {
+  kind:node.kind,
+  body:reindexContextProp(node.body,depth+1,oldObjects,newPosition)
+ };
+ if(node?.kind==='truth'||node?.kind==='falsity')return {kind:node.kind};
+ scopedSemanticsFailure('invalid-scoped-formula','the formula context projection contains an unsupported proposition');
+}
+
+/**
+ * Reindex a version-1 Nat-context projection after a reorder or display rename.
+ * Only the stable ids define the slot map. Bound indices stay fixed, while
+ * references to the explicit context are moved by identity. No objects may be
+ * added, removed, or have their supported type changed.
+ */
+export function reindexScopedSemanticsContext(projection,{context}={}){
+ if(!projection||typeof projection!=='object'||Array.isArray(projection)
+    ||projection.schema!=='leanduet.scoped-semantics.formula-context'
+    ||projection.version!==1)
+  scopedSemanticsFailure('unsupported-context-projection','expected a version-1 Nat-context formula projection');
+ const oldContext=validateNatObjectContext(projection.context);
+ const nextContext=validateNatObjectContext(context);
+ if(!Number.isSafeInteger(projection.contextSize)||projection.contextSize!==oldContext.objects.length)
+  scopedSemanticsFailure('invalid-context-size','the projection context size does not match its context records');
+ if(oldContext.objects.length!==nextContext.objects.length
+    ||oldContext.objects.some(object=>!nextContext.objects.some(next=>next.id===object.id)))
+  scopedSemanticsFailure('context-identity-mismatch','reindexing requires exactly the same stable object ids');
+ const newPosition=new Map(nextContext.objects.map((object,index)=>[object.id,index]));
+ return {
+  schema:projection.schema,
+  version:projection.version,
+  contextSize:nextContext.objects.length,
+  context:nextContext.objects,
+  formula:reindexContextProp(projection.formula,0,oldContext.objects,newPosition)
+ };
+}
+
+
 /**
  * Project a supported formula using the checked Nat locals of a serialized
  * Lean judgment. This remains one-way and depends on the judgment producer's
