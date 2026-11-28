@@ -6,7 +6,8 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
  for(const name of scope)counts.set(name,(counts.get(name)||0)+1);
  function declare(node){
   nodes.push(node);
-  if(node.name&&counts.get(node.name)!==undefined&&counts.get(node.name)!==1)return;
+  const shadowsAmbiguousContext=['introduce','assume'].includes(node.kind);
+  if(node.name&&counts.get(node.name)!==undefined&&counts.get(node.name)!==1&&!shadowsAmbiguousContext)return;
   if(node.name&&node.kind!=='unresolved')bindings.set(node.name,node.id);
   if(node.name&&node.origin==='infer-proposition'&&node.typeDomain?.length)symbolicBindings.set(node.name,node.id);
  }

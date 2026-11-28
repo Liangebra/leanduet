@@ -270,12 +270,13 @@ partial def mentions (e : Expr) (forbidden : Name) : Bool :=
 /-- Inspect an elaborated local declaration, distinguishing proof obligations
     from data bindings. Neither mode solves a goal. -/
 private def traceBinding (n : Name) (proofOnly : Bool) : MetaM Unit := do
-  let mut found : Array LocalDecl := #[]
-  for d in (← getLCtx) do
-    if !d.isImplementationDetail && d.userName == n then
-      found := found.push d
-  unless found.size == 1 do throwError "Intermediate binding is missing or ambiguous: {n}"
-  let ty ← instantiateMVars found[0]!.type
+  -- Resolve through Lean's lexical user-name lookup. Scanning all declarations
+  -- and rejecting duplicate display names loses the identity selected by
+  -- ordinary elaboration when an inner binder shadows an outer one.
+  let d ← getLocalDeclFromUserName n
+  if d.isImplementationDetail then
+    throwError "Intermediate binding is not user-visible: {n}"
+  let ty ← instantiateMVars d.type
   if ty.hasMVar || ty.hasLevelMVar then
     throwError "The intermediate binding has unresolved type information: {n}"
   if proofOnly then

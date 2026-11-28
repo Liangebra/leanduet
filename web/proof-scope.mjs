@@ -30,11 +30,11 @@ export function resolveProofName(scope,name){
   {status:'ambiguous',bindings:matches};
 }
 
-export function extendProofScope(scope,binding){
+export function extendProofScope(scope,binding,{allowShadow=false}={}){
  if(!binding||typeof binding.id!=='string'||!identifier.test(binding.name||'')||typeof binding.type!=='string')
   throw Error('Invalid proof-scope binding.');
  if(scope.bindings.some(item=>item.id===binding.id))throw Error('Proof-scope identity already exists.');
- if(resolveProofName(scope,binding.name).status!=='missing')throw Error('A binding with this name is already visible.');
+ if(!allowShadow&&resolveProofName(scope,binding.name).status!=='missing')throw Error('A binding with this name is already visible.');
  return {...scope,bindings:[...scope.bindings,{...binding,local:true}]};
 }
 

@@ -268,6 +268,59 @@ with TemporaryDirectory() as tmp:
     subprocess.run(["lean",str(target)],cwd=root,check=True)
 print("A shadowed branch hypothesis compiles and the parent object is visible again after closure")
 
+# A same-named local proposition and universal binder have distinct lexical identities.
+# Exercise the browser draft and the structured Lean inference backend with the same steps.
+shadow_intro_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['Q','Prop'],['hq','Q'],['P','Nat → Prop'],['hp','∀ n : Nat, P n']]);
+const draft=compileNaturalDraft('establish h : $Q$ | hq\\ntake h : $Nat$\\n$P(h)$ | hp h',
+  [...facts.keys()],facts,{goal:'∀ h : Nat, P h'});
+if(!draft.complete)throw new Error(JSON.stringify(draft));
+console.log(JSON.stringify(draft.steps));
+"""
+shadow_intro_steps=json.loads(subprocess.run(["node","--input-type=module"],input=shadow_intro_script,text=True,cwd=root,check=True,capture_output=True).stdout)
+shadow_intro_source="""theorem backend_lexical_intro (Q : Prop) (hq : Q) (P : Nat → Prop) (hp : ∀ n : Nat, P n) : ∀ h : Nat, P h := by
+  intro h
+  exact hp h
+"""
+shadow_intro_nodes=list(walk(extract(shadow_intro_source)["tree"]))
+shadow_intro_parent_names={"Q","hq","P","hp"}
+shadow_intro_node=next(n for n in shadow_intro_nodes
+    if "∀" in n.get("type","") and "P h" in n.get("type","")
+    and {d.get("name") for d in n.get("scope",[])}==shadow_intro_parent_names)
+shadow_intro_backend=infer_chain(shadow_intro_source,shadow_intro_node["path"],shadow_intro_steps)
+assert shadow_intro_backend["status"]=="inferred",shadow_intro_backend
+assert [binding["type"] for binding in shadow_intro_backend["bindings"]]==["Q","Nat"],shadow_intro_backend
+assert "have h : Q" in shadow_intro_backend["term"],shadow_intro_backend
+assert "intro h" in shadow_intro_backend["term"],shadow_intro_backend
+assert "exact hp h" in shadow_intro_backend["term"],shadow_intro_backend
+print("Structured Lean inference preserves a local proposition shadowed by a universal binder")
+
+case_shadow_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['P','Prop'],['Q','Prop'],['R','Prop'],['hpQ','Q'],['h','P ∨ Q'],['f','P → R'],['g','Q → R']]);
+const input='establish hp : $Q$ | hpQ\\ncases h, establish hR : $R$\\n  left case hp\\n    $R$ | f hp\\n  right case hq\\n    $R$ | g hq\\n$R$ | hR';
+const draft=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'R'});
+if(!draft.complete)throw new Error(JSON.stringify(draft));
+console.log(JSON.stringify(draft.steps));
+"""
+case_shadow_steps=json.loads(subprocess.run(["node","--input-type=module"],input=case_shadow_script,text=True,cwd=root,check=True,capture_output=True).stdout)
+case_shadow_source="""theorem backend_case_shadow (P Q R : Prop) (hpQ : Q) (h : P ∨ Q) (f : P → R) (g : Q → R) : R := by
+  cases h with
+  | inl hp => exact f hp
+  | inr hq => exact g hq
+"""
+case_shadow_nodes=list(walk(extract(case_shadow_source)["tree"]))
+case_shadow_parent_names={"P","Q","R","hpQ","h","f","g"}
+case_shadow_node=next(n for n in case_shadow_nodes if n.get("type")=="R"
+    and {d.get("name") for d in n.get("scope",[])}==case_shadow_parent_names)
+case_shadow_backend=infer_chain(case_shadow_source,case_shadow_node["path"],case_shadow_steps)
+assert case_shadow_backend["status"]=="inferred",case_shadow_backend
+assert "have hp : Q" in case_shadow_backend["term"],case_shadow_backend
+assert "cases h with" in case_shadow_backend["term"],case_shadow_backend
+assert "| inl hp =>" in case_shadow_backend["term"],case_shadow_backend
+print("Structured disjunction inference permits a branch-local binder to shadow a prior local name")
+
 # Negation introduction is intuitionistic: assume P and discharge the remaining
 # False goal from an explicit local implication P → False. A mere proof of P
 # must not be accepted as a proof of False. Ex-falso remains a separate rule.
