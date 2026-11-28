@@ -55,11 +55,11 @@ test('unchanged sibling proof rows are reused after an earlier branch edit and s
   '    establish hb : $P$ | q',
   '    $P$ | hb',
   '$P$ | hr'
- ].join('\\n');
+ ].join('\n');
  const session=createDraftSession();
  const original=session.evaluate(source,names,facts,{goal:'P'});
  assert.equal(original.complete,true);
- const edited='\\n'+source.replace('establish ha : $P$ | p','establish ha : $P$ | p2');
+ const edited='\n'+source.replace('establish ha : $P$ | p','establish ha : $P$ | p2');
  const cached=session.evaluate(edited,names,facts,{goal:'P'});
  const cold=compileNaturalDraft(edited,names,facts,{goal:'P'});
  const stripReuse=({reusedRows,...result})=>result;
