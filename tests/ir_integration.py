@@ -263,6 +263,9 @@ def lean_formula(node, context_size):
         return "(LeanDuet.ScopedSemantics.Formula.truth : "+formula_type+")"
     if kind=="falsity":
         return "(LeanDuet.ScopedSemantics.Formula.falsity : "+formula_type+")"
+    if kind=="neg":
+        body=lean_formula(node["body"],context_size)
+        return "(LeanDuet.ScopedSemantics.Formula.neg ("+body+" : "+formula_type+") : "+formula_type+")"
     if kind=="equal":
         left=lean_nat_expr(node["left"],context_size)
         right=lean_nat_expr(node["right"],context_size)
@@ -270,10 +273,10 @@ def lean_formula(node, context_size):
             "(LeanDuet.ScopedSemantics.Formula.equal ("+left+") ("+right+")"
             +" : "+formula_type+")"
         )
-    if kind in ("and","imp"):
+    if kind in ("and","imp","disj","equiv"):
         left=lean_formula(node["left"],context_size)
         right=lean_formula(node["right"],context_size)
-        constructor="and" if kind=="and" else "imp"
+        constructor=kind
         return (
             "(LeanDuet.ScopedSemantics.Formula."+constructor+" ("+left+") ("+right+")"
             +" : "+formula_type+")"
@@ -320,8 +323,11 @@ def lean_erased_formula(node, context_size):
             +" ("+body+" : LeanDuet.Scoped.Term "+str(context_size+1)+")"
             +" : "+term_type+")"
         )
+    if kind=="unary" and node["op"]=="¬":
+        body=lean_erased_formula(node["body"],context_size)
+        return "(LeanDuet.Scoped.Term.unary \"Not\" ("+body+") : "+term_type+")"
     if kind=="binary":
-        constructors={"=":"Eq","∧":"And","→":"Imp"}
+        constructors={"=":"Eq","∧":"And","→":"Imp","∨":"Or","↔":"Iff"}
         assert node["op"] in constructors,node
         if node["op"]=="=":
             left=lean_erased_nat_expr(node["left"],context_size)
@@ -345,6 +351,7 @@ bridge_inputs = {
     "falsity": r"\bot",
     "exists": r"\exists n : \mathbb{N}, n + 0 = n",
     "mixed_quantifiers": r"\forall n : \mathbb{N}, \exists n : \mathbb{N}, n = n",
+    "intuitionistic_connectives": r"\forall n : \mathbb{N}, (n = 0 \lor n = n) \iff \neg (n = 0)",
 }
 bridge = {}
 for name, formula_text in bridge_inputs.items():
