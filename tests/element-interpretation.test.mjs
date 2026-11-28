@@ -267,7 +267,10 @@ test('a goal binder may safely shadow an outer display name without reusing its 
  const replay=session.evaluate(input,scope,facts,options);
  assert.equal(replay.reusedRows,2);
  const {reusedRows,...incremental}=replay;
- assert.deepEqual(incremental,draft,'warm and cold semantic graphs agree for the shadowed binder');
+ const {reusedRows:coldReused,...cold}=draft;
+ assert.equal(reusedRows,2);
+ assert.equal(coldReused,0);
+ assert.deepEqual(incremental,cold,'warm and cold semantic graphs agree for the shadowed binder');
  const outer=draft.graph.nodes.find(node=>node.id==='context:0');
  const introduced=draft.graph.nodes.find(node=>node.kind==='introduce');
  const conclusion=draft.graph.nodes.find(node=>node.kind==='conclude');
