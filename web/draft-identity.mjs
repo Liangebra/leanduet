@@ -190,6 +190,24 @@ export function reconcileDraftIdentity(previous,graph){
   if(!oldGraph||!newGraph||!sameGoal(oldGraph.goal,newGraph.goal))return false;
   const a=(oldGraph.nodes||[]).filter(n=>n.kind==='context'),b=(newGraph.nodes||[]).filter(n=>n.kind==='context');
   if(a.length!==b.length)return false;
+  const oldIdentities=a.map(node=>previous?.ids.get(node.id));
+  const newIdentities=b.map(node=>ids.get(node.id));
+  // Root context rows have already been reconciled before this check. Compare
+  // them by persistent identity so a safe declaration reorder does not make
+  // every dependent proof row look like a new scope.
+  if(oldIdentities.every(identity=>identity!==undefined)&&
+     newIdentities.every(identity=>identity!==undefined)){
+   if(new Set(oldIdentities).size!==oldIdentities.length||
+      new Set(newIdentities).size!==newIdentities.length)return false;
+   const oldByIdentity=new Map(a.map((node,index)=>[oldIdentities[index],node]));
+   return b.every((node,index)=>{
+    const prior=oldByIdentity.get(newIdentities[index]);
+    return !!prior&&sameTypeText(prior.type,node.type)&&
+     prior.ambiguousName===node.ambiguousName;
+   });
+  }
+  // Nested contexts are paired later in reconcileScope, so until their ids
+  // exist retain the conservative positional check.
   return a.every((node,index)=>{
    const oldIdentity=previous?.ids.get(node.id),newIdentity=ids.get(b[index].id);
    return oldIdentity!==undefined&&newIdentity!==undefined&&oldIdentity===newIdentity&&
