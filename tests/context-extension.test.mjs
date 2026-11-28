@@ -582,3 +582,66 @@ test('an explicit implication assumption shadows a root name with a distinct ide
  assert.ok(!conclusion.dependencies.includes(outer.id),
   'the conclusion must refer to the implication premise, not the shadowed root object');
 });
+
+
+test('case closure expires nested witnesses, evidence, definitions, lemmas, and assumptions',()=>{
+ const scope=['P','Q','R','h','he','p'];
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['R','Nat → Prop'],['h','True ∨ True'],
+  ['he','∃ y : Nat, R y'],['p','P']
+ ]);
+ const prefix=[
+  'cases h, establish hImp : $Q → P$',
+  '  left case hleft',
+  '    take x : $Nat$ satisfying $R(x)$ from he',
+  '    define localValue : $Nat$ := $0$',
+  '    local lemma q : $Q → P$',
+  '      proof',
+  '        assume ha : $Q$',
+  '        $P$ | p',
+  '    $Q → P$ | q',
+  '  right case hright',
+  '    assume hb : $Q$',
+  '    $P$ | p'
+ ].join('\n');
+ const valid=prefix+'\n$Q → P$ | hImp';
+ const options={goal:'Q → P'};
+ const session=createDraftSession();
+ const baseline=session.evaluate(valid,scope,facts,options);
+ assert.equal(baseline.complete,true,JSON.stringify(baseline.rows,null,2));
+ const branch=baseline.graph.nodes.find(node=>node.kind==='cases').branches[0];
+ const allNodes=[];
+ function collect(graph){
+  for(const node of graph?.nodes||[]){
+   allNodes.push(node);
+   for(const nested of node.branches||[])collect(nested.graph);
+   for(const nested of node.subgoals||[])collect(nested.graph);
+  }
+ }
+ collect(branch.graph);
+ const introducedNames=new Set(allNodes.map(node=>node.name).filter(Boolean));
+ for(const name of ['x','h_x','localValue','q','ha'])
+  assert.ok(introducedNames.has(name),'the branch graph should retain local declaration '+name);
+
+ const escaped=[
+  ['witness','establish escaped : $R(x)$ | ?', 'x'],
+  ['existence evidence','establish escaped : $R(h_x)$ | ?', 'h_x'],
+  ['local definition','establish escaped : $localValue = localValue$ | ?', 'localValue'],
+  ['local lemma','establish escaped : $q$ | ?', 'q'],
+  ['nested implication assumption','establish escaped : $ha$ | ?', 'ha']
+ ];
+ for(const [kind,line,name] of escaped){
+  const edited=prefix+'\n'+line+'\n$Q → P$ | hImp';
+  const incremental=session.evaluate(edited,scope,facts,options);
+  const cold=createDraftSession().evaluate(edited,scope,facts,options);
+  const {reusedRows,...actual}=incremental;
+  const {reusedRows:coldReusedRows,...expected}=cold;
+  assert.equal(coldReusedRows,0);
+  assert.deepEqual(actual,expected,kind+' escape check must agree with full recomputation');
+  const rejected=incremental.rows.find(row=>row.raw===line);
+  assert.equal(rejected?.status,'unresolved',kind+' should remain represented as unresolved');
+  assert.match(rejected?.reason||'',new RegExp(name),kind+' should name the unavailable local object');
+  assert.equal(incremental.complete,false);
+  assert.equal(incremental.term,null);
+ }
+});
