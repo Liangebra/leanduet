@@ -4,97 +4,144 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is `907404d26c5187f96922a54dd264446f284bce1f`. PR #21 and PR #22 are
-  merged; #22's source-line mapping, residual-goal matching, and local-object
-  lifetime fixes are in this baseline.
-- PR #61 (typed-context substitution checks) is merged at
-  `dc3faf8576e97e532d84d3783f5bbc632c079d46`. PR #63 (real-analysis proof
-  refactoring counterexample) is merged at the current `main` head. PR #62 was
-  closed as a duplicate of #63.
-- PR #64 adds explicit bounded induction on `∀ n : Nat, P n`. Exact-head Tests
-  run `46122850837` failed in the browser smoke path: the selected target still
-  reached the planner as a non-universal goal. The test now selects the exact
-  elaborated target type; its new exact-head Tests run `46124889627` and pinned
-  Mathlib run `46124889639` are in progress. The previous Mathlib run
-  `46122850830` passed, but does not validate the new head.
-- PR #65 adds an initial explicit-Nat existential fragment for Issue #10. Its
-  first exact-head Full Tests run `46123531543` failed before browser execution
-  because `tests/browser_smoke.py` contained a malformed assertion string; the
-  pinned Mathlib run `46123531595` passed. The corrected browser file retains
-  the existential projection regression and removes an unrelated Nat-induction
-  case that is not supported by PR #65's base branch. CI must rerun on the
-  corrected head before merge.
-- The latest verified main checks after PR #63 were Full Tests
-  `46120595641`, pinned Mathlib `46120595602`, and Pages deployment
-  `46120595644`; all passed.
+- `main` is at `e6f35dedb600ed438ca8693f3db038561b319bd6`, after PR #89.
+- PR #88 (“Propagate open case obligations to later proofs”) merged as
+  `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
+  `46176111545` passed, including a browser-generated sequential case term
+  compiled by Lean.
+- PR #91 (“Check dependent existential construction against Mathlib”) merged
+  as `15d23bc38a4fa90d5d5aa072eb9769bf92c22901`. Tests run
+  `46178002754` and pinned Mathlib run `46178002762` passed.
+- PR #90 (“Add submodule addition to Mathlib language corpus”) merged as
+  `549906a4aee3102ec1d5c459c82ca045cb09ed6b`. Tests run
+  `46178134758` and pinned Mathlib run `46178134753` passed.
+- PR #89 (“Preserve open-proof status across nested scopes”) merged as
+  `e6f35dedb600ed438ca8693f3db038561b319bd6`. Its exact-head Tests run
+  `46180052716` and pinned Mathlib run `46180052781` both passed. Full Tests
+  included Node tests, latency/cold-result comparison, Python unit tests,
+  Lean models, semantic/search/LSP/interpretation/IR integrations, browser
+  smoke, static-browser checks, demo-tree generation and screenshot upload.
+- The connector returned no post-merge status or workflow runs for the new main
+  commit. The last independently confirmed Pages deployment is the earlier
+  run `46173524065` after PR #86; that does not establish deployment of the
+  current main head. Recheck Pages through a repository-wide Actions or
+  deployment view when available.
+- PR #22 was already merged and reviewed in the previous checkpoint. Its
+  physical source-line mapping, residual-goal matching and local-object
+  lifetime corrections remain part of the baseline.
 
-## Current semantic capabilities and limits
+## Proof scopes and open status
 
-Proof scopes are trees. Child goals inherit parent identities; branch-local
-objects are isolated from siblings and expire on closure; branch results must
-match the residual goal before returning to the parent. Universal and
-implication introduction, intuitionistic negation introduction, explicit
-ex-falso, disjunction elimination, conjunction and equivalence introduction,
-explicit existential witnesses, local lemmas, and named classical reductio
-have separate scope-aware operations. Natural-number induction is limited to
-an explicit universal Nat goal and remains under PR #64 review. No classical
-principle is inserted implicitly.
+The browser evaluator represents child goals and disjunction arms as isolated
+lexical scopes. Each local object has an identity distinct from its display
+name; parent identities are inherited, sibling objects do not cross, and
+child-local declarations are discharged at closure. A branch conclusion must
+match its residual goal before the result returns to the parent. This is a
+structural check in the supported formula grammar, not Lean definitional
+equality.
 
-Natural-language parsing keeps supported interpretations as candidates when
-the context does not decide between them. Candidate readiness, an open proof
-obligation, Lean elaboration, kernel checking, and author-intent fidelity are
-separate states. A structural candidate is not a verified proof or a fidelity
-claim. Name resolution is lexical and identity-based; ambiguous repeated
-source occurrences are left unmatched rather than assigned an invented
-identity.
+PR #88 lets an open case result remain visible to later prose. Later proofs
+carry a dependency on that result, and the incomplete branch, later branches
+and continuation stay represented. PR #89 resolves inherited open bindings
+against parent object identities before entering case or child-goal scopes.
+Thus a nested binder that shadows an open parent's spelling does not inherit
+the parent's status. A direct hole is `open-obligation`; a structurally
+usable proof depending on an open parent object is `depends-on-open`. The
+labels describe draft status, not Lean verification or mathematical fidelity.
 
-The Mathlib fixtures cover set membership, compact images, subgroup closure,
-linear-map additivity, continuous composition, derivatives, and proof-shape
-counterexamples involving local lets, dependent `Fin` witnesses, and distinct
-same-typed premises. These are reviewed acceptance examples, not broad
-natural-language coverage. The synthetic incremental benchmark compares
-cached results with cold evaluation; its measurements do not establish general
-browser latency or a general speedup.
+The full Tests run exercised direct holes, nested conjunctions, case branches,
+a classical reductio binder and a universal binder that shadows an open name.
+Lean model and backend integration steps passed. The generated browser term is
+still independently validated by Lean; a structural draft marked complete is
+not itself an elaboration or kernel-check result.
 
-## Issue #10: scoped semantic fragment
+## Supported operations and boundaries
 
-`lean/Scoped.lean` defines a typed syntax of Nat expressions and propositions,
-with capture-avoiding substitution, a shallow denotation into `Nat` and `Prop`,
-and erasure into the generic `Scoped.Term`. The browser exposes a versioned
-partial projection for closed formulas and explicitly typed Nat contexts.
-Before the current work, the typed formula fragment supported only universal
-quantification. The in-progress extension adds explicit Nat existentials,
-checks substitution under mixed binders and context replacement, and compiles
-the denotation and erasure laws. The existential denotation equality uses
-propositional extensionality; it does not identify proof terms. Local checks
-passed with Lean 4.36.0, 296 Node tests, 21 Python unit tests, and
-`tests/ir_integration.py`; CI with the repository's pinned Lean 4.19.0 remains
-required.
+The supported scope-aware operations include universal and implication
+introduction, intuitionistic negation introduction, explicit contradiction
+elimination, binary disjunction elimination, conjunction and equivalence
+introduction, explicit existential witnesses, local lemmas, explicit
+classical reductio, and bounded induction for an explicit universal Nat goal.
+No classical principle is inserted implicitly. Existential elimination is
+limited to typed local premises; arbitrary dependent pattern matching and
+unrestricted inductive elimination remain unsupported.
 
-This is not a serialization of arbitrary browser syntax or Lean `Expr`. It
-excludes dependent domains, general predicates, arbitrary constants, partial
-terms, the full Lean type system, and a proof-route alignment. Syntax equality,
-Lean definitional equality, and proof-term irrelevance remain distinct.
+A bounded element request can retain both universal introduction and
+existential extraction when the typed goal and context support both. Set
+restrictions preserve membership obligations and require an explicit type
+when the carrier is not known. These operation readings are finite candidates,
+not a shared general parse forest. Local definitions, subtype coercions,
+unrestricted natural prose and general structure unification are not inferred.
 
-## Next work
+## Mathlib corpus and semantic dependency evidence
 
-1. Finish and merge PR #64 only after its exact-head browser smoke and full
-   Tests workflow pass; verify main checks and the Pages deployment afterward.
-2. Submit the explicit Nat-existential extension for Issue #10 as its own PR,
-   preserve the exact Lean 4.19 CI result, and update this checkpoint with the
-   merged commit.
-3. Continue Issue #9 with reviewed analysis or subspace examples whose expected
-   dependency closure and Lean compilation are checked separately from prose
-   correspondence.
-4. Extend structure-level operation candidates only where a typed context or
-   goal constraint can propagate across alternatives without collapsing
-   distinct object or proof identities.
-5. Improve local bidirectional alignment and branch-level incremental reuse;
-   require edited results to match a cold recomputation and preserve unrelated
-   author wording.
+The reviewed fixture set spans compact images, subgroup and submodule closure,
+linear-map additivity, continuous composition, derivatives, dependent
+`Fin (n + 1)` witnesses, local-let proof-shape counterexamples, and distinct
+same-typed premises. PR #90 adds English, Chinese and Japanese aliases for
+`Submodule.add_mem`; the fixture checks that the selected premise identity
+`h2` is used while same-typed `h1` is excluded, and the pinned Mathlib
+integration compiles the generated candidate and checks algebraic instance
+closure. PR #91 checks a dependent existential witness candidate over
+`Fin (n + 1)` and compiles the generated term against pinned Mathlib.
 
-The original eight-stage dependency order remains in
-`docs/IMPLEMENTATION_ORDER.md`: representation and identity, scopes, candidate
-constraints, declaration dependencies, proof fidelity, bidirectional edits,
-incremental evaluation, then broad mathematical acceptance. Later-stage work
-does not replace that order.
+These are reviewed acceptance examples, not broad natural-language coverage.
+Statement matching, candidate structure, context dependency, Lean elaboration,
+kernel verification and narrative fidelity remain separate checks. The
+curated aliases are not a general mathematical concept ontology.
+
+## Incremental evaluation
+
+PR #86's synthetic benchmark used a 41-line, eight-level nested case fixture
+with 160 samples per scenario:
+
+| Scenario | Median | P95 | Mean reused rows |
+| --- | ---: | ---: | ---: |
+| Cold evaluation | 8.6873 ms | 12.6420 ms | 0 |
+| Exact replay | 1.7225 ms | 2.3566 ms | 25 |
+| One branch conclusion edit | 9.9603 ms | 10.9856 ms | 16 |
+| Cold source shift plus edit | 8.1315 ms | 8.7229 ms | 0 |
+| Cached source shift plus sibling-preserving edit | 10.0362 ms | 11.0940 ms | 8 |
+
+These measurements show row reuse, not an end-to-end speedup for edited
+cases. Exact replay uses the root-result cache, so its result cannot be
+attributed only to branch-row reuse. This synthetic workload does not
+establish general browser latency or scaling. The current evaluator rebuilds
+the semantic graph after structural edits; further reuse needs cold-result
+parity tests for each dependency class. PR #89's latency comparison step
+passed, but no new performance numbers are recorded here.
+
+## Current eight-stage position and next work
+
+The original dependency order in
+[`IMPLEMENTATION_ORDER.md`](IMPLEMENTATION_ORDER.md) remains authoritative.
+Current effort is centered on stage 2 (scope/context), with bounded work in
+stages 3, 4, 5, 6, 7 and 8.
+
+1. Check current-main CI and Pages deployment once repository-wide status is
+   available; PR checks alone do not establish the post-merge deployment.
+2. Extend scope regressions to ordered sibling subproofs, local witness
+   lifetimes, shadowing and source edits; compare incremental and cold results.
+3. Broaden structure-level candidates only where goal, type, identity and
+   later-proof constraints justify propagation; preserve unresolved readings
+   and distinguish unsupported rules from missing information and budget
+   exhaustion.
+4. Enrich concept retrieval from Lean environment data and declarations,
+   keeping type, value, instance and proof dependencies distinct.
+5. Grow the real-mathematics corpus with checked analysis, topology, algebra
+   and set-theory examples; assess proof-route fidelity independently of Lean
+   compilation.
+6. Advance local two-way edits under Issue #4 only with identity evidence,
+   conflict reporting, round-trip checks and preservation of unrelated text.
+
+## Research relation
+
+The scope model and operation candidates continue the original dependency
+plan. Binding-aware syntax and the scoped Lean models motivate identity and
+capture-safe scope transitions; Ranta and Grammatical Framework motivate
+separating abstract mathematical structure from concrete language; Naproche
+motivates explicit proof obligations. The current implementation adopts only
+bounded parts of those ideas. It is not a full dependent elaborator, a general
+mathematical parser, a verified two-way lens, or an automated proof system.
+See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
+`SEMANTIC_ROUNDTRIP.md` for the detailed model boundaries.
