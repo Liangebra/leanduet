@@ -49,8 +49,31 @@ function sameRootContextSet(a,b){
   return result;
  };
  const oldCounts=counts(left),newCounts=counts(right);
- return !!oldCounts&&!!newCounts&&oldCounts.size===newCounts.size&&
-  [...oldCounts].every(([key,count])=>newCounts.get(key)===count);
+ if(!oldCounts||!newCounts||oldCounts.size!==newCounts.size||
+    ![...oldCounts].every(([key,count])=>newCounts.get(key)===count))return false;
+ const oldGroups=groups(left,contextSignatureKey),newGroups=groups(right,contextSignatureKey);
+ const dependencyView=(node,byId,signatureGroups)=>{
+  const dependencies=[];
+  for(const id of node.dependencies||[]){
+   const target=byId.get(id),key=target&&contextSignatureKey(target);
+   if(key===null||key===undefined||signatureGroups.get(key)?.length!==1)return null;
+   dependencies.push(key);
+  }
+  const unresolved=[...(node.formula?.unresolvedNames||[])].sort();
+  return JSON.stringify([dependencies.sort(),unresolved]);
+ };
+ const oldById=new Map(left.map(node=>[node.id,node])),newById=new Map(right.map(node=>[node.id,node]));
+ // A declaration's type dependencies must still name the same unique objects
+ // after reordering. This rejects a dependent declaration moved before its
+ // prerequisites, where the surface signature alone would hide a forward ref.
+ for(const [key,oldGroup] of oldGroups){
+  const newGroup=newGroups.get(key)||[];
+  if(oldGroup.length!==1||newGroup.length!==1)continue;
+  const oldView=dependencyView(oldGroup[0],oldById,oldGroups);
+  const newView=dependencyView(newGroup[0],newById,newGroups);
+  if(oldView===null||newView===null||oldView!==newView)return false;
+ }
+ return true;
 }
 function sameTypeText(a,b){
  if(a===b)return true;
