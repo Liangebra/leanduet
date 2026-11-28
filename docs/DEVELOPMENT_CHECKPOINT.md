@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `d08d8711fb840fdce4151d3c488d9600a2204353`, after PR #92.
+- PR #96 is based on `main` at `d08d8711fb840fdce4151d3c488d9600a2204353`, after PR #92.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -209,7 +209,11 @@ This aligns a previously missing backend path; it does not add arbitrary
 tactic translation or type-check the browser's semantic graph. Candidate
 generation, Lean elaboration, and mathematical-narrative fidelity remain
 separate statuses. The associated PR adds unit rejection tests and actual Lean
-integration examples for all five operations.
+integration examples for all five operations, plus an intuitionistic
+negation-introduction regression. Chromium smoke sends browser-generated
+conjunction and Nat-induction plans through the local /api/structure and
+/api/chain endpoints; the backend status is checked separately from the
+browser draft's structural completion.
 
 ## Research relation
 
