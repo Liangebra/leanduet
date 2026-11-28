@@ -74,10 +74,13 @@ A formula binder shadows a context display name through the parser's de Bruijn
 scope, without changing the context object's identity.
 
 This remains a partial structural projection. It does not resolve arbitrary
-Lean declarations, proposition-valued local assumptions, dependent types,
-subtypes, or declaration renames by itself. A caller must update the context
-record while retaining its id; this adapter does not infer cross-edit identity.
-The projection's emitted context indices are checked against Lean's
+Lean declarations, proposition-valued local assumptions, dependent types, or
+subtypes. The bounded `reindexScopedSemanticsContext` helper can reorder or
+rename display labels only when the caller supplies exactly the same stable ids
+and supported Nat types; it changes free-context indices by id and leaves
+indices bound by formula quantifiers unchanged. It does not infer cross-edit
+identity, add or remove objects, or treat a changed type as a reorder. The
+projection's emitted context indices are checked against Lean's
 `ScopedSemantics.denote` using an explicit environment, including a quantified binder
 that shadows a context name. Browser smoke also loads and calls the module
 through the local HTTP server; it is not yet exposed as an interactive editor
