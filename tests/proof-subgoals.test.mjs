@@ -507,7 +507,6 @@ test('an open case result keeps later continuations and marks dependent proof ro
  assert.equal(later.branches.length,2);
  assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
   'both later branch graphs remain useful while the earlier branch is open');
- const final=t;
  const conclusion=result.rows.find(row=>row.raw==='$P ∧ Q$ | And.intro using hP and hQ2');
  assert.equal(conclusion.proofStatus,'depends-on-open');
  assert.ok(conclusion.dependencies.includes('hP'),conclusion.dependencies);
