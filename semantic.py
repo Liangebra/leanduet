@@ -377,7 +377,7 @@ def infer_chain(source, path, steps, project=None):
                 elif kind == "exists-intro":
                     witness = step.get("witness")
                     if not isinstance(witness, str) or not re.fullmatch(_SIMPLE, witness) or operation.get("witness") != witness:
-                        raise ValueError("Existential introduction needs the planned visible witness name.")
+                        raise ValueError("Existential introduction needs the planned simple witness name.")
                     add("refine ⟨" + witness + ", ?_⟩")
                     add("·")
                     body, body_trace = child_proof(subgoals[0], known, depth + 1)
@@ -388,6 +388,7 @@ def infer_chain(source, path, steps, project=None):
                     assumption = step.get("assumptionName")
                     assumption_type = step.get("assumptionType")
                     if (not isinstance(delta, list) or len(delta) != 1 or
+                        not isinstance(delta[0], dict) or
                         not isinstance(assumption, str) or not re.fullmatch(_SIMPLE, assumption) or
                         delta[0].get("name") != assumption or delta[0].get("type") != assumption_type):
                         raise ValueError("Classical reductio needs its planned local negation assumption.")
@@ -408,6 +409,7 @@ def infer_chain(source, path, steps, project=None):
                         not isinstance(step_name, str) or not re.fullmatch(_SIMPLE, step_name) or
                         not isinstance(hypothesis_name, str) or not re.fullmatch(_SIMPLE, hypothesis_name) or
                         step_name == hypothesis_name or not isinstance(delta, list) or len(delta) != 2 or
+                        not isinstance(delta[0], dict) or not isinstance(delta[1], dict) or
                         delta[0].get("name") != step_name or delta[0].get("type") != "Nat" or
                         delta[0].get("kind") != "induction-variable" or
                         delta[1].get("name") != hypothesis_name or
