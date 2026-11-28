@@ -118,15 +118,19 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // conclusion-vs-intermediate role. Reconstruct its local scope exactly.
  const previous=cache?.previous;
  const rebasedLines=new Map();
- function rebaseCachedValue(value){
-  if(typeof value==='string')return value.replace(/(^|\\/)line:(\\d+)(?=$|\\/|:)/g,(match,prefix,number)=>
-   prefix+'line:'+(rebasedLines.get(Number(number))??Number(number)));
-  if(Array.isArray(value))return value.map(rebaseCachedValue);
+ const lineAddressKeys=new Set(['id','scopeId','resultId','bindingId','graphId','parentId','dependencies','refs']);
+ function rebaseCachedValue(value,key=''){
+  if(typeof value==='string'){
+   if(!lineAddressKeys.has(key))return value;
+   return value.replace(/(^|[^A-Za-z0-9_])line:(\\d+)/g,(match,prefix,number)=>
+    prefix+'line:'+(rebasedLines.get(Number(number))??Number(number)));
+  }
+  if(Array.isArray(value))return value.map(child=>rebaseCachedValue(child,key));
   if(value&&typeof value==='object'){
    const copy={};
-   for(const [key,child] of Object.entries(value)){
-    if(key==='line'&&Number.isInteger(child))copy[key]=rebasedLines.get(child)??child;
-    else copy[key]=rebaseCachedValue(child);
+   for(const [childKey,child] of Object.entries(value)){
+    if(childKey==='line'&&Number.isInteger(child))copy[childKey]=rebasedLines.get(child)??child;
+    else copy[childKey]=rebaseCachedValue(child,childKey);
    }
    return copy;
   }
