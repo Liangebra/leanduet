@@ -412,7 +412,7 @@ export function reconcileDraftIdentity(previous,graph){
    connectChildren(null,node);
   }
  }
- reconcileScope(previous?.graph,graph,sameRootContext);
+ reconcileScope(previous?.graph,graph,sameRootGoal);
  return {graph,ids,matches,next};
 }
 // Migrate only an explicitly selected candidate whose old and new premise
