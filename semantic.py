@@ -348,6 +348,10 @@ def infer_chain(source, path, steps, project=None):
                         subgoal.get("goal") != expected.get("goal")):
                         raise ValueError("The child proof does not match its planned goal.")
                     annotation(subgoal.get("goal"), "a single subgoal proposition")
+                if kind in ("and-intro", "iff-intro", "exists-intro") and any(
+                    item.get("contextDelta") != [] for item in planned
+                ):
+                    raise ValueError("This goal operation does not introduce child-local objects.")
                 def child_proof(subgoal, inherited_names, child_depth):
                     child_steps = subgoal.get("steps")
                     body, body_trace, _ = emit_sequence(
@@ -390,7 +394,8 @@ def infer_chain(source, path, steps, project=None):
                     if (not isinstance(delta, list) or len(delta) != 1 or
                         not isinstance(delta[0], dict) or
                         not isinstance(assumption, str) or not re.fullmatch(_SIMPLE, assumption) or
-                        delta[0].get("name") != assumption or delta[0].get("type") != assumption_type):
+                        delta[0].get("name") != assumption or delta[0].get("type") != assumption_type or
+                        delta[0].get("kind") != "classical-assumption"):
                         raise ValueError("Classical reductio needs its planned local negation assumption.")
                     annotation(assumption_type, "the temporary negation type")
                     add("apply Classical.byContradiction")
@@ -413,8 +418,11 @@ def infer_chain(source, path, steps, project=None):
                         delta[0].get("name") != step_name or delta[0].get("type") != "Nat" or
                         delta[0].get("kind") != "induction-variable" or
                         delta[1].get("name") != hypothesis_name or
-                        delta[1].get("kind") != "induction-hypothesis"):
+                        delta[1].get("kind") != "induction-hypothesis" or
+                        not isinstance(delta[1].get("type"), str)):
                         raise ValueError("Natural induction needs its planned variable and induction hypothesis.")
+                    induction_hypothesis_type = delta[1]["type"]
+                    annotation(induction_hypothesis_type, "a single induction-hypothesis type")
                     add("intro " + induction_variable)
                     add("induction " + induction_variable + " with")
                     add("| zero =>")
@@ -422,6 +430,9 @@ def infer_chain(source, path, steps, project=None):
                     lines_out.extend(body)
                     trace_out.extend(body_trace)
                     add("| succ " + step_name + " " + hypothesis_name + " =>")
+                    # Check the claimed context extension against the actual
+                    # induction hypothesis produced by Lean's recursor.
+                    add("  change " + induction_hypothesis_type + " at " + hypothesis_name)
                     body, body_trace = child_proof(subgoals[1], known | {step_name, hypothesis_name}, depth + 1)
                     lines_out.extend(body)
                     trace_out.extend(body_trace)
