@@ -142,7 +142,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
   if(name&&occupied.has(name))throw Error('This intermediate name already exists.');
   if(!name){do{name='duet_h'+serial++;}while(occupied.has(name)||planned.has(name));}
   occupied.add(name);visible.add(name);facts.set(name,p.type);localIdentities.set(name,identityAt(line));
-  return {kind:'establish',name,type:p.type,application};
+  return {kind:'establish',name,nameOrigin:p.name?'explicit':'generated',type:p.type,application};
  }
  function unresolved(p,raw,line,last,details){
   const {resolutionStatus=p?'needs-context':'unsupported',...rowDetails}=details;
