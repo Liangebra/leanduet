@@ -465,3 +465,26 @@ test('changing a named fact proof route updates premise edges and preserves a do
  assert.notEqual(changed.ids.get(changedFact.id),prior.ids.get(priorFact.id),
   'a change to the proposition type retires the local fact identity');
 });
+
+
+test('changing a disjunction source retires its case and branch-local identities',()=>{
+ const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
+ const scope=[...facts.keys()];
+ const source='cases h, establish hR : $P$\\n'+
+  '  left case hp\\n    $P$ | hp\\n'+
+  '  right case hq\\n    $P$ | hq\\n'+
+  '$P$ | hR';
+ const make=text=>compileNaturalDraft(text,scope,facts,{goal:'P'}).graph;
+ const oldGraph=make(source),newGraph=make(source.replace('cases h,','cases j,'));
+ const old=reconcileDraftIdentity(null,oldGraph);
+ const current=reconcileDraftIdentity(old,newGraph);
+ const oldCase=oldGraph.nodes.find(node=>node.kind==='cases');
+ const newCase=newGraph.nodes.find(node=>node.kind==='cases');
+ assert.ok(oldCase?.sourceRef&&newCase?.sourceRef);
+ assert.notEqual(old.ids.get(oldCase.sourceRef),current.ids.get(newCase.sourceRef),
+  'the branch context is rooted in a different parent object');
+ assert.notEqual(current.ids.get(newCase.id),old.ids.get(oldCase.id),
+  'same target and branch types do not make two case eliminations the same operation');
+ assert.notEqual(current.ids.get(newCase.branches[0].binding.id),old.ids.get(oldCase.branches[0].binding.id),
+  'branch-local assumptions follow their source elimination');
+});
