@@ -31,6 +31,21 @@ ex_falso_source = """theorem intuitionistic_contradiction_elimination (P Q : Pro
 ex_falso_result=extract(ex_falso_source)
 assert ex_falso_result["declaration"]=="intuitionistic_contradiction_elimination",ex_falso_result
 print("Lean independently elaborated negation elimination and subsequent intuitionistic ex falso")
+# Negation introduction is intuitionistic: assume P and close False using a
+# supplied P -> False premise; the generated term contains no classical axiom.
+negation_source = "theorem structured_negation_intro : ∀ P : Prop, ¬ P → ¬ P := by\\n  intro P h\\n  exact h"
+negation_steps = [
+    {"kind":"introduce","name":"P","type":"Prop"},
+    {"kind":"assume","name":"hnp","type":"(¬ P)"},
+    {"kind":"assume","name":"hp","type":"P"},
+    {"kind":"conclude","type":"False","application":"hnp hp"},
+]
+negation_result = infer_chain(negation_source, "root", negation_steps)
+assert negation_result["status"] == "inferred", negation_result
+assert "intro hp" in negation_result["term"], negation_result["term"]
+assert "Classical.byContradiction" not in negation_result["term"], negation_result["term"]
+print("Lean checked intuitionistic negation introduction without a classical principle")
+
 # These structured operations use the same scoped child-goal contract as the
 # browser draft. infer_chain rebuilds each candidate inside the selected Lean
 # theorem, so success below is an independent Lean elaboration check.
