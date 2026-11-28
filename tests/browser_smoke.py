@@ -924,6 +924,38 @@ $P(x)$ | hall x""")
             expect(element_shadow_page.locator("#verifyState")).to_have_text("Lean passed",timeout=120000)
             element_shadow_page.close()
 
+            # A result computed for an older editor revision must not replace the
+            # current revision's unchecked status.
+            stale_page=browser.new_page(viewport={"width":1440,"height":900})
+            stale_page.on("pageerror",lambda error:errors.append(str(error)))
+            stale_page.add_init_script("""() => {
+              const nativeFetch=window.fetch.bind(window);
+              window.fetch=(input,init)=>{
+                const requestUrl=typeof input==='string'?input:input.url;
+                if(requestUrl.endsWith('/api/check')) return new Promise(resolve=>{
+                  window.__finishStaleCheck=()=>resolve(new Response(
+                    JSON.stringify({status:'passed',output:'STALE REVISION RESULT'}),
+                    {status:200,headers:{'content-type':'application/json'}}
+                  ));
+                });
+                return nativeFetch(input,init);
+              };
+            }""")
+            stale_page.goto(url)
+            stale_page.locator("#check").click()
+            stale_page.wait_for_function("typeof window.__finishStaleCheck === 'function'")
+            stale_page.locator("#lean").fill(stale_page.locator("#lean").input_value()+" ")
+            expect(stale_page.locator("#leanDirty")).to_have_text("Edited")
+            expect(stale_page.locator("#verifyState")).to_have_text("Not checked")
+            stale_page.evaluate("window.__finishStaleCheck()")
+            expect(stale_page.locator("#verifyState")).to_have_text("Not checked")
+            expect(stale_page.locator("#output")).to_contain_text(
+                "Run the local checker to see diagnostics for this revision."
+            )
+            expect(stale_page.locator("#output")).not_to_contain_text("STALE REVISION RESULT")
+            expect(stale_page.locator("#check")).to_be_enabled()
+            stale_page.close()
+
             assert not errors, errors
             browser.close()
         print("Browser smoke test passed")
