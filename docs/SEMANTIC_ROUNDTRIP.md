@@ -33,10 +33,19 @@ Parent context names remain significant. Names attached to goal-operation
 binders are normalized to their binding slot in that operation's identity key;
 a later source row retains correspondence only when its text is identical
 modulo those uniquely matched local spellings and its scoped formula and
-references still agree. This is alpha correspondence only: it does not identify logically equivalent formulas,
-establish Lean definitional equality, rename source text, or certify that a
-proof narrative is faithful. A selected candidate may follow a local
-alpha-renaming only when every renamed reference is a uniquely identified
-dependency in that candidate; ambiguous names and changed proof dependencies
-do not migrate. Unsupported or structurally changed targets or types do not
-retain correspondence.
+references still agree.
+
+A narrowly defined exception applies to explicitly named proposition facts:
+when the explicit name, scoped proposition, and parent scope stay the same,
+the proposition object can retain its identity across a change to its proof
+route. The proof-dependency edges are recomputed from the new route. A
+downstream candidate choice migrates only if its selected term and dependency
+identities still agree. This does not apply to generated names or unresolved
+proposition holes.
+
+A case node also needs the same resolved source-object identity; matching
+branch types or display names alone is insufficient. These rules do not identify
+logically equivalent formulas, establish Lean definitional equality, rename
+source text, or certify that a proof narrative is faithful. Ambiguous names,
+changed dependencies, and unsupported or structurally changed targets or types
+do not retain correspondence.
