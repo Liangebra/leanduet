@@ -303,16 +303,63 @@ test('dependent root declarations retain identity when reordered after their pre
  assert.equal(after.ids.get(afterI.id),before.ids.get(beforeI.id));
 });
 
-test('a dependent declaration moved before its prerequisite retires root identities',()=>{
+test('a dependent declaration moved before its prerequisite retires only the invalid dependent identity',()=>{
  const typedFacts=new Map([['n','Nat'],['i','Fin n']]);
  const graphFor=names=>draftProof('',names,typedFacts).graph;
  const beforeGraph=graphFor(['n','i']);
  const before=reconcileDraftIdentity(null,beforeGraph);
  const afterGraph=graphFor(['i','n']);
  const after=reconcileDraftIdentity(before,afterGraph);
- for(const name of ['n','i']){
+ const oldN=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const newN=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const oldI=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ const newI=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ assert.equal(after.ids.get(newN.id),before.ids.get(oldN.id),
+  'an unchanged prerequisite keeps its identity');
+ assert.notEqual(after.ids.get(newI.id),before.ids.get(oldI.id),
+  'the dependent object changes when its type reference becomes unresolved');
+});
+
+
+test('adding an unrelated root declaration preserves existing objects and a selected candidate',()=>{
+ const selected=new Map([[1,'And.right h']]);
+ const beforeScope=['h','f'];
+ const afterScope=['h','f','r'];
+ const beforeFacts=new Map([['h','P ∧ P'],['f','P → Q']]);
+ const afterFacts=new Map([...beforeFacts,['r','Nat']]);
+ const beforeGraph=draftProof(original,beforeScope,beforeFacts,{choices:selected}).graph;
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=draftProof(original,afterScope,afterFacts,{choices:selected}).graph;
+ const after=reconcileDraftIdentity(before,afterGraph);
+ for(const name of ['h','f']){
   const oldNode=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
   const newNode=afterGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
-  assert.notEqual(after.ids.get(newNode.id),before.ids.get(oldNode.id));
+  assert.equal(after.ids.get(newNode.id),before.ids.get(oldNode.id));
  }
+ assert.equal(after.ids.get('line:1'),before.ids.get('line:1'));
+ const oldCandidate=beforeGraph.nodes.find(node=>node.id==='line:1')?.alternatives
+  .find(candidate=>candidate.choice==='And.right h');
+ const newCandidate=afterGraph.nodes.find(node=>node.id==='line:1')?.alternatives
+  .find(candidate=>candidate.choice==='And.right h');
+ assert.ok(oldCandidate,JSON.stringify(beforeGraph,null,2));
+ assert.ok(newCandidate,JSON.stringify(afterGraph,null,2));
+ assert.deepEqual([...migrateDraftChoices(before,after,selected)],
+  [[1,newCandidate.choice??newCandidate.term]]);
+});
+
+test('removing an unrelated root declaration preserves remaining object identities',()=>{
+ const beforeScope=['h','f','r'];
+ const afterScope=['h','f'];
+ const beforeFacts=new Map([['h','P ∧ P'],['f','P → Q'],['r','Nat']]);
+ const afterFacts=new Map([['h','P ∧ P'],['f','P → Q']]);
+ const beforeGraph=draftProof(original,beforeScope,beforeFacts).graph;
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=draftProof(original,afterScope,afterFacts).graph;
+ const after=reconcileDraftIdentity(before,afterGraph);
+ for(const name of ['h','f']){
+  const oldNode=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  const newNode=afterGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  assert.equal(after.ids.get(newNode.id),before.ids.get(oldNode.id));
+ }
+ assert.equal(after.ids.get('line:2'),before.ids.get('line:2'));
 });
