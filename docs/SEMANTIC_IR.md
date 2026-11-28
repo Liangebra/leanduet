@@ -46,9 +46,9 @@ compiles the model with the existing `lean/Scoped.lean` check.
 
 The browser exports `toScopedSemantics`, a partial structural map from a
 closed surface formula to versioned JSON with an explicit context size and
-de Bruijn indices. It accepts only explicit Nat binders, bound Nat variables,
-zero, addition, equality, conjunction, implication, truth, falsity, and
-explicitly typed Nat existential binders. An unannotated binder, free
+de Bruijn indices. It accepts only explicit Nat binders, bound Nat variables, zero, addition,
+equality, conjunction, implication, disjunction, negation, equivalence, truth,
+falsity, and explicitly typed Nat existential binders. An unannotated binder, free
 identifier or predicate, nonzero numeral, non-Nat quantifier or other
 unsupported operator returns a coded `ScopedSemanticsError`; the
 projection does not infer a domain or declaration identity.
@@ -71,10 +71,11 @@ constructors, including beneath quantifiers; a mixed quantified regression
 replaces an outer variable while retaining the bound slot. This is a property
 of the bounded Lean syntax and its interpretation, not a classical principle.
 
-The browser projection described above has not yet been extended to export
-these constructors. The added formal fragment therefore does not imply
-browser-to-Lean connective coverage, arbitrary proposition support, or a
-semantic correspondence for proof routes.
+The browser's closed-formula and explicit local-Nat projections export
+these constructors, and the IR integration lowers them independently into both
+the typed syntax and its generic erasure. Free proposition names still need
+typed declaration identities, and the projection does not resolve arbitrary
+predicates, dependent domains, or natural-language proof routes.
 
 ## Explicit local Nat contexts
 
