@@ -492,6 +492,7 @@ test('changing a disjunction source retires its case and branch-local identities
 
 test('a nested case split records the locally shadowing source object',()=>{
  const facts=new Map([['P','Prop'],['h','(P ∨ P) ∨ (P ∨ P)']]);
+ const scope=[...facts.keys()];
  const source=[
   'cases h, establish outer : $P$',
   '  left case h',
