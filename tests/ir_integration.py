@@ -657,9 +657,9 @@ def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
     "example : LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots ("
     + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
     + new_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
-    "example : LeanDuet.Scoped.eraseFormula ("
+    "example : LeanDuet.ScopedSemantics.eraseFormula ("
     + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2) = "
-    + lean_erased_formula({\"kind\":\"binary\",\"op\":\"=\",\"left\":{\"kind\":\"binary\",\"op\":\"+\",\"left\":{\"kind\":\"bound\",\"index\":1},\"right\":{\"kind\":\"bound\",\"index\":0}},\"right\":{\"kind\":\"bound\",\"index\":1}},2) + " := by rfl",
+    + lean_erased_formula({"kind":"binary","op":"=","left":{"kind":"binary","op":"+","left":{"kind":"bound","index":1},"right":{"kind":"bound","index":0}},"right":{"kind":"bound","index":1}},2) + " := by rfl",
     "example : LeanDuet.Scoped.subst (fun i : Fin 2 => LeanDuet.Scoped.Term.var (reverseNatSlots i)) "
     + "((LeanDuet.ScopedSemantics.eraseFormula ("
     + old_context_formula + " : LeanDuet.ScopedSemantics.Formula 2)) : LeanDuet.Scoped.Term 2) = "
@@ -685,7 +685,9 @@ def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
   rw [LeanDuet.ScopedSemantics.denote_reindexFormula]
   have envEq : (fun i : Fin 2 => envYX x y (reverseNatSlots i)) = envXY x y := by
     funext i
-    fin_cases i <;> rfl
+    refine Fin.cases ?_ (fun _ => ?_) i
+    · rfl
+    · rfl
   rw [envEq]""",
     "example : LeanDuet.ScopedSemantics.reindexFormula liftReverseNatSlots ("
     + old_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
