@@ -34,7 +34,6 @@ print("Lean independently elaborated negation elimination and subsequent intuiti
 # These structured operations use the same scoped child-goal contract as the
 # browser draft. infer_chain rebuilds each candidate inside the selected Lean
 # theorem, so success below is an independent Lean elaboration check.
-from semantic import infer_chain
 
 def operation_plan(kind, target, logic, closure_kind, closure_name, subgoals, **fields):
     plan = {
