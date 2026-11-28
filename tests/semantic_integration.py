@@ -65,7 +65,7 @@ and_plan = operation_plan("conjunction-introduction", and_goal, "intuitionistic"
         {"id":"second","goal":"Q","contextDelta":[]},
     ])
 check_operation(
-    "theorem structured_and (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\\n  exact ⟨hp,hq⟩",
+    "theorem structured_and (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\n  exact ⟨hp,hq⟩",
     operation_step("and-intro", and_goal, and_plan, [
         {"id":"first","goal":"P","steps":[{"kind":"conclude","type":"P","application":"hp"}]},
         {"id":"second","goal":"Q","steps":[{"kind":"conclude","type":"Q","application":"hq"}]},
@@ -80,7 +80,7 @@ iff_plan = operation_plan("iff-introduction", iff_goal, "intuitionistic",
         {"id":"reverse","goal":"(Q → P)","contextDelta":[]},
     ])
 check_operation(
-    "theorem structured_iff (P Q : Prop) (hpq : P → Q) (hqp : Q → P) : P ↔ Q := by\\n  exact ⟨hpq,hqp⟩",
+    "theorem structured_iff (P Q : Prop) (hpq : P → Q) (hqp : Q → P) : P ↔ Q := by\n  exact ⟨hpq,hqp⟩",
     operation_step("iff-intro", iff_goal, iff_plan, [
         {"id":"forward","goal":"(P → Q)","steps":[
             {"kind":"introduce","name":"hp","type":"P"},
@@ -102,7 +102,7 @@ classical_plan = operation_plan("classical-reductio", classical_goal, "classical
         ]},
     ])
 check_operation(
-    "theorem structured_classical (P : Prop) (hnn : ¬ ¬ P) : P := by\\n  exact Classical.byContradiction (fun h => hnn h)",
+    "theorem structured_classical (P : Prop) (hnn : ¬ ¬ P) : P := by\n  exact Classical.byContradiction (fun h => hnn h)",
     operation_step("classical-reductio", classical_goal, classical_plan, [
         {"id":"contradiction","goal":"False","steps":[
             {"kind":"conclude","type":"False","application":"hnn hnot"},
@@ -117,7 +117,7 @@ exists_plan = operation_plan("existential-introduction", exists_goal, "dependent
         {"id":"witness-property","goal":"x = 0","contextDelta":[]},
     ], witness="x", witnessId="context:x")
 check_operation(
-    "theorem structured_exists (x : Nat) (hx : x = 0) : ∃ n : Nat, n = 0 := by\\n  exact ⟨x,hx⟩",
+    "theorem structured_exists (x : Nat) (hx : x = 0) : ∃ n : Nat, n = 0 := by\n  exact ⟨x,hx⟩",
     operation_step("exists-intro", exists_goal, exists_plan, [
         {"id":"witness-property","goal":"x = 0","steps":[
             {"kind":"conclude","type":"x = 0","application":"hx"},
@@ -136,7 +136,7 @@ induction_plan = operation_plan("nat-induction", induction_goal, "inductive",
         ]},
     ], inductionVariable="n", stepName="k", inductionHypothesisName="ih")
 check_operation(
-    "theorem structured_nat_induction : ∀ n : Nat, n + 0 = n := by\\n  intro n\\n  induction n with\\n  | zero => rfl\\n  | succ k ih => simpa using congrArg Nat.succ ih",
+    "theorem structured_nat_induction : ∀ n : Nat, n + 0 = n := by\n  intro n\n  induction n with\n  | zero => rfl\n  | succ k ih => simpa using congrArg Nat.succ ih",
     operation_step("nat-induction", induction_goal, induction_plan, [
         {"id":"base","goal":"0 + 0 = 0","steps":[
             {"kind":"conclude","type":"0 + 0 = 0","application":"rfl"},
