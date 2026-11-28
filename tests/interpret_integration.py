@@ -268,6 +268,28 @@ with TemporaryDirectory() as tmp:
     subprocess.run(["lean",str(target)],cwd=root,check=True)
 print("A shadowed branch hypothesis compiles and the parent object is visible again after closure")
 
+# A same-named local proposition and universal binder have distinct lexical identities.
+# Exercise the browser draft and the structured Lean inference backend with the same steps.
+shadow_intro_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['Q','Prop'],['hq','Q'],['P','Nat → Prop'],['hp','∀ n : Nat, P n']]);
+const draft=compileNaturalDraft('establish h : $Q$ | hq\\ntake h : $Nat$\\n$P(h)$ | hp h',
+  [...facts.keys()],facts,{goal:'∀ h : Nat, P h'});
+if(!draft.complete)throw new Error(JSON.stringify(draft));
+console.log(JSON.stringify(draft.steps));
+"""
+shadow_intro_steps=json.loads(subprocess.run(["node","--input-type=module"],input=shadow_intro_script,text=True,cwd=root,check=True,capture_output=True).stdout)
+shadow_intro_source="""theorem backend_lexical_intro (Q : Prop) (hq : Q) (P : Nat → Prop) (hp : ∀ n : Nat, P n) : ∀ h : Nat, P h := by
+  intro h
+  exact hp h
+"""
+shadow_intro_backend=infer_chain(shadow_intro_source,"root",shadow_intro_steps)
+assert shadow_intro_backend["status"]=="inferred",shadow_intro_backend
+assert "have h : Q" in shadow_intro_backend["term"],shadow_intro_backend
+assert "intro h" in shadow_intro_backend["term"],shadow_intro_backend
+assert "exact hp h" in shadow_intro_backend["term"],shadow_intro_backend
+print("Structured Lean inference preserves a local proposition shadowed by a universal binder")
+
 # Negation introduction is intuitionistic: assume P and discharge the remaining
 # False goal from an explicit local implication P → False. A mere proof of P
 # must not be accepted as a proof of False. Ex-falso remains a separate rule.
