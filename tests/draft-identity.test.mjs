@@ -338,9 +338,9 @@ test('adding an unrelated root declaration preserves existing objects and a sele
  }
  assert.equal(after.ids.get('line:1'),before.ids.get('line:1'));
  const oldCandidate=beforeGraph.nodes.find(node=>node.id==='line:1')?.alternatives
-  .find(candidate=>candidate.choice==='And.right h');
+  .find(candidate=>candidate.choice==='And.right h'||candidate.term==='And.right h');
  const newCandidate=afterGraph.nodes.find(node=>node.id==='line:1')?.alternatives
-  .find(candidate=>candidate.choice==='And.right h');
+  .find(candidate=>candidate.choice==='And.right h'||candidate.term==='And.right h');
  assert.ok(oldCandidate,JSON.stringify(beforeGraph,null,2));
  assert.ok(newCandidate,JSON.stringify(afterGraph,null,2));
  assert.deepEqual([...migrateDraftChoices(before,after,selected)],
