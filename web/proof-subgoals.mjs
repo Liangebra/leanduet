@@ -186,15 +186,22 @@ export function compileGoalOperationProgram(input,frame,{goal=null,choices=new M
    const failed=result.rows.find(row=>row.status==='unresolved');
    firstOpen??={line:failed?.line||subgoal.line,reason:failed?.reason||'A conjunction subgoal remains open.'};
   }
-  const status=proofDraftClosesGoal(result)&&closed?'complete':result.complete?'open-obligation':'open';
+  const childRows=result.rows||[];
+  const hasOpenObligation=!result.complete||childRows.some(item=>
+   item.status==='unresolved'||item.proofStatus==='open'||item.step?.application==='?');
+  const dependsOnOpen=childRows.some(item=>item.proofStatus==='depends-on-open');
+  const status=!result.complete?'open':!closed||hasOpenObligation?'open-obligation':
+   dependsOnOpen?'depends-on-open':'complete';
   results.push({plan,child,result,closed,id:childId,status,resultId:proofResultId(result.graph),dependencies:closed?.dependencies||[]});
  }
  const inheritedOpenIds=new Set(openBindings.map(name=>frame.bindings.filter(binding=>binding.name===name).at(-1)?.id).filter(Boolean));
  const operationDependencies=contextDependencyClosure(frame,witnessBinding?[witnessBinding.binding.id]:[],parsed.head.line);
  const dependencies=[...new Set([...operationDependencies,...results.flatMap(result=>result.dependencies)])];
  const structurallyComplete=results.every(result=>result.result.complete&&result.closed)&&!incompleteContext;
- const hasOpenProof=results.some(result=>result.status!=='complete');
- const proofStatus=!structurallyComplete?'open':hasOpenProof?'open':dependencies.some(id=>inheritedOpenIds.has(id))?'depends-on-open':'candidate';
+ const hasOpenProof=results.some(result=>['open','open-obligation'].includes(result.status));
+ const hasOpenDependency=results.some(result=>result.status==='depends-on-open')||
+  dependencies.some(id=>inheritedOpenIds.has(id));
+ const proofStatus=!structurallyComplete?'open':hasOpenProof?'open':hasOpenDependency?'depends-on-open':'candidate';
  const subgoalRecords=results.map(({plan,child,result,status,resultId,dependencies:returned})=>({
   id:child.id,key:plan.id,kind:'subgoal',goal:plan.goal,resultId,dependencies:returned,graph:result.graph,status
  }));
