@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {draftProof,compileNaturalDraft} from '../web/natural-draft.mjs';
 import {reconcileDraftIdentity,migrateDraftChoices} from '../web/draft-identity.mjs';
+import {compileFormula} from '../web/math-formula.mjs';
 const scope=['P','Q','h','f'];
 const facts=new Map([['h','P ∧ P'],['f','P → Q']]);
 const original='establish hp : $P$ | from h\n$Q$ | from hp and f';
@@ -520,4 +521,39 @@ test('a nested case split records the locally shadowing source object',()=>{
  assert.equal(inner.sourceRef,left.binding.id,
   'the inner split uses the shadowing branch assumption, not the same-named root context');
  assert.notEqual(inner.sourceRef,outer.sourceRef);
+});
+
+function qualifiedRenameGraph(name,qualified){
+ const formula=text=>({tree:compileFormula(text,{syntax:'lean'}).scoped,refs:[],unresolvedNames:[]});
+ const goal=`∀ ${name} : Nat, Q`;
+ const operation={
+  kind:'universal-introduction',logic:'dependent-function',parentGoal:goal,
+  subgoals:[{id:'body',goal:'Q',contextDelta:[{name,type:'Nat',kind:'universal-variable'}]}],
+  closure:{kind:'binder-introduction',name}
+ };
+ return {schema:1,identity:'revision-local',goal:'P',nodes:[
+  {id:'line:1',kind:'introduce',origin:'goal-operation',name,type:'Q',
+   raw:`take ${name} : $Nat$`,formula:formula('Q'),goalOperation:operation,
+   scopeRefs:[],dependencies:[]},
+  {id:'line:2',kind:'establish',type:'Q',raw:`$Q$ | ${qualified} ${name}`,
+   formula:formula('Q'),scopeRefs:['line:1'],dependencies:['line:1'],
+   alternatives:[{schema:'application',term:`${qualified} ${name}`,
+    choice:`choice:${name}`,dependencies:['line:1']}]}
+ ]};
+}
+test('alpha-renaming local names leaves qualified theorem names untouched during choice migration',()=>{
+ const originalGraph=qualifiedRenameGraph('image','Foo.image');
+ const previous=reconcileDraftIdentity(null,originalGraph);
+ const choice=new Map([[2,'choice:image']]);
+
+ const sameTheorem=reconcileDraftIdentity(previous,qualifiedRenameGraph('compactProof','Foo.image'));
+ assert.equal(sameTheorem.ids.get('line:1'),previous.ids.get('line:1'));
+ assert.equal(sameTheorem.ids.get('line:2'),previous.ids.get('line:2'));
+ assert.deepEqual([...migrateDraftChoices(previous,sameTheorem,choice)],[[2,'choice:compactProof']]);
+
+ const changedTheorem=reconcileDraftIdentity(previous,qualifiedRenameGraph('compactProof','Foo.compactProof'));
+ assert.equal(changedTheorem.ids.get('line:1'),previous.ids.get('line:1'));
+ assert.notEqual(changedTheorem.ids.get('line:2'),previous.ids.get('line:2'));
+ assert.deepEqual([...migrateDraftChoices(previous,changedTheorem,choice)],
+  [],'a global declaration change must not be hidden by a coincident local rename');
 });

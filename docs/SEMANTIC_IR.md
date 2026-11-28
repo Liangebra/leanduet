@@ -259,6 +259,18 @@ This is one explicitly curated concept link, not a general mathematical
 ontology or semantic theorem retriever.
 
 
+## Conservative candidate-choice migration across edits
+
+The browser carries a selected candidate across a local alpha-renaming only
+when the renamed references correspond to uniquely identified local
+dependencies. The normalizer rewrites unqualified identifiers; dotted names
+such as `Foo.image` remain unchanged. This prevents a local binder rename
+from making a changed global theorem appear to be the same candidate. Because
+the browser has no Lean name-resolution result for field notation, this rule
+may drop a choice that could have been preserved safely with elaborated-name
+evidence. It is a conservative source-level correspondence rule, not a proof
+of semantic equivalence or a general bidirectional lens.
+
 ## Browser formula to native IR regression (Issue #10)
 
 `tests/ir_integration.py` now drives the browser formula parser on nested

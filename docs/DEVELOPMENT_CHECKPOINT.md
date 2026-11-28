@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `126c1f64d888e9f5f570a9fd190a7f6dfde89586`, after PR #93.
+- `main` is at `bedf5b8cb8d31d62e5efc08a3a5b0c5389ea5f5c`, after PR #94.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -26,14 +26,21 @@ Updated 2026-11-28 (UTC).
   `46182728266` passed, including browser smoke, static-browser checks, and
   screenshot upload. No separate Mathlib workflow was triggered because this
   change only centralizes browser scope identity handling.
-- The connector returned no post-merge status or workflow runs for the new main
-  commit. The last independently confirmed Pages deployment is the earlier
-  run `46173524065` after PR #86; that does not establish deployment of the
-  current main head. Recheck Pages through a repository-wide Actions or
-  deployment view when available.
-- PR #22 was already merged and reviewed in the previous checkpoint. Its
+- PR #94 (“Keep qualified Lean names stable during local renames”) merged as
+  `bedf5b8cb8d31d62e5efc08a3a5b0c5389ea5f5c`. Its exact-head full Tests run
+  `46185851912` passed. The regression preserves a selected candidate when an
+  unqualified local binder is renamed, while a changed qualified theorem name
+  retires the old choice.
+- PR #64 (bounded Nat induction) and PR #65 (explicit Nat existentials for the
+  scoped IR) are merged. Their exact-head Tests and pinned Mathlib runs passed:
+  `46142088815` / `46142088884` for #64 and `46125273495` / `46125273505` for
+  #65.
+- PR #22 is merged. Its exact-head Tests run `45965395531` passed; its
   physical source-line mapping, residual-goal matching and local-object
-  lifetime corrections remain part of the baseline.
+  lifetime fixes remain part of the baseline.
+- On the merged #94 main commit, Pages deployment run `46187967101` passed.
+  The full push Tests run `46187967094` was still in progress at this checkpoint;
+  PR #94's exact-head full Tests run above had passed.
 
 ## Proof scopes and open status
 
@@ -56,6 +63,14 @@ and local-lemma operations. Ambiguous root names map to no open identity. A
 direct hole is `open-obligation`; a structurally
 usable proof depending on an open parent object is `depends-on-open`. The
 labels describe draft status, not Lean verification or mathematical fidelity.
+
+PR #94 also tightens cross-revision candidate migration: only unqualified
+identifier tokens are normalized for a local alpha-renaming. Dotted names such
+as `Foo.image` remain fixed. This avoids carrying a choice across a changed
+global theorem merely because a local binder acquired the old final component.
+Without Lean name resolution, this policy can conservatively fail to preserve a
+choice for field notation; it does not claim to distinguish field notation
+from a qualified declaration.
 
 The full Tests run exercised direct holes, nested conjunctions, case branches,
 a classical reductio binder and a universal binder that shadows an open name.
@@ -98,6 +113,12 @@ Statement matching, candidate structure, context dependency, Lean elaboration,
 kernel verification and narrative fidelity remain separate checks. The
 curated aliases are not a general mathematical concept ontology.
 
+The scoped typed fragment now has explicit Nat existentials. A separate
+bounded browser proof operation handles an explicit universal Nat goal. The
+browser-to-IR regression checks the supported formula projection, binder
+shadowing and context reindexing against the Lean model. It still excludes dependent domains, arbitrary predicates, open terms
+and general Lean expressions.
+
 ## Incremental evaluation
 
 PR #86's synthetic benchmark used a 41-line, eight-level nested case fixture
@@ -127,10 +148,12 @@ The original dependency order in
 Current effort is centered on stage 2 (scope/context), with bounded work in
 stages 3, 4, 5, 6, 7 and 8.
 
-1. Check current-main CI and Pages deployment once repository-wide status is
-   available; PR checks alone do not establish the post-merge deployment.
-2. Extend scope regressions to ordered sibling subproofs, local witness
-   lifetimes, shadowing and source edits; compare incremental and cold results.
+1. Confirm the #94 main push Tests run has completed and retain the successful
+   Pages deployment evidence; exact PR-head checks and post-merge checks are
+   separate records.
+2. Continue Issue #4 with source-anchored IDs for unambiguous insertions,
+   deletions and moves; test repeated steps and concurrent-edit conflicts, and
+   compare incremental results with cold recomputation.
 3. Broaden structure-level candidates only where goal, type, identity and
    later-proof constraints justify propagation; preserve unresolved readings
    and distinguish unsupported rules from missing information and budget

@@ -48,4 +48,9 @@ proof narrative is faithful. A selected candidate may follow a local
 alpha-renaming only when every renamed reference is a uniquely identified
 dependency in that candidate; ambiguous names and changed proof dependencies
 do not migrate. Unsupported or structurally changed targets or types do not
-retain correspondence.
+retain correspondence. PR #94 additionally limits spelling normalization to
+unqualified identifiers: dotted names such as `Foo.image` remain fixed, so a
+local alpha-rename cannot preserve a choice after the referenced global
+constant changes. The browser lacks the name-resolution evidence needed to
+recognize all valid field-notation rewrites, so some safe migrations may be
+missed.

@@ -1,6 +1,6 @@
 import {compileFormula,renderFormula,sameScopedFormula} from './math-formula.mjs';
 import {buildDraftGraph} from './draft-graph.mjs';
-import {closeProofScope,extendProofScope,forkProofScope,proofDraftClosesGoal,proofScopeBindings,proofScopeFacts,proofScopeNames,resolveProofName} from './proof-scope.mjs';
+import {closeProofScope,extendProofScope,forkProofScope,proofDraftClosesGoal,proofScopeBindings,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,resolveProofName} from './proof-scope.mjs';
 import {planGoalOperation} from './context-extension.mjs';
 import {renderChain} from './proof-chain.mjs';
 
@@ -108,14 +108,6 @@ export function proofResultId(graph){
  return [...(graph?.nodes||[])].reverse().find(node=>node.kind!=='context')?.id||null;
 }
 
-function openContextIds(frame,openBindings){
- return new Set(openBindings.map(name=>resolveProofName(frame,name)).filter(result=>result.status==='resolved').map(result=>result.binding.id));
-}
-
-function visibleOpenBindings(parent,child,openBindings){
- const openIds=openContextIds(parent,openBindings);
- return proofScopeBindings(child).filter(binding=>openIds.has(binding.id)).map(binding=>binding.name);
-}
 
 function caseBranchProofStatus(result,closed,openIds){
  if(!result?.complete)return 'open';
@@ -169,7 +161,7 @@ function incomplete(input,parsed,branchResults,frame,{goal,choices,closedNames=[
   reason='A branch-local name cannot occur in the parent result: '+escaping;
   resolutionStatus='incompatible-target';
  }
- const openIds=openContextIds(frame,openBindings);
+ const openIds=proofScopeOpenIds(frame,openBindings);
  const branches=branchResults.map(({branch,child,result,closed})=>({
   id:child.id,bindingId:child.localBindingIds[0],constructor:branch.constructor,name:branch.name,type:branch.type,goal:parsed.type,
   resultId:proofResultId(result?.graph),dependencies:closed?.dependencies||[],graph:result?.graph||null,
@@ -232,7 +224,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
    id:childId+':binding',name:branch.name,type:branchTypes[branch.constructor],kind:'case-assumption'
   },allowShadow:true});
   const body=branch.sourceLines.join('\n');
-  const result=compileSegment(body,child,{goal:parsed.type,choices,lineOffset:branch.bodyLineOffset,closedNames:[...closedNames,...parsed.branches.filter(b=>b!==branch&&b.name!==branch.name).map(b=>b.name)],openBindings:visibleOpenBindings(frame,child,openBindings),cache});
+  const result=compileSegment(body,child,{goal:parsed.type,choices,lineOffset:branch.bodyLineOffset,closedNames:[...closedNames,...parsed.branches.filter(b=>b!==branch&&b.name!==branch.name).map(b=>b.name)],openBindings:projectOpenProofBindings(frame,child,openBindings),cache});
   if(!result.complete){
    const failed=result.rows.find(row=>row.status==='unresolved');
    firstOpen??=failed?{line:failed.line,reason:failed.reason}:{reason:'A case branch is still open.'};
@@ -258,7 +250,7 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
  if(firstOpen)return incomplete(input,parsed,branchResults,frame,{goal,choices,closedNames,openBindings,incompleteContext,
   reason:(firstOpen.line?'Branch proof line '+firstOpen.line+': ':'')+(firstOpen.reason||'A case branch is still open.'),
   preserveTail:true,compileSegment,cache});
- const inheritedOpenIds=openContextIds(frame,openBindings);
+ const inheritedOpenIds=proofScopeOpenIds(frame,openBindings);
  const branches=branchResults.map(({branch,child,result,closed})=>({
   id:child.id,bindingId:child.localBindingIds[0],constructor:branch.constructor,name:branch.name,type:branch.type,goal:parsed.type,
   steps:result.steps,resultId:proofResultId(result.graph),dependencies:closed.dependencies,graph:result.graph,
