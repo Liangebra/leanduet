@@ -56,6 +56,8 @@ const caseFacts=new Map([['P','Prop'],['p','P'],['p2','P']]);
 for(let i=0;i<8;i++)caseFacts.set('h'+i,'P ∨ P');
 const caseScope=[...caseFacts.keys()],deepCase=nestedCases(0,8),caseDraft=createDraftSession();
 const deepCaseEdited=deepCase.replace('    $P$ | p','    $P$ | p2');
+const deepCaseShiftedEdit='\\n'+deepCaseEdited;
+const shiftedCaseSession=createDraftSession();
 const caseLineCount=deepCase.split('\n').filter(line=>line.trim()).length;
 assert.ok(caseLineCount<=64,'nested case benchmark must remain inside the supported source bound');
 
@@ -120,6 +122,8 @@ const results=[
  measure({name:'nested case scopes · cold / '+caseLineCount+' lines / 8 levels',evaluate:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),reference:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),inputAt:()=>deepCase}),
  measure({name:'nested case scopes · exact replay',evaluate:text=>caseDraft.evaluate(text,caseScope,caseFacts,{goal:'P'}),reference:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),inputAt:()=>deepCase}),
  measure({name:'nested case scopes · one branch conclusion edit',evaluate:text=>caseDraft.evaluate(text,caseScope,caseFacts,{goal:'P'}),reference:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),inputAt:()=>deepCaseEdited,beforeSample:()=>{caseDraft.reset();caseDraft.evaluate(deepCase,caseScope,caseFacts,{goal:'P'});}}),
+ measure({name:'nested case scopes · cold source shift plus edit',evaluate:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),reference:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),inputAt:()=>deepCaseShiftedEdit}),
+ measure({name:'nested case scopes · source shift plus sibling-preserving edit',evaluate:text=>shiftedCaseSession.evaluate(text,caseScope,caseFacts,{goal:'P'}),reference:text=>compileNaturalDraft(text,caseScope,caseFacts,{goal:'P'}),inputAt:()=>deepCaseShiftedEdit,beforeSample:()=>{shiftedCaseSession.reset();shiftedCaseSession.evaluate(deepCase,caseScope,caseFacts,{goal:'P'});}}),
  measure({name:'interleaved sequence · cold / 2 case blocks',evaluate:text=>compileNaturalDraft(text,sequenceScope,sequenceFacts,{goal:'T'}),reference:text=>compileNaturalDraft(text,sequenceScope,sequenceFacts,{goal:'T'}),inputAt:()=>interleaved}),
  measure({name:'interleaved sequence · replay and terminal edit',evaluate:text=>sequenceSession.evaluate(text,sequenceScope,sequenceFacts,{goal:'T'}),reference:text=>compileNaturalDraft(text,sequenceScope,sequenceFacts,{goal:'T'}),inputAt:()=>interleavedEdit,beforeSample:()=>{sequenceSession.reset();sequenceSession.evaluate(interleaved,sequenceScope,sequenceFacts,{goal:'T'});}}),
  measure({name:'conjunction child goals · cold',evaluate:text=>compileNaturalDraft(text,conjunctionScope,conjunctionFacts,{goal:'P ∧ Q'}),reference:text=>compileNaturalDraft(text,conjunctionScope,conjunctionFacts,{goal:'P ∧ Q'}),inputAt:()=>conjunction}),
