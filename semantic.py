@@ -349,9 +349,20 @@ def infer_chain(source, path, steps, project=None):
                         raise ValueError("The child proof does not match its planned goal.")
                     annotation(subgoal.get("goal"), "a single subgoal proposition")
                 def child_proof(subgoal, inherited_names, child_depth):
+                    child_steps = subgoal.get("steps")
                     body, body_trace, _ = emit_sequence(
-                        subgoal.get("steps"), inherited_names, child_depth, False, case_depth
+                        child_steps, inherited_names, child_depth, False, case_depth
                     )
+                    last_child = child_steps[-1] if isinstance(child_steps, list) and child_steps else None
+                    closes_annotated_goal = (
+                        isinstance(last_child, dict) and last_child.get("type") == subgoal["goal"] and
+                        last_child.get("kind") in (
+                            "conclude", "and-intro", "iff-intro", "exists-intro",
+                            "classical-reductio", "nat-induction"
+                        )
+                    )
+                    if closes_annotated_goal:
+                        return body, body_trace
                     opening = "  " * child_depth + "show " + subgoal["goal"]
                     return [opening] + body, [opening] + body_trace
 
