@@ -290,6 +290,27 @@ assert "intro h" in shadow_intro_backend["term"],shadow_intro_backend
 assert "exact hp h" in shadow_intro_backend["term"],shadow_intro_backend
 print("Structured Lean inference preserves a local proposition shadowed by a universal binder")
 
+case_shadow_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const facts=new Map([['P','Prop'],['Q','Prop'],['R','Prop'],['hpQ','Q'],['h','P ∨ Q'],['f','P → R'],['g','Q → R']]);
+const input='establish hp : $Q$ | hpQ\\ncases h, establish hR : $R$\\n  left case hp\\n    $R$ | f hp\\n  right case hq\\n    $R$ | g hq\\n$R$ | hR';
+const draft=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'R'});
+if(!draft.complete)throw new Error(JSON.stringify(draft));
+console.log(JSON.stringify(draft.steps));
+"""
+case_shadow_steps=json.loads(subprocess.run(["node","--input-type=module"],input=case_shadow_script,text=True,cwd=root,check=True,capture_output=True).stdout)
+case_shadow_source="""theorem backend_case_shadow (P Q R : Prop) (hpQ : Q) (h : P ∨ Q) (f : P → R) (g : Q → R) : R := by
+  cases h with
+  | inl hp => exact f hp
+  | inr hq => exact g hq
+"""
+case_shadow_backend=infer_chain(case_shadow_source,"root",case_shadow_steps)
+assert case_shadow_backend["status"]=="inferred",case_shadow_backend
+assert "have hp : Q" in case_shadow_backend["term"],case_shadow_backend
+assert "cases h with" in case_shadow_backend["term"],case_shadow_backend
+assert "| inl hp =>" in case_shadow_backend["term"],case_shadow_backend
+print("Structured disjunction inference permits a branch-local binder to shadow a prior local name")
+
 # Negation introduction is intuitionistic: assume P and discharge the remaining
 # False goal from an explicit local implication P → False. A mere proof of P
 # must not be accepted as a proof of False. Ex-falso remains a separate rule.
