@@ -240,3 +240,25 @@ test('alpha-renaming preserves a later use only when its cited premise identity 
  assert.notEqual(changedRoute.ids.get('line:2'),before.ids.get('line:2'),
   'a changed premise identity is not mistaken for alpha-renaming');
 });
+function contextRevision(entries){
+ return {schema:1,identity:'revision-local',goal:'R',nodes:entries.map(([name,type,ambiguousName=false],index)=>({
+  id:'context:'+index,kind:'context',name,type,ambiguousName
+ }))};
+}
+test('reordering distinct typed root declarations preserves identity by unique signature',()=>{
+ const original=reconcileDraftIdentity(null,contextRevision([['h','P'],['k','Q']]));
+ const reordered=reconcileDraftIdentity(original,contextRevision([['k','Q'],['h','P']]));
+ assert.equal(reordered.ids.get('context:0'),original.ids.get('context:1'));
+ assert.equal(reordered.ids.get('context:1'),original.ids.get('context:0'));
+ assert.equal(reordered.matches.get('context:0'),'context:1');
+ assert.equal(reordered.matches.get('context:1'),'context:0');
+});
+test('context reorder does not guess identity for duplicate declaration signatures',()=>{
+ const original=reconcileDraftIdentity(null,contextRevision([['x','Nat',true],['x','Nat',true],['h','Prop']]));
+ const reordered=reconcileDraftIdentity(original,contextRevision([['h','Prop'],['x','Nat',true],['x','Nat',true]]));
+ assert.equal(reordered.ids.get('context:0'),original.ids.get('context:2'));
+ assert.notEqual(reordered.ids.get('context:1'),original.ids.get('context:0'));
+ assert.notEqual(reordered.ids.get('context:1'),original.ids.get('context:1'));
+ assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:0'));
+ assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:1'));
+});
