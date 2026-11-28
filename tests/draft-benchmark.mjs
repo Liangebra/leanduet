@@ -56,7 +56,7 @@ const caseFacts=new Map([['P','Prop'],['p','P'],['p2','P']]);
 for(let i=0;i<8;i++)caseFacts.set('h'+i,'P ∨ P');
 const caseScope=[...caseFacts.keys()],deepCase=nestedCases(0,8),caseDraft=createDraftSession();
 const deepCaseEdited=deepCase.replace('    $P$ | p','    $P$ | p2');
-const deepCaseShiftedEdit='\\n'+deepCaseEdited;
+const deepCaseShiftedEdit='\n'+deepCaseEdited;
 const shiftedCaseSession=createDraftSession();
 const caseLineCount=deepCase.split('\n').filter(line=>line.trim()).length;
 assert.ok(caseLineCount<=64,'nested case benchmark must remain inside the supported source bound');
