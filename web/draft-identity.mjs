@@ -103,7 +103,10 @@ function operationLineKey(node){
   formulaShape(operation.parentGoal),subgoals,closure.kind||null,closureKey,operation.witness||null]);
 }
 function explicitProofFactKey(node){
- if(node?.kind!=='establish'||node.nameOrigin!=='explicit'||
+ // Inferred proposition rows may carry a temporary selected type. Their
+ // identity is the inference occurrence and candidate domain, not that
+ // provisional choice. Only an author-written surface type anchors a fact.
+ if(node?.kind!=='establish'||node.origin==='infer-proposition'||node.nameOrigin!=='explicit'||
     typeof node.name!=='string'||typeof node.type!=='string')return null;
  try{return JSON.stringify(['named-proof-object',node.name,compileFormula(node.type,{syntax:'lean'}).scoped]);}
  catch{return null;}
@@ -169,6 +172,14 @@ function matchingContent(a,b,oldIds,newIds){
   const left=(a.typeDomain||[]).map(c=>candidateKey(c,oldIds));
   const right=(b.typeDomain||[]).map(c=>candidateKey(c,newIds));
   return left.length>0&&!left.includes(null)&&!right.includes(null)&&same(left,right);
+ }
+ const namedFact=explicitProofFactKey(a);
+ if(namedFact&&namedFact===explicitProofFactKey(b)){
+  // The author named the proposition and wrote its type explicitly. Its
+  // proof term is a construction route, so changing that route updates
+  // dependencies without replacing the proposition object.
+  return !!a.formula.tree&&!!b.formula.tree&&
+   same(stableTree(a.formula.tree,oldIds),stableTree(b.formula.tree,newIds));
  }
  return !!a.formula.tree&&!!b.formula.tree&&same(stableTree(a.formula.tree,oldIds),stableTree(b.formula.tree,newIds))&&same(stableTree(a.value?.tree,oldIds),stableTree(b.value?.tree,newIds));
 }
