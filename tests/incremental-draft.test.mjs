@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {draftProof,createDraftSession} from '../web/natural-draft.mjs';
+import {draftProof,compileNaturalDraft,createDraftSession} from '../web/natural-draft.mjs';
 const scope=['P','Q','R','h','f','g'];
 const facts=new Map([['h','P ∧ P'],['f','P → Q'],['g','Q → R']]);
 function same(session,input,sc=scope,ctx=facts,choices=new Map()){
@@ -40,4 +40,31 @@ test('unresolved syntax is retained and cached without inventing a binding',()=>
  same(s,'uniformly $P$\n$Q$');
  const r=same(s,'uniformly $P$\n$R$');
  assert.equal(r.reusedRows,1);assert.equal(r.term,null);
+});
+
+
+test('unchanged sibling proof rows are reused after an earlier branch edit and source-line shift',()=>{
+ const facts=new Map([['P','Prop'],['h','P ∨ P'],['p','P'],['p2','P'],['q','P']]);
+ const names=[...facts.keys()];
+ const source=[
+  'cases h, establish hr : $P$',
+  '  left case hp',
+  '    establish ha : $P$ | p',
+  '    $P$ | ha',
+  '  right case hq',
+  '    establish hb : $P$ | q',
+  '    $P$ | hb',
+  '$P$ | hr'
+ ].join('\\n');
+ const session=createDraftSession();
+ const original=session.evaluate(source,names,facts,{goal:'P'});
+ assert.equal(original.complete,true);
+ const edited='\\n'+source.replace('establish ha : $P$ | p','establish ha : $P$ | p2');
+ const cached=session.evaluate(edited,names,facts,{goal:'P'});
+ const cold=compileNaturalDraft(edited,names,facts,{goal:'P'});
+ const stripReuse=({reusedRows,...result})=>result;
+ assert.deepEqual(stripReuse(cached),stripReuse(cold),
+  'rebased cached rows must have the same graph and source lines as a cold compile');
+ assert.ok(cached.reusedRows>=2,
+  'the unchanged right branch retains its local proof rows through the left edit and line shift');
 });
