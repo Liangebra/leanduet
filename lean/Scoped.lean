@@ -346,6 +346,21 @@ theorem denote_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
         rw [denote_liftSub_env] at envAgreement
         exact Eq.mpr envAgreement hx
 
+/-- Reindex a scoped formula when context slots are reassigned. This is
+    renaming, not substitution: the same declaration identities occupy the
+    new slots, and their mathematical values are unchanged. -/
+def reindexFormula {n m : Nat} (r : Fin n → Fin m) (p : Formula n) : Formula m :=
+  substFormula (fun i => NatExpr.var (r i)) p
+
+/-- Reindexing changes only the environment coordinates used to interpret a
+    formula. This is the semantic law needed when an identity-preserving local
+    context is serialized in a different order. -/
+theorem denote_reindexFormula {n m : Nat} (p : Formula n) (r : Fin n → Fin m)
+    (ρ : Env m) :
+    denote (reindexFormula r p) ρ = denote p (fun i => ρ (r i)) := by
+  simpa [reindexFormula, denoteNat] using
+    (denote_subst p (fun i => NatExpr.var (r i)) ρ)
+
 /-- Forget the typing and interpretation annotations into the existing generic
     scope-indexed syntax. This map is only for the fragment above. -/
 def eraseNat {n : Nat} : NatExpr n → LeanDuet.Scoped.Term n
