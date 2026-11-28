@@ -462,7 +462,7 @@ test('sequential case scopes compose with ordinary facts between blocks',()=>{
   '  right case hq2',
   '    $Q$ | hq2',
   '$P ∧ Q$ | And.intro using hP and hQ2'
- ].join('\\n');
+ ].join('\n');
  const facts=new Map([
   ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
  ]);
@@ -474,7 +474,7 @@ test('sequential case scopes compose with ordinary facts between blocks',()=>{
  assert.ok(cases.every(node=>node.branches.every(branch=>branch.status==='complete')));
  assert.ok(cases[1].branches[0].graph.nodes.some(node=>node.name==='hP'),
   'the second split inherits the first split result from the parent context');
- assert.match(result.term,/Or\\.elim[\\s\\S]*And\\.intro/);
+ assert.match(result.term,/Or\.elim[\s\S]*And\.intro/);
 });
 
 test('an open case retains ordinary continuation and a later case structure',()=>{
@@ -491,7 +491,7 @@ test('an open case retains ordinary continuation and a later case structure',()=
   '  right case hq2',
   '    $Q$ | hq2',
   '$P ∧ Q$ | And.intro using hP and hQ2'
- ].join('\\n');
+ ].join('\n');
  const facts=new Map([
   ['P','Prop'],['Q','Prop'],['h','P ∨ P'],['k','Q ∨ Q'],['q','Q']
  ]);
