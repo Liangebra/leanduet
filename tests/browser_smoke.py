@@ -928,7 +928,7 @@ $P(x)$ | hall x""")
             # current revision's unchecked status.
             stale_page=browser.new_page(viewport={"width":1440,"height":900})
             stale_page.on("pageerror",lambda error:errors.append(str(error)))
-            stale_page.add_init_script("""() => {
+            stale_page.add_init_script("""(() => {
               const nativeFetch=window.fetch.bind(window);
               window.fetch=(input,init)=>{
                 const requestUrl=typeof input==='string'?input:input.url;
@@ -940,7 +940,7 @@ $P(x)$ | hall x""")
                 });
                 return nativeFetch(input,init);
               };
-            }""")
+            })();""")
             stale_page.goto(url)
             stale_page.locator("#check").click()
             stale_page.wait_for_function("typeof window.__finishStaleCheck === 'function'")
