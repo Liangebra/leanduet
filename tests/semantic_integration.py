@@ -57,16 +57,22 @@ def check_operation(source, step, fragments, required_context=()):
     if required_context:
         target = step["type"]
         context = set(required_context)
-        candidates = [
-            node for node in walk(extract(source)["tree"])
-            if node.get("type") == target
-            and node.get("editable")
-            and node.get("kind") != "hypothesis"
+        nodes = list(walk(extract(source)["tree"]))
+        scoped = [
+            node for node in nodes
+            if node.get("editable")
+            and node.get("kind") not in ("hypothesis", "witness")
             and context.issubset({entry.get("name") for entry in node.get("scope", [])})
         ]
-        assert candidates, (target, required_context, extract(source)["tree"])
-        # Prefer the innermost matching proof occurrence, where the captured
-        # context records the exact hypotheses used by the operation.
+        candidates = [node for node in scoped if node.get("type") == target]
+        if not candidates:
+            # Lean may omit an implicit domain in pretty-printed Exists types.
+            # Locate the source constructor and let replacement elaboration
+            # check definitional equality of the requested parent goal.
+            closure_name = step.get("goalOperation", {}).get("closure", {}).get("name")
+            candidates = [node for node in scoped if node.get("reference") == closure_name]
+        assert candidates, (target, required_context, nodes)
+        # Prefer the innermost proof occurrence, then let Lean check its type.
         path = max(candidates, key=lambda node: len(node.get("path", "")))["path"]
     result = infer_chain(source, path, [step])
     assert result["status"] == "inferred", result
