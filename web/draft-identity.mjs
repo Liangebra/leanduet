@@ -313,17 +313,16 @@ export function reconcileDraftIdentity(previous,graph){
    return identity!==undefined&&!currentIdentities.has(identity);
   });
   const unmatchedNew=newContexts.filter(node=>!ids.has(node.id));
-  const oldGroups=groups(unmatchedOld,contextSignatureKey);
-  const newGroups=groups(unmatchedNew,contextSignatureKey);
   const allOldGroups=groups(oldContexts,contextSignatureKey);
   const allNewGroups=groups(newContexts,contextSignatureKey);
   const oldById=new Map(oldContexts.map(node=>[node.id,node]));
   const newById=new Map(newContexts.map(node=>[node.id,node]));
   for(const node of unmatchedNew){
    const key=contextSignatureKey(node);
-   const oldMatches=key===null?[]:oldGroups.get(key)||[];
-   const newMatches=key===null?[]:newGroups.get(key)||[];
+   const oldMatches=key===null?[]:allOldGroups.get(key)||[];
+   const newMatches=key===null?[]:allNewGroups.get(key)||[];
    if(oldMatches.length===1&&newMatches.length===1&&
+      unmatchedOld.includes(oldMatches[0])&&unmatchedNew.includes(node)&&
       sameDeclarationDependencies(oldMatches[0],node,oldById,newById,
        allOldGroups,allNewGroups,oldContexts,newContexts)){
     mapToPrior(node.id,oldMatches[0].id);
