@@ -35,6 +35,23 @@ function sameGoal(a,b){
  try{return same(compileFormula(a,{syntax:'lean'}).scoped,compileFormula(b,{syntax:'lean'}).scoped);}
  catch{return false;}
 }
+function contextSignatureKey(node){
+ if(typeof node?.name!=='string'||typeof node?.type!=='string')return null;
+ try{return JSON.stringify([node.name,!!node.ambiguousName,compileFormula(node.type,{syntax:'lean'}).scoped]);}
+ catch{return null;}
+}
+function sameRootContextSet(a,b){
+ const left=a.filter(node=>node.kind==='context'),right=b.filter(node=>node.kind==='context');
+ if(left.length!==right.length)return false;
+ const counts=nodes=>{
+  const result=new Map();
+  for(const node of nodes){const key=contextSignatureKey(node);if(key===null)return null;result.set(key,(result.get(key)||0)+1);}
+  return result;
+ };
+ const oldCounts=counts(left),newCounts=counts(right);
+ return !!oldCounts&&!!newCounts&&oldCounts.size===newCounts.size&&
+  [...oldCounts].every(([key,count])=>newCounts.get(key)===count);
+}
 function sameTypeText(a,b){
  if(a===b)return true;
  return typeof a==='string'&&typeof b==='string'&&sameGoal(a,b);
@@ -140,7 +157,9 @@ export function reconcileDraftIdentity(previous,graph){
  const ids=new Map(),matches=new Map();let next=previous?.next??1;
  const fresh=()=> 'object:'+next++;
  const oldRoot=previous?.graph?.nodes||[],nowRoot=graph.nodes;
- const sameRootContext=!!previous&&sameGoal(previous.graph.goal,graph.goal)&&sameContextSignature(oldRoot,nowRoot);
+ const sameRootOrder=!!previous&&sameGoal(previous.graph.goal,graph.goal)&&sameContextSignature(oldRoot,nowRoot);
+ const sameRootContext=!!previous&&sameGoal(previous.graph.goal,graph.goal)&&
+  (sameRootOrder||sameRootContextSet(oldRoot,nowRoot));
  const oldById=new Map(allNodes(previous?.graph).map(n=>[n.id,n]));
  const mapToPrior=(currentId,priorId)=>{
   if(priorId&&previous?.ids.has(priorId)){
@@ -149,11 +168,22 @@ export function reconcileDraftIdentity(previous,graph){
   ids.set(currentId,fresh());return false;
  };
  if(sameRootContext){
-  const oldContext=new Map(oldRoot.filter(n=>n.kind==='context').map(n=>[n.id,n]));
-  for(const node of nowRoot.filter(n=>n.kind==='context')){
-   const prior=oldContext.get(node.id);
-   if(prior&&prior.name===node.name&&sameTypeText(prior.type,node.type)&&prior.ambiguousName===node.ambiguousName)mapToPrior(node.id,prior.id);
-   else ids.set(node.id,fresh());
+  const oldContexts=oldRoot.filter(node=>node.kind==='context');
+  const oldBySignature=groups(oldContexts,contextSignatureKey);
+  const newContexts=nowRoot.filter(node=>node.kind==='context');
+  const newBySignature=groups(newContexts,contextSignatureKey);
+  for(const node of newContexts){
+   if(sameRootOrder){
+    const prior=oldContexts.find(candidate=>candidate.id===node.id);
+    if(prior&&prior.name===node.name&&sameTypeText(prior.type,node.type)&&prior.ambiguousName===node.ambiguousName){
+     mapToPrior(node.id,prior.id);continue;
+    }
+   }else{
+    const key=contextSignatureKey(node),oldMatches=key===null?[]:oldBySignature.get(key)||[],
+     newMatches=key===null?[]:newBySignature.get(key)||[];
+    if(oldMatches.length===1&&newMatches.length===1){mapToPrior(node.id,oldMatches[0].id);continue;}
+   }
+   ids.set(node.id,fresh());
   }
  }
  function scopeMatches(oldGraph,newGraph){
