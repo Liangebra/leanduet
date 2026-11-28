@@ -97,10 +97,14 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
   syntax.set(raw,entry);return entry;
  });
  const planned=new Set(parsed.flatMap(p=>[p.value?.name,p.value?.evidenceName]).filter(Boolean));
- const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')?JSON.stringify([input,[...choices]]):null;
+ const lookahead=parsed.some(p=>p.value?.kind==='infer-proposition')?JSON.stringify([
+  lines.map(({raw})=>raw),lines.map(({line},index)=>[index,choices.get(line)])
+ ]):null;
  const inheritedOpen=[...new Set(openBindings)];
- const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lineOffset,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
- const signatures=lines.map(({raw,line},i)=>JSON.stringify([raw,line,i===lines.length-1&&!continuation,choices.has(line),choices.get(line)]));
+ const key=JSON.stringify([scope,scopeIds,scopePrefix,[...context],[...planned].sort(),goal,lookahead,[...closed].sort(),inheritedOpen.sort(),incompleteContext,continuation]);
+ const signatures=lines.map(({raw,line},index)=>JSON.stringify([
+  raw,index,index===lines.length-1&&!continuation,choices.has(line),choices.get(line)
+ ]));
  let remainingGoal=goal;
  const constraintResults=new Map();
  let serial=1;const rows=[],steps=[],openNames=new Set(inheritedOpen),serials=[];let blocked=false,reusedRows=0;
@@ -113,9 +117,27 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // same context, reuse only an identical prefix, including choice and
  // conclusion-vs-intermediate role. Reconstruct its local scope exactly.
  const previous=cache?.previous;
+ const rebasedLines=new Map();
+ function rebaseCachedValue(value){
+  if(typeof value==='string')return value.replace(/(^|\\/)line:(\\d+)(?=$|\\/|:)/g,(match,prefix,number)=>
+   prefix+'line:'+(rebasedLines.get(Number(number))??Number(number)));
+  if(Array.isArray(value))return value.map(rebaseCachedValue);
+  if(value&&typeof value==='object'){
+   const copy={};
+   for(const [key,child] of Object.entries(value)){
+    if(key==='line'&&Number.isInteger(child))copy[key]=rebasedLines.get(child)??child;
+    else copy[key]=rebaseCachedValue(child);
+   }
+   return copy;
+  }
+  return value;
+ }
  if(previous?.key===key){
   while(reusedRows<signatures.length&&signatures[reusedRows]===previous.signatures[reusedRows]){
-   const row=previous.rows[reusedRows];if(!row)break;
+   const priorRow=previous.rows[reusedRows],currentLine=lines[reusedRows]?.line;
+   if(!priorRow||!Number.isInteger(currentLine))break;
+   if(Number.isInteger(priorRow.line))rebasedLines.set(priorRow.line,currentLine);
+   const row=rebaseCachedValue(priorRow);
    rows.push(row);serials.push(previous.serials[reusedRows]);
    if(row.status==='unresolved')blocked=true;
    if(row.step){
