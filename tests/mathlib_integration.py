@@ -101,6 +101,39 @@ with TemporaryDirectory() as tmp:
     subprocess.run(["lake","env","lean",str(target)],cwd=project,check=True)
 print("Mathlib topology: browser and backend local-lemma candidates compile with scoped dependencies")
 
+# This dependent witness exercises the browser's explicit existential-intro
+# operation on an actual Mathlib carrier. Candidate structure stays separate
+# from the independent Lean elaboration check below.
+operation_fixture_path=Path(__file__).resolve().parent/"fixtures"/"mathlib-proof-operations.json"
+operation_cases=json.loads(operation_fixture_path.read_text(encoding="utf-8"))
+dependent_witness=next(case for case in operation_cases if case["id"]=="dependent-fin-existential-introduction")
+dependent_witness_script=r"""
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const example="""+json.dumps(dependent_witness,ensure_ascii=False)+r""";
+const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
+if(!result.complete||result.rows.find(row=>row.step?.kind==='exists-intro')?.proofStatus!=='candidate')throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.term));
+"""
+dependent_witness_term=json.loads(subprocess.run(
+    ["node","--input-type=module"],input=dependent_witness_script,text=True,
+    cwd=root,check=True,capture_output=True).stdout)
+dependent_witness_source=dependent_witness["leanImport"]+"\n\n"+dependent_witness["leanTheoremHeader"].replace(
+    "fin_existential_from_natural","fin_existential_candidate_from_natural")+" := "+dependent_witness_term+"\n"
+with TemporaryDirectory() as tmp:
+    target=Path(tmp)/"DependentFinExistential.lean"
+    target.write_text(dependent_witness_source,encoding="utf-8")
+    subprocess.run(["lake","env","lean",str(target)],cwd=project,check=True)
+print("Mathlib dependent witness: generated existential candidate accepted by Lean")
+
+dependent_witness_tree=extract(dependent_witness_source,project)["tree"]
+exists_intro=next(node for node in walk(dependent_witness_tree)
+                  if node.get("reference","").split(".")[-1]=="intro" and
+                  "Exists" in node.get("reference",""))
+witness_needed={declaration["name"] for declaration in exists_intro["scope"]
+                if declaration["neededForContext"]}
+assert set(dependent_witness["expectedContextClosure"]).issubset(witness_needed),exists_intro
+print("Mathlib dependent witness: extracted term retains carrier, predicate, witness, and evidence dependencies")
+
 # This second corpus case crosses from topology to abstract algebra. The prose
 # names the subgroup closure rule and supplies its two membership premises;
 # the goal, data dependencies, and theorem application are checked separately.

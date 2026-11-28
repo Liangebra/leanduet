@@ -1,0 +1,35 @@
+[
+  {
+    "id": "dependent-fin-existential-introduction",
+    "domain": "dependent type theory",
+    "description": "A proposition holds for an explicitly chosen element of a finite dependent carrier.",
+    "naturalProof": "Choose the already specified x as the witness. The hypothesis hx proves p x, so the dependent existential follows.",
+    "naturalDraft": "construct witness x\n  witness property\n    $p(x)$ | hx",
+    "goal": "∃ y : Fin (n + 1), p y",
+    "scope": [
+      "n",
+      "p",
+      "x",
+      "hx"
+    ],
+    "context": {
+      "n": "Nat",
+      "p": "Fin (n + 1) → Prop",
+      "x": "Fin (n + 1)",
+      "hx": "p x"
+    },
+    "expectedOperation": "existential-introduction",
+    "expectedWitness": "x",
+    "expectedSubgoal": "(p x)",
+    "expectedContextClosure": [
+      "n",
+      "p",
+      "x",
+      "hx"
+    ],
+    "leanImport": "import Mathlib.Data.Fin.Basic",
+    "leanTheoremHeader": "theorem fin_existential_from_natural {n : Nat} (p : Fin (n + 1) → Prop) (x : Fin (n + 1)) (hx : p x) : ∃ y : Fin (n + 1), p y",
+    "leanProofBody": "by\n  exact ⟨x, hx⟩",
+    "alignmentStatus": "structural candidate; the browser does not typecheck the dependent carrier, and the pinned Mathlib integration separately compiles the generated term"
+  }
+]
