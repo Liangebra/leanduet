@@ -363,3 +363,25 @@ test('removing an unrelated root declaration preserves remaining object identiti
  }
  assert.equal(after.ids.get('line:2'),before.ids.get('line:2'));
 });
+
+
+test('ambiguous new context names invalidate unresolved type references without retiring unrelated identities',()=>{
+ const sourceScope=['h','f','g'];
+ const ambiguousScope=['h','f','g','P','P'];
+ const sourceFacts=new Map([['h','P ∧ P'],['f','P → Q'],['g','R']]);
+ const ambiguousFacts=new Map([...sourceFacts,['P','Prop']]);
+ const beforeGraph=draftProof('',sourceScope,sourceFacts).graph;
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=draftProof('',ambiguousScope,ambiguousFacts).graph;
+ const after=reconcileDraftIdentity(before,afterGraph);
+ for(const name of ['h','f']){
+  const oldNode=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  const newNode=afterGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  assert.notEqual(after.ids.get(newNode.id),before.ids.get(oldNode.id),
+   'an unresolved free name that now collides with local declarations is not the same typed object');
+ }
+ const oldUnrelated=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='g');
+ const newUnrelated=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='g');
+ assert.equal(after.ids.get(newUnrelated.id),before.ids.get(oldUnrelated.id),
+  'a context whose unresolved names did not change keeps its identity');
+});
