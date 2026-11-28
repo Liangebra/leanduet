@@ -4,7 +4,7 @@
     "domain": "dependent type theory",
     "description": "A proposition holds for an explicitly chosen element of a finite dependent carrier.",
     "naturalProof": "Choose the already specified x as the witness. The hypothesis hx proves p x, so the dependent existential follows.",
-    "naturalDraft": "construct witness x\n  witness property\n    $p x$ | hx",
+    "naturalDraft": "construct witness x\n  witness property\n    $p(x)$ | hx",
     "goal": "∃ y : Fin (n + 1), p y",
     "scope": [
       "n",
