@@ -497,13 +497,13 @@ test('an open case result keeps later continuations and marks dependent proof ro
  ]);
  const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
  assert.equal(result.complete,true,'the exact-search obligation remains structurally renderable');
- const firstCase=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='h');
+ const firstCase=result.graph.nodes.find(node=>node.kind==='cases'&&node.name==='hP');
  assert.deepEqual(firstCase.branches.map(branch=>branch.status),['open-obligation','complete']);
  assert.ok(result.rows.some(row=>row.raw==='$P$'&&row.proofStatus==='open'),
   'the unresolved branch proof remains explicit');
  assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
   'ordinary parent narration after the open result remains represented');
- const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.source==='k');
+ const later=result.graph.nodes.find(node=>node.kind==='cases'&&node.name==='hQ2');
  assert.ok(later,'the later case block remains in the parent graph');
  assert.equal(later.branches.length,2);
  assert.ok(later.branches.every(branch=>branch.graph?.nodes?.length),
