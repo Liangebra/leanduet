@@ -932,12 +932,15 @@ $P(x)$ | hall x""")
               const nativeFetch=window.fetch.bind(window);
               window.fetch=(input,init)=>{
                 const requestUrl=typeof input==='string'?input:input.url;
-                if(requestUrl.endsWith('/api/check')) return new Promise(resolve=>{
+                if(requestUrl.endsWith('/api/check')) {
+                  window.__staleCheckSignal=init?.signal;
+                  return new Promise(resolve=>{
                   window.__finishStaleCheck=()=>resolve(new Response(
                     JSON.stringify({status:'passed',output:'STALE REVISION RESULT'}),
                     {status:200,headers:{'content-type':'application/json'}}
                   ));
-                });
+                  });
+                }
                 return nativeFetch(input,init);
               };
             })();""")
@@ -947,6 +950,8 @@ $P(x)$ | hall x""")
             stale_page.locator("#lean").fill(stale_page.locator("#lean").input_value()+" ")
             expect(stale_page.locator("#leanDirty")).to_have_text("Edited")
             expect(stale_page.locator("#verifyState")).to_have_text("Not checked")
+            assert stale_page.evaluate("window.__staleCheckSignal?.aborted") is True
+            expect(stale_page.locator("#check")).to_be_enabled()
             stale_page.evaluate("window.__finishStaleCheck()")
             expect(stale_page.locator("#verifyState")).to_have_text("Not checked")
             expect(stale_page.locator("#output")).to_contain_text(
