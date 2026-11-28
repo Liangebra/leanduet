@@ -77,8 +77,8 @@ export function canShadowGoalIntroduction(target,operation,binding,name){
   const ast=compileFormula(target,{syntax:'lean'}).ast;
   opensSameUniversal=binding?.kind==='universal-variable'&&
    ['universal-introduction','bounded-universal-introduction'].includes(operation?.kind)&&
-   ((ast.kind==='binder'&&ast.op==='∀'&&ast.name===name)||
-    (ast.kind==='bounded'&&ast.op==='∀'&&ast.name===name));
+   ((ast.kind==='binder'&&ast.op==='∀')||
+    (ast.kind==='bounded'&&ast.op==='∀'));
  }catch{return false;}
  const childStillNeedsParent=!opensSameUniversal&&
   freeFormulaNames(operation.subgoals[0]?.goal).includes(name);
