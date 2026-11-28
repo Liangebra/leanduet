@@ -206,6 +206,42 @@ for instance in composition_case["requiredTypeclassClosure"]:
     assert any(instance in d["type"] for d in composition_needed),(instance,composition_needed)
 print("Mathlib topology: composition dependency view retains both functions and all three topology instances")
 
+# The submodule example connects a mathematical concept alias to a real
+# declaration. Its same-typed h1/h2 assumptions check that dependency tracking
+# follows the cited local identity rather than proposition-type equality.
+submodule_case=next(case for case in mathlib_cases if case["id"]=="submodule-addition-closure")
+submodule_draft_script=r"""
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const example="""+json.dumps(submodule_case,ensure_ascii=False)+r""";
+const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
+if(!result.complete||result.rows.at(-1)?.proofStatus!=='candidate'||result.steps.at(-1)?.application!==example.expectedStructure[0].application)throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.term));
+"""
+submodule_candidate_term=json.loads(subprocess.run(
+    ["node","--input-type=module"],input=submodule_draft_script,text=True,
+    cwd=root,check=True,capture_output=True).stdout)
+submodule_candidate_source=submodule_case["leanImport"]+"\n\n"+submodule_case["leanTheoremHeader"].replace(
+    "submodule_add_from_natural","submodule_add_candidate_from_natural")+" := "+submodule_candidate_term+"\n"
+with TemporaryDirectory() as tmp:
+    target=Path(tmp)/"SubmoduleAddFromNatural.lean"
+    target.write_text(submodule_candidate_source,encoding="utf-8")
+    subprocess.run(["lake","env","lean",str(target)],cwd=project,check=True)
+print("Mathlib algebra: natural-language submodule addition candidate accepted by Lean")
+
+submodule_candidate_tree=extract(submodule_candidate_source,project)["tree"]
+submodule_candidate_node=next(node for node in walk(submodule_candidate_tree)
+                              if node.get("reference","").split(".")[-1]=="add_mem")
+submodule_candidate_scope={d["name"]:d for d in submodule_candidate_node["scope"]}
+assert submodule_candidate_scope["h1"]["type"]==submodule_candidate_scope["h2"]["type"],submodule_candidate_scope
+assert submodule_candidate_scope["h2"]["neededForContext"],submodule_candidate_scope
+assert not submodule_candidate_scope["h1"]["neededForContext"],submodule_candidate_scope
+candidate_needed={name for name,d in submodule_candidate_scope.items() if d["neededForContext"]}
+assert set(submodule_case["expectedContextClosure"]).issubset(candidate_needed),submodule_candidate_scope
+for required in submodule_case["requiredTypeclassClosure"]:
+    assert any(required in declaration["type"] for declaration in submodule_candidate_scope.values()),(
+        required,submodule_candidate_scope)
+print("Mathlib algebra: generated candidate retains cited premise identity and module-instance closure")
+
 # Issue #9: a real proof-refactoring counterexample. Both declarations state
 # the same Mathlib proposition. The direct subterm uses h2, not the distinct
 # same-typed h1; the local-let version changes the elaborated term structure.
