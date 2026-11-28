@@ -491,8 +491,7 @@ test('changing a disjunction source retires its case and branch-local identities
 
 
 test('a nested case split records the locally shadowing source object',()=>{
- const facts=new Map([['P','Prop'],['h','P ∨ P']]);
- const scope=[...facts.keys()];
+ const facts=new Map([['P','Prop'],['h','(P ∨ P) ∨ (P ∨ P)']]);
  const source=[
   'cases h, establish outer : $P$',
   '  left case h',
@@ -502,8 +501,13 @@ test('a nested case split records the locally shadowing source object',()=>{
   '      right case hy',
   '        $P$ | hy',
   '    $P$ | inner',
-  '  right case hr',
-  '    $P$ | hr',
+  '  right case r',
+  '    cases r, establish innerR : $P$',
+  '      left case r1',
+  '        $P$ | r1',
+  '      right case r2',
+  '        $P$ | r2',
+  '    $P$ | innerR',
   '$P$ | outer'
  ].join('\n');
  const result=compileNaturalDraft(source,scope,facts,{goal:'P'});
