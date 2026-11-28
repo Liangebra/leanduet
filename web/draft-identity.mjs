@@ -40,40 +40,27 @@ function contextSignatureKey(node){
  try{return JSON.stringify([node.name,!!node.ambiguousName,compileFormula(node.type,{syntax:'lean'}).scoped]);}
  catch{return null;}
 }
-function sameRootContextSet(a,b){
- const left=a.filter(node=>node.kind==='context'),right=b.filter(node=>node.kind==='context');
- if(left.length!==right.length)return false;
- const counts=nodes=>{
-  const result=new Map();
-  for(const node of nodes){const key=contextSignatureKey(node);if(key===null)return null;result.set(key,(result.get(key)||0)+1);}
-  return result;
- };
- const oldCounts=counts(left),newCounts=counts(right);
- if(!oldCounts||!newCounts||oldCounts.size!==newCounts.size||
-    ![...oldCounts].every(([key,count])=>newCounts.get(key)===count))return false;
- const oldGroups=groups(left,contextSignatureKey),newGroups=groups(right,contextSignatureKey);
- const dependencyView=(node,byId,signatureGroups)=>{
-  const dependencies=[];
-  for(const id of node.dependencies||[]){
-   const target=byId.get(id),key=target&&contextSignatureKey(target);
-   if(key===null||key===undefined||signatureGroups.get(key)?.length!==1)return null;
-   dependencies.push(key);
-  }
-  const unresolved=[...(node.formula?.unresolvedNames||[])].sort();
-  return JSON.stringify([dependencies.sort(),unresolved]);
- };
- const oldById=new Map(left.map(node=>[node.id,node])),newById=new Map(right.map(node=>[node.id,node]));
- // A declaration's type dependencies must still name the same unique objects
- // after reordering. This rejects a dependent declaration moved before its
- // prerequisites, where the surface signature alone would hide a forward ref.
- for(const [key,oldGroup] of oldGroups){
-  const newGroup=newGroups.get(key)||[];
-  if(oldGroup.length!==1||newGroup.length!==1)continue;
-  const oldView=dependencyView(oldGroup[0],oldById,oldGroups);
-  const newView=dependencyView(newGroup[0],newById,newGroups);
-  if(oldView===null||newView===null||oldView!==newView)return false;
+function contextDependencyView(node,byId,ownGroups,otherGroups,ownContexts){
+ const dependencies=[];
+ for(const id of node.dependencies||[]){
+  const target=byId.get(id),key=target&&contextSignatureKey(target);
+  if(key===null||key===undefined||ownGroups.get(key)?.length!==1||otherGroups.get(key)?.length!==1)return null;
+  dependencies.push(key);
  }
- return true;
+ // A free name may remain unresolved because several local declarations now
+ // collide with it. Preserve that negative lookup dependency as well as its
+ // spelling, or a newly ambiguous local context could look unchanged.
+ const unresolved=[...(node.formula?.unresolvedNames||[])].sort().map(name=>[
+  name,
+  ownContexts.filter(context=>context.name===name)
+   .map(context=>JSON.stringify([contextSignatureKey(context),!!context.ambiguousName])).sort()
+ ]);
+ return JSON.stringify([dependencies.sort(),unresolved]);
+}
+function sameRootDeclarationDependencies(oldNode,newNode,oldById,newById,oldGroups,newGroups,oldContexts,newContexts){
+ const oldView=contextDependencyView(oldNode,oldById,oldGroups,newGroups,oldContexts);
+ const newView=contextDependencyView(newNode,newById,newGroups,oldGroups,newContexts);
+ return oldView!==null&&oldView===newView;
 }
 function sameTypeText(a,b){
  if(a===b)return true;
@@ -181,8 +168,7 @@ export function reconcileDraftIdentity(previous,graph){
  const fresh=()=> 'object:'+next++;
  const oldRoot=previous?.graph?.nodes||[],nowRoot=graph.nodes;
  const sameRootOrder=!!previous&&sameGoal(previous.graph.goal,graph.goal)&&sameContextSignature(oldRoot,nowRoot);
- const sameRootContext=!!previous&&sameGoal(previous.graph.goal,graph.goal)&&
-  (sameRootOrder||sameRootContextSet(oldRoot,nowRoot));
+ const sameRootGoal=!!previous&&sameGoal(previous.graph.goal,graph.goal);
  const oldById=new Map(allNodes(previous?.graph).map(n=>[n.id,n]));
  const mapToPrior=(currentId,priorId)=>{
   if(priorId&&previous?.ids.has(priorId)){
@@ -190,21 +176,26 @@ export function reconcileDraftIdentity(previous,graph){
   }
   ids.set(currentId,fresh());return false;
  };
- if(sameRootContext){
+ if(sameRootGoal){
   const oldContexts=oldRoot.filter(node=>node.kind==='context');
   const oldBySignature=groups(oldContexts,contextSignatureKey);
   const newContexts=nowRoot.filter(node=>node.kind==='context');
   const newBySignature=groups(newContexts,contextSignatureKey);
+  const oldContextById=new Map(oldContexts.map(node=>[node.id,node]));
+  const newContextById=new Map(newContexts.map(node=>[node.id,node]));
   for(const node of newContexts){
    if(sameRootOrder){
-    const prior=oldContexts.find(candidate=>candidate.id===node.id);
+    const prior=oldContextById.get(node.id);
     if(prior&&prior.name===node.name&&sameTypeText(prior.type,node.type)&&prior.ambiguousName===node.ambiguousName){
      mapToPrior(node.id,prior.id);continue;
     }
    }else{
     const key=contextSignatureKey(node),oldMatches=key===null?[]:oldBySignature.get(key)||[],
      newMatches=key===null?[]:newBySignature.get(key)||[];
-    if(oldMatches.length===1&&newMatches.length===1){mapToPrior(node.id,oldMatches[0].id);continue;}
+    if(oldMatches.length===1&&newMatches.length===1&&
+       sameRootDeclarationDependencies(oldMatches[0],node,oldContextById,newContextById,oldBySignature,newBySignature,oldContexts,newContexts)){
+     mapToPrior(node.id,oldMatches[0].id);continue;
+    }
    }
    ids.set(node.id,fresh());
   }
@@ -212,25 +203,28 @@ export function reconcileDraftIdentity(previous,graph){
  function scopeMatches(oldGraph,newGraph){
   if(!oldGraph||!newGraph||!sameGoal(oldGraph.goal,newGraph.goal))return false;
   const a=(oldGraph.nodes||[]).filter(n=>n.kind==='context'),b=(newGraph.nodes||[]).filter(n=>n.kind==='context');
-  if(a.length!==b.length)return false;
   const oldIdentities=a.map(node=>previous?.ids.get(node.id));
   const newIdentities=b.map(node=>ids.get(node.id));
-  // Root context rows have already been reconciled before this check. Compare
-  // them by persistent identity so a safe declaration reorder does not make
-  // every dependent proof row look like a new scope.
   if(oldIdentities.every(identity=>identity!==undefined)&&
      newIdentities.every(identity=>identity!==undefined)){
    if(new Set(oldIdentities).size!==oldIdentities.length||
       new Set(newIdentities).size!==newIdentities.length)return false;
    const oldByIdentity=new Map(a.map((node,index)=>[oldIdentities[index],node]));
-   return b.every((node,index)=>{
-    const prior=oldByIdentity.get(newIdentities[index]);
-    return !!prior&&sameTypeText(prior.type,node.type)&&
-     prior.ambiguousName===node.ambiguousName;
+   const newByIdentity=new Map(b.map((node,index)=>[newIdentities[index],node]));
+   const shared=[...oldByIdentity.keys()].filter(identity=>newByIdentity.has(identity));
+   // Both empty scopes are compatible; otherwise at least one unchanged
+   // object must anchor the scope before unrelated declarations can change.
+   if(!a.length&&!b.length)return true;
+   if(!shared.length)return false;
+   return shared.every(identity=>{
+    const prior=oldByIdentity.get(identity),current=newByIdentity.get(identity);
+    return sameTypeText(prior.type,current.type)&&
+     prior.ambiguousName===current.ambiguousName;
    });
   }
   // Nested contexts are paired later in reconcileScope, so until their ids
   // exist retain the conservative positional check.
+  if(a.length!==b.length)return false;
   return a.every((node,index)=>{
    const oldIdentity=previous?.ids.get(node.id),newIdentity=ids.get(b[index].id);
    return oldIdentity!==undefined&&newIdentity!==undefined&&oldIdentity===newIdentity&&
@@ -425,7 +419,7 @@ export function reconcileDraftIdentity(previous,graph){
    connectChildren(null,node);
   }
  }
- reconcileScope(previous?.graph,graph,sameRootContext);
+ reconcileScope(previous?.graph,graph,sameRootGoal);
  return {graph,ids,matches,next};
 }
 // Migrate only an explicitly selected candidate whose old and new premise
