@@ -107,7 +107,7 @@ test('later target constraints invalidate cached element-operation candidates',(
  const universal=evaluate('take an element x satisfying $P(x)$\n$P(x)$ | hall x','∀ x : Nat, P x');
  assert.equal(universal.rows[0].step.kind,'introduce');
  assert.equal(universal.rows[0].candidates[0].operation,'universal-introduction');
- const witness=evaluate('take an element x satisfying $P(x)$\n$∀ y : Nat, P(y)$ | hall','∀ y : Nat, P y');
+ const witness=evaluate('take an element x satisfying $P(x)$\n$∀ y : Nat, P(y)$ | hall','∀ x : Nat, P x');
  assert.equal(witness.reusedRows,0,'a changed forward constraint invalidates the candidate-bearing prefix');
  assert.equal(witness.rows[0].step.kind,'obtain');
  assert.equal(witness.rows[0].candidates[0].operation,'existential-elimination');
