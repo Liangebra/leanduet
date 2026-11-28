@@ -209,6 +209,14 @@ The checker now additionally discards the original local context and reconstruct
 
 The same ordered dependency closure used by the context inspector now supports a checked abstraction operation. Given Γ ⊢ t : P, retain the declarations referenced by t or P and close transitively through their types and let values. Wrap the term with lambda/let binders and the statement with Pi/let binders in reverse declaration order. Check the resulting closed judgment in an empty local context; reopen the binders to the original free-variable identities and require structural equality of both the selected term and proposition. For supported monomorphic imports-only documents, the preview is separately compiled as a standalone theorem, then the elaborated statement and proof shape are compared with the actual abstraction. Otherwise show a checked internal judgment with an explicit export limitation. This is a preview, not automatic refactoring or a theorem of minimal hypotheses. In particular, local definitions are not incorrectly generalized as unconstrained parameters, and proof irrelevance alone is not used as the structural comparison.
 
+The local-scope view now separates direct `dependsOnType` edges from
+`dependsOnValue` edges for local declarations; the existing `dependsOn`
+field remains their union for compatibility. `usedInTerm` and `usedInType`
+record direct syntactic occurrences in the selected term and target, while
+`neededForContext` records the transitive telescope closure through both
+declaration types and let values. These are distinct dependency views, not a
+claim that every retained hypothesis is logically necessary.
+
 Regression fixtures include a genuinely local let built in MetaM, distinct assumptions of the same type, the universe-polymorphic export limitation, and the browser preview's no-source-mutation contract.
 
 ## Checked factoring preview

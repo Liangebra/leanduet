@@ -145,7 +145,25 @@ assert not ctx["n"]["usedInTerm"] and not ctx["n"]["usedInType"],ctx
 assert ctx["n"]["neededForContext"],ctx
 assert ctx["n"]["contextIndex"] in ctx["f"]["dependsOn"],ctx
 assert ctx["n"]["contextIndex"] in ctx["x"]["dependsOn"],ctx
+assert ctx["n"]["contextIndex"] in ctx["f"]["dependsOnType"],ctx
+assert ctx["n"]["contextIndex"] in ctx["x"]["dependsOnType"],ctx
+assert not ctx["f"]["dependsOnValue"] and not ctx["x"]["dependsOnValue"],ctx
 print("Dependent context closure retained the type of a referenced local object")
+
+# A local let's value can create a context dependency even when its type does not.
+let_source = """theorem local_definition_dependency (n : Nat) : ∃ k : Nat, k = n + 1 := by
+  let m := n + 1
+  exact ⟨m, rfl⟩
+"""
+let_tree=extract(let_source)["tree"]
+let_node=next(n for n in walk(let_tree) if n["kind"]=="let" and n.get("binder")=="m")
+let_scope={d["name"]:d for d in let_node["children"][1]["scope"]}
+# The elaborated proof term may mention n through the type of rfl.
+assert let_scope["m"]["usedInTerm"],let_scope
+assert let_scope["n"]["neededForContext"],let_scope
+assert let_scope["n"]["contextIndex"] in let_scope["m"]["dependsOnValue"],let_scope
+assert let_scope["n"]["contextIndex"] not in let_scope["m"]["dependsOnType"],let_scope
+print("Local let closure distinguishes type dependencies from value dependencies")
 
 
 # The reading profile projects the same actual proof; it deliberately
