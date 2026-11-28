@@ -258,7 +258,7 @@ test('a goal binder may safely shadow an outer display name without reusing its 
  assert.equal(result.status,'unique');
  assert.equal(result.candidates[0].operation,'universal-introduction');
 
- const draft=draftProof('take x : $Nat$ satisfying $P(x)$\\n$P(x)$ | hall x',
+ const draft=draftProof('take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x',
   scope,facts,{goal:'∀ (x : Nat), P x',scopeIds:['outer-x','predicate','universal-proof']});
  assert.equal(draft.complete,true,JSON.stringify(draft.rows,null,2));
  const outer=draft.graph.nodes.find(node=>node.id==='context:0');
