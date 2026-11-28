@@ -184,3 +184,28 @@ test('editing a lemma proof matches a cold rebuild and keeps occurrence identity
  const newLemma=current.graph.nodes.find(node=>node.kind==='local-lemma');
  assert.equal(previous.ids.get(oldLemma.id),current.ids.get(newLemma.id));
 });
+
+test('context binders introduced inside a local lemma expire with its child scope',()=>{
+ const input=[
+  'local lemma allP : $∀ n : Nat, P n$',
+  '  proof',
+  '    induction n',
+  '      zero case',
+  '        $P(0)$ | hz',
+  '      successor case',
+  '        $P(n_step + 1)$ | hs n_step ih',
+  'clearly $P(n_step)$ | hz'
+ ].join('\n');
+ const context=new Map([
+  ['P','Nat → Prop'],
+  ['hz','P 0'],
+  ['hs','∀ k : Nat, P k → P (k + 1)']
+ ]);
+ const result=createDraftSession().evaluate(input,['P','hz','hs'],context,{goal:'P 0'});
+ const escaped=result.rows.find(row=>row.raw==='clearly $P(n_step)$ | hz');
+ assert.equal(result.complete,false);
+ assert.equal(escaped.status,'unresolved');
+ assert.match(escaped.reason,/Ambiguous or forward reference in proposition: n_step/,
+  'a nested induction variable is a local object, not a global theorem name');
+});
+
