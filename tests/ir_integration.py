@@ -697,5 +697,5 @@ with TemporaryDirectory() as tmp:
     target = Path(tmp) / "BrowserScopedContextReindexing.lean"
     target.write_text(scoped_source + "\n\n" + "\n".join(reindex_checks) + "\n",
                       encoding="utf-8")
-    subprocess.run(["lean", str(target)], cwd=root, check=True, capture_output=True, text=True)
+    subprocess.run(["lean", str(target)], cwd=root, check=True)
 print("Stable-ID context reordering agrees with typed renaming, including under a binder")
