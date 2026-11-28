@@ -108,6 +108,23 @@ export function proofResultId(graph){
  return [...(graph?.nodes||[])].reverse().find(node=>node.kind!=='context')?.id||null;
 }
 
+function openContextIds(frame,openBindings){
+ return new Set(openBindings.map(name=>resolveProofName(frame,name)).filter(result=>result.status==='resolved').map(result=>result.binding.id));
+}
+
+function caseBranchProofStatus(result,closed,openIds){
+ if(!result?.complete)return 'open';
+ if(!closed)return 'open-obligation';
+ const rows=result.rows||[];
+ const hasOpenObligation=rows.some(row=>row.status==='unresolved'||
+  ['open','open-obligation'].includes(row.proofStatus)||row.step?.application==='?');
+ if(hasOpenObligation)return 'open-obligation';
+ const dependsOnOpen=rows.some(row=>row.proofStatus==='depends-on-open')||
+  (closed.dependencies||[]).some(id=>openIds.has(id));
+ if(dependsOnOpen)return 'depends-on-open';
+ return proofDraftClosesGoal(result)?'complete':'open-obligation';
+}
+
 export function proofContextDependencies(graph){
  const nodes=graphNodes(graph),byId=new Map(nodes.map(node=>[node.id,node]));
  const contexts=new Set(nodes.filter(node=>node.kind==='context').map(node=>node.id));
@@ -147,10 +164,11 @@ function incomplete(input,parsed,branchResults,frame,{goal,choices,closedNames=[
   reason='A branch-local name cannot occur in the parent result: '+escaping;
   resolutionStatus='incompatible-target';
  }
+ const openIds=openContextIds(frame,openBindings);
  const branches=branchResults.map(({branch,child,result,closed})=>({
   id:child.id,bindingId:child.localBindingIds[0],constructor:branch.constructor,name:branch.name,type:branch.type,goal:parsed.type,
   resultId:proofResultId(result?.graph),dependencies:closed?.dependencies||[],graph:result?.graph||null,
-  status:!closed?'open':proofDraftClosesGoal(result)?'complete':'open-obligation'
+  status:caseBranchProofStatus(result,closed,openIds)
  }));
  const branchProofIds=branches.map(branch=>branch.resultId).filter(Boolean);
  const row={kind:'cases',raw:parsed.head.raw.trim(),line,status:'unresolved',proofStatus:'open',resolutionStatus,reason,
@@ -235,14 +253,16 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
  if(firstOpen)return incomplete(input,parsed,branchResults,frame,{goal,choices,closedNames,openBindings,incompleteContext,
   reason:(firstOpen.line?'Branch proof line '+firstOpen.line+': ':'')+(firstOpen.reason||'A case branch is still open.'),
   preserveTail:true,compileSegment,cache});
+ const inheritedOpenIds=openContextIds(frame,openBindings);
  const branches=branchResults.map(({branch,child,result,closed})=>({
   id:child.id,bindingId:child.localBindingIds[0],constructor:branch.constructor,name:branch.name,type:branch.type,goal:parsed.type,
-  steps:result.steps,resultId:proofResultId(result.graph),dependencies:closed.dependencies,graph:result.graph,status:proofDraftClosesGoal(result)?'complete':'open-obligation'
+  steps:result.steps,resultId:proofResultId(result.graph),dependencies:closed.dependencies,graph:result.graph,
+  status:caseBranchProofStatus(result,closed,inheritedOpenIds)
  }));
  const branchDependencies=[...new Set(branches.flatMap(branch=>branch.dependencies))];
- const inheritedOpenIds=new Set(openBindings.map(name=>resolveProofName(frame,name)).filter(result=>result.status==='resolved').map(result=>result.binding.id));
- const hasOpenProof=branchResults.some(({result})=>!proofDraftClosesGoal(result));
- const proofStatus=hasOpenProof?'open':branchDependencies.some(id=>inheritedOpenIds.has(id))?'depends-on-open':'candidate';
+ const hasOpenProof=branches.some(branch=>['open','open-obligation'].includes(branch.status));
+ const hasOpenDependency=branches.some(branch=>branch.status==='depends-on-open')||branchDependencies.some(id=>inheritedOpenIds.has(id));
+ const proofStatus=hasOpenProof?'open':hasOpenDependency?'depends-on-open':'candidate';
  const branchProofIds=branches.map(branch=>branch.resultId).filter(Boolean);
  const scopedOperation={...goalOperation,subgoals:branchResults.map(({branch,child})=>{
   const index=branch.constructor==='inl'?0:1,subgoal=goalOperation.subgoals[index];
