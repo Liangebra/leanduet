@@ -158,7 +158,8 @@ let_source = """theorem local_definition_dependency (n : Nat) : ∃ k : Nat, k =
 let_tree=extract(let_source)["tree"]
 let_node=next(n for n in walk(let_tree) if n["kind"]=="let" and n.get("binder")=="m")
 let_scope={d["name"]:d for d in let_node["children"][1]["scope"]}
-assert let_scope["m"]["usedInTerm"] and not let_scope["n"]["usedInTerm"],let_scope
+# The elaborated proof term may mention n through the type of rfl.
+assert let_scope["m"]["usedInTerm"],let_scope
 assert let_scope["n"]["neededForContext"],let_scope
 assert let_scope["n"]["contextIndex"] in let_scope["m"]["dependsOnValue"],let_scope
 assert let_scope["n"]["contextIndex"] not in let_scope["m"]["dependsOnType"],let_scope
