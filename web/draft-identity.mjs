@@ -31,9 +31,10 @@ function stableTree(t,ids){
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function rewriteUnqualifiedIdentifiers(source,rewrite){
- return String(source).replace(/[\\p{L}_][\\p{L}\\p{N}_']*/gu,(name,offset,text)=>
+ return String(source).replace(/[\p{L}_][\p{L}\p{N}_']*/gu,(name,offset,text)=>
   text[offset-1]==='.'||text[offset+name.length]==='.'?name:rewrite(name));
 }
+
 function sameGoal(a,b){
  if(a===b)return true;
  try{return same(compileFormula(a,{syntax:'lean'}).scoped,compileFormula(b,{syntax:'lean'}).scoped);}
@@ -132,7 +133,7 @@ function candidateKey(c,ids,nodesById=new Map(),renamedNames=new Map()){
   if(dependencyNames.has(node.name)&&dependencyNames.get(node.name)!==identity)ambiguousNames.add(node.name);
   else dependencyNames.set(node.name,identity);
  }
- const normalizedTerm=rewriteUnqualifiedIdentifiers(c.term,/[\p{L}_][\p{L}\p{N}_']*/gu,name=>{
+ const normalizedTerm=rewriteUnqualifiedIdentifiers(c.term,name=>{
   const identity=dependencyNames.get(name);
   return identity!==undefined&&!ambiguousNames.has(name)&&renamedNames.get(name)===identity
    ?String.fromCharCode(0)+'local:'+identity+String.fromCharCode(0):name;
