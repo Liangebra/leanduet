@@ -491,4 +491,39 @@ example :
         (Formula.equal (n := 2) (NatExpr.var (1 : Fin 2)) (NatExpr.var (0 : Fin 2))))
       (fun _ : Fin 1 => (NatExpr.zero : NatExpr 0)))
 
+
+/-- A mixed formula checks substitution below a binder when the body contains
+    negation, disjunction and equivalence. Slot 1 is the outer object; slot 0
+    is the quantified object. -/
+private def mixedBinderFormula : Formula 1 :=
+  Formula.all (n := 1) <|
+    Formula.equiv
+      (Formula.neg <|
+        Formula.disj
+          (Formula.equal (n := 2)
+            (NatExpr.var (1 : Fin 2))
+            (NatExpr.var (0 : Fin 2)))
+          Formula.falsity)
+      (Formula.neg <| Formula.neg <|
+        Formula.equal (n := 2)
+          (NatExpr.var (1 : Fin 2))
+          (NatExpr.var (0 : Fin 2)))
+
+example (ρ : Env 0) :
+    denote (substFormula (fun _ : Fin 1 => NatExpr.zero) mixedBinderFormula) ρ =
+      denote mixedBinderFormula (fun _ : Fin 1 => 0) := by
+  exact denote_subst _ _ _
+
+example :
+    (eraseFormula
+      (substFormula (fun _ : Fin 1 => (NatExpr.zero : NatExpr 0))
+        mixedBinderFormula) : LeanDuet.Scoped.Term 0) =
+      LeanDuet.Scoped.subst
+        (fun _ : Fin 1 =>
+          (LeanDuet.Scoped.Term.atom "Nat.zero" : LeanDuet.Scoped.Term 0))
+        (eraseFormula mixedBinderFormula) := by
+  simpa [mixedBinderFormula, eraseNat] using
+    (eraseFormula_subst mixedBinderFormula
+      (fun _ : Fin 1 => (NatExpr.zero : NatExpr 0)))
+
 end LeanDuet.ScopedSemantics
