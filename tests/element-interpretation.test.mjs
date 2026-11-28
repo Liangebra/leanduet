@@ -258,9 +258,16 @@ test('a goal binder may safely shadow an outer display name without reusing its 
  assert.equal(result.status,'unique');
  assert.equal(result.candidates[0].operation,'universal-introduction');
 
- const draft=draftProof('take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x',
-  scope,facts,{goal:'∀ (x : Nat), P x',scopeIds:['outer-x','predicate','universal-proof']});
+ const input='take x : $Nat$ satisfying $P(x)$\n$P(x)$ | hall x';
+ const options={goal:'∀ (x : Nat), P x',scopeIds:['outer-x','predicate','universal-proof']};
+ const draft=draftProof(input,scope,facts,options);
  assert.equal(draft.complete,true,JSON.stringify(draft.rows,null,2));
+ const session=createDraftSession();
+ session.evaluate(input,scope,facts,options);
+ const replay=session.evaluate(input,scope,facts,options);
+ assert.equal(replay.reusedRows,2);
+ const {reusedRows,...incremental}=replay;
+ assert.deepEqual(incremental,draft,'warm and cold semantic graphs agree for the shadowed binder');
  const outer=draft.graph.nodes.find(node=>node.id==='context:0');
  const introduced=draft.graph.nodes.find(node=>node.kind==='introduce');
  const conclusion=draft.graph.nodes.find(node=>node.kind==='conclude');
