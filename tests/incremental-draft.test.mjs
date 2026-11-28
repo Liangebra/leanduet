@@ -68,3 +68,25 @@ test('unchanged sibling proof rows are reused after an earlier branch edit and s
  assert.ok(cached.reusedRows>=2,
   'the unchanged right branch retains its local proof rows through the left edit and line shift');
 });
+
+
+test('same-typed disjunction sources have different branch cache scopes',()=>{
+ const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
+ const names=[...facts.keys()];
+ const source='cases h, establish hr : $P$\\n'+
+  '  left case hp\\n    $P$ | hp\\n'+
+  '  right case hq\\n    $P$ | hq\\n'+
+  '$P$ | hr';
+ const session=createDraftSession();
+ const before=session.evaluate(source,names,facts,{goal:'P'});
+ const changed=source.replace('cases h,','cases j,');
+ const after=session.evaluate(changed,names,facts,{goal:'P'});
+ const cold=compileNaturalDraft(changed,names,facts,{goal:'P'});
+ const stripReuse=({reusedRows,...result})=>result;
+ assert.deepEqual(stripReuse(after),stripReuse(cold));
+ const beforeCase=before.graph.nodes.find(node=>node.kind==='cases');
+ const afterCase=after.graph.nodes.find(node=>node.kind==='cases');
+ assert.ok(beforeCase&&afterCase);
+ assert.notEqual(beforeCase.branches[0].id,afterCase.branches[0].id,
+  'the branch cache scope includes the resolved source object identity');
+});
