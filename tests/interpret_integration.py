@@ -706,7 +706,7 @@ console.log(JSON.stringify(result.term));
 # shadowing while returning only the outer result to the parent context.
 nested_case_script = """
 import {compileNaturalDraft} from './web/natural-draft.mjs';
-const facts=new Map([['P','Prop'],['h','(P \\u2228 P) \\u2228 (P \\u2228 P)']]);
+const facts=new Map([['P','Prop'],['h','(P ∨ P) ∨ (P ∨ P)']]);
 const input=`cases h, establish outer : $P$
   left case h
     cases h, establish inner : $P$
@@ -730,7 +730,7 @@ console.log(JSON.stringify(result.steps));
 nested_case_steps=json.loads(subprocess.run(
     ["node","--input-type=module"],input=nested_case_script,text=True,cwd=root,
     check=True,capture_output=True).stdout)
-nested_case_source="""theorem backend_nested_case_shadow (P : Prop) (h : (P \\u2228 P) \\u2228 (P \\u2228 P)) : P := by
+nested_case_source="""theorem backend_nested_case_shadow (P : Prop) (h : (P ∨ P) ∨ (P ∨ P)) : P := by
   cases h with
   | inl h =>
       cases h with
