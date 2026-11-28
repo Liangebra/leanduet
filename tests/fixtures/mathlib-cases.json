@@ -188,5 +188,57 @@
     "leanTheoremHeader": "theorem continuous_comp_example {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] (f : X → Y) (g : Y → Z) (hf : Continuous f) (hg : Continuous g) : Continuous (g ∘ f)",
     "leanProofBody": "by\n  exact Continuous.comp hg hf",
     "alignmentStatus": "draft correspondence; the named composition rule, three topology instances and Lean candidate are checked against pinned Mathlib 4.19"
+  },
+  {
+    "id": "submodule-addition-closure",
+    "domain": "linear algebra",
+    "description": "A submodule is closed under vector addition.",
+    "naturalProof": "Since x and y belong to the submodule S, their sum x + y also belongs to S.",
+    "naturalDraft": "Therefore $x + y ∈ S$, by submodule addition closure, using S, h2 and hy",
+    "goal": "x + y ∈ S",
+    "scope": [
+      "R",
+      "M",
+      "S",
+      "x",
+      "y",
+      "h1",
+      "h2",
+      "hy"
+    ],
+    "context": {
+      "S": "Submodule R M",
+      "h1": "x ∈ S",
+      "h2": "x ∈ S",
+      "hy": "y ∈ S"
+    },
+    "expectedStructure": [
+      {
+        "kind": "conclude",
+        "claim": "((x + y) ∈ S)",
+        "application": "S.add_mem h2 hy"
+      }
+    ],
+    "expectedStepKinds": [
+      "conclude"
+    ],
+    "expectedContextClosure": [
+      "R",
+      "M",
+      "S",
+      "x",
+      "y",
+      "h2",
+      "hy"
+    ],
+    "requiredTypeclassClosure": [
+      "Semiring R",
+      "AddCommMonoid M",
+      "Module R M"
+    ],
+    "leanImport": "import Mathlib.Algebra.Module.Submodule.Basic",
+    "leanTheoremHeader": "theorem submodule_add_from_natural {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (S : Submodule R M) (x y : M) (h1 h2 : x ∈ S) (hy : y ∈ S) : x + y ∈ S",
+    "leanProofBody": "by\n  exact S.add_mem h2 hy",
+    "alignmentStatus": "draft correspondence; the named Mathlib rule, same-typed premise identity, algebraic context closure, and Lean candidate are checked in the pinned Mathlib integration"
   }
 ]
