@@ -1,6 +1,6 @@
 import {compileFormula,renderFormula,sameScopedFormula} from './math-formula.mjs';
 import {buildDraftGraph} from './draft-graph.mjs';
-import {closeProofScope,extendProofScope,forkProofScope,proofDraftClosesGoal,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,resolveProofName} from './proof-scope.mjs';
+import {closeProofScope,extendProofScope,forkProofScope,proofDraftClosesGoal,proofScopeBindings,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,resolveProofName} from './proof-scope.mjs';
 import {planGoalOperation} from './context-extension.mjs';
 import {renderChain} from './proof-chain.mjs';
 
