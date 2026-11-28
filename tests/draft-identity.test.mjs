@@ -389,12 +389,12 @@ test('ambiguous new context names invalidate unresolved type references without 
 
 test('nested branch identities survive unrelated local context insertion and removal',()=>{
  const ctx=new Map([['P','Prop'],['h','P ∨ P']]),scope=[...ctx.keys()];
- const base='cases h, establish hR : $P$\\n'+
-  '  left case hp\\n    establish ha : $P$ | hp\\n    $P$ | ha\\n'+
-  '  right case hq\\n    establish ha : $P$ | hq\\n    $P$ | ha\\n'+
+ const base='cases h, establish hR : $P$\n'+
+  '  left case hp\n    establish ha : $P$ | hp\n    $P$ | ha\n'+
+  '  right case hq\n    establish ha : $P$ | hq\n    $P$ | ha\n'+
   '$P$ | hR';
- const extended=base.replace('    establish ha : $P$ | hp\\n',
-  '    establish hb : $P$ | hp\\n    establish ha : $P$ | hp\\n');
+ const extended=base.replace('    establish ha : $P$ | hp\n',
+  '    establish hb : $P$ | hp\n    establish ha : $P$ | hp\n');
  const evaluate=text=>compileNaturalDraft(text,scope,ctx,{goal:'P'});
  const beforeResult=evaluate(base),extendedResult=evaluate(extended);
  assert.equal(beforeResult.complete,true,JSON.stringify(beforeResult.rows,null,2));
