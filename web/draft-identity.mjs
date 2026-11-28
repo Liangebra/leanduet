@@ -57,7 +57,7 @@ function contextDependencyView(node,byId,ownGroups,otherGroups,ownContexts){
  ]);
  return JSON.stringify([dependencies.sort(),unresolved]);
 }
-function sameRootDeclarationDependencies(oldNode,newNode,oldById,newById,oldGroups,newGroups,oldContexts,newContexts){
+function sameDeclarationDependencies(oldNode,newNode,oldById,newById,oldGroups,newGroups,oldContexts,newContexts){
  const oldView=contextDependencyView(oldNode,oldById,oldGroups,newGroups,oldContexts);
  const newView=contextDependencyView(newNode,newById,newGroups,oldGroups,newContexts);
  return oldView!==null&&oldView===newView;
@@ -193,7 +193,7 @@ export function reconcileDraftIdentity(previous,graph){
     const key=contextSignatureKey(node),oldMatches=key===null?[]:oldBySignature.get(key)||[],
      newMatches=key===null?[]:newBySignature.get(key)||[];
     if(oldMatches.length===1&&newMatches.length===1&&
-       sameRootDeclarationDependencies(oldMatches[0],node,oldContextById,newContextById,oldBySignature,newBySignature,oldContexts,newContexts)){
+       sameDeclarationDependencies(oldMatches[0],node,oldContextById,newContextById,oldBySignature,newBySignature,oldContexts,newContexts)){
      mapToPrior(node.id,oldMatches[0].id);continue;
     }
    }
@@ -300,11 +300,43 @@ export function reconcileDraftIdentity(previous,graph){
    reconcileScope(prior?.graph,subgoal.graph,compatible);
   }
  }
+ function pairScopeContexts(oldGraph,newGraph){
+  if(!oldGraph||!newGraph)return;
+  const oldContexts=(oldGraph.nodes||[]).filter(node=>node.kind==='context');
+  const newContexts=(newGraph.nodes||[]).filter(node=>node.kind==='context');
+  // Parent and operation bindings have already been reconciled. Match only
+  // still-unmapped introductions, so sibling scopes cannot claim one another's
+  // objects and inherited identities remain authoritative.
+  const currentIdentities=new Set(ids.values());
+  const unmatchedOld=oldContexts.filter(node=>{
+   const identity=previous?.ids.get(node.id);
+   return identity!==undefined&&!currentIdentities.has(identity);
+  });
+  const unmatchedNew=newContexts.filter(node=>!ids.has(node.id));
+  const oldGroups=groups(unmatchedOld,contextSignatureKey);
+  const newGroups=groups(unmatchedNew,contextSignatureKey);
+  const allOldGroups=groups(oldContexts,contextSignatureKey);
+  const allNewGroups=groups(newContexts,contextSignatureKey);
+  const oldById=new Map(oldContexts.map(node=>[node.id,node]));
+  const newById=new Map(newContexts.map(node=>[node.id,node]));
+  for(const node of unmatchedNew){
+   const key=contextSignatureKey(node);
+   const oldMatches=key===null?[]:oldGroups.get(key)||[];
+   const newMatches=key===null?[]:newGroups.get(key)||[];
+   if(oldMatches.length===1&&newMatches.length===1&&
+      sameDeclarationDependencies(oldMatches[0],node,oldById,newById,
+       allOldGroups,allNewGroups,oldContexts,newContexts)){
+    mapToPrior(node.id,oldMatches[0].id);
+   }
+  }
+ }
  function reconcileScope(oldGraph,newGraph,allowed){
   if(!newGraph)return;
   const oldNodes=oldGraph?.nodes||[],newNodes=newGraph.nodes||[];
-  const compatible=allowed&&scopeMatches(oldGraph,newGraph);
   const oldContexts=new Map(oldNodes.filter(n=>n.kind==='context').map(n=>[n.id,n]));
+  if(allowed&&oldGraph&&sameGoal(oldGraph.goal,newGraph.goal))
+   pairScopeContexts(oldGraph,newGraph);
+  const compatible=allowed&&scopeMatches(oldGraph,newGraph);
   for(const node of newNodes.filter(n=>n.kind==='context')){
    if(ids.has(node.id))continue;
    const prior=compatible?oldContexts.get(node.id):null;
