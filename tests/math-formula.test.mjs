@@ -138,7 +138,7 @@ test('bounded scoped semantic projection retains typed constructors and bound id
 });
 
 test('typed projection supports disjunction, intuitionistic negation and equivalence',()=>{
- const closed=toScopedSemantics(String.raw`\\forall n : \\mathbb{N}, (n = 0 \\lor n = n) \\iff \\neg (n = 0)`);
+ const closed=toScopedSemantics(String.raw`\forall n : \mathbb{N}, (n = 0 \lor n = n) \iff \neg (n = 0)`);
  const v={kind:'var',index:0},z={kind:'zero'};
  const eq0={kind:'equal',left:v,right:z};
  assert.deepEqual(closed.formula,{kind:'all',body:{kind:'equiv',
