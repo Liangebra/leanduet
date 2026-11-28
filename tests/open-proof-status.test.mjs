@@ -72,7 +72,7 @@ test('a branch assumption with a parent open name resolves to its own identity',
   '    $Q$ | openP',
   '  right case hq',
   '    $Q$ | hq'
- ].join('\\n');
+ ].join('\n');
  const context=new Map([['openP','P'],['k','Q ∨ Q']]);
  const result=compileNaturalDraft(input,[...context.keys()],context,{
   goal:'Q',openBindings:['openP']
@@ -88,7 +88,7 @@ test('a child assumption shadowing an open parent name is not an open dependency
   'classical reductio hnot',
   '  contradiction',
   '    $False$ | hnot hp'
- ].join('\\n');
+ ].join('\n');
  const context=new Map([['hnot','Q'],['hp','P']]);
  const result=compileNaturalDraft(input,[...context.keys()],context,{
   goal:'P',openBindings:['hnot']
