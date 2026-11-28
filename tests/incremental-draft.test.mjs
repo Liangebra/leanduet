@@ -54,11 +54,11 @@ test('unchanged sibling proof rows are reused after an earlier branch edit and s
   '    establish hb : $P$ | q',
   '    $P$ | hb',
   '$P$ | hr'
- ].join('\\n');
+ ].join('\n');
  const session=createDraftSession();
  const original=session.evaluate(source,names,facts,{goal:'P'});
  assert.equal(original.complete,true);
- const edited='\\n'+source.replace('establish ha : $P$ | p','establish ha : $P$ | p2');
+ const edited='\n'+source.replace('establish ha : $P$ | p','establish ha : $P$ | p2');
  const cached=session.evaluate(edited,names,facts,{goal:'P'});
  const cold=compileNaturalDraft(edited,names,facts,{goal:'P'});
  const stripReuse=({reusedRows,...result})=>result;
@@ -71,9 +71,9 @@ test('unchanged sibling proof rows are reused after an earlier branch edit and s
 test('same-typed disjunction sources have different branch cache scopes',()=>{
  const facts=new Map([['P','Prop'],['h','P ∨ P'],['j','P ∨ P']]);
  const names=[...facts.keys()];
- const source='cases h, establish hr : $P$\\n'+
-  '  left case hp\\n    $P$ | hp\\n'+
-  '  right case hq\\n    $P$ | hq\\n'+
+ const source='cases h, establish hr : $P$\n'+
+  '  left case hp\n    $P$ | hp\n'+
+  '  right case hq\n    $P$ | hq\n'+
   '$P$ | hr';
  const session=createDraftSession();
  const before=session.evaluate(source,names,facts,{goal:'P'});
@@ -101,10 +101,10 @@ test('later target constraints invalidate cached element-operation candidates',(
    'a cached operation interpretation must agree with a complete evaluation');
   return cached;
  };
- const universal=evaluate('take an element x satisfying $P(x)$\\n$P(x)$ | hall x','∀ x : Nat, P x');
+ const universal=evaluate('take an element x satisfying $P(x)$\n$P(x)$ | hall x','∀ x : Nat, P x');
  assert.equal(universal.rows[0].step.kind,'introduce');
  assert.equal(universal.rows[0].candidates[0].operation,'universal-introduction');
- const witness=evaluate('take an element x satisfying $P(x)$\\n$∀ y : Nat, P(y)$ | hall','∀ x : Nat, P x');
+ const witness=evaluate('take an element x satisfying $P(x)$\n$∀ y : Nat, P(y)$ | hall','∀ x : Nat, P x');
  assert.equal(witness.reusedRows,0,'a changed forward constraint invalidates the candidate-bearing prefix');
  assert.equal(witness.rows[0].step.kind,'obtain');
  assert.equal(witness.rows[0].candidates[0].operation,'existential-elimination');
@@ -131,11 +131,11 @@ test('nested shadowed case sources preserve only semantically matching cached sc
   '        $P$ | r2',
   '    $P$ | innerR',
   '$P$ | outer'
- ].join('\\n');
+ ].join('\n');
  const session=createDraftSession();
  const before=session.evaluate(source,names,facts,{goal:'P'});
  assert.equal(before.complete,true,JSON.stringify(before.rows,null,2));
- const edited='\\n'+source.replace('        $P$ | hx','        $P$ | p');
+ const edited='\n'+source.replace('        $P$ | hx','        $P$ | p');
  const cached=session.evaluate(edited,names,facts,{goal:'P'});
  const cold=compileNaturalDraft(edited,names,facts,{goal:'P'});
  const stripReuse=({reusedRows,...result})=>result;
