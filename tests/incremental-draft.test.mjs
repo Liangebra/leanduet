@@ -90,3 +90,25 @@ test('same-typed disjunction sources have different branch cache scopes',()=>{
  assert.notEqual(beforeCase.branches[0].id,afterCase.branches[0].id,
   'the branch cache scope includes the resolved source object identity');
 });
+
+
+test('later target constraints invalidate cached element-operation candidates',()=>{
+ const names=['hall','he'];
+ const facts=new Map([['hall','∀ x : Nat, P x'],['he','∃ y : Nat, P y']]);
+ const session=createDraftSession();
+ const stripReuse=({reusedRows,...result})=>result;
+ const evaluate=(input,goal)=>{
+  const cached=session.evaluate(input,names,facts,{goal});
+  const cold=compileNaturalDraft(input,names,facts,{goal});
+  assert.deepEqual(stripReuse(cached),stripReuse(cold),
+   'a cached operation interpretation must agree with a complete evaluation');
+  return cached;
+ };
+ const universal=evaluate('take an element x satisfying $P(x)$\\n$P(x)$ | hall x','∀ x : Nat, P x');
+ assert.equal(universal.rows[0].step.kind,'introduce');
+ assert.equal(universal.rows[0].candidates[0].operation,'universal-introduction');
+ const witness=evaluate('take an element x satisfying $P(x)$\\n$∀ y : Nat, P y$ | hall','∀ y : Nat, P y');
+ assert.equal(witness.rows[0].step.kind,'obtain');
+ assert.equal(witness.rows[0].candidates[0].operation,'existential-elimination');
+ assert.equal(witness.rows[0].operationConstraint.status,'matched');
+});
