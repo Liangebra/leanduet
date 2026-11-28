@@ -64,3 +64,37 @@ test('case branches preserve nested dependencies on an open premise',()=>{
  assert.equal(result.rows.filter(row=>row.kind==='and-intro').length,2);
  assert.ok(result.rows.filter(row=>row.kind==='and-intro').every(row=>row.proofStatus==='depends-on-open'));
 });
+
+test('a branch assumption with a parent open name resolves to its own identity',()=>{
+ const input=[
+  'cases k, establish qResult : $Q$',
+  '  left case openP',
+  '    $Q$ | openP',
+  '  right case hq',
+  '    $Q$ | hq'
+ ].join('\\n');
+ const context=new Map([['openP','P'],['k','Q ∨ Q']]);
+ const result=compileNaturalDraft(input,[...context.keys()],context,{
+  goal:'Q',openBindings:['openP']
+ });
+ assert.equal(result.complete,true);
+ const cases=result.rows.find(row=>row.kind==='cases');
+ assert.equal(cases.proofStatus,'candidate');
+ assert.deepEqual(cases.branches.map(branch=>branch.status),['complete','complete']);
+});
+
+test('a child assumption shadowing an open parent name is not an open dependency',()=>{
+ const input=[
+  'classical reductio hnot',
+  '  contradiction',
+  '    $False$ | hnot hp'
+ ].join('\\n');
+ const context=new Map([['hnot','Q'],['hp','P']]);
+ const result=compileNaturalDraft(input,[...context.keys()],context,{
+  goal:'P',openBindings:['hnot']
+ });
+ assert.equal(result.complete,true);
+ const operation=result.rows.find(row=>row.kind==='classical-reductio');
+ assert.equal(operation.proofStatus,'candidate');
+ assert.equal(operation.subgoals[0].status,'complete');
+});
