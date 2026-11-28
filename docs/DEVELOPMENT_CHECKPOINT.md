@@ -185,6 +185,25 @@ stages 3, 4, 5, 6, 7 and 8.
 6. Advance local two-way edits under Issue #4 only with identity evidence,
    conflict reporting, round-trip checks and preservation of unrelated text.
 
+## Structured goal operations across browser and Lean backend
+
+The browser draft already models conjunction introduction, equivalence
+introduction, explicit classical reductio, existential introduction, and
+natural-number induction as parent goals with isolated child proofs. The
+Lean `infer_chain` adapter now accepts the same bounded operation shapes,
+checks operation metadata and ordered child-goal labels against the plan, and
+reconstructs each child proof under the generated Lean scope. Its emitted
+`show` obligations and the independent Lean elaboration check keep metadata
+from being treated as a proof. Reductio emits
+`Classical.byContradiction` only for an explicitly classical operation;
+intuitionistic negation introduction remains separate.
+
+This aligns a previously missing backend path; it does not add arbitrary
+tactic translation or type-check the browser's semantic graph. Candidate
+generation, Lean elaboration, and mathematical-narrative fidelity remain
+separate statuses. The associated PR adds unit rejection tests and actual Lean
+integration examples for all five operations.
+
 ## Research relation
 
 The scope model and operation candidates continue the original dependency
