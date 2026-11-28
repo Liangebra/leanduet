@@ -896,7 +896,7 @@ $P(h)$ | hp h""")
             element_shadow_page.locator("#chainText").fill("""take x : $Nat$ satisfying $P(x)$
 $P(x)$ | hall x""")
             element_shadow_page.locator("#compileChain").click()
-            expect(element_shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"intro x[\\s\\S]*exact hall x"))
+            expect(element_shadow_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"intro x[\s\S]*exact hall x"))
             element_shadow_page.locator("#checkPatch").click()
             expect(element_shadow_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
             element_shadow_page.once("dialog",lambda d:d.accept())
