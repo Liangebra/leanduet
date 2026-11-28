@@ -262,3 +262,26 @@ test('context reorder does not guess identity for duplicate declaration signatur
  assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:0'));
  assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:1'));
 });
+test('a selected proof candidate follows typed context objects across a safe reorder',()=>{
+ const source='establish hp : $P$ | from h\\n$Q$ | from hp and f';
+ const facts=new Map([['h','P ∧ P'],['f','P → Q']]);
+ const make=scope=>draftProof(source,scope,facts,{choices:new Map([[1,'And.right h']])}).graph;
+ const originalGraph=make(['h','f']);
+ const original=reconcileDraftIdentity(null,originalGraph);
+ const oldLine=originalGraph.nodes.find(node=>node.id==='line:2');
+ const oldCandidate=oldLine?.alternatives.find(candidate=>
+  String(candidate.term).includes('hp')&&String(candidate.term).includes('f'));
+ assert.ok(oldCandidate,JSON.stringify(originalGraph,null,2));
+ const selected=new Map([[2,oldCandidate.choice??oldCandidate.term]]);
+ const reorderedGraph=make(['f','h']);
+ const current=reconcileDraftIdentity(original,reorderedGraph);
+ const newLine=reorderedGraph.nodes.find(node=>node.id==='line:2');
+ const newCandidate=newLine?.alternatives.find(candidate=>
+  String(candidate.term).includes('hp')&&String(candidate.term).includes('f'));
+ assert.ok(newCandidate,JSON.stringify(reorderedGraph,null,2));
+ assert.equal(current.ids.get('context:0'),original.ids.get('context:1'));
+ assert.equal(current.ids.get('context:1'),original.ids.get('context:0'));
+ assert.equal(current.ids.get('line:2'),original.ids.get('line:2'));
+ assert.deepEqual([...migrateDraftChoices(original,current,selected)],
+  [[2,newCandidate.choice??newCandidate.term]]);
+});
