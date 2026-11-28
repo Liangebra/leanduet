@@ -52,6 +52,25 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             errors=[]
             page.on("pageerror",lambda error:errors.append(str(error)))
             page.goto(url)
+            submodule_candidate_projection=page.evaluate("""async () => {
+                const {compileNaturalDraft}=await import('/natural-draft.mjs');
+                const context=new Map([
+                    ['S','Submodule R M'],['h1','x ∈ S'],['h2','x ∈ S'],['hy','y ∈ S']
+                ]);
+                const result=compileNaturalDraft(
+                    'Therefore $x + y ∈ S$, by submodule addition closure, using S, h2 and hy',
+                    ['R','M','S','x','y','h1','h2','hy'],context,{goal:'x + y ∈ S'});
+                const node=result.graph.nodes.find(item=>item.kind==='conclude');
+                return {complete:result.complete,verification:result.leanVerification,
+                    application:result.steps.at(-1)?.application,proofStatus:result.rows.at(-1)?.proofStatus,
+                    dependencies:node?.dependencies||[]};
+            }""")
+            assert submodule_candidate_projection["complete"]
+            assert submodule_candidate_projection["verification"]=="not-run"
+            assert submodule_candidate_projection["application"]=="Submodule.add_mem S h2 hy"
+            assert submodule_candidate_projection["proofStatus"]=="candidate"
+            assert "context:6" in submodule_candidate_projection["dependencies"]
+            assert "context:5" not in submodule_candidate_projection["dependencies"]
             context_projection=page.evaluate("""async () => {
                 const {toScopedSemanticsInContext}=await import('/math-formula.mjs');
                 return toScopedSemanticsInContext('x + y = y + x',{context:[
