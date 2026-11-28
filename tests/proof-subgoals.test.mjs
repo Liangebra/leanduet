@@ -474,7 +474,7 @@ test('sequential case scopes compose with ordinary facts between blocks',()=>{
  assert.ok(cases.every(node=>node.branches.every(branch=>branch.status==='complete')));
  assert.ok(cases[1].branches[0].graph.nodes.some(node=>node.name==='hP'),
   'the second split inherits the first split result from the parent context');
- assert.match(result.term,/Or\.elim[\s\S]*And\.intro/);
+ assert.match(result.term,/cases h with[\s\S]*cases k with[\s\S]*And\.intro/);
 });
 
 test('an open case retains ordinary continuation and a later case structure',()=>{
@@ -483,7 +483,7 @@ test('an open case retains ordinary continuation and a later case structure',()=
   '  left case hp',
   '    $P$ | hp',
   '  right case hp2',
-  '    unsupported mathematical sentence',
+  '    $P$ | an unsupported proof rule',
   'establish hQ : $Q$ | q',
   'cases k, establish hQ2 : $Q$',
   '  left case hq',
@@ -498,7 +498,7 @@ test('an open case retains ordinary continuation and a later case structure',()=
  const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'P ∧ Q'});
  assert.equal(result.complete,false);
  assert.equal(result.term,null);
- assert.ok(result.rows.some(row=>row.raw==='unsupported mathematical sentence'),
+ assert.ok(result.rows.some(row=>row.raw.includes('unsupported proof rule')),
   'the unfinished branch remains visible');
  assert.ok(result.rows.some(row=>row.kind==='establish'&&row.name==='hQ'),
   'ordinary parent narration after the unfinished split remains represented');
