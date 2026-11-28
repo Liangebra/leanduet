@@ -240,3 +240,79 @@ test('alpha-renaming preserves a later use only when its cited premise identity 
  assert.notEqual(changedRoute.ids.get('line:2'),before.ids.get('line:2'),
   'a changed premise identity is not mistaken for alpha-renaming');
 });
+function contextRevision(entries){
+ return {schema:1,identity:'revision-local',goal:'R',nodes:entries.map(([name,type,ambiguousName=false],index)=>({
+  id:'context:'+index,kind:'context',name,type,ambiguousName
+ }))};
+}
+test('reordering distinct typed root declarations preserves identity by unique signature',()=>{
+ const original=reconcileDraftIdentity(null,contextRevision([['h','P'],['k','Q']]));
+ const reordered=reconcileDraftIdentity(original,contextRevision([['k','Q'],['h','P']]));
+ assert.equal(reordered.ids.get('context:0'),original.ids.get('context:1'));
+ assert.equal(reordered.ids.get('context:1'),original.ids.get('context:0'));
+ assert.equal(reordered.matches.get('context:0'),'context:1');
+ assert.equal(reordered.matches.get('context:1'),'context:0');
+});
+test('context reorder does not guess identity for duplicate declaration signatures',()=>{
+ const original=reconcileDraftIdentity(null,contextRevision([['x','Nat',true],['x','Nat',true],['h','Prop']]));
+ const reordered=reconcileDraftIdentity(original,contextRevision([['h','Prop'],['x','Nat',true],['x','Nat',true]]));
+ assert.equal(reordered.ids.get('context:0'),original.ids.get('context:2'));
+ assert.notEqual(reordered.ids.get('context:1'),original.ids.get('context:0'));
+ assert.notEqual(reordered.ids.get('context:1'),original.ids.get('context:1'));
+ assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:0'));
+ assert.notEqual(reordered.ids.get('context:2'),original.ids.get('context:1'));
+});
+test('a selected proof candidate follows typed context objects across a safe reorder',()=>{
+ const source='establish hp : $P$ | from h\n$Q$ | from hp and f';
+ const facts=new Map([['h','P ∧ P'],['f','P → Q']]);
+ const make=scope=>draftProof(source,scope,facts,{choices:new Map([[1,'And.right h']])}).graph;
+ const originalGraph=make(['h','f']);
+ const original=reconcileDraftIdentity(null,originalGraph);
+ const oldLine=originalGraph.nodes.find(node=>node.id==='line:2');
+ const oldCandidate=oldLine?.alternatives.find(candidate=>
+  String(candidate.term).includes('hp')&&String(candidate.term).includes('f'));
+ assert.ok(oldCandidate,JSON.stringify(originalGraph,null,2));
+ const selected=new Map([[2,oldCandidate.choice??oldCandidate.term]]);
+ const reorderedGraph=make(['f','h']);
+ const current=reconcileDraftIdentity(original,reorderedGraph);
+ const newLine=reorderedGraph.nodes.find(node=>node.id==='line:2');
+ const newCandidate=newLine?.alternatives.find(candidate=>
+  String(candidate.term).includes('hp')&&String(candidate.term).includes('f'));
+ assert.ok(newCandidate,JSON.stringify(reorderedGraph,null,2));
+ assert.equal(current.ids.get('context:0'),original.ids.get('context:1'));
+ assert.equal(current.ids.get('context:1'),original.ids.get('context:0'));
+ assert.equal(current.ids.get('line:2'),original.ids.get('line:2'));
+ assert.deepEqual([...migrateDraftChoices(original,current,selected)],
+  [[2,newCandidate.choice??newCandidate.term]]);
+});
+
+test('dependent root declarations retain identity when reordered after their prerequisites',()=>{
+ const typedFacts=new Map([['n','Nat'],['i','Fin n'],['z','Nat']]);
+ const graphFor=names=>draftProof('',names,typedFacts).graph;
+ const beforeGraph=graphFor(['n','i','z']);
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=graphFor(['z','n','i']);
+ const after=reconcileDraftIdentity(before,afterGraph);
+ const beforeN=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const beforeI=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ const afterN=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='n');
+ const afterI=afterGraph.nodes.find(node=>node.kind==='context'&&node.name==='i');
+ assert.ok(beforeI.dependencies.includes(beforeN.id));
+ assert.ok(afterI.dependencies.includes(afterN.id));
+ assert.equal(after.ids.get(afterN.id),before.ids.get(beforeN.id));
+ assert.equal(after.ids.get(afterI.id),before.ids.get(beforeI.id));
+});
+
+test('a dependent declaration moved before its prerequisite retires root identities',()=>{
+ const typedFacts=new Map([['n','Nat'],['i','Fin n']]);
+ const graphFor=names=>draftProof('',names,typedFacts).graph;
+ const beforeGraph=graphFor(['n','i']);
+ const before=reconcileDraftIdentity(null,beforeGraph);
+ const afterGraph=graphFor(['i','n']);
+ const after=reconcileDraftIdentity(before,afterGraph);
+ for(const name of ['n','i']){
+  const oldNode=beforeGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  const newNode=afterGraph.nodes.find(node=>node.kind==='context'&&node.name===name);
+  assert.notEqual(after.ids.get(newNode.id),before.ids.get(oldNode.id));
+ }
+});
