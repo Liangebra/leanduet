@@ -19,7 +19,7 @@
 - [Faithful proof presentations](https://github.com/Liangebra/leanduet/issues/7): define the right structural invariants.
 - [Refactoring corpus](https://github.com/Liangebra/leanduet/issues/9): dependent types, Mathlib examples and counterexamples.
 - [Typed interpretation and substitution](https://github.com/Liangebra/leanduet/issues/10): connect scope laws to actual IR.
-- [InfoTree and source alignment](https://github.com/Liangebra/leanduet/issues/1): stable semantic source positions and incremental edits.
+- [Stable proof IDs and incremental synchronization](https://github.com/Liangebra/leanduet/issues/4): preserve unrelated node identity across insertions and deletions, with explicit conflict handling when both sides edit. Recent scoped cache work does not satisfy this full bidirectional patch contract.
 - Universe-polymorphic export, project-level LSP and richer mathematical narration.
 - Community language resources, accessibility, packaging and interoperability.
 
