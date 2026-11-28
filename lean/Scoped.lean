@@ -277,9 +277,15 @@ theorem denoteNat_subst {n m : Nat} (e : NatExpr n) (s : Fin n → NatExpr m)
   | succ a ih => simp [subst, denoteNat, ih]
   | add a b ia ib => simp [subst, denoteNat, ia, ib]
 
+/-- The propositional fragment includes intuitionistic disjunction, negation,
+and equivalence. In particular, negation denotes implication to False; no
+classical principle is built into this syntax or its substitution law. -/
 inductive Formula : Nat → Type where
   | truth {n : Nat} : Formula n
   | falsity {n : Nat} : Formula n
+  | disj {n : Nat} : Formula n → Formula n → Formula n
+  | neg {n : Nat} : Formula n → Formula n
+  | equiv {n : Nat} : Formula n → Formula n → Formula n
   | equal {n : Nat} : NatExpr n → NatExpr n → Formula n
   | and {n : Nat} : Formula n → Formula n → Formula n
   | imp {n : Nat} : Formula n → Formula n → Formula n
@@ -290,6 +296,9 @@ inductive Formula : Nat → Type where
 def substFormula {n m : Nat} (s : Fin n → NatExpr m) : Formula n → Formula m
   | .truth => .truth
   | .falsity => .falsity
+  | .disj p q => .disj (substFormula s p) (substFormula s q)
+  | .neg p => .neg (substFormula s p)
+  | .equiv p q => .equiv (substFormula s p) (substFormula s q)
   | .equal a b => .equal (subst s a) (subst s b)
   | .and p q => .and (substFormula s p) (substFormula s q)
   | .imp p q => .imp (substFormula s p) (substFormula s q)
@@ -299,6 +308,9 @@ def substFormula {n m : Nat} (s : Fin n → NatExpr m) : Formula n → Formula m
 def denote {n : Nat} : Formula n → Env n → Prop
   | .truth, _ => True
   | .falsity, _ => False
+  | .disj p q, ρ => denote p ρ ∨ denote q ρ
+  | .neg p, ρ => ¬ denote p ρ
+  | .equiv p q, ρ => denote p ρ ↔ denote q ρ
   | .equal a b, ρ => denoteNat a ρ = denoteNat b ρ
   | .and p q, ρ => denote p ρ ∧ denote q ρ
   | .imp p q, ρ => denote p ρ → denote q ρ
@@ -322,6 +334,9 @@ theorem denote_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
   induction p generalizing m ρ with
   | truth => rfl
   | falsity => rfl
+  | disj p q hp hq => simp [substFormula, denote, hp, hq]
+  | neg p ih => simp [substFormula, denote, ih]
+  | equiv p q hp hq => simp [substFormula, denote, hp, hq]
   | equal a b => simp [substFormula, denote, denoteNat_subst]
   | and p q hp hq => simp [substFormula, denote, hp, hq]
   | imp p q hp hq => simp [substFormula, denote, hp, hq]
@@ -373,6 +388,9 @@ def eraseNat {n : Nat} : NatExpr n → LeanDuet.Scoped.Term n
 def eraseFormula {n : Nat} : Formula n → LeanDuet.Scoped.Term n
   | .truth => .atom "True"
   | .falsity => .atom "False"
+  | .disj p q => .binary "Or" (eraseFormula p) (eraseFormula q)
+  | .neg p => .unary "Not" (eraseFormula p)
+  | .equiv p q => .binary "Iff" (eraseFormula p) (eraseFormula q)
   | .equal a b => .binary "Eq" (eraseNat a) (eraseNat b)
   | .and p q => .binary "And" (eraseFormula p) (eraseFormula q)
   | .imp p q => .binary "Imp" (eraseFormula p) (eraseFormula q)
@@ -410,6 +428,9 @@ theorem eraseFormula_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
   induction p generalizing m with
   | truth => rfl
   | falsity => rfl
+  | disj p q hp hq => simp [substFormula, eraseFormula, LeanDuet.Scoped.subst, hp, hq]
+  | neg p ih => simp [substFormula, eraseFormula, LeanDuet.Scoped.subst, ih]
+  | equiv p q hp hq => simp [substFormula, eraseFormula, LeanDuet.Scoped.subst, hp, hq]
   | equal a b => simp [substFormula, eraseFormula, eraseNat_subst, LeanDuet.Scoped.subst]
   | and p q hp hq => simp [substFormula, eraseFormula, LeanDuet.Scoped.subst, hp, hq]
   | imp p q hp hq => simp [substFormula, eraseFormula, LeanDuet.Scoped.subst, hp, hq]
