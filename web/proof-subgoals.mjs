@@ -1,7 +1,7 @@
 import {buildDraftGraph} from './draft-graph.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {planGoalOperation} from './context-extension.mjs';
-import {closeProofScope,extendProofScope,forkGoalScope,proofDraftClosesGoal,proofScopeFacts,proofScopeNames,resolveProofName} from './proof-scope.mjs';
+import {closeProofScope,extendProofScope,forkGoalScope,proofScopeFacts,proofScopeNames,resolveProofName} from './proof-scope.mjs';
 import {renderChain} from './proof-chain.mjs';
 import {graphNodes,proofContextDependencies,proofResultId,remapProofGraph} from './case-split.mjs';
 
