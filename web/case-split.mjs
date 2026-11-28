@@ -202,7 +202,10 @@ export function compileCaseProgram(input,frame,{goal=null,choices=new Map(),line
   const hidden=resolveProofName(frame,branch.name);
   if(hidden.status!=='missing'&&(hasFreeName(parsed.type,branch.name)||hasFreeName(branchTypes[branch.constructor],branch.name)))
    throw Error('A branch-local name would capture a parent reference in the branch goal or assumption type; use a fresh spelling.');
-  const childId=frame.id+'/case:'+parsed.head.line+':'+branch.constructor;
+  // The explicitly named parent result is unique in this lexical frame.
+  // Keep the branch cache namespace stable when preceding source rows move;
+  // bodyLineOffset still carries the physical source location separately.
+  const childId=frame.id+'/case:'+parsed.resultName+':'+branch.constructor;
   const child=forkProofScope(frame,{id:childId,goal:parsed.type,binding:{
    id:childId+':binding',name:branch.name,type:branchTypes[branch.constructor],kind:'case-assumption'
   },allowShadow:true});
