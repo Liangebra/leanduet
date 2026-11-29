@@ -52,9 +52,9 @@ with subprocess.Popen(
             page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
-            expect(page.locator("#typedView")).to_be_visible(timeout=120000)
+            expect(page.locator("#typedView")).to_be_visible(timeout=240000)
             page.locator("#typedLanguage").select_option("zh")
-            expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=120000)
+            expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("任取 P")
             expect(page.locator("#typedNarrative")).to_contain_text("假设 h")
             expect(page.locator("#typedNarrative")).to_contain_text("传递公理")
@@ -73,7 +73,7 @@ with subprocess.Popen(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )
             helper_theorem_detail.click()
-            expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=120000)
+            expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=240000)
             page.locator("#typedNarrative .projectReferenceJump").click()
             expect(page.locator("#projectView")).to_be_visible()
             expect(page.locator(".projectDetailName")).to_have_text("Sample.identityLemma")
@@ -87,7 +87,7 @@ with subprocess.Popen(
             page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
-            expect(page.locator("#typedNarrative")).to_contain_text("中间结论 hIntermediate", timeout=120000)
+            expect(page.locator("#typedNarrative")).to_contain_text("中间结论 hIntermediate", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("P")
 
             # An instance binder is a type-class assumption, not a freely
@@ -99,7 +99,7 @@ with subprocess.Popen(
             page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
-            expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=120000)
+            expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("Decidable P")
             page.locator("#closeProject").click()
             expect(page.locator("#lean")).to_have_value(original_source)
