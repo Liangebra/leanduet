@@ -95,7 +95,7 @@ test('an explicitly named witness source is not conflated across shadowed bindin
 test('natural draft preserves ambiguous witness-source status and later structure',()=>{
  const input='take an element x satisfying $P(x)$ from he\n$Q$ | hq';
  const facts=new Map([['he','∃ y : Nat, P y'],['hq','Q']]);
- const result=compileNaturalDraft(input,['he','he','hq'],facts,
+ const result=createDraftSession().evaluate(input,['he','he','hq'],facts,
   {goal:'Q',scopeIds:['outer:he','inner:he','context:hq']});
  assert.equal(result.complete,false);
  assert.equal(result.rows[0].resolutionStatus,'ambiguous-context');
