@@ -5,8 +5,10 @@ export const BUILTIN_PACKS = [
     "words": {
       "assume": "Assume {name}",
       "introduce": "Introduce {name}",
+      "instance": "Use the inferred type-class instance {name} of type",
+      "have": "Intermediate claim {name}:",
       "witness": "Choose witness {name} of type",
-      "let": "Establish local binding {name}",
+      "let": "Set {name} with type",
       "apply": "Apply {name}",
       "obtain": " to obtain",
       "use": "Use {name}",
@@ -53,7 +55,18 @@ export const BUILTIN_PACKS = [
       "Eq.trans": "Use transitivity of equality",
       "False.elim": "Eliminate the contradiction",
       "Iff.mp": "Use the forward implication",
-      "Iff.mpr": "Use the reverse implication"
+      "Iff.mpr": "Use the reverse implication",
+      "compactSpace_generateFrom": "Apply Alexander's subbasis theorem in open-cover form",
+      "CompactSpace.nonempty_sInter": "Use the closed-set finite-intersection characterization of compactness",
+      "IsOpen.isClosed_compl": "Use that the complement of an open set is closed",
+      "generateFrom_iUnion": "Combine the generating families of the coordinate topologies",
+      "induced_generateFrom_eq": "Generate the induced topology from preimages of open sets",
+      "TopologicalSpace.generateFrom_setOfPred_isOpen": "Generate a topology from its open sets",
+      "Set.finite_range": "Use that the image of a finite type is finite",
+      "Set.mem_image": "Unpack membership in an image",
+      "mem_sInter": "Unpack membership in an intersection",
+      "mem_sUnion": "Unpack membership in a union",
+      "mem_preimage": "Unpack membership in a preimage"
     },
     "aliases": {
       "Eq.symm": [
@@ -100,8 +113,10 @@ export const BUILTIN_PACKS = [
     "words": {
       "assume": "假设 {name}",
       "introduce": "任取 {name}",
+      "instance": "采用隐式结构参数 {name}，其类型为",
+      "have": "中间结论 {name}：",
       "witness": "选取见证 {name}，其类型为",
-      "let": "建立局部绑定 {name}",
+      "let": "令 {name} 为满足下列类型的对象：",
       "apply": "应用 {name}",
       "obtain": "，得到",
       "use": "使用 {name}",
@@ -150,7 +165,18 @@ export const BUILTIN_PACKS = [
       "Eq.trans": "利用等式的传递性",
       "False.elim": "由矛盾推出结论",
       "Iff.mp": "利用等价命题的正向蕴含",
-      "Iff.mpr": "利用等价命题的反向蕴含"
+      "Iff.mpr": "利用等价命题的反向蕴含",
+      "compactSpace_generateFrom": "应用 Alexander 子基定理（开覆盖形式）",
+      "CompactSpace.nonempty_sInter": "由紧空间闭集族的有限交性质",
+      "IsOpen.isClosed_compl": "由开集的补集为闭集",
+      "generateFrom_iUnion": "合并各坐标拓扑的生成族",
+      "induced_generateFrom_eq": "由开集的原像生成诱导拓扑",
+      "TopologicalSpace.generateFrom_setOfPred_isOpen": "由拓扑中的全体开集生成该拓扑",
+      "Set.finite_range": "由有限类型上的像集有限",
+      "Set.mem_image": "按像集的成员定义展开",
+      "mem_sInter": "按交集的成员定义展开",
+      "mem_sUnion": "按并族的成员定义展开",
+      "mem_preimage": "按原像的成员定义展开"
     },
     "aliases": {
       "Eq.symm": [
@@ -197,8 +223,10 @@ export const BUILTIN_PACKS = [
     "words": {
       "assume": "仮定する {name}",
       "introduce": "任意に取る {name}",
+      "instance": "推論される型クラスのインスタンス {name} を用いる（型：）",
+      "have": "中間結論 {name}：",
       "witness": "証人を取る {name}、型は",
-      "let": "局所束縛を導入する {name}",
+      "let": "型が次を満たす対象 {name} を取る：",
       "apply": "適用する {name}",
       "obtain": "、したがって",
       "use": "用いる {name}",
@@ -243,7 +271,18 @@ export const BUILTIN_PACKS = [
       "Eq.trans": "等式の推移性を用いる",
       "False.elim": "矛盾から結論を導く",
       "Iff.mp": "同値の順方向を用いる",
-      "Iff.mpr": "同値の逆方向を用いる"
+      "Iff.mpr": "同値の逆方向を用いる",
+      "compactSpace_generateFrom": "Alexander の劣基定理（開被覆形）を適用する",
+      "CompactSpace.nonempty_sInter": "コンパクト性の閉集合族に関する有限交性を用いる",
+      "IsOpen.isClosed_compl": "開集合の補集合が閉集合であることを用いる",
+      "generateFrom_iUnion": "各座標の生成族を合わせる",
+      "induced_generateFrom_eq": "開集合の逆像から誘導位相を生成する",
+      "TopologicalSpace.generateFrom_setOfPred_isOpen": "位相をその開集合全体から生成する",
+      "Set.finite_range": "有限型の像が有限であることを用いる",
+      "Set.mem_image": "像の元であることを定義に従って展開する",
+      "mem_sInter": "共通部分の元であることを定義に従って展開する",
+      "mem_sUnion": "族の和集合の元であることを定義に従って展開する",
+      "mem_preimage": "逆像の元であることを定義に従って展開する"
     },
     "aliases": {
       "Eq.symm": [

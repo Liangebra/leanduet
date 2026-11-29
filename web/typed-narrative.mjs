@@ -7,7 +7,8 @@ export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='d
   const childrenOf=n=>Array.isArray(n?.children)?n.children:[];
   const rowCount=(n,level=0)=>!n||level>12?0:1+childrenOf(n).reduce((a,c)=>a+rowCount(c,level+1),0);
   const add=(n,kind,phrase,expr,depth,fold={})=>result.push({
-    kind,phrase,expr,depth,path:n.path??null,editable:n.editable===true&&typeof n.path==='string'&&!['introduce','assume','let'].includes(kind),
+    kind,phrase,expr,depth,path:n.path??null,reference:n.reference??null,
+    editable:n.editable===true&&typeof n.path==='string'&&!['introduce','assume','instance','let','have'].includes(kind),
     truncated:n.truncated===true,omittedProofArguments:n.omittedProofArguments||0,...fold
   });
   function walk(n,d){
@@ -18,10 +19,21 @@ export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='d
       for(const c of children)walk(c,d+1);
       return;
     }
+    if(n.kind==='instance'){
+      add(n,'instance',say('instance',n.binder),n.binderType,d);
+      for(const c of children)walk(c,d+1);
+      return;
+    }
     if(n.kind==='witness'){
       add(n,'witness',say('witness',n.term),n.type,d);return;
     }
     if(n.kind==='let'){
+      if(n.propositionBinding){
+        add(n,'have',say('have',n.binder),n.binderType,d);
+        if(children[0])walk(children[0],d+1);
+        if(children[1])walk(children[1],d+1);
+        return;
+      }
       if(children[0])walk(children[0],d+1);
       add(n,'let',say('let',n.binder),n.binderType,d,{bindingValue:argument?children[0]?.term||null:null});
       if(children[1])walk(children[1],d+1);

@@ -38,7 +38,7 @@ const draftSession=createDraftSession(),offlineSession=createDraftSession();
 function clearDraftChoices(){draftChoices.clear();draftIdentity=null;draftChoiceVersion++;}
 let ir,base,rev=0,notesRev=0,candidate=null,narrative=null,timer,selected=null,name='proof',exampleIndex=null,view='reading';
 let mathFormulaSelection=null,updatingMathFormula=false;
-let projectIndex=null,projectOrigin=null,projectActive=false,projectSelection=null,projectGeneration=0;
+let projectIndex=null,projectDeclarationsByName=new Map(),projectOrigin=null,projectActive=false,projectSelection=null,projectGeneration=0,projectExtracted=null;
 const clean=()=>lean.value===base.lean&&prose.value===base.prose;
 const state=(id,label,kind='')=>{$(id).textContent=label;$(id).dataset.state=kind;};
 function notice(s,error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
@@ -93,7 +93,7 @@ function describe(n){
   const labels={intro:'Introduce',exact:'Conclude using',have:'Establish',apply:'Apply',rw:'Rewrite using',simp:'Simplify',show:'Show',refine:'Refine using',change:'Change the goal to',cases:'Split into cases on',induction:'Proceed by induction on',opaque:'Formal step'};
   return labels[n.kind]||n.label;
 }
-function setView(next){if(projectActive&&next!=='project'){notice('Close the read-only project reader before returning to the current proof workspace.',true);return;}view=next;if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+function setView(next){if(projectActive&&next!=='project'&&!(next==='typed'&&projectExtracted)){notice('Extract this imported declaration first, or close the project reader to return to the proof workspace.',true);return;}view=next;if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function selection(id,locate=false){
   if(!clean()){notice('Synchronize edits before navigating or editing a step.',true);return;}
   const n=ir.nodes.find(x=>x.id===id&&x.kind!=='blank');if(!n)return;
@@ -170,23 +170,52 @@ function renderProjectNavigation(){
   if(!projectIndex)return;const query=$('projectFilter').value.trim().toLowerCase(),fileTarget=$('projectFiles'),declTarget=$('projectDeclarations');fileTarget.replaceChildren();declTarget.replaceChildren();
   const matchingPaths=new Set(projectIndex.tree.filter(item=>item.type==='file'&&(!query||item.path.toLowerCase().includes(query))).map(item=>item.path));
   for(const filePath of [...matchingPaths]){let prefix='';for(const part of filePath.split('/').slice(0,-1)){prefix=prefix?prefix+'/'+part:part;matchingPaths.add(prefix);}}
-  for(const item of projectIndex.tree){const isMatch=matchingPaths.has(item.path);if(!isMatch)continue;const button=element('button',item.name,item.type==='file'?'projectFile':'projectDirectoryRow');button.style.paddingLeft=(8+item.depth*12)+'px';button.title=item.path;if(item.path===projectSelection?.path)button.classList.add('selected');if(item.type==='file')button.onclick=()=>{projectSelection={path:item.path};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(item.path);};fileTarget.append(button);}
+  for(const item of projectIndex.tree){const isMatch=matchingPaths.has(item.path);if(!isMatch)continue;const button=element('button',item.name,item.type==='file'?'projectFile':'projectDirectoryRow');button.style.paddingLeft=(8+item.depth*12)+'px';button.title=item.path;if(item.path===projectSelection?.path)button.classList.add('selected');if(item.type==='file')button.onclick=()=>{clearProjectExtraction();projectSelection={path:item.path};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(item.path);};fileTarget.append(button);}
   const rows=projectIndex.declarations.filter(row=>!query||`${row.qualifiedName} ${row.path} ${row.kind}`.toLowerCase().includes(query));
   $('projectDeclarationCount').textContent=`${rows.length} found${rows.length>200?' · first 200 shown':''}`;
   for(const row of rows.slice(0,200)){const button=element('button',undefined,'projectDeclaration');button.append(element('span',row.qualifiedName,'projectDeclarationName'),element('small',`${row.path}:${row.line} · ${projectRoleLabel(row)}${row.incomplete?' · sorry/admit':''}`));if(projectSelection?.declaration===row)button.classList.add('selected');button.onclick=()=>{projectSelection={path:row.path,declaration:row};renderProjectNavigation();showProjectDeclaration(row);loadProjectFile(row.path,row);};declTarget.append(button);}
   if(!rows.length)declTarget.append(element('p',query?'没有匹配的声明。请调整搜索，或打开一个源码文件。 / No matching declarations.':'未索引到具名 Lean 声明。 / No named Lean declarations were indexed.','hint'));
 }
 function showProjectDeclaration(row){
-  const target=$('projectDeclarationDetail');target.replaceChildren();const title=element('strong',row.qualifiedName,'projectDetailName');target.append(title,element('span',`${row.kind} · ${row.path}:${row.line}`,'projectDetailMeta'));
+  clearProjectExtraction();const target=$('projectDeclarationDetail');target.replaceChildren();const title=element('strong',row.qualifiedName,'projectDetailName');target.append(title,element('span',`${row.kind} · ${row.path}:${row.line}`,'projectDetailMeta'));
   let explanation;if(row.role==='assumption')explanation='该声明使用 Lean 关键字 '+row.kind+'。索引将它标记为假设；尚未检查后续声明是否依赖它。 / Declared with '+row.kind+'; its downstream dependencies were not checked.';else if(row.incomplete)explanation='该声明源码中含可见的 sorry/admit 标记，因此当前源码存在未完成证明义务。 / A visible sorry/admit token occurs in this declaration.';else if(row.role==='theorem')explanation='源码声明了定理或引理。LeanDuet 尚未 elaboration 该项目、检查依赖链或重建传统中文证明。 / The project, dependency chain, and Chinese proof narrative have not been checked or reconstructed.';else explanation='这是源码层面的定义；其定义体、依赖与占位符尚未经过 elaboration 或检查。 / The definition body and dependencies have not been elaborated or checked.';
   target.append(element('p',explanation,'projectDetailStatus'));
   if(row.incomplete)target.append(element('span','Unfinished proof marker found in the declaration source.','projectWarning'));
+  if(row.role==='theorem'){
+    const extract=element('button','提取 Lean 实际证明结构 Extract elaborated proof structure','primary');extract.type='button';
+    if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
+    extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
+    if(!local)target.append(element('small','需本地 Lean/Lake 后端，并用 --project 指向与浏览器所选目录相同的项目。 / Requires the local Lean/Lake backend configured for this same folder.','hint'));
+  }
+}
+function clearProjectExtraction(){projectExtracted=null;document.body.classList.remove('project-proof-open');$('projectProofBack').hidden=true;if(view==='typed')setView('project');}
+async function extractProjectDeclaration(row,button){
+  if(!local){$('projectProgress').textContent='Start python server.py --project /path/to/the/same/project, then reopen this folder.';return;}
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){$('projectProgress').textContent='The selected source file is no longer available. Reopen the project folder.';return;}
+  if(!crypto?.subtle){$('projectProgress').textContent='Secure SHA-256 is unavailable in this browser; the source match cannot be verified.';return;}
+  const generation=projectGeneration;button.disabled=true;$('projectProgress').textContent='Lake is building this module and its dependencies; Lean will then extract the imported proof term…';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const result=await api('project-extract',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectSelection?.declaration!==row)return;
+    if(!result.tree||!Array.isArray(result.axioms))throw Error('The backend returned no proof tree or transitive axiom audit.');
+    projectExtracted={row,result};typedRoot=result.tree;proofIndex=indexProof(typedRoot);foldedPaths.clear();patchNode=null;$('typedTree').replaceChildren();$('typedNarrative').replaceChildren();$('theoremName').textContent=row.qualifiedName;$('theoremMeta').textContent=`${row.kind} · ${row.path}:${row.line} · imported declaration`;
+    document.body.classList.add('project-proof-open');$('projectProofBack').hidden=false;
+    $('projectProofBack').onclick=()=>setView('project');
+    showTypedNarrative();renderTyped(result.tree,$('typedTree'));
+    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':'Lean elaborated; transitive axioms listed below';
+    $('typedStatus').textContent=`${state}. The generated reading comes from the actual imported theorem value; it is not the author's tactic-by-tactic narrative.`;
+    $('projectProgress').textContent=`Lean extracted ${row.qualifiedName}; ${result.axioms.length} transitive axiom(s) reported. Source mapping is at declaration level only.`;
+    setView('typed');
+  }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
+  finally{button.disabled=false;}
 }
 async function loadProjectFile(path,declaration=null){
   const file=projectIndex?.filesByPath.get(path);if(!file)return;const generation=++projectGeneration;
   $('projectProgress').textContent='正在打开 '+path+'… / Opening '+path+'…';
   try{if(file.size>32*1024*1024)throw Error('Files larger than 32 MiB are indexed only by path and cannot be opened in this reader.');const source=await file.text();if(generation!==projectGeneration)return;
-    projectSelection={path,declaration};lean.value=source;lean.readOnly=true;$('codeFilename').textContent=path;$('codePaneTitle').textContent='项目源码 · 只读 Project source · read only';gutter();
+    if(projectSelection?.path!==path||projectSelection?.declaration!==declaration)clearProjectExtraction();projectSelection={path,declaration};lean.value=source;lean.readOnly=true;$('codeFilename').textContent=path;$('codePaneTitle').textContent='项目源码 · 只读 Project source · read only';gutter();
     if(declaration){const range=findDeclarationRange(source,declaration);lean.focus();lean.setSelectionRange(range.start,range.end);lean.scrollTop=Math.max(0,(declaration.startLine-3)*24);gutter();}
     const rows=projectIndex.imports.filter(row=>row.path===path);$('projectImports').replaceChildren();$('projectImportCount').textContent=String(rows.length);
     for(const row of rows){const button=element('button',row.resolved?`${row.module}  →  ${row.resolved}`:`${row.module}  · unresolved in selected folder`,'projectImport');if(row.resolved)button.onclick=()=>{projectSelection={path:row.resolved};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(row.resolved);};$('projectImports').append(button);}
@@ -194,14 +223,14 @@ async function loadProjectFile(path,declaration=null){
   }catch(error){$('projectProgress').textContent=error.message;}
 }
 function enterProjectReader(){
-  if(!projectOrigin)projectOrigin={lean:lean.value,readOnly:lean.readOnly,filename:$('codeFilename').textContent,title:$('codePaneTitle').textContent,view,docname:$('docname').textContent,theoremName:$('theoremName').textContent,theoremMeta:$('theoremMeta').textContent,verify:$('verifyState').textContent,verifyKind:$('verifyState').dataset.state,output:$('output').textContent,checkDisabled:$('check').disabled};
-  projectActive=true;document.body.classList.add('project-open');lean.readOnly=true;$('check').disabled=true;$('verifyState').textContent='项目未检查 Project not checked';$('verifyState').dataset.state='';$('output').textContent='浏览器项目阅读器仅索引源码，没有运行 Lake 或 Lean。 / Source indexed only; Lake and Lean were not run.';$('docname').textContent=projectIndex.rootName;$('theoremName').textContent='Lean project: '+projectIndex.rootName;$('theoremMeta').textContent=$('projectSummary').textContent;setView('project');
+  if(!projectOrigin)projectOrigin={lean:lean.value,readOnly:lean.readOnly,filename:$('codeFilename').textContent,title:$('codePaneTitle').textContent,view,docname:$('docname').textContent,theoremName:$('theoremName').textContent,theoremMeta:$('theoremMeta').textContent,verify:$('verifyState').textContent,verifyKind:$('verifyState').dataset.state,output:$('output').textContent,checkDisabled:$('check').disabled,typedRoot,proofIndex,lastTypedSource,lastTypedTree,lastTypedProfile,typedStatus:$('typedStatus').textContent,foldedPaths:new Set(foldedPaths)};
+  projectActive=true;projectExtracted=null;projectProofBack.hidden=true;document.body.classList.remove('project-proof-open');document.body.classList.add('project-open');lean.readOnly=true;$('check').disabled=true;$('verifyState').textContent='项目未检查 Project not checked';$('verifyState').dataset.state='';$('output').textContent='浏览器项目阅读器仅索引源码，没有运行 Lake 或 Lean。 / Source indexed only; Lake and Lean were not run.';$('docname').textContent=projectIndex.rootName;$('theoremName').textContent='Lean project: '+projectIndex.rootName;$('theoremMeta').textContent=$('projectSummary').textContent;setView('project');
 }
 function leaveProjectReader(){
-  if(!projectActive)return;projectGeneration++;projectActive=false;document.body.classList.remove('project-open');const original=projectOrigin;projectOrigin=null;lean.value=original?.lean??lean.value;lean.readOnly=original?.readOnly??false;$('codeFilename').textContent=original?.filename||'proof.lean';$('codePaneTitle').textContent=original?.title||'Lean 4 source';$('docname').textContent=original?.docname||name;$('theoremName').textContent=original?.theoremName||'Proof';$('theoremMeta').textContent=original?.theoremMeta||'';$('check').disabled=original?.checkDisabled??false;$('verifyState').textContent=original?.verify||'Not checked';$('verifyState').dataset.state=original?.verifyKind||'';$('output').textContent=original?.output||'Run the local checker to see diagnostics for this revision.';projectIndex=null;projectSelection=null;$('projectName').textContent='No project open';$('projectSummary').textContent='Choose a Lean project folder to index its source files, declarations and Lake metadata.';$('projectFilter').value='';$('projectFiles').replaceChildren();$('projectDeclarations').replaceChildren();$('projectImports').replaceChildren();gutter();dirty();setView(original?.view||'reading');notice('已返回此前的证明工作区。 / Returned to the previous proof workspace.');
+  if(!projectActive)return;projectGeneration++;projectActive=false;document.body.classList.remove('project-open','project-proof-open');const original=projectOrigin;projectOrigin=null;projectExtracted=null;typedRoot=original?.typedRoot??null;proofIndex=original?.proofIndex??null;lastTypedSource=original?.lastTypedSource??null;lastTypedTree=original?.lastTypedTree??null;lastTypedProfile=original?.lastTypedProfile??null;foldedPaths=new Set(original?.foldedPaths||[]);projectProofBack.hidden=true;lean.value=original?.lean??lean.value;lean.readOnly=original?.readOnly??false;$('codeFilename').textContent=original?.filename||'proof.lean';$('codePaneTitle').textContent=original?.title||'Lean 4 source';$('docname').textContent=original?.docname||name;$('theoremName').textContent=original?.theoremName||'Proof';$('theoremMeta').textContent=original?.theoremMeta||'';$('check').disabled=original?.checkDisabled??false;$('verifyState').textContent=original?.verify||'Not checked';$('verifyState').dataset.state=original?.verifyKind||'';$('output').textContent=original?.output||'Run the local checker to see diagnostics for this revision.';projectIndex=null;projectDeclarationsByName=new Map();projectSelection=null;$('projectName').textContent='No project open';$('projectSummary').textContent='Choose a Lean project folder to index its source files, declarations and Lake metadata.';$('projectFilter').value='';$('projectFiles').replaceChildren();$('projectDeclarations').replaceChildren();$('projectImports').replaceChildren();gutter();dirty();setView(original?.view||'reading');if(original?.view==='typed'){ $('typedTree').replaceChildren();if(typedRoot)renderTyped(typedRoot,$('typedTree'));showTypedNarrative();$('typedStatus').textContent=original?.typedStatus||'Proof changed or not inspected.'; }notice('已返回此前的证明工作区。 / Returned to the previous proof workspace.');
 }
 $('openProject').onclick=()=>$('projectDirectory').click();
-$('projectDirectory').onchange=async()=>{const files=Array.from($('projectDirectory').files||[]);if(!files.length)return;const generation=++projectGeneration;$('projectProgress').textContent='正在读取项目元数据并索引 Lean 声明… / Reading project metadata and indexing Lean declarations…';try{const next=await indexLeanProject(files,{onProgress:event=>{$('projectProgress').textContent=`索引 ${event.scanned}/${event.total} 个 Lean 文件 · ${event.path} / Indexing ${event.scanned}/${event.total} Lean files`;}});if(generation!==projectGeneration)return;projectIndex=next;$('projectName').textContent=next.rootName;$('projectSummary').textContent=`已索引 ${next.summary.leanFiles} 个 Lean 文件、${next.summary.declarations} 个声明、${Math.round(next.summary.sourceBytes/1048576)} MiB 源码；未运行项目构建。 / Indexed ${next.summary.leanFiles} Lean files, ${next.summary.declarations} declarations, ${Math.round(next.summary.sourceBytes/1048576)} MiB; no build run.`;$('projectFilter').value='';renderProjectMetadata();renderProjectNavigation();enterProjectReader();const first=next.leanPaths[0];if(first)await loadProjectFile(first);else $('projectProgress').textContent='No .lean files were found.';notice('项目源码已在浏览器本地索引；声明与证明状态未经 Lean 检查。 / Project source indexed locally; declarations and proofs are not Lean-checked.');}catch(error){$('projectProgress').textContent=error.message;notice(error.message,true);}finally{$('projectDirectory').value='';}};
+$('projectDirectory').onchange=async()=>{const files=Array.from($('projectDirectory').files||[]);if(!files.length)return;const generation=++projectGeneration;$('projectProgress').textContent='正在读取项目元数据并索引 Lean 声明… / Reading project metadata and indexing Lean declarations…';try{const next=await indexLeanProject(files,{onProgress:event=>{$('projectProgress').textContent=`索引 ${event.scanned}/${event.total} 个 Lean 文件 · ${event.path} / Indexing ${event.scanned}/${event.total} Lean files`;}});if(generation!==projectGeneration)return;projectIndex=next;projectDeclarationsByName=new Map(next.declarations.map(row=>[row.qualifiedName,row]));$('projectName').textContent=next.rootName;$('projectSummary').textContent=`已索引 ${next.summary.leanFiles} 个 Lean 文件、${next.summary.declarations} 个声明、${Math.round(next.summary.sourceBytes/1048576)} MiB 源码；未运行项目构建。 / Indexed ${next.summary.leanFiles} Lean files, ${next.summary.declarations} declarations, ${Math.round(next.summary.sourceBytes/1048576)} MiB; no build run.`;$('projectFilter').value='';renderProjectMetadata();renderProjectNavigation();enterProjectReader();const first=next.leanPaths[0];if(first)await loadProjectFile(first);else $('projectProgress').textContent='No .lean files were found.';notice('项目源码已在浏览器本地索引；声明与证明状态未经 Lean 检查。 / Project source indexed locally; declarations and proofs are not Lean-checked.');}catch(error){$('projectProgress').textContent=error.message;notice(error.message,true);}finally{$('projectDirectory').value='';}};
 $('projectFilter').addEventListener('input',renderProjectNavigation);$('closeProject').onclick=leaveProjectReader;
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f||!mayReplace())return;if(f.size>1024*1024)throw Error('File exceeds 1 MiB.');const s=await f.text();if(f.name.endsWith('.json'))loadWorkspace(JSON.parse(s));else if(/\.(?:md|markdown)$/i.test(f.name)){if(s.length>262144)throw Error('Math document exceeds 256 KiB.');name=f.name;$('mathDocument').value=s;notes.value='';exploration=emptyExploration();wording=[];mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem imported_document : True := by\n  ?_\n'));refreshMathDocument();setView('document');notice('Markdown opened as an editable mathematical document. Its prose has not been translated into Lean.');}else{const next=parseLean(s.replace(/\r\n/g,'\n'));name=f.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(next);setView('reading');}}catch(e){notice(e.message,true);}finally{$('file').value='';}};
@@ -382,7 +411,7 @@ function renderTyped(node,container,depth=0){
   const label={assume:'Assume',introduce:'Introduce',apply:'Apply',let:'Establish local binding',hypothesis:'Use hypothesis',reference:'Use declaration',opaque:'Opaque term',witness:'Choose witness'}[node.kind]||node.kind;
   title.append(element('strong',label+(node.binder?' '+node.binder:node.reference?' '+node.reference:'')));
   block.append(title);
-  if(node.editable&&node.path&&local){const edit=element('button',node.kind==='witness'?'Replace witness':'Replace this proof','typedEdit');edit.onclick=()=>openPatch(node);block.append(edit);}
+  if(node.editable&&node.path&&local&&!projectActive){const edit=element('button',node.kind==='witness'?'Replace witness':'Replace this proof','typedEdit');edit.onclick=()=>openPatch(node);block.append(edit);}
   const typ=element('div',undefined,'typedType');typ.append(element('span','Type / conclusion','eyebrow'));typ.append(element('code',node.type||''));block.append(typ);
   if(node.binderType)block.append(element('code','Binder: '+node.binderType));
   if(node.referenceType)block.append(element('code','Reference type: '+node.referenceType));
@@ -439,6 +468,7 @@ function refreshAuthoredReading(){
   $('narrativeStatus').textContent=['en','zh','ja'].includes(lang)?'Authored example · alignment not formally certified':'Authored example · English fallback for this language pack.';
 }
 function showTypedNarrative(){
+  if(projectExtracted){showProjectTypedNarrative();return;}
   if(!local){showStaticNarrative();return;}
   const target=$('typedNarrative');target.replaceChildren();if(!typedRoot)return;
   target.append(element('div','DERIVED READING · TYPE-DRIVEN','eyebrow'));
@@ -479,6 +509,22 @@ function showTypedNarrative(){
         line.append(edit);
       }
     }
+    target.append(line);
+  }
+}
+function showProjectTypedNarrative(){
+  const {row,result}=projectExtracted,target=$('typedNarrative'),lang=$('typedLanguage').value;target.replaceChildren();
+  target.append(element('div','LEAN-ELABORATED IMPORTED DECLARATION · READ-ONLY','eyebrow'));
+  target.append(element('p',`从 ${result.source.module} 的 Lean elaboration 读取 ${row.qualifiedName} 的实际证明项。下列叙述按类型与证明项结构生成；tactic 代码通常已被 elaborator 展开或压缩，不能据此恢复作者原来的逐步论述。源码只定位到定理声明，尚无可靠的段落级 / tactic 级映射。`,'hint'));
+  if(result.proofStatus==='contains_sorryAx')target.append(element('p','未完成证明义务：传递公理列表含 sorryAx。该声明不能表述为已完成的实质证明。','projectWarning'));
+  const axioms=element('details',undefined,'projectAxioms');const summary=element('summary',`Lean 报告的传递公理 (${result.axioms.length})`);axioms.append(summary);
+  axioms.append(element('code',result.axioms.length?result.axioms.join(', '):'[]'));target.append(axioms);
+  for(const step of narrate(result.tree,lang,{style:$('narrativeStyle').value})){
+    const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(step.depth,6)*9+'px';
+    line.append(document.createTextNode(step.phrase+' '));formula(line,step.expr);
+    const referenced=step.reference&&projectDeclarationsByName.get(step.reference);
+    if(referenced){const jump=element('button',`源码 ${referenced.qualifiedName} · ${referenced.path}:${referenced.line}`,'projectReferenceJump');jump.type='button';jump.dataset.projectReference=referenced.qualifiedName;jump.onclick=()=>{projectSelection={path:referenced.path,declaration:referenced};clearProjectExtraction();renderProjectNavigation();showProjectDeclaration(referenced);loadProjectFile(referenced.path,referenced);setView('project');notice(`已跳转至 ${referenced.qualifiedName} 的源码声明。`);};line.append(jump);}
+    if(step.truncated||step.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
     target.append(line);
   }
 }

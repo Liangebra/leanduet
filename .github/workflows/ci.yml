@@ -52,7 +52,14 @@ jobs:
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: b18c37e956f15f56a9ab7f45f1bc6f89a752876e
+          path: testdata/riemann-hypothesis
       - run: python tests/browser_smoke.py
+      - run: python tests/project_declaration_browser.py
+      - run: python tests/riemann_project_browser.py testdata/riemann-hypothesis
       - run: python tests/static_browser.py
       - run: python scripts/build_demo_trees.py
       - run: python tests/static_browser.py

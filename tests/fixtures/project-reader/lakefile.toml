@@ -1,0 +1,7 @@
+name = "project_reader"
+version = "0.1.0"
+srcDir = "src"
+defaultTargets = ["Sample"]
+
+[[lean_lib]]
+name = "Sample"

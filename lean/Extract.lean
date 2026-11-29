@@ -8,8 +8,15 @@ def node (path : String) (editable : Bool) (scope : Array Json) (kind term type 
   Json.mkObj ([("kind", toJson kind), ("term", toJson term), ("type", toJson type),
     ("children", Json.arr children), ("path", toJson path), ("editable", toJson editable), ("scope", Json.arr scope)] ++ extra)
 
+def binderTag : BinderInfo → String
+  | .default => "explicit"
+  | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit"
+  | .instImplicit => "instance"
+
 -- Preserve variable occurrences and proof constructors: not definitional equality.
--- Alpha-renaming, binder visibility annotations, and source metadata are ignored.
+-- Alpha-renaming and source metadata are ignored; binder visibility is retained
+-- separately so inferred structures are not narrated as arbitrary objects.
 partial def shape (e : Expr) : Expr :=
   match e with
   | .mdata _ b => shape b
@@ -144,19 +151,23 @@ partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestio
   match e with
   | .lam n t b bi =>
       let binderType := (← ppExpr t).pretty
-      let kind := if ← isProp t then "assume" else "introduce"
+      let kind := if ← isProp t then "assume" else if bi == .instImplicit then "instance" else "introduce"
       withLocalDecl n bi t fun x => do
         let child ← inspect (b.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
         return node path editable scope kind term typ #[child]
           [("binder", toJson n.toString), ("binderType", toJson binderType),
+            ("binderInfo", toJson (binderTag bi)),
             ("typeShape", toJson typeShape)]
   | .letE n t v b _ =>
       let binderType := (← ppExpr t).pretty
+      let propositionBinding ← isProp t
       let value ← inspect v (fuel - 1) (path ++ "/value") suggestions
       withLetDecl n t v fun x => do
         let body ← inspect (b.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
         return node path editable scope "let" term typ #[value, body]
           [("binder", toJson n.toString), ("binderType", toJson binderType),
+            ("binderInfo", toJson "explicit"),
+            ("propositionBinding", toJson propositionBinding),
             ("typeShape", toJson typeShape)]
   | .app .. =>
       let alternatives ← if editable && suggestions then localApplications ty else pure #[]
@@ -377,12 +388,6 @@ def encodeLevel : Level → Json
   | .imax u v => Json.arr #[toJson "imax", encodeLevel u, encodeLevel v]
   | .param n => Json.arr #[toJson "param", encodeName n]
   | .mvar _ => Json.arr #[toJson "unresolved"]
-
-def binderTag : BinderInfo → String
-  | .default => "explicit"
-  | .implicit => "implicit"
-  | .strictImplicit => "strictImplicit"
-  | .instImplicit => "instance"
 
 -- A separate on-demand representation, not the bounded explanatory tree.
 -- All kernel constructors are preserved except source metadata; unresolved

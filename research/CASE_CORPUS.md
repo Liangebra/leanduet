@@ -8,22 +8,23 @@ separate claims; passing one does not certify the others.
 
 | Case | Statement | Proof route and prose | Lean status | Conversion / alignment |
 |---|---|---|---|---|
-| Riemann-hypothesis repository, snapshot `b18c37e` | The browser index finds `riemannHypothesis` in `src/Main.lean` and `New.grh` in `src/New/Reduction/OneSidedBound.lean`. Neither statement was elaborated by the project reader. | The source-only browser opens a declaration range and follows an in-project import. It does not produce a Chinese proof or establish that the repository proves the Riemann hypothesis. | No project build or dependency audit. The scanner reports visible `sorry`/`admit` tokens only. | Real Chromium workflow `46256193150` passed at reader branch head `bb337639`. No generated narrative or proof/source alignment exists. Local Node indexing measured 806 Lean files, 29,725,849 source bytes, 22,413 named declarations and about 2.6 seconds. |
+| Riemann-hypothesis repository, snapshot `b18c37e` | The index locates `riemannHypothesis` in `src/Main.lean` and `New.grh` in `src/New/Reduction/OneSidedBound.lean`. A new opt-in backend path targets both declarations by building only their selected modules. | The Chromium flow opens the unmodified directory, navigates to `New.grh`, selects the source range, and marks the legacy `Challenge.lean` sorry separately. The extractor obtains actual imported proof terms, bounded typed trees, and visible project references; it does not reconstruct tactic intent. | The source-index browser passed in run `46256193150`. A selected-module workflow is included in the current follow-up PR; exact-head results, transitive axiom lists, and proof-tree sizes are pending. The project is not described as a completed or independently confirmed proof of RH. | The index has no tactic-to-paragraph or proof-term-to-source-range alignment. The extractor's maximum tree size and depth are prototype limits. Local Node indexing measured 806 Lean files, 29,725,849 source bytes, 22,413 named declarations and about 2.6 seconds. |
 | Tychonoff product theorem, Alexander route | `compactSpace_pi_via_alexander` states compactness of an arbitrary dependent product of compact topological spaces and compiles at the Mathlib revision pinned by the RH project (`31ce06eaadf4a200c0e1407c5f10953cf606b8f8`). | The Lean proof applies the open-cover form of Alexander's subbasis theorem, proves the coordinate-cylinder finite-subcover condition from compactness of each factor, and assembles a product point using choice. The accompanying Chinese text is an independently written sample, not a quotation from Zhang Dexue's textbook. | Exact pinned Mathlib workflow `46263284708` passed on head `0f84827240c7cc757f1906c6dbb044528a909a15`. `#print axioms` reports `[propext, Classical.choice, Quot.sound]`; the explicit `sorryAx` rejection passed, and the source scan found no `sorry` or `admit`. The workflow rejects direct calls to the existing product-compactness shortcuts. | The Chinese prose and Lean proof have not been generated from each other or source-aligned. No automatic natural-language conversion, user-text evaluation, or edit synchronization is claimed. |
 
 ## Measurement boundaries
 
 - **Statement accuracy:** confirmed by Lean elaboration for the Tychonoff
-  sample; not yet checked for RH declarations by the project reader.
+  sample. The RH browser index is lexical; selected RH declaration extraction
+  still needs its exact-head pinned workflow result.
 - **Proof-route fidelity:** the Tychonoff code uses the stated Alexander
   route, but it is an independent implementation, not a translation of a
   particular textbook passage. RH proof fidelity is not measured.
 - **Chinese narration quality:** the Tychonoff draft has not received an
-  independent mathematical or editorial review. RH narration is not
-  implemented.
-- **Lean compilation:** measured only for the Tychonoff sample at the exact
-  pinned Mathlib revision. The RH project browser workflow does not compile
-  declarations.
+  independent mathematical or editorial review. RH's term-driven reading is
+  bounded and is not yet assessed as a polished traditional proof.
+- **Lean compilation:** measured for the Tychonoff sample at the exact pinned
+  Mathlib revision. The Chromium RH index does not compile declarations; the
+  separate selected-module extraction job is pending exact-head CI.
 - **Automatic conversion coverage and unresolved obligations:** no unrestricted
   Chinese-to-Lean conversion is implemented. The sample has zero explicit
   proof holes. The exact transitive axiom set is recorded above; the use of
@@ -36,9 +37,9 @@ separate claims; passing one does not certify the others.
 
 ## Next experiments
 
-1. Run the indexed RH declarations through a project-aware Lean server and
-   retain the elaborated theorem type, proof term, InfoTree observations,
-   axiom list, and original source ranges as separate records.
+1. Complete the exact-head RH selected-module build and extraction, inspect
+   the actual proof trees and transitive axiom lists for both declarations,
+   and record truncation and source-mapping boundaries.
 2. Reconstruct Chinese proof paragraphs from elaborated proof structure only
    where the semantic evidence supports them; expose opaque tactics and
    unresolved obligations instead of inventing reasoning.

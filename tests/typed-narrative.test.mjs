@@ -7,6 +7,31 @@ const r={kind:'apply',reference:'hqr',type:'R',children:[q]};
 test('application premises precede the conclusion',()=>assert.deepEqual(narrate(r).map(n=>n.expr),['P','Q','R']));
 test('binder scopes are kept in the narrative',()=>{const rows=narrate({kind:'assume',binder:'hp',binderType:'P',children:[r]});assert.equal(rows[0].depth,0);assert.equal(rows.at(-1).depth,1);});
 test('known theorem names map to bilingual inference phrases',()=>assert.match(narrate({kind:'apply',reference:'Eq.symm',type:'b = a',children:[]},'zh')[0].phrase,/对称性/));
+test('topology proof references use textbook terminology in the Chinese reader',()=>{
+  const phrases=[
+    'compactSpace_generateFrom',
+    'CompactSpace.nonempty_sInter',
+    'IsOpen.isClosed_compl',
+    'induced_generateFrom_eq'
+  ].map(reference=>narrate({kind:'apply',reference,type:'P',children:[]},'zh')[0].phrase);
+  assert.match(phrases[0],/Alexander 子基定理/);
+  assert.match(phrases[1],/有限交性质/);
+  assert.match(phrases[2],/开集的补集为闭集/);
+  assert.match(phrases[3],/诱导拓扑/);
+});
+test('implicit type-class arguments are not narrated as arbitrary objects',()=>{
+  const row=narrate({kind:'instance',binder:'inst✝',binderType:'[Decidable P]',path:'root/body',editable:true,children:[]},'zh')[0];
+  assert.match(row.phrase,/隐式结构参数/);assert.equal(row.editable,false);assert.equal(row.expr,'[Decidable P]');
+});
+test('propositional let-bindings are narrated as intermediate claims',()=>{
+  const tree={kind:'let',propositionBinding:true,binder:'hIntermediate',binderType:'P',path:'root',editable:true,children:[
+    {kind:'hypothesis',reference:'hP',type:'P',children:[]},
+    {kind:'hypothesis',reference:'hIntermediate',type:'P',children:[]}
+  ]};
+  const rows=narrate(tree,'zh');
+  assert.match(rows[0].phrase,/中间结论 hIntermediate/);assert.equal(rows[0].editable,false);
+  assert.deepEqual(rows.map(row=>row.expr),['P','P','P']);
+});
 test('unknown nodes are not assigned invented semantics',()=>assert.match(narrate({kind:'opaque',type:'P',children:[]})[0].phrase,/unexpanded/));
 
 test('Japanese explanation retains the exact editable occurrence',()=>{

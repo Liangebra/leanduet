@@ -19,14 +19,15 @@ the right source pane and selects its source range. The source pane is
 read-only while the project reader is open. Closing the reader restores the
 previous proof workspace.
 
-This is a browser file reader and lexical index, not a Lake project loader.
-It does not load `.olean` files, run a build, elaborate a declaration, query
-the Lean server, reconstruct a proof term, or check the imported dependency
-closure. Every theorem and definition is visibly marked as source-only and
-not Lean-checked. `axiom` and `constant` declarations are shown as assumptions;
-visible `sorry` and `admit` tokens are called out. The scan cannot establish
-that a theorem is free of indirect axioms, custom elaborators, or hidden proof
-holes.
+The browser index by itself is a file reader and lexical index, not a Lake
+project loader. Until the user explicitly extracts a selected theorem, it does
+not load `.olean` files, run a build, elaborate a declaration, query the Lean
+server, reconstruct a proof term, or check that declaration's imported
+dependency closure. The whole project remains marked as not checked after a
+single theorem is extracted. `axiom` and `constant` declarations are shown as
+assumptions; visible `sorry` and `admit` tokens are called out. A source scan
+cannot establish that a theorem is free of indirect axioms, custom
+elaborators, or hidden proof holes.
 
 ## Bounded and lazy work
 
@@ -48,6 +49,57 @@ holes.
   declarations, unusual syntax extensions, and elaborated dependencies may
   not appear in the index.
 
+## On-demand imported theorem extraction (experimental)
+
+Start the local backend with the project directory:
+
+```sh
+python server.py --project /path/to/project
+```
+
+Open that same directory in the browser, select a theorem or lemma, and choose
+**Extract elaborated proof structure**. The browser sends the selected relative
+path, qualified declaration name, and a SHA-256 digest; it does not send source
+text for execution. The backend checks the digest against its configured
+project, builds only the selected module and its Lake dependency closure with
+`lake build +Module`, then imports the module and asks Lean's elaborator for
+the stored theorem value. It emits a depth-bounded typed occurrence tree and
+runs `#print axioms` on that declaration. A project file changed during the
+build is rejected and must be re-indexed.
+
+The returned reader is a separate view; the source pane remains read-only and
+still shows the selected declaration. The generated Chinese reading uses the
+existing type-driven vocabulary over the actual elaborated term. It is not a
+reconstruction of the original tactic sequence or a polished textbook proof.
+The only source association currently certified is the selected declaration
+range. Tactic-to-paragraph alignment, proof-term source ranges and cross-file
+dependency navigation from each inference remain open.
+
+The backend reports the transitive axiom list. A declaration whose list
+contains `sorryAx` is marked unfinished. Other axioms remain visible for
+review; a successful elaboration alone does not establish that imported
+assumptions are mathematically justified. The project status badge continues
+to say that the project as a whole was not checked.
+
+This route requires the exact source tree to match between the browser and the
+`--project` path and a working Lean/Lake installation. It can build the
+selected module and its dependency closure on demand, which can take time for
+large libraries; it does not build every project module. `lake build` and Lean
+elaboration are local computations, not sandboxed execution. Use trusted
+projects only. The 300-second single-module build timeout, 180-second Lean
+inspection timeout, 8 MiB selected-source limit and 2 MiB proof-tree limit
+are explicit current prototype bounds.
+
+The end-to-end fixture builds and imports declarations from a small Lake
+project, including a theorem that uses a cross-file helper, a local `have`,
+and a type-class binder. The pinned Mathlib integration also imports
+`CompactSpace.iInter_nonempty` from the actual Mathlib source tree and checks
+that Lean emits a transitive axiom audit. The browser-only RH acceptance opens
+the unadapted project in Chromium; the selected-module extraction workflow is
+being added separately and must pass against the pinned upstream snapshot.
+These cases do not yet meet the polished A2/A3 narrative and source-alignment
+acceptance criteria.
+
 ## Unadapted Riemann-hypothesis repository sample
 
 The real repository was indexed without changing or adding annotations to its
@@ -63,18 +115,26 @@ The reader finds `riemannHypothesis` in `src/Main.lean` and links the file's
 imports. That public theorem is a short application of `New.grh`; the central
 proof declaration is `New.grh` in
 `src/New/Reduction/OneSidedBound.lean`. The imported source is shown and
-selectable, but its proof is not yet rendered as a normal Chinese proof. The
-legacy `Challenge.lean` also contains a visible `sorry` in its own
+selectable. A repeatable Chromium acceptance test opens the unmodified
+snapshot, checks the 806-file / 22,413-declaration index, jumps from the public
+statement to `New.grh`, selects the theorem's actual source range, and keeps
+the legacy `Challenge.lean` sorry visibly separate. The selected theorem is
+not compiled by this browser-index test. The legacy `Challenge.lean` also
+contains a visible `sorry` in its own
 `riemannHypothesis` declaration; the index marks that declaration separately
 and does not conflate it with `src/Main.lean`.
 
 This gives the project-level path—open directory, inspect Lake metadata,
-search declarations, follow local imports, and jump to source—but does not
-meet the principal A2/A3 acceptance test of a faithful, source-aligned Chinese
-proof. A next implementation needs Lean's project-aware server and elaborated
-declaration data, plus narrative reconstruction that retains dependencies and
-marks all unresolved proof obligations. It must not turn the source index's
-keyword counts into proof-status claims.
+search declarations, follow local imports, and jump to source. The experimental
+extraction path now builds one selected module, obtains the stored elaborated
+proof term, displays a bounded type-driven reading, resolves visible theorem
+references back to the project index, and prints the transitive axiom list.
+The selected-modules RH workflow is being wired to test `riemannHypothesis`
+and `New.grh` at the pinned project revision. Even when that passes, it will
+not meet the principal A2/A3 criterion: the reading remains a partial
+proof-term explanation, not a polished, author-faithful Chinese proof with
+tactic-to-paragraph alignment. The index's lexical counts remain separate from
+proof-status claims.
 
 ## Tychonoff: confirmed library routes
 
@@ -100,10 +160,17 @@ Mathlib also has `isCompact_pi_infinite` and `isCompact_univ_pi`. The former
 proves compactness of a dependent product by using ultrafilter convergence and
 the product neighborhood filter; the latter calls it. That is a valid library
 route, but it does not preserve a user's Alexander-subbase proof narrative.
-The Tychonoff acceptance sample must use `compactSpace_generateFrom` and
-prove the coordinate-cylinder finite-subcover obligation above. LeanDuet has
-not completed that sample yet; it must not call `isCompact_pi_infinite` and
-describe the result as the user's proof.
+An independent Tychonoff sample now lives in
+`research/tychonoff/TychonoffAlexander.lean`. It uses
+`compactSpace_generateFrom`, proves the coordinate-cylinder finite-subcover
+condition factor by factor, and assembles a product point using choice. The
+exact Mathlib-pinned workflow passed and reports `[propext, Classical.choice,
+Quot.sound]`; it rejects direct calls to `isCompact_pi_infinite`,
+`isCompact_univ_pi`, and `Pi.compactSpace`, and reports no `sorryAx`. Its
+paired Chinese document is an independently written development sample, not a
+quotation from Zhang Dexue, and neither document was generated from the other.
+This verifies the proof route but does not show that LeanDuet can translate
+free Chinese text or synchronize the two documents.
 
 ## Related work and reuse decision
 
@@ -130,6 +197,27 @@ describe the result as the user's proof.
   a future dependency or code reuse needs a package-level license review.
   See [GF](https://github.com/GrammaticalFramework/gf-core) and
   [Informath](https://github.com/GrammaticalFramework/informath).
+- Dedukti's λΠ-calculus modulo theory is useful as a reference for proof
+  interoperability and explicit translation between logical frameworks. It
+  does not provide a reason to replace Lean's native elaborator or to route
+  ordinary mathematical prose through a second proof checker; Lean remains
+  the final type-checking boundary for this project. See the
+  [Dedukti tutorial](https://github.com/Deducteam/Dedukti/blob/master/TUTORIAL.md)
+  and its [logical-framework paper](https://arxiv.org/abs/2311.07185).
+- Lens laws such as GetPut and PutGet offer a useful contract for editing a
+  generated view while retaining source context. A mathematical prose/Lean
+  relation is partial and many-to-many, so it cannot satisfy a global
+  one-to-one round trip. LeanDuet should apply local contracts only where an
+  object identity and dependency context are stable, and preserve both drafts
+  when a conflict or unresolved interpretation prevents a safe update. The
+  incremental bidirectional-transformation literature is a design reference,
+  not evidence that the editor already implements a general lens. See
+  [Incremental Updates for Efficient Bidirectional Transformations](https://mengwangoxf.github.io/Papers/ICFP11.pdf).
+- Lean's own [language-server implementation notes](https://github.com/leanprover/lean4/blob/master/src/Lean/Server/README.md)
+  and `InfoTree` utilities are the preferred source for project-aware
+  references, ranges, local context, and elaboration observations. InfoTree
+  evidence is captured during elaboration; an imported declaration's stored
+  proof term alone does not recover original tactic ranges.
 - The Mathlib source itself documents the exact Alexander API and the
   ultrafilter-based product proof at the pinned revision. We use those source
   declarations as verified targets, not theorem-name guesses.

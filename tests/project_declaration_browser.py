@@ -1,0 +1,114 @@
+"""End-to-end: selected project source -> Lake import -> Lean term -> reading pane."""
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
+PORT = 18766
+URL = f"http://127.0.0.1:{PORT}"
+
+if not shutil.which("lake"):
+    raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
+
+subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
+with subprocess.Popen(
+    [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
+    cwd=ROOT,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+) as server:
+    try:
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(URL, timeout=.5).close()
+                break
+            except OSError:
+                time.sleep(.1)
+        else:
+            raise RuntimeError("LeanDuet local server did not start")
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(URL)
+            original_source = page.locator("#lean").input_value()
+            page.locator("#openProject").click()
+            page.locator("#projectDirectory").set_input_files(str(PROJECT))
+            expect(page.locator("#projectName")).to_have_text("project-reader")
+            page.locator("#projectFilter").fill("Sample.importedIdentity")
+            declaration = page.locator(".projectDeclaration").filter(has_text="Sample.importedIdentity").first
+            expect(declaration).to_be_visible()
+            declaration.click()
+            expect(page.locator("#lean")).to_have_attribute("readonly", "")
+            expect(page.locator("#lean")).to_contain_text("theorem importedIdentity")
+            page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
+            ).click()
+            expect(page.locator("#typedView")).to_be_visible(timeout=120000)
+            page.locator("#typedLanguage").select_option("zh")
+            expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=120000)
+            expect(page.locator("#typedNarrative")).to_contain_text("任取 P")
+            expect(page.locator("#typedNarrative")).to_contain_text("假设 h")
+            expect(page.locator("#typedNarrative")).to_contain_text("传递公理")
+            expect(page.locator(".projectAxioms code")).to_have_text("[]")
+            expect(page.locator("#verifyState")).to_contain_text("Project not checked")
+            expect(page.locator("#typedTree .typedNode")).to_have_count(3)
+            expect(page.locator("#typedTree .typedEdit")).to_have_count(0)
+            expect(page.locator("#projectProofBack")).to_be_visible()
+            page.locator("#projectProofBack").click()
+            expect(page.locator("#projectView")).to_be_visible()
+            expect(page.locator("#lean")).to_contain_text("theorem importedIdentity")
+            page.locator("#projectFilter").fill("Sample.importedIdentityViaHelper")
+            helper_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.importedIdentityViaHelper").first
+            helper_theorem.click()
+            helper_theorem_detail = page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
+            )
+            helper_theorem_detail.click()
+            expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=120000)
+            page.locator("#typedNarrative .projectReferenceJump").click()
+            expect(page.locator("#projectView")).to_be_visible()
+            expect(page.locator(".projectDetailName")).to_have_text("Sample.identityLemma")
+            expect(page.locator("#lean")).to_contain_text("theorem identityLemma")
+
+            # Recover the mathematical role of a tactic-level `have` from its
+            # elaborated proof term instead of calling every local binding a let.
+            page.locator("#projectFilter").fill("Sample.importedHave")
+            have_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.importedHave").first
+            have_theorem.click()
+            page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
+            ).click()
+            expect(page.locator("#typedNarrative")).to_contain_text("中间结论 hIntermediate", timeout=120000)
+            expect(page.locator("#typedNarrative")).to_contain_text("P")
+
+            # An instance binder is a type-class assumption, not a freely
+            # chosen mathematical object like an explicit non-Prop binder.
+            page.locator("#projectProofBack").click()
+            page.locator("#projectFilter").fill("Sample.excludedMiddleUsingDecidable")
+            instance_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.excludedMiddleUsingDecidable").first
+            instance_theorem.click()
+            page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
+            ).click()
+            expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=120000)
+            expect(page.locator("#typedNarrative")).to_contain_text("Decidable P")
+            page.locator("#closeProject").click()
+            expect(page.locator("#lean")).to_have_value(original_source)
+            assert not errors, errors
+            browser.close()
+        print("Imported project declaration browser workflow passed")
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()

@@ -26,12 +26,12 @@ python server.py
 python server.py --project /path/to/project
 ```
 
-在线版是静态演示。工作台中的“Open Lean project folder”可以在浏览器本地索引所选项目，用于浏览源码、Lake 元数据、定理/定义目录与项目内 import；不会上传、编译、翻译或验证该项目。类型检查、证明项提取与引理检索需要本地服务。详见[项目阅读器边界](docs/PROJECT_READER.md)。
+在线版是静态演示。工作台中的“Open Lean project folder”仅在浏览器本地索引项目源码，不会上传或运行 Lean。若要按需提取导入定理的实际证明项，请用 `python server.py --project /项目路径` 启动本地后端，并在浏览器打开同一目录。详见[项目阅读器边界](docs/PROJECT_READER.md)。
 
 ### 工作台
 
 - 在左侧创建或打开 Markdown + LaTeX 数学文档，可切换源码、源码与预览并排、阅读视图；点击公式可直接修改其 LaTeX 源。无法渲染的公式仍保留原文。当前自由中文文档尚不会自动转换为 Lean。
-- 打开已有 Lean 项目目录，搜索文件、读取 Lake 元数据、浏览定理与定义并跳转 import。选中声明会在右侧以只读方式定位源码；大型项目中文证明叙事和项目验证尚未实现。
+- 打开已有 Lean 项目目录，搜索文件、读取 Lake 元数据、浏览定理与定义并跳转 import。本地后端可按需构建所选模块及其依赖，读取已导入定理的真实 elaborated proof term，并列出传递公理；中文阅读目前是受限的类型驱动叙述，尚未达到教材式证明质量，也没有 tactic 到段落的源码对齐。
 - 并排阅读受支持的数学证明和 Lean 源码，或切换为 Notebook 布局。
 - 查看 elaboration 后的证明项、局部假设及其类型。
 - 按需通过本地 Lean 捕获 tactic 的源码范围、前后目标和记录到的引用；这是 elaboration 观察，不代表作者的完整推理路线，见 [trace schema](docs/INFOTREE_TRACE.md)。
@@ -53,7 +53,7 @@ Lean 验证的是证明项，而非数学叙述。LeanDuet 尝试把数学叙述
 
 ### 当前状态
 
-项目仍处于研究原型阶段。证明同步器支持受限的单定理文件；新加入的项目阅读器只做源码索引，不做 elaboration 或证明翻译。自由中文到 Lean 转换、大型 Lean 项目的中文证明叙事、任意归纳类型分情况证明、完整项目级 LSP、宇宙多态导出和源码保留式语义编辑尚未完成。本地服务不是沙箱，只运行可信 Lean 代码。AI 和 Informath 为可选功能，参见[配置](docs/CONFIGURATION.md)。
+项目仍处于研究原型阶段。项目阅读器本身只做源码索引；本地后端可对选中定理试验性提取 elaborated proof term，但尚未实现大型证明的教材式中文叙述及细粒度源码对应。自由中文到 Lean 转换、任意归纳类型分情况证明、完整项目级 LSP、宇宙多态导出和源码保留式语义编辑尚未完成。本地服务不是沙箱，只运行可信 Lean 代码。AI 和 Informath 为可选功能，参见[配置](docs/CONFIGURATION.md)。
 
 ### 参与贡献
 
