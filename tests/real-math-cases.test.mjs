@@ -96,13 +96,13 @@ test('proof alignment maps explicit narrative and Lean source spans without gues
  assert.equal(alignment.claim,example.goal);
  const narrative=example[alignment.naturalSource.field];
  assert.equal(narrative.slice(...alignment.naturalSource.range),narrative);
- assert.match(narrative,/\\bh2\\b/);
- assert.doesNotMatch(example.naturalProof,/\\bh2\\b/,'the general prose does not uniquely select h2');
+ assert.match(narrative,/\bh2\b/);
+ assert.doesNotMatch(example.naturalProof,/\bh2\b/,'the general prose does not uniquely select h2');
  const source=readFileSync(new URL('./mathlib/ProofRefactorCounterexamples.lean',import.meta.url),'utf8');
  assert.equal(source.slice(...alignment.leanSource.range),alignment.leanSource.term);
  const declarationStart=source.indexOf(`theorem ${alignment.leanSource.declaration}`);
  assert.notEqual(declarationStart,-1);
- const followingDeclaration=source.indexOf('\\ntheorem ',declarationStart+1);
+ const followingDeclaration=source.indexOf('\ntheorem ',declarationStart+1);
  const declaration=source.slice(declarationStart,followingDeclaration<0?source.length:followingDeclaration);
  const localStart=alignment.leanSource.range[0]-declarationStart;
  assert.equal(declaration.slice(localStart,localStart+alignment.leanSource.term.length),alignment.leanSource.term);
