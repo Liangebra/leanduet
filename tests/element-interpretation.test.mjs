@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {compileNaturalDraft,createDraftSession,draftProof} from '../web/natural-draft.mjs';
 import {elementInterpretationCandidates,parseElementRequest} from '../web/element-interpretation.mjs';
 import {planGoalOperation} from '../web/context-extension.mjs';
+import {dependentNodes} from '../web/draft-graph.mjs';
 import {reconcileDraftIdentity,migrateDraftChoices} from '../web/draft-identity.mjs';
 
 test('element requests keep a shared utterance and expose universal and existential operations',()=>{
@@ -292,7 +293,7 @@ test('a goal binder may safely shadow an outer display name without reusing its 
  assert.equal(reusedRows,2);
  assert.equal(coldReused,0);
  assert.deepEqual(incremental,cold,'warm and cold semantic graphs agree for the shadowed binder');
- const outer=draft.graph.nodes.find(node=>node.id==='context:0');
+ const outer=draft.graph.nodes.find(node=>node.id==='outer-x');
  const introduced=draft.graph.nodes.find(node=>node.kind==='introduce');
  const conclusion=draft.graph.nodes.find(node=>node.kind==='conclude');
  assert.ok(outer&&introduced&&conclusion);
@@ -332,4 +333,61 @@ test('a universal binder can be alpha-renamed to an outer display name safely',(
  assert.ok(conclusion.dependencies.includes(introduced.id));
  assert.ok(!conclusion.dependencies.includes(outer.id),
   'the renamed universal binder must not resolve to the same-named outer object');
+});
+
+
+test('element request types and properties reject ambiguous local references',()=>{
+ const propertyRequest=parseElementRequest('take an element x satisfying $P(x)$');
+ const property=elementInterpretationCandidates(propertyRequest,{
+  goal:'∀ x : Nat, P x',scope:['P','P'],scopeIds:['outer:P','inner:P'],ambiguousNames:['P']});
+ assert.equal(property.status,'ambiguous-context');
+ assert.deepEqual(property.candidates,[]);
+ assert.match(property.reason,/ambiguous local object P/);
+
+ const typedRequest=parseElementRequest('take an element x : $T$ satisfying $Q(x)$');
+ const type=elementInterpretationCandidates(typedRequest,{
+  goal:'∀ x : T, Q x',scope:['T','T','Q'],scopeIds:['outer:T','inner:T','context:Q'],ambiguousNames:['T']});
+ assert.equal(type.status,'ambiguous-context');
+ assert.deepEqual(type.candidates,[]);
+ assert.match(type.reason,/ambiguous local object T/);
+});
+
+test('element operation choices and graph dependencies retain referenced object identity',()=>{
+ const input='take an element x satisfying $P(x)$\n$P(x)$ | hall x';
+ const goal='∀ x : Nat, P x';
+ const facts=new Map([['P','Nat → Prop'],['hall','∀ x : Nat, P x']]);
+ const first=createDraftSession().evaluate(input,['P','hall'],facts,{goal,scopeIds:['predicate:v1','proof:v1']});
+ const candidate=first.rows[0].candidates[0];
+ assert.equal(candidate.operation,'universal-introduction');
+ assert.deepEqual(candidate.contextDependencies,['predicate:v1']);
+ assert.ok(candidate.choice.includes('predicate:v1'));
+
+ const graphNode=first.graph.nodes.find(node=>node.id==='line:1');
+ assert.ok(graphNode.alternatives[0].dependencies.includes('predicate:v1'));
+ assert.ok(first.graph.nodes.some(node=>node.id==='predicate:v1'&&node.kind==='context'),
+  'the semantic reference resolves to the corresponding graph context object');
+ assert.ok(dependentNodes(first.graph,['predicate:v1']).includes('line:1'),
+  'editing the referenced object invalidates the dependent operation candidate');
+
+ const replacement=createDraftSession().evaluate(input,['P','hall'],facts,{goal,scopeIds:['predicate:v2','proof:v1']});
+ assert.notEqual(replacement.rows[0].candidates[0].choice,candidate.choice,
+  'the same display formula bound to a replacement object is a distinct operation candidate');
+ const previous=reconcileDraftIdentity(null,first.graph);
+ const current=reconcileDraftIdentity(previous,replacement.graph);
+ const migrated=migrateDraftChoices(previous,current,new Map([[1,candidate.choice]]));
+ assert.equal(migrated.has(1),false,'a selected reading does not migrate across object replacement');
+});
+
+
+test('an ambiguous inferred goal type does not silently select a different operation',()=>{
+ const input='take an element x satisfying $P(x)$';
+ const scope=['T','T','P','he'];
+ const facts=new Map([['P','Nat → Prop'],['he','∃ y : Nat, P y']]);
+ const result=createDraftSession().evaluate(input,scope,facts,{goal:'∀ x : T, P x'});
+ assert.equal(result.rows[0].resolutionStatus,'ambiguous-context');
+ assert.equal(result.rows[0].candidates.length,1,
+  'the independently supported witness reading remains visible');
+ assert.equal(result.rows[0].candidates[0].operation,'existential-elimination');
+ assert.equal(result.rows[0].step,undefined,
+  'a unique surviving candidate is not auto-selected while another reading has unresolved scope');
 });

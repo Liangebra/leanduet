@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {draftProof,createDraftSession,compileNaturalDraft} from '../web/natural-draft.mjs';
 import {extendGoal,planGoalOperation} from '../web/context-extension.mjs';
 import {dependentNodes} from '../web/draft-graph.mjs';
-import {forkGoalScope,forkProofScope,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,resolveProofName,rootProofScope} from '../web/proof-scope.mjs';
+import {forkGoalScope,forkProofScope,proofScopeFacts,proofScopeNames,proofScopeOpenIds,projectOpenProofBindings,proofScopeBindings,resolveProofName,rootProofScope} from '../web/proof-scope.mjs';
 const scope=['P'],facts=new Map();
 const input='任取 x : $Nat$\n假设 hp : $P(x)$\n$P(x)$ | hp';
 const goal='∀ z : Nat, P z → P z';
@@ -522,7 +522,7 @@ test('an explicit universal binder shadows the old display name with a new ident
  });
  assert.equal(result.complete,true,JSON.stringify(result.rows,null,2));
  assert.match(result.term,/intro x[\s\S]*change Nat at x[\s\S]*exact hx x/);
- const outer=result.graph.nodes.find(node=>node.id==='context:0');
+ const outer=result.graph.nodes.find(node=>node.id==='outer-x');
  const inner=result.graph.nodes.find(node=>node.id==='line:1');
  const conclusion=result.graph.nodes.find(node=>node.id==='line:2');
  assert.ok(outer&&inner&&conclusion);
@@ -662,4 +662,17 @@ test('case closure expires nested witnesses, evidence, definitions, lemmas, and 
   assert.equal(incremental.complete,false);
   assert.equal(incremental.term,null);
  }
+});
+
+
+test('root proof contexts preserve validated caller-supplied object identities',()=>{
+ const scope=rootProofScope(['P','h'],new Map([['P','Prop'],['h','P']]),
+  {scopeIds:['predicate:root','hypothesis:root']});
+ assert.deepEqual(proofScopeBindings(scope).map(binding=>binding.id),['predicate:root','hypothesis:root']);
+ assert.throws(()=>rootProofScope(['P','h'],new Map(),{scopeIds:['duplicate','duplicate']}),
+  /unique, align/);
+ assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['','bad']}),
+  /unique, align/);
+ assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['line:1']}),
+  /reserved proof-node prefixes/);
 });

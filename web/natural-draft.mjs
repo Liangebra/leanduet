@@ -237,10 +237,11 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      const constrained=constrainElementCandidates(rawResolution.candidates,i);
      operationCandidates=constrained.candidates;
      const resolution={...rawResolution,...constrained,
-      status:constrained.targetConstraint&&!operationCandidates.length?'incompatible-constraints':
+      status:rawResolution.status==='ambiguous-context'?'ambiguous-context':
+       constrained.targetConstraint&&!operationCandidates.length?'incompatible-constraints':
        operationCandidates.length===1?'unique':operationCandidates.length>1?'ambiguous':rawResolution.status};
      const selected=choices.has(line)?operationCandidates.find(candidate=>candidateChoice(candidate)===choices.get(line)):
-      operationCandidates.length===1?operationCandidates[0]:null;
+      resolution.status==='unique'&&operationCandidates.length===1?operationCandidates[0]:null;
      if(!selected){
       const rejectedChoice=choices.has(line)&&resolution.rejectedCandidates?.some(candidate=>candidateChoice(candidate)===choices.get(line));
       const resolutionStatus=choices.has(line)?'incompatible-choice':resolution.status;
@@ -442,7 +443,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // `complete` means only that this bounded draft can be rendered as a Lean
  // candidate. It does not report elaboration, kernel verification or faithful
  // alignment with the author's intended mathematics.
- return {rows,steps,complete,completionKind:complete?'structural-export-ready':'incomplete',leanVerification:'not-run',semanticFidelity:'not-assessed',reusedRows,remainingGoal,openBindings:[...openNames],graph:buildDraftGraph(scope,context,rows,{goal}),term:complete?renderChain(steps):null};
+ return {rows,steps,complete,completionKind:complete?'structural-export-ready':'incomplete',leanVerification:'not-run',semanticFidelity:'not-assessed',reusedRows,remainingGoal,openBindings:[...openNames],graph:buildDraftGraph(scope,context,rows,{goal,scopeIds}),term:complete?renderChain(steps):null};
 }
 export function createDraftSession(){
  const cache={};
@@ -459,7 +460,7 @@ export function compileNaturalDraft(input,scope,context,options){
 }
 
 function evaluateScopeAware(input,scope=[],context=new Map(),options={}){
- const frame=options._proofScope||rootProofScope(scope,new Map(context),{goal:options.goal});
+ const frame=options._proofScope||rootProofScope(scope,new Map(context),{goal:options.goal,scopeIds:options.scopeIds});
  function cacheForFrame(currentFrame,sharedCache){
   if(!sharedCache)return null;
   if(currentFrame.id==='root')return sharedCache;

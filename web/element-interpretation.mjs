@@ -10,9 +10,9 @@ const delimited='(?:\\$[^$\\n]+\\$|\\\\\\([^]*?\\\\\\))';
 const restrictionTerm=`(?:${delimited}|${identifier})`;
 const sameRestriction=(left,right)=>left==null||right==null?left==null&&right==null:
  sameScopedFormula(left,right,{syntax:'lean'});
-function restrictionReferences(restriction,scope,scopeIds,ambiguousNames){
- if(!restriction)return {key:[],dependencies:[],ambiguousName:null};
- const tree=compileFormula(restriction,{syntax:'lean'}).scoped,names=new Set();
+function formulaReferences(expression,scope,scopeIds,ambiguousNames,boundNames=[]){
+ if(!expression)return {key:[],dependencies:[],ambiguousName:null};
+ const tree=compileFormula(expression,{syntax:'lean'}).scoped,names=new Set();
  function visit(value){
   if(!value||typeof value!=='object')return;
   if(Array.isArray(value)){value.forEach(visit);return;}
@@ -20,13 +20,13 @@ function restrictionReferences(restriction,scope,scopeIds,ambiguousNames){
   Object.values(value).forEach(visit);
  }
  visit(tree);
- const ambiguous=new Set(ambiguousNames);
- for(const name of names){
-  if(ambiguous.has(name)||scope.filter(candidate=>candidate===name).length>1)
-   return {key:[],dependencies:[],ambiguousName:name};
- }
+ const ambiguous=new Set(ambiguousNames),bound=new Set(boundNames);
  const key=[],dependencies=[];
  for(const name of [...names].sort()){
+  // The requested element is a binder in its property, not an outer object.
+  if(bound.has(name))continue;
+  if(ambiguous.has(name)||scope.filter(candidate=>candidate===name).length>1)
+   return {key:[],dependencies:[],ambiguousName:name};
   const index=scope.indexOf(name);
   if(index<0)key.push([name,'global:'+name]);
   else{
@@ -90,9 +90,14 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
  const names=[...new Set(scope)];
  if(scope.length>budget)return {candidates:[],status:'budget-exhausted',explored:budget,
   reason:'Element interpretation exceeded its finite context scan budget; narrow the visible context.'};
- const restrictionRefs=restrictionReferences(request.restriction,scope,scopeIds,ambiguousNames);
- if(restrictionRefs.ambiguousName)return {candidates:[],status:'ambiguous-context',explored:names.length,
-  reason:`The set restriction refers to ambiguous local object ${restrictionRefs.ambiguousName}; qualify or rename it before choosing an interpretation.`};
+ const typeRefs=formulaReferences(request.type,scope,scopeIds,ambiguousNames);
+ const propertyRefs=formulaReferences(request.property,scope,scopeIds,ambiguousNames,[request.name]);
+ const restrictionRefs=formulaReferences(request.restriction,scope,scopeIds,ambiguousNames);
+ const ambiguousReference=typeRefs.ambiguousName||propertyRefs.ambiguousName||restrictionRefs.ambiguousName;
+ if(ambiguousReference)return {candidates:[],status:'ambiguous-context',explored:names.length,
+  reason:`The request refers to ambiguous local object ${ambiguousReference} in its type, property, or set restriction; qualify or rename it before choosing an interpretation.`};
+ const contextDependencies=[...new Set([...typeRefs.dependencies,...propertyRefs.dependencies,...restrictionRefs.dependencies])];
+ const referenceKey=[typeRefs.key,propertyRefs.key,restrictionRefs.key];
  const sourceOccurrences=request.source?scope.filter(name=>name===request.source).length:0;
  const sourceNameIsAmbiguous=request.source&&
   (sourceOccurrences>1||ambiguousNames.includes(request.source));
@@ -103,6 +108,7 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
   candidates:[],status:'incompatible-type',explored:names.length,expectedType:carrier,
   reason:`The annotated element type ${request.type} does not match the known carrier ${carrier} of ${request.restriction}.`};
  const candidates=[];
+ let ambiguousBindingName=null;
  const add=candidate=>candidates.push(candidate);
  if(!request.source&&goal){
   try{
@@ -110,14 +116,18 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
    const binding=operation.subgoals[0].contextDelta[0];
    const property=operation.focusProperty||operation.subgoals[0].goal;
    const restriction=operation.restrictionSet||null;
+   const bindingRefs=formulaReferences(binding.type,scope,scopeIds,ambiguousNames);
+   if(bindingRefs.ambiguousName)ambiguousBindingName=ambiguousBindingName||bindingRefs.ambiguousName;
+   const candidateContextDependencies=[...new Set([...contextDependencies,...bindingRefs.dependencies])];
+   const candidateReferenceKey=[referenceKey,bindingRefs.key];
    const nameIsAvailable=!scope.includes(request.name)||
     canShadowGoalIntroduction(goal,operation,binding,request.name);
-   if(nameIsAvailable&&compatibleType(request.type,binding.type)&&
+   if(!bindingRefs.ambiguousName&&nameIsAvailable&&compatibleType(request.type,binding.type)&&
       sameRestriction(request.restriction,restriction)&&sameScopedFormula(request.property,property,{syntax:'lean'})){
-    const key=JSON.stringify([request.name,binding.type,restriction,property,restrictionRefs.key]);
+    const key=JSON.stringify([request.name,binding.type,restriction,property,candidateReferenceKey]);
     add({kind:'introduce',name:request.name,type:binding.type,term:'introduce '+request.name,
      schema:restriction?'arbitrary element introduction under a set restriction':'universal-variable introduction',
-     choice:'element:forall:'+key,operation:'universal-introduction',restrictionDependencies:restrictionRefs.dependencies,
+     choice:'element:forall:'+key,operation:'universal-introduction',contextDependencies:candidateContextDependencies,restrictionDependencies:restrictionRefs.dependencies,
      ...(restriction?{restrictionSet:restriction,requiredCondition:'('+request.name+' ∈ '+restriction+')'}:{})});
    }
   }catch{}
@@ -131,23 +141,30 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
    if(typeof sourceType!=='string')continue;
    let binding;
    try{binding=existentialBindings(sourceType,{name:request.name,type:request.type});}catch{continue;}
+   const bindingRefs=formulaReferences(binding.type,scope,scopeIds,ambiguousNames);
+   if(bindingRefs.ambiguousName){ambiguousBindingName=ambiguousBindingName||bindingRefs.ambiguousName;continue;}
    if(!compatibleType(request.type,binding.type)||!sameRestriction(request.restriction,binding.restrictionSet||null)||
       !sameScopedFormula(request.property,binding.propertyType||binding.evidenceType,{syntax:'lean'}))continue;
    const sourceId=scopeIds[index]||'name:'+source;
+   const candidateContextDependencies=[...new Set([...contextDependencies,...bindingRefs.dependencies])];
+   const candidateReferenceKey=[referenceKey,bindingRefs.key];
    let evidenceName='h_'+request.name;
    let suffix=0;
    while(new Set([...scope,...reservedNames,request.name]).has(evidenceName))evidenceName='h_'+request.name+'_'+(++suffix);
-   const key=JSON.stringify([sourceId,request.name,binding.type,binding.restrictionSet||null,binding.propertyType||binding.evidenceType,restrictionRefs.key]);
+   const key=JSON.stringify([sourceId,request.name,binding.type,binding.restrictionSet||null,binding.propertyType||binding.evidenceType,candidateReferenceKey]);
    add({kind:'obtain',name:request.name,type:binding.type,source,evidenceName,
     evidenceType:binding.evidenceType,sourceId,premises:[source],term:`obtain ${request.name}, ${evidenceName} from ${source}`,
     schema:binding.restrictionSet?'restricted existential witness extraction':'existential witness extraction',
     choice:'element:exists:'+key,operation:'existential-elimination',
-    restrictionDependencies:restrictionRefs.dependencies,...(binding.restrictionSet?{restrictionSet:binding.restrictionSet}:{})});
+    contextDependencies:candidateContextDependencies,restrictionDependencies:restrictionRefs.dependencies,...(binding.restrictionSet?{restrictionSet:binding.restrictionSet}:{})});
   }
  }
  if(candidates.length>limit)return {candidates:[],status:'budget-exhausted',explored:names.length,
   reason:'Element interpretation produced more candidates than the display budget; specify a source or mark the element arbitrary.'};
- if(candidates.length)return {candidates,status:candidates.length===1?'unique':'ambiguous',explored:names.length};
+ if(candidates.length)return {candidates,status:ambiguousBindingName?'ambiguous-context':candidates.length===1?'unique':'ambiguous',explored:names.length,
+  ...(ambiguousBindingName?{reason:`A supported operation's inferred object type refers to ambiguous local object ${ambiguousBindingName}; qualify or rename it before resolving the request.`}:{})};
+ if(ambiguousBindingName)return {candidates:[],status:'ambiguous-context',explored:names.length,
+  reason:`A supported operation's inferred object type refers to ambiguous local object ${ambiguousBindingName}; qualify or rename it before resolving the request.`};
  const sourceNeedsContext=request.source&&(!scope.includes(request.source)||typeof facts.get(request.source)!=='string');
  const missingPotentialContext=!request.source&&scope.some(name=>typeof facts.get(name)!=='string');
  if(request.restriction&&!request.type)return {candidates:[],status:'needs-type-annotation',explored:names.length,
