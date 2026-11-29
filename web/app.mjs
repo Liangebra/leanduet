@@ -162,7 +162,7 @@ function renderProjectMetadata(){
   const add=(label,value)=>{const item=element('span',undefined,'projectMetaItem');item.append(element('strong',label),document.createTextNode(value));target.append(item);};
   add('Lean 工具链 Lean toolchain',projectIndex.metadata.toolchain||'not found');add('Lake 配置 Lake config',projectIndex.metadata.lakefile||'not found');
   add('Lean 文件 Lean files',String(projectIndex.summary.leanFiles));add('声明 Declarations',String(projectIndex.summary.declarations));
-  add('公理 / 常量 Axioms / constants',String(projectIndex.summary.assumptions));add('显式 sorry/admit',String(projectIndex.summary.visibleIncomplete));
+  add('公理 / 常量 Axioms / constants',String(projectIndex.summary.assumptions));add('显式 sorry/admit Visible sorry/admit',String(projectIndex.summary.visibleIncomplete));
   if(projectIndex.metadata.dependencies.length){const deps=projectIndex.metadata.dependencies.slice(0,6).map(item=>item.name).join(', ');add('Lake 依赖 Lake dependencies',deps+(projectIndex.metadata.dependencies.length>6?' …':''));}
   if(projectIndex.metadata.manifestWarning)target.append(element('small',projectIndex.metadata.manifestWarning,'projectWarning'));
 }
