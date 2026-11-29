@@ -249,6 +249,23 @@ def subst {n m : Nat} (s : Fin n → NatExpr m) : NatExpr n → NatExpr m
   | .succ a => .succ (subst s a)
   | .add a b => .add (subst s a) (subst s b)
 
+/-- Lifting the identity substitution preserves every slot, including the
+    newly bound slot. -/
+theorem liftSub_var (n : Nat) :
+    liftSub (@NatExpr.var n) = @NatExpr.var (n+1) := by
+  funext i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp [liftSub]
+  · simp [liftSub, rename]
+
+/-- Substitution by the variable inclusion leaves a Nat expression unchanged. -/
+theorem subst_var {n : Nat} (e : NatExpr n) : subst NatExpr.var e = e := by
+  induction e with
+  | var i => rfl
+  | zero => rfl
+  | succ a ih => simp [subst, ih]
+  | add a b ia ib => simp [subst, ia, ib]
+
 theorem rename_comp {n m k : Nat} (e : NatExpr n)
     (r : Fin n → Fin m) (q : Fin m → Fin k) :
     rename q (rename r e) = rename (q ∘ r) e := by
@@ -369,6 +386,21 @@ def substFormula {n m : Nat} (s : Fin n → NatExpr m) : Formula n → Formula m
   | .imp p q => .imp (substFormula s p) (substFormula s q)
   | .all p => .all (substFormula (liftSub s) p)
   | .existsNat p => .existsNat (substFormula (liftSub s) p)
+
+/-- Substitution by variable inclusion preserves typed formulas. -/
+theorem substFormula_var {n : Nat} (p : Formula n) :
+    substFormula NatExpr.var p = p := by
+  induction p with
+  | truth => rfl
+  | falsity => rfl
+  | disj p q hp hq => simp [substFormula, hp, hq]
+  | neg p ih => simp [substFormula, ih]
+  | equiv p q hp hq => simp [substFormula, hp, hq]
+  | equal a b => simp [substFormula, subst_var]
+  | and p q hp hq => simp [substFormula, hp, hq]
+  | imp p q hp hq => simp [substFormula, hp, hq]
+  | all p ih => simp [substFormula, liftSub_var, ih]
+  | existsNat p ih => simp [substFormula, liftSub_var, ih]
 
 /-- Repeated substitution in the typed formula fragment agrees with
     substitution by the composite map. The binder cases use lifted substitution
@@ -640,6 +672,10 @@ private def outerSlotToSecond : Fin 1 → NatExpr 2 :=
 
 private def bothSlotsToOuter : Fin 2 → NatExpr 1 :=
   fun _ => NatExpr.var (0 : Fin 1)
+
+example :
+    substFormula NatExpr.var mixedBinderFormula = mixedBinderFormula := by
+  exact substFormula_var mixedBinderFormula
 
 example :
     substFormula bothSlotsToOuter (substFormula outerSlotToSecond mixedBinderFormula) =
