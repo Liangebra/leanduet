@@ -299,6 +299,18 @@ may drop a choice that could have been preserved safely with elaborated-name
 evidence. It is a conservative source-level correspondence rule, not a proof
 of semantic equivalence or a general bidirectional lens.
 
+For element-operation requests, the supported candidate family now also has a
+binder-normalized migration signature. It treats the request's element name
+as a bound slot in the property and existential evidence, and includes the
+universal goal and residual goal for an arbitrary-element reading. The graph
+still checks the free local-object dependencies by reconciled identity before
+carrying an explicit selection. Consequently a local request-binder rename can
+preserve a choice when the supported operation family and its referenced
+objects are unchanged; changing the condition, witness source, type, or
+referenced object prevents migration. This is bounded to the current formula
+grammar and candidate constructors. It is not Lean definitional equality,
+mathematical equivalence, or a general bidirectional lens.
+
 ## Asynchronous Lean check result freshness
 
 The browser associates a Lean check request with both the current editor

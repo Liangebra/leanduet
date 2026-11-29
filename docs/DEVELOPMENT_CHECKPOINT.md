@@ -4,6 +4,30 @@ Updated 2026-11-29 (UTC).
 
 ## Repository state
 
+- PR #109 (“Record proof-alignment corpus validation”) merged as
+  `753f37a1a7b5512b2c9054a7ac575ac695d9c291`. It records PR #108's
+  checked Lean source-range alignment and keeps independent human review as an
+  explicit boundary. Exact-head Tests run `46220265516` passed; merged-main
+  Tests run `46221853602` and Pages deployment `46221853670` passed.
+- PR #110 (“Bind operation candidates to referenced context identities”)
+  merged as `b91c4ebed9498ebf2f3eb65a2bc261c2d8e84940`. On exact head
+  `c1aeb33b4da2d6cd55dd13202b3fc442d26ff450`, full Tests run
+  `46222695858` and pinned Mathlib run `46222695869` passed. Element
+  request candidates now retain identities for referenced local objects and
+  do not guess among duplicate names; root proof scopes accept validated
+  caller-supplied IDs. This does not implement general node reconciliation or
+  two-sided edit conflict resolution. The post-merge Pages deployment
+  `46224323560` passed; the post-merge main Tests run `46224323562` is still
+  in progress at this checkpoint update.
+- Current branch `fix/element-choice-alpha-migration-20261129` explores a
+  bounded Stage 6 edit: an explicitly selected element operation may follow a
+  rename of its request-local binder only when the normalized candidate family,
+  formula condition, goal operation and reconciled context dependencies agree.
+  A property change is a negative regression. The corresponding browser path
+  also renames a later proof use and sends the resulting `intro z` candidate
+  through Lean. This rule is local to supported formula shapes; it does not
+  claim general alpha-equivalence or two-sided synchronization.
+
 - PR #102 (“Prove round-trip laws for inverse context reindexing”) merged as
   `66ef46ae29570d0d987525f4195e6dbaded6b228`. Its exact-head Tests run
   `46208152033` passed. The Lean model proves identity, composition and
@@ -199,11 +223,12 @@ Current effort is centered on stage 2 (scope/context), with bounded work in
 stages 3, 4, 5, 6, 7 and 8.
 
 1. Preserve the distinction between exact-head CI and post-merge main
-   checks. PR #104's merged-main Tests and Pages runs are recorded above;
-   PR #103's exact-head Tests and Mathlib checks passed before merge.
-2. Continue Issue #4 with source-anchored IDs for unambiguous insertions,
-   deletions and moves; test repeated steps and concurrent-edit conflicts, and
-   compare incremental results with cold recomputation.
+   checks. PR #110's exact-head Tests and pinned Mathlib checks and its Pages
+   deployment are recorded above; its merged-main Tests run is still pending.
+2. Finish validation of the element-request binder-rename path, then continue
+   Issue #4 with source-anchored IDs for unambiguous insertions, deletions and
+   moves; test repeated steps and concurrent-edit conflicts, and compare
+   incremental results with cold recomputation.
 3. Broaden structure-level candidates only where goal, type, identity and
    later-proof constraints justify propagation; preserve unresolved readings
    and distinguish unsupported rules from missing information and budget
