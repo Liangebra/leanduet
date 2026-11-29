@@ -348,6 +348,15 @@ integration test checks the browser projections before and after reordering
 the same ids, compiles the formula reindexing and denotation equations, and
 checks erasure through a quantifier binder.
 
+The typed fragment now proves identity and composition for formula reindexing.
+When the slot map is a finite equivalence, reindexing in either direction and
+then back along its inverse restores the original formula. This condition is
+essential: a separate Lean regression maps two distinct Nat slots to one and
+shows that an arbitrary function can collapse an equality into a reflexive
+one. The theorems characterize these syntax maps; they do not recover stable
+object identities from edited source or prove the browser's identity matcher
+correct.
+
 This bridge covers only explicit Nat contexts. It does not prove persistent
 identity reconciliation, dependent-context reindexing, or a map from arbitrary
 browser expressions to native Lean Expr.
