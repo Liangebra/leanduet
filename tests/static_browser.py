@@ -50,9 +50,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator("#mathDocument")).to_have_value("")
                 expect(page.locator("#docname")).to_have_text("Untitled math document")
                 original_lean=page.locator("#lean").input_value()
-                page.locator("#mathDocument").fill("## Tychonoff\\n\\n**定理** 一族紧空间的乘积空间仍然是紧空间。\\n\\n**证明** 设 $\\{X_i\\}_{i\\in I}$ 为一族紧空间。令 $X=\\prod_{i\\in I}X_i$。\\n\\n由 Alexander 子基引理，只需证明由有限多个投影原像构成的子基有限交非空。")
+                page.locator("#mathDocument").fill("## Tychonoff\\n\\n**定理** 一族紧空间的乘积空间仍然是紧空间。\\n\\n**证明** 设 $\\{X_i\\}_{i\\in I}$ 为一族紧空间。令 $X=\\prod_{i\\in I}X_i$。\\n\\n取坐标闭集 $X_i\\setminus U_i$，并考虑交集 $\\bigcap_{i\\in I}(X_i\\setminus U_i)$。由 Alexander 子基引理，只需证明由有限多个投影原像构成的子基有限交非空。")
                 expect(page.locator("#mathPreview h2")).to_contain_text("Tychonoff")
-                expect(page.locator("#mathPreview [data-formula]")).to_have_count(2)
+                expect(page.locator("#mathPreview [data-formula]")).to_have_count(4)
                 expect(page.locator("#mathPreview .mathSourceFallback")).to_have_count(0)
                 expect(page.locator("#lean")).to_have_value(original_lean)
                 project=Path(tmp)/"mini-project"

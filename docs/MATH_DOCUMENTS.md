@@ -39,7 +39,8 @@ $$
 The preview uses a small presentation parser and constructs MathML nodes with
 `textContent`; it does not interpret document HTML or execute TeX. Current
 support includes common Greek letters, relations, set operators, arrows,
-products and sums, subscripts and superscripts, fractions, roots, and selected
+products, sums, unions, intersections (including \bigcup and \bigcap), set
+difference (\setminus), subscripts and superscripts, fractions, roots, and selected
 font commands (`\mathcal`, `\mathbb`, `\mathrm`, `\mathbf`, `\text`). An
 unsupported macro remains visible as its original formula source. This is not
 a complete LaTeX renderer; the document records source offsets for formulas,

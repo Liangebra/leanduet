@@ -2,7 +2,7 @@ import {parseFormula} from './math-formula.mjs';
 
 const latexSymbols={
   alpha:['mi','α'],beta:['mi','β'],gamma:['mi','γ'],delta:['mi','δ'],epsilon:['mi','ε'],varepsilon:['mi','ϵ'],theta:['mi','θ'],lambda:['mi','λ'],mu:['mi','μ'],pi:['mi','π'],rho:['mi','ρ'],sigma:['mi','σ'],phi:['mi','φ'],psi:['mi','ψ'],omega:['mi','ω'],Gamma:['mi','Γ'],Delta:['mi','Δ'],Theta:['mi','Θ'],Lambda:['mi','Λ'],Pi:['mi','Π'],Sigma:['mi','Σ'],Phi:['mi','Φ'],Omega:['mi','Ω'],
-  in:['mo','∈'],notin:['mo','∉'],subset:['mo','⊂'],subseteq:['mo','⊆'],supseteq:['mo','⊇'],cup:['mo','∪'],cap:['mo','∩'],times:['mo','×'],cdot:['mo','⋅'],to:['mo','→'],rightarrow:['mo','→'],leftarrow:['mo','←'],leftrightarrow:['mo','↔'],Rightarrow:['mo','⇒'],iff:['mo','⇔'],land:['mo','∧'],lor:['mo','∨'],neg:['mo','¬'],le:['mo','≤'],leq:['mo','≤'],ge:['mo','≥'],geq:['mo','≥'],neq:['mo','≠'],ne:['mo','≠'],infty:['mi','∞'],emptyset:['mi','∅'],varnothing:['mi','∅'],forall:['mo','∀'],exists:['mo','∃'],partial:['mi','∂'],nabla:['mi','∇'],sum:['mo','∑'],prod:['mo','∏'],int:['mo','∫'],lim:['mo','lim'],max:['mo','max'],min:['mo','min'],sup:['mo','sup'],inf:['mo','inf'],ldots:['mo','…'],cdots:['mo','⋯'],
+  in:['mo','∈'],notin:['mo','∉'],subset:['mo','⊂'],subseteq:['mo','⊆'],supseteq:['mo','⊇'],cup:['mo','∪'],cap:['mo','∩'],bigcup:['mo','⋃'],bigcap:['mo','⋂'],setminus:['mo','∖'],times:['mo','×'],cdot:['mo','⋅'],to:['mo','→'],rightarrow:['mo','→'],leftarrow:['mo','←'],leftrightarrow:['mo','↔'],Rightarrow:['mo','⇒'],iff:['mo','⇔'],land:['mo','∧'],lor:['mo','∨'],neg:['mo','¬'],le:['mo','≤'],leq:['mo','≤'],ge:['mo','≥'],geq:['mo','≥'],neq:['mo','≠'],ne:['mo','≠'],infty:['mi','∞'],emptyset:['mi','∅'],varnothing:['mi','∅'],forall:['mo','∀'],exists:['mo','∃'],partial:['mi','∂'],nabla:['mi','∇'],sum:['mo','∑'],prod:['mo','∏'],int:['mo','∫'],lim:['mo','lim'],max:['mo','max'],min:['mo','min'],sup:['mo','sup'],inf:['mo','inf'],ldots:['mo','…'],cdots:['mo','⋯'],
 };
 
 // A presentation-only LaTeX reader. It creates a small MathML syntax tree for
@@ -19,7 +19,7 @@ export function parseLatexPresentation(source){
     if('+-=<>|,:;!'.includes(c)){tokens.push({kind:'mo',value:c});i++;continue;}
     if(/[0-9]/.test(c)){let j=i+1;while(j<source.length&&/[0-9.]/.test(source[j]))j++;tokens.push({kind:'mn',value:source.slice(i,j)});i=j;continue;}
     if(/[\p{L}]/u.test(c)){let j=i+1;while(j<source.length&&/[\p{L}\p{N}']/u.test(source[j]))j++;tokens.push({kind:'mi',value:source.slice(i,j)});i=j;continue;}
-    if('∈∉⊂⊆⊇∪∩×⋅→←↔⇒⇔∧∨¬≤≥≠'.includes(c)){tokens.push({kind:'mo',value:c});i++;continue;}
+    if('∈∉⊂⊆⊇∪∩⋃⋂∖×⋅→←↔⇒⇔∧∨¬≤≥≠'.includes(c)){tokens.push({kind:'mo',value:c});i++;continue;}
     if('∞∅∂∇∑∏∫∀∃…⋯ℝℕℤℚ'.includes(c)){tokens.push({kind:'mi',value:c});i++;continue;}
     throw Error('Unsupported character in formula: '+c);
   }
@@ -48,7 +48,7 @@ export function parseLatexPresentation(source){
       }
       if(['overline','bar'].includes(t.value))return {kind:'over',body:argument()};
       if(t.value==='\\')return token('mspace','');
-      const found=latexSymbols[t.value];if(found)return token(found[0],found[1],['sum','prod','int','lim','max','min','sup','inf'].includes(t.value)?{largeop:'true',movablelimits:'true'}:{});
+      const found=latexSymbols[t.value];if(found)return token(found[0],found[1],['sum','prod','int','lim','max','min','sup','inf','bigcup','bigcap'].includes(t.value)?{largeop:'true',movablelimits:'true'}:{});
       throw Error('Unsupported LaTeX command \\'+t.value+'.');
     }
     if(t.kind==='{'){const body=sequence('}');if(tokens[at]?.kind!=='}')throw Error('Unclosed LaTeX group.');at++;return body;}

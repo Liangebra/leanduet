@@ -31,6 +31,12 @@ test('presentation parser renders common topology notation without changing its 
  assert.equal(family.children[1].text,'⊆');
  assert.equal(parseLatexPresentation('\\frac{1}{n+1}').kind,'fraction');
  assert.equal(parseLatexPresentation('(X_i)^2').kind,'superscript');
+ const intersection=parseLatexPresentation(String.raw`\bigcap_{i\in I}(X_i\setminus U_i)`);
+ assert.equal(intersection.kind,'row');
+ assert.equal(intersection.children[0].kind,'subscript');
+ assert.equal(intersection.children[0].base.text,'⋂');
+ assert.equal(intersection.children[1].kind,'fenced');
+ assert.equal(intersection.children[1].body.children[1].text,'∖');
  assert.throws(()=>parseLatexPresentation('\\begin{cases}x\\end{cases}'),/Unsupported LaTeX command/);
 });
 
