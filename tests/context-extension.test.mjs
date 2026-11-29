@@ -663,3 +663,14 @@ test('case closure expires nested witnesses, evidence, definitions, lemmas, and 
   assert.equal(incremental.term,null);
  }
 });
+
+
+test('root proof contexts preserve validated caller-supplied object identities',()=>{
+ const scope=rootProofScope(['P','h'],new Map([['P','Prop'],['h','P']]),
+  {scopeIds:['predicate:root','hypothesis:root']});
+ assert.deepEqual(proofScopeBindings(scope).map(binding=>binding.id),['predicate:root','hypothesis:root']);
+ assert.throws(()=>rootProofScope(['P','h'],new Map(),{scopeIds:['duplicate','duplicate']}),
+  /unique and align/);
+ assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['','bad']}),
+  /unique and align/);
+});
