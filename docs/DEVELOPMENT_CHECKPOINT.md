@@ -288,3 +288,27 @@ bounded parts of those ideas. It is not a full dependent elaborator, a general
 mathematical parser, a verified two-way lens, or an automated proof system.
 See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
 `SEMANTIC_ROUNDTRIP.md` for the detailed model boundaries.
+
+## Active continuation (2026-11-29)
+
+- PR #106 merged as `9469a4fb63c48de4c7fe42ce8af77667a30dbcac`. Exact-head Tests run
+  `46216324759` and pinned Mathlib run `46216324642` passed. Corpus edits to
+  the Lean counterexample file and both Mathlib JSON fixtures now trigger the
+  pinned integration workflow.
+- PR #105 merged as `44e266063f53eacd694e32bd8d2462ccc93f4e6e`; exact-head
+  Tests run `46215769055` passed.
+- PR #107 adds a source-range alignment candidate for the submodule addition
+  example. It maps an explicitly premise-naming mathematical sentence to the
+  unique `S.add_mem h2 hy` occurrence and checks premise identity and span
+  stability. Its full Tests and pinned Mathlib results are pending in this
+  checkpoint revision.
+- Issue #9's counterexample corpus now has compiling topology, dependent
+  witness, submodule and derivative examples, including same-typed premises
+  and local-let refactoring. Do not close Issue #2: its candidate mapping is
+  explicitly awaiting human review, and the free prose alone does not identify
+  whether `h1` or `h2` is intended.
+- Next: finish exact-head and merged-main checks for #107; then record whether
+  Issue #9's acceptance is met. Continue Issue #4 only with conservative
+  identity matches and cold-versus-incremental equality checks; keep stage 2's
+  proof-scope work ahead of broader semantic parsing, as in
+  `IMPLEMENTATION_ORDER.md`.
