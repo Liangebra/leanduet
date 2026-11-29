@@ -25,16 +25,16 @@ browser_script = """
 import {compileNaturalDraft} from './web/natural-draft.mjs';
 const context = new Map([
   ['a', 'Nat'], ['b', 'Nat'], ['c', 'Nat'],
-  ['h', 'a ≤ b ∨ a ≤ c']
+  ['h', '(a ≤ b) ∨ (a ≤ c)']
 ]);
-const goal = 'a ≤ max b c';
+const goal = 'a ≤ (max b c)';
 const input =
-  'cases h, establish bound : $a ≤ max b c$\\n' +
+  'cases h, establish bound : $a ≤ (max b c)$\\n' +
   '  left case hab\\n' +
-  '    $a ≤ max b c$ | le_trans hab (Nat.le_max_left b c)\\n' +
+  '    $a ≤ (max b c)$ | le_trans hab (Nat.le_max_left b c)\\n' +
   '  right case hac\\n' +
-  '    $a ≤ max b c$ | le_trans hac (Nat.le_max_right b c)\\n' +
-  '$a ≤ max b c$ | bound';
+  '    $a ≤ (max b c)$ | le_trans hac (Nat.le_max_right b c)\\n' +
+  '$a ≤ (max b c)$ | bound';
 const result = compileNaturalDraft(input, [...context.keys()], context, {goal});
 if (!result.complete ||
     result.graph.nodes.filter(node => node.kind === 'cases').length !== 1) {
