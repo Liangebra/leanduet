@@ -377,3 +377,17 @@ test('element operation choices and graph dependencies retain referenced object 
  const migrated=migrateDraftChoices(previous,current,new Map([[1,candidate.choice]]));
  assert.equal(migrated.has(1),false,'a selected reading does not migrate across object replacement');
 });
+
+
+test('an ambiguous inferred goal type does not silently select a different operation',()=>{
+ const input='take an element x satisfying $P(x)$';
+ const scope=['T','T','P','he'];
+ const facts=new Map([['P','Nat → Prop'],['he','∃ y : Nat, P y']]);
+ const result=createDraftSession().evaluate(input,scope,facts,{goal:'∀ x : T, P x'});
+ assert.equal(result.rows[0].resolutionStatus,'ambiguous-context');
+ assert.equal(result.rows[0].candidates.length,1,
+  'the independently supported witness reading remains visible');
+ assert.equal(result.rows[0].candidates[0].operation,'existential-elimination');
+ assert.equal(result.rows[0].step,undefined,
+  'a unique surviving candidate is not auto-selected while another reading has unresolved scope');
+});
