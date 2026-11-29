@@ -276,12 +276,33 @@ partial def replaceAt (e : Expr) (path : List String) (stx : Syntax)
           return (.letE n t v (b'.abstract #[x]) nd, ty, old)
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      let (v, ty, old) ← replaceAt args[i]! rest stx (isWitnessArg e.getAppFn i && rest.isEmpty)
-      return (mkAppN e.getAppFn (args.set! i v), ty, old)
+      let replaceArgument : TermElabM (Expr × String × String) := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        let (v, ty, old) ← replaceAt args[i]! rest stx (isWitnessArg e.getAppFn i && rest.isEmpty)
+        return (mkAppN e.getAppFn (args.set! i v), ty, old)
+      -- `have h : P := proof; body` elaborates to `letFun ... proof (fun h => body)`.
+      -- `inspect` presents that kernel application as a mathematical let node,
+      -- so resolve its virtual `value` and `body` paths here as well.
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then do
+              let (value, ty, old) ← replaceAt args[2]! rest stx
+              return (mkAppN e.getAppFn (args.set! 2 value), ty, old)
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x => do
+                let (body', ty, old) ← replaceAt (body.instantiate1 x) rest stx
+                let continuation := .lam binder binderType (body'.abstract #[x]) binderInfo
+                return (mkAppN e.getAppFn (args.set! 3 continuation), ty, old)
+            else replaceArgument
+          | _ => replaceArgument
+        else replaceArgument
+      | _ => replaceArgument
     | _ => throwError "Invalid expression path"
 
 /-- No self-reference, including auxiliary declarations under the theorem name. -/
@@ -382,11 +403,27 @@ partial def withNodeAt {α : Type} (e : Expr) (path : List String)
         withLetDecl n t v fun x => withNodeAt (b.instantiate1 x) rest k
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      withNodeAt args[i]! rest k
+      let traverseArgument : TermElabM α := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        withNodeAt args[i]! rest k
+      -- Keep traversal consistent with the virtual let node emitted by
+      -- `inspect` for proposition-valued `have` declarations.
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then withNodeAt args[2]! rest k
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x =>
+                withNodeAt (body.instantiate1 x) rest k
+            else traverseArgument
+          | _ => traverseArgument
+        else traverseArgument
+      | _ => traverseArgument
     | _ => throwError "Invalid expression path"
 
 
