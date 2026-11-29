@@ -672,5 +672,7 @@ test('root proof contexts preserve validated caller-supplied object identities',
  assert.throws(()=>rootProofScope(['P','h'],new Map(),{scopeIds:['duplicate','duplicate']}),
   /unique and align/);
  assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['','bad']}),
-  /unique and align/);
+  /unique, align/);
+ assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['line:1']}),
+  /reserved proof-node prefixes/);
 });
