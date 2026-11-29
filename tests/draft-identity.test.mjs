@@ -566,12 +566,12 @@ test('moving independent proof rows preserves their identities and follows an ex
   'establish hp : $P$ | p',
   'establish hq : $Q$ | q',
   '$R$ | r'
- ].join('\\n');
+ ].join('\n');
  const moved=[
   'establish hq : $Q$ | q',
   'establish hp : $P$ | p',
   '$R$ | r'
- ].join('\\n');
+ ].join('\n');
  const evaluate=text=>compileNaturalDraft(text,scope,facts,{goal:'R'});
  const original=evaluate(source);
  assert.equal(original.complete,true,JSON.stringify(original.rows,null,2));
