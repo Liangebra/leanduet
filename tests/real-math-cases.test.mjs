@@ -108,11 +108,13 @@ test('proof alignment maps explicit narrative and Lean source spans without gues
  assert.equal(declaration.slice(localStart,localStart+alignment.leanSource.term.length),alignment.leanSource.term);
  assert.equal(declaration.indexOf(alignment.leanSource.term,localStart+1),-1,'selected subterm is unique in the named declaration');
  assert.equal(alignment.invokedDeclaration,'Submodule.add_mem');
- assert.deepEqual(alignment.explicitPremises,['S','h2','hy']);
+ assert.deepEqual(alignment.explicitPremises,['h2','hy']);
+ assert.deepEqual(alignment.claimObjects,['S','x','y']);
  assert.deepEqual(alignment.expectedContextClosure,example.expectedContextClosure);
  const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
  const node=result.graph.nodes.find(value=>value.kind==='conclude');
  const directNames=node.dependencies.map(id=>Number(id.split(':')[1])).filter(Number.isInteger).map(index=>example.scope[index]);
  assert.deepEqual(directNames.sort(),alignment.directDependencies.slice().sort());
+ assert.ok(!directNames.includes('h1'),'same-typed alternative is not an occurrence dependency');
  assert.equal(result.steps.at(-1).application,'Submodule.add_mem S h2 hy');
 });
