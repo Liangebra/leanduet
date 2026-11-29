@@ -1,4 +1,5 @@
 """End-to-end: selected project source -> Lake import -> Lean term -> reading pane."""
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,8 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
+sys.path.insert(0, str(ROOT))
+from semantic import extract_project_declaration
 PORT = 18766
 URL = f"http://127.0.0.1:{PORT}"
 
@@ -17,6 +20,15 @@ if not shutil.which("lake"):
     raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
 
 subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
+source_path = PROJECT / "src" / "Sample" / "Core.lean"
+source_bytes = source_path.read_bytes()
+direct = extract_project_declaration(
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
+    hashlib.sha256(source_bytes).hexdigest(),
+)
+assert direct["declaration"] == "Sample.importedIdentity", direct
+assert direct["axioms"] == [], direct["axioms"]
+print(f"Direct imported-proof extraction succeeded; axioms={direct['axioms']}", flush=True)
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
@@ -49,18 +61,32 @@ with subprocess.Popen(
             declaration.click()
             expect(page.locator("#lean")).to_have_attribute("readonly", "")
             expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
-            page.locator("#projectDeclarationDetail").get_by_role(
+            trace_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="追踪原文件证明步骤 Trace source proof steps"
-            ).click()
-            expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=360000)
+            )
+            with page.expect_response("**/api/project-trace", timeout=360000) as trace_info:
+                trace_button.click()
+            trace_response = trace_info.value
+            if not trace_response.ok:
+                raise AssertionError(
+                    f"Project trace returned HTTP {trace_response.status}: {trace_response.text()}"
+                )
+            expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
             expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
             page.locator(".projectTraceSummary").first.click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
             assert "exact h" in selected_tactic, selected_tactic
-            page.locator("#projectDeclarationDetail").get_by_role(
+            extract_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
-            ).click()
-            expect(page.locator("#typedView")).to_be_visible(timeout=240000)
+            )
+            with page.expect_response("**/api/project-extract", timeout=240000) as extract_info:
+                extract_button.click()
+            extract_response = extract_info.value
+            if not extract_response.ok:
+                raise AssertionError(
+                    f"Project extract returned HTTP {extract_response.status}: {extract_response.text()}"
+                )
+            expect(page.locator("#typedView")).to_be_visible(timeout=30000)
             page.locator("#typedLanguage").select_option("zh")
             expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("任取 P")
