@@ -255,8 +255,8 @@
         "file": "tests/mathlib/ProofRefactorCounterexamples.lean",
         "declaration": "submodule_add_refactor_direct",
         "range": [
-          2835,
-          2850
+          2946,
+          2961
         ],
         "term": "S.add_mem h2 hy"
       },
