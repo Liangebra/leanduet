@@ -557,3 +557,41 @@ test('alpha-renaming local names leaves qualified theorem names untouched during
  assert.deepEqual([...migrateDraftChoices(previous,changedTheorem,choice)],
   [],'a global declaration change must not be hidden by a coincident local rename');
 });
+
+
+test('moving independent proof rows preserves their identities and follows an explicit choice',()=>{
+ const scope=['P','Q','R','h','q','r'];
+ const facts=new Map([['P','Prop'],['Q','Prop'],['R','Prop'],['h','P ∧ P'],['q','Q'],['r','R']]);
+ const source=[
+  'establish hp : $P$ | from h',
+  'establish hq : $Q$ | q',
+  '$R$ | r'
+ ].join('\n');
+ const moved=[
+  'establish hq : $Q$ | q',
+  'establish hp : $P$ | from h',
+  '$R$ | r'
+ ].join('\n');
+ const original=draftProof(source,scope,facts,{goal:'R'});
+
+ const old=reconcileDraftIdentity(null,original.graph);
+ const oldHp=original.graph.nodes.find(node=>node.id==='line:1');
+ const selectedCandidate=oldHp?.alternatives.find(candidate=>candidate.term==='And.right h');
+ assert.ok(selectedCandidate,JSON.stringify(oldHp,null,2));
+ const choices=new Map([[1,selectedCandidate.choice??selectedCandidate.term]]);
+
+ const movedResult=draftProof(moved,scope,facts,{goal:'R',choices:new Map([[2,selectedCandidate.choice??selectedCandidate.term]])});
+ const current=reconcileDraftIdentity(old,movedResult.graph);
+ assert.equal(current.ids.get('line:1'),old.ids.get('line:2'),
+  'the independently moved hq step follows its proposition object');
+ assert.equal(current.ids.get('line:2'),old.ids.get('line:1'),
+  'the independently moved hp step follows its proposition object');
+ assert.equal(current.ids.get('line:3'),old.ids.get('line:3'),
+  'an unchanged continuation keeps its identity');
+ const movedHp=movedResult.graph.nodes.find(node=>node.id==='line:2');
+ const movedCandidate=movedHp?.alternatives.find(candidate=>candidate.term==='And.right h');
+ assert.ok(movedCandidate,JSON.stringify(movedHp,null,2));
+ assert.deepEqual([...migrateDraftChoices(old,current,choices)],
+  [[2,movedCandidate.choice??movedCandidate.term]],
+  'the selected application follows hp to its new source line');
+});
