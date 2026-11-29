@@ -119,8 +119,21 @@ function actsFor(text,absoluteStart){
   return retained.map(({priority,...act})=>act);
 }
 
-function formulasFor(source,start,end){
+function formulasFor(source,start,end,displayMath=false){
   const slice=source.slice(start,end),formulas=[];
+  if(displayMath){
+    const latex=slice;let leanCandidate=null,status='presentation_only',diagnostic='Formula rendering is not a type or Lean elaboration check.';
+    try{
+      leanCandidate=compileFormula(latex).lean;
+      status='expression_candidate';
+      diagnostic='The formula parser produced a Lean expression candidate; names and types are unresolved.';
+    }catch(error){
+      try{parseLatexPresentation(latex);diagnostic='The formula is renderable, but outside the current expression candidate grammar.';}
+      catch(renderError){status='unsupported';diagnostic=`Formula candidate unavailable: ${renderError.message}`;}
+    }
+    formulas.push({latex,leanCandidate,status,diagnostic,sourceRange:{start,end,contentStart:start,contentEnd:end}});
+    return formulas;
+  }
   for(const match of slice.matchAll(formulaPattern)){
     const delimiter=match[1]!==undefined?'$$':match[2]!==undefined?'$':match[3]!==undefined?'\\(': '\\[';
     const latex=match[1]??match[2]??match[3]??match[4]??'';
@@ -144,7 +157,7 @@ function formulasFor(source,start,end){
 
 function makeNode(source,start,end,kind='prose'){
   const range=trimRange(source,start,end),text=source.slice(range.start,range.end);
-  const acts=actsFor(text,range.start),formulas=formulasFor(source,range.start,range.end);
+  const acts=actsFor(text,range.start),formulas=formulasFor(source,range.start,range.end,kind==='display-math');
   const obligations=[];
   for(const act of acts)for(const obligation of obligationsByRole[act.kind]||[])
     if(!obligations.includes(obligation))obligations.push(obligation);

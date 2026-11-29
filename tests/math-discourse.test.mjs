@@ -22,8 +22,9 @@ test('ordinary Tychonoff prose yields source-ranged, explicitly unresolved disco
  for(const node of result.nodes){
   assert.equal(source.slice(node.sourceRange.start,node.sourceRange.end),node.text);
   for(const formula of node.formulas){
-   assert.equal(source.slice(formula.sourceRange.start,formula.sourceRange.end).startsWith('$')||
-    source.slice(formula.sourceRange.start,formula.sourceRange.end).startsWith('\\('),true);
+   const formulaSource=source.slice(formula.sourceRange.start,formula.sourceRange.end);
+   if(node.kind==='display-math')assert.equal(formulaSource,formula.latex);
+   else assert.equal(formulaSource.startsWith('$')||formulaSource.startsWith('\\('),true);
   }
  }
  assert.ok(result.summary.unresolvedObligations>0);
@@ -39,6 +40,17 @@ test('Chinese natural prose can contain several acts and a formula without enter
  assert.ok(acts.some(act=>act.kind==='finite_intersection_property'));
  assert.ok(result.nodes[0].formulas.some(formula=>formula.status==='expression_candidate'));
  assert.equal(result.summary.leanChecked,0);
+});
+
+test('display LaTeX blocks participate in the same source-ranged formula candidate layer',()=>{
+ const source='## 命题\n\n$$\nP \\to Q\n$$';
+ const node=analyzeMathDocument(source).nodes.find(item=>item.kind==='display-math');
+ assert.ok(node);
+ assert.equal(node.formulas.length,1);
+ assert.equal(node.formulas[0].latex,'P \\to Q');
+ assert.equal(node.formulas[0].status,'expression_candidate');
+ assert.equal(source.slice(node.formulas[0].sourceRange.start,node.formulas[0].sourceRange.end),'P \\to Q');
+ assert.equal(node.formalizationStatus,'not_generated');
 });
 
 test('surface cues do not invent roles for unmarked mathematics prose',()=>{
