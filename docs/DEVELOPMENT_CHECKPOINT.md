@@ -16,17 +16,22 @@ Updated 2026-11-29 (UTC).
   request candidates now retain identities for referenced local objects and
   do not guess among duplicate names; root proof scopes accept validated
   caller-supplied IDs. This does not implement general node reconciliation or
-  two-sided edit conflict resolution. The post-merge Pages deployment
-  `46224323560` passed; the post-merge main Tests run `46224323562` is still
-  in progress at this checkpoint update.
-- Current branch `fix/element-choice-alpha-migration-20261129` explores a
-  bounded Stage 6 edit: an explicitly selected element operation may follow a
-  rename of its request-local binder only when the normalized candidate family,
-  formula condition, goal operation and reconciled context dependencies agree.
-  A property change is a negative regression. The corresponding browser path
-  also renames a later proof use and sends the resulting `intro z` candidate
-  through Lean. This rule is local to supported formula shapes; it does not
-  claim general alpha-equivalence or two-sided synchronization.
+  two-sided edit conflict resolution. The post-merge Pages deployment `46224323560` and main Tests run
+  `46224323562` both passed; the main suite completed all 29 steps.
+- PR #111 (“Preserve element-operation choices across binder renames”) merged
+  as `ccc86a515c05859f5b537b20be66e0951b37550c`. Exact-head Tests run
+  `46225547594` passed on head `16b7bf41cdf148aecb10e84be4bcb47bfc63cc3e`.
+  The browser path selects between universal introduction and existential
+  extraction, renames the request binder and later proof use, and checks the
+  resulting Lean term. A changed property retires the selection. The migration
+  rule remains limited to the supported formula grammar and does not claim
+  general alpha-equivalence or a bidirectional lens. Post-merge main Tests
+  run `46227064947` is in progress; Pages deployment `46227064944` passed.
+- Current follow-up branch `test/sync-conflict-on-current-main-20261129`
+  adds browser coverage that both sync directions refuse concurrent edits,
+  preserve the two text buffers and dirty states, and restore both drafts after
+  a workspace reload. It is being prepared against the merged #111 tree so the
+  exact-head run covers the combined editor state.
 
 - PR #102 (“Prove round-trip laws for inverse context reindexing”) merged as
   `66ef46ae29570d0d987525f4195e6dbaded6b228`. Its exact-head Tests run
@@ -94,6 +99,28 @@ Updated 2026-11-29 (UTC).
   `d08d8711fb840fdce4151d3c488d9600a2204353`. Its exact-head Tests run
   `46192807248` passed. The resulting main Tests run `46194514032` and Pages
   deployment `46194514017` also passed.
+
+## Incremental performance baseline
+
+The CI benchmark in run `46224323562` used Node 22 on a GitHub-hosted Ubuntu
+24.04 runner. It took 160 samples per case and deep-compared every session
+result with a cold `compileNaturalDraft` result (ignoring only the reuse
+counter). These are synthetic latency measurements, not browser end-to-end
+latency and not a guarantee for user hardware.
+
+- 16 proof lines and 62 typed locals: cold median/P95 `2.11/3.64 ms`;
+  exact replay `1.85/2.88 ms`; a final-premise edit `1.58/2.85 ms` while
+  reusing 15 rows.
+- 41 lines and 8 nested case levels: cold median/P95 `8.92/10.96 ms`;
+  exact replay `1.77/2.41 ms`. A one-branch conclusion edit measured
+  `10.27/14.56 ms` with 16 mean reused rows; a source shift plus a
+  sibling-preserving edit measured `10.21/12.52 ms` with 8 mean reused rows,
+  versus `8.54/9.29 ms` for the cold shifted edit.
+
+Exact replay benefits from caching, but some nested edits cost more than cold
+recomputation. The next performance task is to trace cache invalidation and
+scope keys across shifted parent proof objects before claiming local-edit speed
+ups.
 
 ## Proof scopes and open status
 
@@ -222,23 +249,28 @@ The original dependency order in
 Current effort is centered on stage 2 (scope/context), with bounded work in
 stages 3, 4, 5, 6, 7 and 8.
 
-1. Preserve the distinction between exact-head CI and post-merge main
-   checks. PR #110's exact-head Tests and pinned Mathlib checks and its Pages
-   deployment are recorded above; its merged-main Tests run is still pending.
-2. Finish validation of the element-request binder-rename path, then continue
-   Issue #4 with source-anchored IDs for unambiguous insertions, deletions and
-   moves; test repeated steps and concurrent-edit conflicts, and compare
-   incremental results with cold recomputation.
-3. Broaden structure-level candidates only where goal, type, identity and
+1. Confirm PR #111's merged-main Tests run `46227064947`; its Pages deployment
+   `46227064944` has passed.
+2. Finish the browser regression on
+   `test/sync-conflict-on-current-main-20261129`. It checks explicit conflict
+   refusal from both sync directions, retention of both edits, and workspace
+   reload recovery.
+3. Continue Issue #4 with unambiguous insertion, deletion and move identity
+   cases, repeated proof steps, and explicit two-sided conflict behavior.
+   Keep ambiguous repeated occurrences fresh rather than guessing.
+4. Use the benchmark baseline above to improve nested-scope cache reuse after
+   parent line shifts; require incremental/cold structural equality and report
+   median/P95 before claiming an improvement.
+5. Broaden structure-level candidates only where goal, type, identity and
    later-proof constraints justify propagation; preserve unresolved readings
    and distinguish unsupported rules from missing information and budget
    exhaustion.
-4. Enrich concept retrieval from Lean environment data and declarations,
+6. Enrich concept retrieval from Lean environment data and declarations,
    keeping type, value, instance and proof dependencies distinct.
-5. Grow the real-mathematics corpus with checked analysis, topology, algebra
+7. Grow the real-mathematics corpus with checked analysis, topology, algebra
    and set-theory examples; assess proof-route fidelity independently of Lean
    compilation.
-6. Advance local two-way edits under Issue #4 only with identity evidence,
+8. Advance local two-way edits under Issue #4 only with identity evidence,
    conflict reporting, round-trip checks and preservation of unrelated text.
 
 ## Structured goal operations across browser and Lean backend
