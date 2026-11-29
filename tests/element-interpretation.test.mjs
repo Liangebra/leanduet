@@ -83,6 +83,27 @@ test('an explicit source constrains an element request to a matching existential
  assert.equal(result.candidates[0].type,'Nat');
 });
 
+test('an explicitly named witness source is not conflated across shadowed bindings',()=>{
+ const request=parseElementRequest('take an element x satisfying $P(x)$ from he');
+ const result=elementInterpretationCandidates(request,{goal:'Q',scope:['he','he'],scopeIds:['outer:he','inner:he'],
+  facts:new Map([['he','∃ y : Nat, P y']])});
+ assert.equal(result.status,'ambiguous-context');
+ assert.deepEqual(result.candidates,[]);
+ assert.match(result.reason,/multiple visible bindings/);
+});
+
+test('natural draft preserves ambiguous witness-source status and later structure',()=>{
+ const input='take an element x satisfying $P(x)$ from he\n$Q$ | hq';
+ const facts=new Map([['he','∃ y : Nat, P y'],['hq','Q']]);
+ const result=createDraftSession().evaluate(input,['he','he','hq'],facts,
+  {goal:'Q',scopeIds:['outer:he','inner:he','context:hq']});
+ assert.equal(result.complete,false);
+ assert.equal(result.rows[0].resolutionStatus,'ambiguous-context');
+ assert.equal(result.rows[0].step,undefined);
+ assert.equal(result.rows[1].proofStatus,'candidate');
+ assert.equal(result.rows[1].type,'Q');
+});
+
 test('operation ambiguity remains unresolved without manufacturing a local binding',()=>{
  const session=createDraftSession();
  const result=session.evaluate('take an element x satisfying $P(x)$\n$P(x)$ | hx',

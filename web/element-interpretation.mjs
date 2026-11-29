@@ -93,6 +93,11 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
  const restrictionRefs=restrictionReferences(request.restriction,scope,scopeIds,ambiguousNames);
  if(restrictionRefs.ambiguousName)return {candidates:[],status:'ambiguous-context',explored:names.length,
   reason:`The set restriction refers to ambiguous local object ${restrictionRefs.ambiguousName}; qualify or rename it before choosing an interpretation.`};
+ const sourceOccurrences=request.source?scope.filter(name=>name===request.source).length:0;
+ const sourceNameIsAmbiguous=request.source&&
+  (sourceOccurrences>1||ambiguousNames.includes(request.source));
+ if(sourceNameIsAmbiguous)return {candidates:[],status:'ambiguous-context',explored:names.length,
+  reason:`The cited source ${request.source} has multiple visible bindings; give it a unique name before extracting a witness.`};
  const carrier=knownRestrictionCarrier(request.restriction,facts);
  if(request.restriction&&request.type&&carrier&&!compatibleType(request.type,carrier))return {
   candidates:[],status:'incompatible-type',explored:names.length,expectedType:carrier,
