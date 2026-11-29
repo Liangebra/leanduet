@@ -442,7 +442,7 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
  // `complete` means only that this bounded draft can be rendered as a Lean
  // candidate. It does not report elaboration, kernel verification or faithful
  // alignment with the author's intended mathematics.
- return {rows,steps,complete,completionKind:complete?'structural-export-ready':'incomplete',leanVerification:'not-run',semanticFidelity:'not-assessed',reusedRows,remainingGoal,openBindings:[...openNames],graph:buildDraftGraph(scope,context,rows,{goal}),term:complete?renderChain(steps):null};
+ return {rows,steps,complete,completionKind:complete?'structural-export-ready':'incomplete',leanVerification:'not-run',semanticFidelity:'not-assessed',reusedRows,remainingGoal,openBindings:[...openNames],graph:buildDraftGraph(scope,context,rows,{goal,scopeIds}),term:complete?renderChain(steps):null};
 }
 export function createDraftSession(){
  const cache={};
