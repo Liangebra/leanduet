@@ -239,6 +239,55 @@
     "leanImport": "import Mathlib.Algebra.Module.Submodule.Basic",
     "leanTheoremHeader": "theorem submodule_add_from_natural {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (S : Submodule R M) (x y : M) (h1 h2 : x ∈ S) (hy : y ∈ S) : x + y ∈ S",
     "leanProofBody": "by\n  exact S.add_mem h2 hy",
-    "alignmentStatus": "draft correspondence; the named Mathlib rule, same-typed premise identity, algebraic context closure, and Lean candidate are checked in the pinned Mathlib integration"
+    "alignmentStatus": "draft correspondence; the named Mathlib rule, same-typed premise identity, algebraic context closure, and Lean candidate are checked in the pinned Mathlib integration",
+    "alignedNaturalProof": "Since h2 gives x ∈ S and hy gives y ∈ S, closure of S under addition gives x + y ∈ S.",
+    "proofAlignment": {
+      "status": "candidate-needs-human-review",
+      "claim": "x + y ∈ S",
+      "naturalSource": {
+        "field": "alignedNaturalProof",
+        "range": [
+          0,
+          85
+        ]
+      },
+      "leanSource": {
+        "file": "tests/mathlib/ProofRefactorCounterexamples.lean",
+        "declaration": "submodule_add_refactor_direct",
+        "range": [
+          2946,
+          2961
+        ],
+        "term": "S.add_mem h2 hy"
+      },
+      "invokedDeclaration": "Submodule.add_mem",
+      "explicitPremises": [
+        "h2",
+        "hy"
+      ],
+      "directDependencies": [
+        "S",
+        "x",
+        "y",
+        "h2",
+        "hy"
+      ],
+      "expectedContextClosure": [
+        "R",
+        "M",
+        "S",
+        "x",
+        "y",
+        "h2",
+        "hy"
+      ],
+      "sameTypedUnusedAlternative": "h1",
+      "caveat": "The general naturalProof does not identify h2; this alignment uses alignedNaturalProof, which names h2 explicitly. The match is a curated candidate, not a claim that the general prose determines a unique proof dependency.",
+      "claimObjects": [
+        "S",
+        "x",
+        "y"
+      ]
+    }
   }
 ]

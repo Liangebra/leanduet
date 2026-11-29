@@ -88,3 +88,33 @@ test('submodule addition cites the selected same-typed premise by identity',()=>
  assert.ok(!node.dependencies.includes('context:5'),'the same-typed but unused h1 is not a proof dependency');
  assert.match(example.alignmentStatus,/same-typed premise identity/);
 });
+
+test('proof alignment maps explicit narrative and Lean source spans without guessing premise identity',()=>{
+ const example=mathlibCases.find(value=>value.id==='submodule-addition-closure');
+ const alignment=example.proofAlignment;
+ assert.equal(alignment.status,'candidate-needs-human-review');
+ assert.equal(alignment.claim,example.goal);
+ const narrative=example[alignment.naturalSource.field];
+ assert.equal(narrative.slice(...alignment.naturalSource.range),narrative);
+ assert.match(narrative,/\bh2\b/);
+ assert.doesNotMatch(example.naturalProof,/\bh2\b/,'the general prose does not uniquely select h2');
+ const source=readFileSync(new URL('./mathlib/ProofRefactorCounterexamples.lean',import.meta.url),'utf8');
+ assert.equal(source.slice(...alignment.leanSource.range),alignment.leanSource.term);
+ const declarationStart=source.indexOf(`theorem ${alignment.leanSource.declaration}`);
+ assert.notEqual(declarationStart,-1);
+ const followingDeclaration=source.indexOf('\ntheorem ',declarationStart+1);
+ const declaration=source.slice(declarationStart,followingDeclaration<0?source.length:followingDeclaration);
+ const localStart=alignment.leanSource.range[0]-declarationStart;
+ assert.equal(declaration.slice(localStart,localStart+alignment.leanSource.term.length),alignment.leanSource.term);
+ assert.equal(declaration.indexOf(alignment.leanSource.term,localStart+1),-1,'selected subterm is unique in the named declaration');
+ assert.equal(alignment.invokedDeclaration,'Submodule.add_mem');
+ assert.deepEqual(alignment.explicitPremises,['h2','hy']);
+ assert.deepEqual(alignment.claimObjects,['S','x','y']);
+ assert.deepEqual(alignment.expectedContextClosure,example.expectedContextClosure);
+ const result=compileNaturalDraft(example.naturalDraft,example.scope,new Map(Object.entries(example.context)),{goal:example.goal});
+ const node=result.graph.nodes.find(value=>value.kind==='conclude');
+ const directNames=node.dependencies.map(id=>Number(id.split(':')[1])).filter(Number.isInteger).map(index=>example.scope[index]);
+ assert.deepEqual(directNames.sort(),alignment.directDependencies.slice().sort());
+ assert.ok(!directNames.includes('h1'),'same-typed alternative is not an occurrence dependency');
+ assert.equal(result.steps.at(-1).application,'Submodule.add_mem S h2 hy');
+});
