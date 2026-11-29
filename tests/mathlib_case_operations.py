@@ -32,11 +32,11 @@ const context = new Map([
 ]);
 const goal = 'a ≤ max b c';
 const input =
-  'cases h, establish bound : $a ≤ max(b,c)$\\n' +
-  '  left case hab\\n' +
-  '    $a ≤ max(b,c)$ | le_trans using hab, leftMax\\n' +
-  '  right case hac\\n' +
-  '    $a ≤ max(b,c)$ | le_trans using hac, rightMax\\n' +
+  'cases h, establish bound : $a ≤ max(b,c)$\n' +
+  '  left case hab\n' +
+  '    $a ≤ max(b,c)$ | le_trans using hab, leftMax\n' +
+  '  right case hac\n' +
+  '    $a ≤ max(b,c)$ | le_trans using hac, rightMax\n' +
   '$a ≤ max(b,c)$ | bound';
 const result = compileNaturalDraft(input, [...context.keys()], context, {goal});
 if (!result.complete ||
@@ -50,7 +50,7 @@ browser = subprocess.run(
     cwd=root, check=False, capture_output=True)
 if browser.returncode:
     raise RuntimeError(
-        "Browser case draft failed:\\n" + browser.stderr + browser.stdout)
+        "Browser case draft failed:\n" + browser.stderr + browser.stdout)
 steps = json.loads(browser.stdout)
 
 candidate = infer_chain(source, "root", steps, project)
