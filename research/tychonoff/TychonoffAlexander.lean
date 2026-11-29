@@ -38,7 +38,6 @@ theorem compactSpace_pi_via_alexander
         rw [hfactor i, induced_generateFrom_eq]
       _ = TopologicalSpace.generateFrom S := by
         rw [← generateFrom_iUnion]
-        rfl
 
   -- Alexander reduces compactness to finite subcovers by this subbasis.
   apply compactSpace_generateFrom htop
@@ -78,7 +77,7 @@ theorem compactSpace_pi_via_alexander
     have hP'finite : P'.Finite := Set.finite_range p
     have hpoint : ∃ x : ∀ i, X i, x ∉ ⋃₀ P' := by
       by_contra hbad
-      push_neg at hbad
+      push Not at hbad
       have hEq : (⋃₀ P') = univ := by
         ext x
         constructor
