@@ -829,12 +829,29 @@ partial def replaceExprAt (e : Expr) (path : List String)
           return .letE n t v (b'.abstract #[x]) nd
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      let v ← replaceExprAt args[i]! rest k
-      return mkAppN e.getAppFn (args.set! i v)
+      let replaceArgument : MetaM Expr := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        let v ← replaceExprAt args[i]! rest k
+        return mkAppN e.getAppFn (args.set! i v)
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then
+              return mkAppN e.getAppFn (args.set! 2 (← replaceExprAt args[2]! rest k))
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x => do
+                let body' ← replaceExprAt (body.instantiate1 x) rest k
+                let continuation := .lam binder binderType (body'.abstract #[x]) binderInfo
+                return mkAppN e.getAppFn (args.set! 3 continuation)
+            else replaceArgument
+          | _ => replaceArgument
+        else replaceArgument
+      | _ => replaceArgument
     | _ => throwError "Invalid expression path"
 
 /-- Build the exact lemma call using local-variable identities. Check its
