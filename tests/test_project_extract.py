@@ -157,7 +157,8 @@ end Outer
             )
 
         transformed = observed["source"]
-        self.assertIn("public import Lean\n\nimport Lean\n-- Appended after a trusted source file", transformed)
+        self.assertIn("public import Lean\n\nimport Lean\nnamespace LeanDuetExtract", transformed)
+        self.assertNotIn('elab "#duet_extract ', transformed)
         self.assertLess(transformed.index("end LeanDuetExtract"), transformed.index("namespace Topology"))
         self.assertIn("#duet_trace  theorem compact", transformed)
         self.assertEqual(result["source"]["sha256"], digest)
