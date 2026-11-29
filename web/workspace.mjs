@@ -12,8 +12,8 @@ function replaceStep(source,id,fragment){
   return next;
 }
 
-function snapshot(base,drafts,notes,name,exploration,wording){
-  return {format:"leanduet-workspace",version:1,name,base:{lean:base.lean,prose:base.prose},drafts:{lean:drafts.lean,prose:drafts.prose},notes,...(exploration===undefined?{}:{exploration:validateExploration(exploration)}),...(wording===undefined?{}:{wording:validateWording(wording)})};
+function snapshot(base,drafts,notes,name,exploration,wording,mathDocument){
+  return {format:"leanduet-workspace",version:1,name,base:{lean:base.lean,prose:base.prose},drafts:{lean:drafts.lean,prose:drafts.prose},notes,...(exploration===undefined?{}:{exploration:validateExploration(exploration)}),...(wording===undefined?{}:{wording:validateWording(wording)}),...(mathDocument===undefined?{}:{mathDocument})};
 }
 
 function restore(data){
@@ -21,6 +21,7 @@ function restore(data){
   for(const v of [data.name,data.base?.lean,data.base?.prose,data.drafts?.lean,data.drafts?.prose,data.notes])if(typeof v!=="string"||v.length>131072)throw Error("Invalid or oversized workspace field.");
   const ir=parseLean(data.base.lean);
   if(renderProse(ir)!==data.base.prose)throw Error("Workspace base representations do not match.");
+  if(data.mathDocument!==undefined&&(typeof data.mathDocument!=="string"||data.mathDocument.length>262144))throw Error("Invalid or oversized mathematical document.");
   return {...data,ir,exploration:validateExploration(data.exploration),wording:validateWording(data.wording)};
 }
 

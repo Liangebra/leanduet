@@ -2,6 +2,50 @@
 
 Updated 2026-11-29 (UTC).
 
+## Current unmerged product work
+
+Branch `feat/math-document-authoring-20261129` is based on main after PR #115.
+It is not merged yet. This work takes on two first product paths that were
+missing from the earlier single-theorem workbench:
+
+- The left pane now has a persistent Markdown + LaTeX document model with
+  source, split preview and reading modes, safe MathML rendering for a useful
+  textbook subset, formula-source editing, local workspace persistence and
+  Markdown export. The document is deliberately not treated as a Lean proof.
+  It does not yet translate unrestricted Chinese into Lean. See
+  `docs/MATH_DOCUMENTS.md`.
+- **Open Lean project folder** reads a user-selected folder locally, indexes
+  Lake metadata, declarations and imports, and opens the selected source range
+  read-only. It is a lexical browser, not a Lake loader or Lean verifier. The
+  exact bounds and Riemann-hypothesis sample are recorded in
+  `docs/PROJECT_READER.md`.
+- For the unadapted `leanprover-community/riemann-hypothesis` source snapshot
+  `b18c37e`, the index processed 806 Lean files / 29,725,849 bytes in about
+  2.6 seconds in the local Node runtime. It found 22,413 named declarations,
+  including `riemannHypothesis` and `New.grh`. This measures only source
+  indexing; it is not a build, translation, or proof verification result.
+- The project's pinned Mathlib source
+  (`31ce06eaadf4a200c0e1407c5f10953cf606b8f8`) was inspected. It provides
+  `compactSpace_generateFrom_of_compl_mem` as an Alexander subbasis theorem in
+  FIP form. Mathlib's `isCompact_pi_infinite` follows the ultrafilter route,
+  so it is not an acceptable substitute for a user's Alexander proof.
+
+Validation so far: `node --test tests/*.test.mjs` passed 370/370; targeted
+Node syntax checks and Python compilation passed. The new Playwright checks for
+formula editing and a selected-folder project flow are in `tests/static_browser.py`,
+but they have not run in this workspace: the Playwright browser download
+returned HTTP 403, the system Chromium wrapper points to a missing binary, and
+the cloud browser could not access the local preview URL. Exact-head GitHub
+Actions is still required for browser acceptance. No end-to-end translation or
+browser screenshot is claimed.
+
+Next: obtain exact-head CI for this branch; fix any browser issues; then build
+the RH declaration narration path from Lean's project-aware elaboration data
+and a distinct Tychonoff sample that uses the confirmed Alexander/FIP API.
+Keep generated narrative, explicit source mapping, unresolved obligations and
+kernel status as separate fields. Do not call `isCompact_pi_infinite` to
+pretend the user's proof route has been formalized.
+
 ## Repository state
 
 - PR #109 (“Record proof-alignment corpus validation”) merged as

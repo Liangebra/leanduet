@@ -18,6 +18,8 @@ import {wordingFor,putWording,reattachWording} from './wording.mjs';
 import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
+import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
+import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
 const local=(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo');
 const staticProofs=new Map();let staticToolchain='';
@@ -35,16 +37,25 @@ const draftChoices=new Map();let draftChoiceVersion=0,draftIdentity=null;
 const draftSession=createDraftSession(),offlineSession=createDraftSession();
 function clearDraftChoices(){draftChoices.clear();draftIdentity=null;draftChoiceVersion++;}
 let ir,base,rev=0,notesRev=0,candidate=null,narrative=null,timer,selected=null,name='proof',exampleIndex=null,view='reading';
+let mathFormulaSelection=null,updatingMathFormula=false;
+let projectIndex=null,projectOrigin=null,projectActive=false,projectSelection=null,projectGeneration=0;
 const clean=()=>lean.value===base.lean&&prose.value===base.prose;
 const state=(id,label,kind='')=>{$(id).textContent=label;$(id).dataset.state=kind;};
 function notice(s,error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
-function persist(){clearTimeout(saveTimer);try{localStorage.setItem(KEY,JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording)));state('saveState','Saved locally','pass');}catch{state('saveState','Not saved','dirty');}}
+function persist(){clearTimeout(saveTimer);try{localStorage.setItem(KEY,JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value)));state('saveState','Saved locally','pass');}catch{state('saveState','Not saved','dirty');}}
 function persistSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,160);}
 window.addEventListener('pagehide',()=>{if(base)persist();});
 function invalidate({retainReading=false}={}){rev++;if(checkController){checkGeneration++;checkController.abort();checkController=null;$('check').disabled=false;}clearTimeout(liveTimer);clearTimeout(interpretTimer);interpretVersion++;lastTacticTrace=null;$('tacticTrace').replaceChildren();$('traceStatus').textContent=ui.t('Run an explicit capture to inspect this revision.');typedRoot=null;proofIndex=null;foldedPaths.clear();patchNode=null;patchCandidate=null;$('typedPatch').hidden=true;$('applyPatch').disabled=true;$('patchPreview').textContent='';if(retainReading){$('typedNarrative').classList.add('staleReading');$('typedTree').classList.add('staleReading');}else{$('typedNarrative').replaceChildren();$('typedTree').replaceChildren();$('typedNarrative').classList.remove('staleReading');$('typedTree').classList.remove('staleReading');}$('informathOutput').textContent='';$('typedStatus').textContent='Proof changed or not inspected. Run extraction for this revision.';candidate=null;narrative=null;$('accept').disabled=true;$('useNarrative').disabled=true;$('proposal').textContent='No proposal yet.';$('output').textContent='Run the local checker to see diagnostics for this revision.';state('verifyState','Not checked');if(!local){state('verifyState','Local server required');$('output').textContent='Browser-only demo. Run python server.py locally for verification.';}}
 function dirty(){state('leanDirty',lean.value===base.lean?'Synced':'Edited',lean.value===base.lean?'':'dirty');state('proseDirty',prose.value===base.prose?'Synced':'Edited',prose.value===base.prose?'':'dirty');gutter();if(!local)showStaticNarrative();}
 function gutter(){refreshEditor();$('gutter').textContent=lean.value.split('\n').map((_,i)=>i+1).join('\n');$('gutter').scrollTop=lean.scrollTop;$('cursor').textContent='Ln '+(lean.value.slice(0,lean.selectionStart).split('\n').length);}
 function element(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula);const formulas=$('mathPreview').querySelectorAll('[data-formula]').length;$('mathDocumentStatus').textContent='识别到 '+formulas+' 个公式 / '+formulas+' formula'+(formulas===1?'':'s')+' identified · 文档原文已保留，尚未转换或经 Lean 检查。 / Markdown and LaTeX source is preserved; not translated to or checked by Lean.';}
+  catch(error){$('mathPreview').replaceChildren();$('mathDocumentStatus').textContent='Document preview could not be refreshed: '+error.message;}}
+function selectMathFormula(range){mathFormulaSelection=range;$('mathFormulaEditor').hidden=false;$('mathFormulaSource').value=range.source;$('mathDocument').focus();$('mathDocument').setSelectionRange(range.start,range.end);$('mathFormulaSource').focus();}
+function editMathFormula(value){if(!mathFormulaSelection)return;const range=mathFormulaSelection,source=$('mathDocument').value,replacement=range.open+value+range.close;$('mathDocument').value=source.slice(0,range.start)+replacement+source.slice(range.end);mathFormulaSelection={...range,end:range.start+replacement.length,contentStart:range.start+range.open.length,contentEnd:range.start+range.open.length+value.length,source:value};updatingMathFormula=true;refreshMathDocument();updatingMathFormula=false;persistSoon();}
+function setMathDocumentMode(mode){$('mathDocumentWorkspace').dataset.mode=mode;for(const [id,value] of [['documentSourceMode','source'],['documentSplitMode','split'],['documentPreviewMode','preview']])$(id).setAttribute('aria-pressed',String(mode===value));}
+function setMathDocumentStatus(){refreshMathDocument();state('saveState','Edited','dirty');persistSoon();}
+function initMathDocument(){if(!$('mathDocument').value)$('mathDocument').value=STARTER_DOCUMENT;refreshMathDocument();setMathDocumentMode('split');}
 const resolutionLabels={
  'candidate-unverified':'Candidate generated · Lean not checked',
  'depends-on-open':'Depends on an open obligation',
@@ -82,7 +93,7 @@ function describe(n){
   const labels={intro:'Introduce',exact:'Conclude using',have:'Establish',apply:'Apply',rw:'Rewrite using',simp:'Simplify',show:'Show',refine:'Refine using',change:'Change the goal to',cases:'Split into cases on',induction:'Proceed by induction on',opaque:'Formal step'};
   return labels[n.kind]||n.label;
 }
-function setView(next){view=next;if(next==='notes')refreshStage();for(const key of ['reading','prose','typed','notes']){$(key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+function setView(next){if(projectActive&&next!=='project'){notice('Close the read-only project reader before returning to the current proof workspace.',true);return;}view=next;if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function selection(id,locate=false){
   if(!clean()){notice('Synchronize edits before navigating or editing a step.',true);return;}
   const n=ir.nodes.find(x=>x.id===id&&x.kind!=='blank');if(!n)return;
@@ -113,6 +124,16 @@ function reading(){
 function install(next,{save=true}={}){clearTimeout(timer);ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
 function sync(side){clearTimeout(timer);try{install(planSync(base,lean.value,prose.value,side).ir);}catch(e){notice(e.message,true);persist();}}
 for(const [el,side] of [[lean,'lean'],[prose,'prose']])el.addEventListener('input',()=>{clearTimeout(timer);invalidate({retainReading:true});$('stepEditor').hidden=true;$('editStep').disabled=true;dirty();notice('Unsynchronized edits · both drafts are retained.');persistSoon();if($('auto').checked)timer=setTimeout(()=>sync(side),450);});
+$('mathDocument').addEventListener('input',()=>{if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}setMathDocumentStatus();});
+$('mathFormulaSource').addEventListener('input',()=>editMathFormula($('mathFormulaSource').value));
+$('mathDocument').addEventListener('keydown',event=>{
+  const field=$('mathDocument'),start=field.selectionStart,end=field.selectionEnd;
+  if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();const insertion='$$\n\n$$';field.setRangeText(insertion,start,end,'end');field.setSelectionRange(start+3,start+3);field.dispatchEvent(new Event('input'));return;}
+  if(event.key==='Tab'){event.preventDefault();field.setRangeText('  ',start,end,'end');field.dispatchEvent(new Event('input'));return;}
+  if(event.key==='Enter'&&start===end){const line=field.value.slice(0,start).split('\n').at(-1),indent=/^\s*/.exec(line)?.[0]||'';if(indent){event.preventDefault();field.setRangeText('\n'+indent,start,end,'end');field.dispatchEvent(new Event('input'));}}
+});
+$('documentSourceMode').onclick=()=>setMathDocumentMode('source');$('documentSplitMode').onclick=()=>setMathDocumentMode('split');$('documentPreviewMode').onclick=()=>setMathDocumentMode('preview');
+$('downloadMathDocument').onclick=()=>download($('mathDocument').value,(name.replace(/\.[^.]+$/,'')||'proof')+'.md','text/markdown;charset=utf-8');
 notes.addEventListener('input',()=>{notesRev++;candidate=null;narrative=null;$('accept').disabled=true;$('useNarrative').disabled=true;$('proposal').textContent='Notes changed. Request a new proposal.';$('exploreStatus').textContent='Exploration edited independently of the proof.';refreshStage();persist();});
 for(const evt of ['click','keyup','scroll','select'])lean.addEventListener(evt,gutter);
 function cursorLink(){
@@ -123,23 +144,70 @@ function cursorLink(){
 }
 for(const evt of ['click','keyup'])lean.addEventListener(evt,cursorLink);
 $('focusMode').onclick=()=>{const active=$('focusMode').getAttribute('aria-pressed')!=='true';$('focusMode').setAttribute('aria-pressed',String(active));$('focusMode').textContent=active?'Show Lean':'Focus reading';document.body.classList.toggle('focus-reading',active);setView('reading');};
-$('newDoc').onclick=()=>{if(!mayReplace())return;name='Untitled proof';notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(parseLean('theorem my_theorem : True := by\n  sorry\n'));setView('reading');lean.focus();};
+$('newDoc').onclick=()=>{if(!mayReplace())return;name='Untitled proof';notes.value='';exploration=emptyExploration();wording=[];$('mathDocument').value=STARTER_DOCUMENT;mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem my_theorem : True := by\n  ?_\n'));refreshMathDocument();setView('document');$('mathDocument').focus();};
 $('stepInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('applyStep').click();}if(e.key==='Escape')$('cancelStep').click();});
 $('fromLean').onclick=()=>sync('lean');$('fromProse').onclick=()=>sync('prose');
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='project'&&!projectActive){$('projectDirectory').click();return;}setView(b.dataset.view);});
 $('editStep').onclick=startEdit;$('cancelStep').onclick=()=>{$('stepEditor').hidden=true;};
 $('stepMode').onchange=resetStepInput;
 $('applyStep').onclick=()=>{if(!clean()){notice('Synchronize changes first.',true);return;}try{const fragment=$('stepMode').value==='guided'?sentenceFragment($('stepInput').value):$('stepInput').value;const id=selected;install(replaceStep(lean.value,id,fragment));selection(id);}catch(e){notice(e.message,true);}};
 for(const [id,el,key] of [['revertLean',lean,'lean'],['revertProse',prose,'prose']])$(id).onclick=()=>{clearTimeout(timer);if(el.value!==base[key]&&!confirm('Discard unsynchronized changes on this side?'))return;el.value=base[key];invalidate();dirty();persist();notice('Reverted this side.');};
 $('adopt').onclick=()=>{try{const next=parseLean(lean.value);if(!confirm('Adopt this Lean source as a new baseline? This replaces the controlled-text draft. Export your workspace first if needed.'))return;install(next);}catch(e){notice(e.message,true);}};
-function mayReplace(){return (clean()&&!notes.value&&!exploration.items.length&&!wording.length&&authoredNarrative(base.lean)!==null)||confirm('Replace current workspace? Export it first to preserve both drafts and notes.');}
+function mayReplace(){const hasMathDraft=$('mathDocument').value.trim()&&$('mathDocument').value!==STARTER_DOCUMENT;return (!hasMathDraft&&clean()&&!notes.value&&!exploration.items.length&&!wording.length&&authoredNarrative(base.lean)!==null)||confirm('Replace current workspace? Export it first to preserve the math document and both Lean drafts.');}
 EXAMPLES.forEach((e,i)=>{const b=element('button',e.name,'example');b.onclick=()=>{if(!mayReplace())return;name=e.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();exampleIndex=i;install(parseLean(e.source));document.querySelectorAll('.example').forEach((x,j)=>x.classList.toggle('active',j===i));};$('examples').append(b);});
-function loadWorkspace(data){const r=restore(data);name=r.name;notes.value=r.notes;exploration=r.exploration;wording=r.wording;drawExploration();install(r.ir,{save:false});lean.value=r.drafts.lean;prose.value=r.drafts.prose;dirty();if(!clean())notice('Restored unsynchronized drafts. Synchronize from the edited side.');persist();}
+function loadWorkspace(data){const r=restore(data);name=r.name;notes.value=r.notes;exploration=r.exploration;wording=r.wording;$('mathDocument').value=r.mathDocument??STARTER_DOCUMENT;mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(r.ir,{save:false});lean.value=r.drafts.lean;prose.value=r.drafts.prose;refreshMathDocument();dirty();if(!clean())notice('Restored unsynchronized Lean drafts. Mathematical document text is separately preserved.');persist();}
+function projectRoleLabel(row){return row.role==='theorem'?'定理或引理 Theorem or lemma':row.role==='assumption'?'公理 / 假设 Axiom / assumption':'定义 Definition';}
+function renderProjectMetadata(){
+  const target=$('projectMetadata');target.replaceChildren();
+  const add=(label,value)=>{const item=element('span',undefined,'projectMetaItem');item.append(element('strong',label),document.createTextNode(value));target.append(item);};
+  add('Lean 工具链 Lean toolchain',projectIndex.metadata.toolchain||'not found');add('Lake 配置 Lake config',projectIndex.metadata.lakefile||'not found');
+  add('Lean 文件 Lean files',String(projectIndex.summary.leanFiles));add('声明 Declarations',String(projectIndex.summary.declarations));
+  add('公理 / 常量 Axioms / constants',String(projectIndex.summary.assumptions));add('显式 sorry/admit',String(projectIndex.summary.visibleIncomplete));
+  if(projectIndex.metadata.dependencies.length){const deps=projectIndex.metadata.dependencies.slice(0,6).map(item=>item.name).join(', ');add('Lake 依赖 Lake dependencies',deps+(projectIndex.metadata.dependencies.length>6?' …':''));}
+  if(projectIndex.metadata.manifestWarning)target.append(element('small',projectIndex.metadata.manifestWarning,'projectWarning'));
+}
+function renderProjectNavigation(){
+  if(!projectIndex)return;const query=$('projectFilter').value.trim().toLowerCase(),fileTarget=$('projectFiles'),declTarget=$('projectDeclarations');fileTarget.replaceChildren();declTarget.replaceChildren();
+  const matchingPaths=new Set(projectIndex.tree.filter(item=>item.type==='file'&&(!query||item.path.toLowerCase().includes(query))).map(item=>item.path));
+  for(const filePath of [...matchingPaths]){let prefix='';for(const part of filePath.split('/').slice(0,-1)){prefix=prefix?prefix+'/'+part:part;matchingPaths.add(prefix);}}
+  for(const item of projectIndex.tree){const isMatch=matchingPaths.has(item.path);if(!isMatch)continue;const button=element('button',item.name,item.type==='file'?'projectFile':'projectDirectoryRow');button.style.paddingLeft=(8+item.depth*12)+'px';button.title=item.path;if(item.path===projectSelection?.path)button.classList.add('selected');if(item.type==='file')button.onclick=()=>{projectSelection={path:item.path};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(item.path);};fileTarget.append(button);}
+  const rows=projectIndex.declarations.filter(row=>!query||`${row.qualifiedName} ${row.path} ${row.kind}`.toLowerCase().includes(query));
+  $('projectDeclarationCount').textContent=`${rows.length} found${rows.length>200?' · first 200 shown':''}`;
+  for(const row of rows.slice(0,200)){const button=element('button',undefined,'projectDeclaration');button.append(element('span',row.qualifiedName,'projectDeclarationName'),element('small',`${row.path}:${row.line} · ${projectRoleLabel(row)}${row.incomplete?' · sorry/admit':''}`));if(projectSelection?.declaration===row)button.classList.add('selected');button.onclick=()=>{projectSelection={path:row.path,declaration:row};renderProjectNavigation();showProjectDeclaration(row);loadProjectFile(row.path,row);};declTarget.append(button);}
+  if(!rows.length)declTarget.append(element('p',query?'没有匹配的声明。请调整搜索，或打开一个源码文件。 / No matching declarations.':'未索引到具名 Lean 声明。 / No named Lean declarations were indexed.','hint'));
+}
+function showProjectDeclaration(row){
+  const target=$('projectDeclarationDetail');target.replaceChildren();const title=element('strong',row.qualifiedName,'projectDetailName');target.append(title,element('span',`${row.kind} · ${row.path}:${row.line}`,'projectDetailMeta'));
+  let explanation;if(row.role==='assumption')explanation='该声明使用 Lean 关键字 '+row.kind+'。索引将它标记为假设；尚未检查后续声明是否依赖它。 / Declared with '+row.kind+'; its downstream dependencies were not checked.';else if(row.incomplete)explanation='该声明源码中含可见的 sorry/admit 标记，因此当前源码存在未完成证明义务。 / A visible sorry/admit token occurs in this declaration.';else if(row.role==='theorem')explanation='源码声明了定理或引理。LeanDuet 尚未 elaboration 该项目、检查依赖链或重建传统中文证明。 / The project, dependency chain, and Chinese proof narrative have not been checked or reconstructed.';else explanation='这是源码层面的定义；其定义体、依赖与占位符尚未经过 elaboration 或检查。 / The definition body and dependencies have not been elaborated or checked.';
+  target.append(element('p',explanation,'projectDetailStatus'));
+  if(row.incomplete)target.append(element('span','Unfinished proof marker found in the declaration source.','projectWarning'));
+}
+async function loadProjectFile(path,declaration=null){
+  const item=projectIndex?.filesByPath.get(path);if(!item)return;const generation=++projectGeneration;
+  $('projectProgress').textContent='正在打开 '+path+'… / Opening '+path+'…';
+  try{if(item.file.size>32*1024*1024)throw Error('Files larger than 32 MiB are indexed only by path and cannot be opened in this reader.');const source=await item.file.text();if(generation!==projectGeneration)return;
+    projectSelection={path,declaration};lean.value=source;lean.readOnly=true;$('codeFilename').textContent=path;$('codePaneTitle').textContent='项目源码 · 只读 Project source · read only';gutter();
+    if(declaration){const range=findDeclarationRange(source,declaration);lean.focus();lean.setSelectionRange(range.start,range.end);lean.scrollTop=Math.max(0,(declaration.startLine-3)*24);gutter();}
+    const rows=projectIndex.imports.filter(row=>row.path===path);$('projectImports').replaceChildren();$('projectImportCount').textContent=String(rows.length);
+    for(const row of rows){const button=element('button',row.resolved?`${row.module}  →  ${row.resolved}`:`${row.module}  · unresolved in selected folder`,'projectImport');if(row.resolved)button.onclick=()=>{projectSelection={path:row.resolved};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(row.resolved);};$('projectImports').append(button);}
+    $('projectProgress').textContent=`已打开 ${path} · 定位第 ${declaration?.line||1} 行 · 尚未编译 / Opened ${path} · line ${declaration?.line||1} selected · not compiled`;
+  }catch(error){$('projectProgress').textContent=error.message;}
+}
+function enterProjectReader(){
+  if(!projectOrigin)projectOrigin={lean:lean.value,readOnly:lean.readOnly,filename:$('codeFilename').textContent,title:$('codePaneTitle').textContent,view,docname:$('docname').textContent,theoremName:$('theoremName').textContent,theoremMeta:$('theoremMeta').textContent,verify:$('verifyState').textContent,verifyKind:$('verifyState').dataset.state,output:$('output').textContent,checkDisabled:$('check').disabled};
+  projectActive=true;document.body.classList.add('project-open');lean.readOnly=true;$('check').disabled=true;$('verifyState').textContent='项目未检查 Project not checked';$('verifyState').dataset.state='';$('output').textContent='浏览器项目阅读器仅索引源码，没有运行 Lake 或 Lean。 / Source indexed only; Lake and Lean were not run.';$('docname').textContent=projectIndex.rootName;$('theoremName').textContent='Lean project: '+projectIndex.rootName;$('theoremMeta').textContent=$('projectSummary').textContent;setView('project');
+}
+function leaveProjectReader(){
+  if(!projectActive)return;projectGeneration++;projectActive=false;document.body.classList.remove('project-open');const original=projectOrigin;projectOrigin=null;lean.value=original?.lean??lean.value;lean.readOnly=original?.readOnly??false;$('codeFilename').textContent=original?.filename||'proof.lean';$('codePaneTitle').textContent=original?.title||'Lean 4 source';$('docname').textContent=original?.docname||name;$('theoremName').textContent=original?.theoremName||'Proof';$('theoremMeta').textContent=original?.theoremMeta||'';$('check').disabled=original?.checkDisabled??false;$('verifyState').textContent=original?.verify||'Not checked';$('verifyState').dataset.state=original?.verifyKind||'';$('output').textContent=original?.output||'Run the local checker to see diagnostics for this revision.';projectIndex=null;projectSelection=null;$('projectName').textContent='No project open';$('projectSummary').textContent='Choose a Lean project folder to index its source files, declarations and Lake metadata.';$('projectFilter').value='';$('projectFiles').replaceChildren();$('projectDeclarations').replaceChildren();$('projectImports').replaceChildren();gutter();dirty();setView(original?.view||'reading');notice('已返回此前的证明工作区。 / Returned to the previous proof workspace.');
+}
+$('openProject').onclick=()=>$('projectDirectory').click();
+$('projectDirectory').onchange=async()=>{const files=Array.from($('projectDirectory').files||[]);if(!files.length)return;const generation=++projectGeneration;$('projectProgress').textContent='正在读取项目元数据并索引 Lean 声明… / Reading project metadata and indexing Lean declarations…';try{const next=await indexLeanProject(files,{onProgress:event=>{$('projectProgress').textContent=`索引 ${event.scanned}/${event.total} 个 Lean 文件 · ${event.path} / Indexing ${event.scanned}/${event.total} Lean files`;}});if(generation!==projectGeneration)return;projectIndex=next;$('projectName').textContent=next.rootName;$('projectSummary').textContent=`已索引 ${next.summary.leanFiles} 个 Lean 文件、${next.summary.declarations} 个声明、${Math.round(next.summary.sourceBytes/1048576)} MiB 源码；未运行项目构建。 / Indexed ${next.summary.leanFiles} Lean files, ${next.summary.declarations} declarations, ${Math.round(next.summary.sourceBytes/1048576)} MiB; no build run.`;$('projectFilter').value='';renderProjectMetadata();renderProjectNavigation();enterProjectReader();const first=next.leanPaths[0];if(first)await loadProjectFile(first);else $('projectProgress').textContent='No .lean files were found.';notice('项目源码已在浏览器本地索引；声明与证明状态未经 Lean 检查。 / Project source indexed locally; declarations and proofs are not Lean-checked.');}catch(error){$('projectProgress').textContent=error.message;notice(error.message,true);}finally{$('projectDirectory').value='';}};
+$('projectFilter').addEventListener('input',renderProjectNavigation);$('closeProject').onclick=leaveProjectReader;
 $('open').onclick=()=>$('file').click();
-$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f||!mayReplace())return;if(f.size>1024*1024)throw Error('File exceeds 1 MiB.');const s=await f.text();if(f.name.endsWith('.json'))loadWorkspace(JSON.parse(s));else{const next=parseLean(s.replace(/\r\n/g,'\n'));name=f.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(next);}}catch(e){notice(e.message,true);}finally{$('file').value='';}};
+$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f||!mayReplace())return;if(f.size>1024*1024)throw Error('File exceeds 1 MiB.');const s=await f.text();if(f.name.endsWith('.json'))loadWorkspace(JSON.parse(s));else if(/\.(?:md|markdown)$/i.test(f.name)){if(s.length>262144)throw Error('Math document exceeds 256 KiB.');name=f.name;$('mathDocument').value=s;notes.value='';exploration=emptyExploration();wording=[];mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem imported_document : True := by\n  ?_\n'));refreshMathDocument();setView('document');notice('Markdown opened as an editable mathematical document. Its prose has not been translated into Lean.');}else{const next=parseLean(s.replace(/\r\n/g,'\n'));name=f.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(next);setView('reading');}}catch(e){notice(e.message,true);}finally{$('file').value='';}};
 function download(content,filename,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 $('download').onclick=()=>download(lean.value,'proof.lean','text/plain');
-$('saveDoc').onclick=()=>download(JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording),null,2),'proof.leanduet.json','application/json');
+$('saveDoc').onclick=()=>download(JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value),null,2),'proof.leanduet.json','application/json');
 $('exportNotes').onclick=()=>download(notes.value+(exploration.items.length?'\n\n## Working objects (unverified)\n\n'+explorationMarkdown(exploration):''),'exploration.md','text/markdown;charset=utf-8');
 function drawExploration(){
   const target=$('exploreObjects');target.replaceChildren();
@@ -772,6 +840,7 @@ $('useNarrative').onclick=()=>{if(narrative)appendNotes('### AI explanation — 
 function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem(THEME,t);}catch{}}
 $('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 try{theme(localStorage.getItem(THEME)||'light');}catch{theme('light');}
+initMathDocument();
 try{const saved=localStorage.getItem(KEY);if(saved)loadWorkspace(JSON.parse(saved));else{name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source));}}catch(e){name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source),{save:false});notice('Saved workspace could not be restored: '+e.message+'. Original storage retained until the next edit.',true);}
 
 $('envState').textContent=local?'Local workspace':'Static demo · checker and AI require local server';

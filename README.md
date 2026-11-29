@@ -26,10 +26,12 @@ To use an existing Lean or Mathlib project, build its dependencies first, then r
 python server.py --project /path/to/project
 ```
 
-The [online editor](https://liangebra.github.io/leanduet/) is a static demo. Run the local server for Lean verification, typed proof inspection and library search.
+The [online editor](https://liangebra.github.io/leanduet/) is a static demo. **Open Lean project folder** indexes a selected directory locally for source browsing; it does not upload, build, translate or verify that project. Run the local server for Lean verification, typed proof inspection and library search. See [project reader limits](docs/PROJECT_READER.md).
 
 ### Workbench
 
+- Create or open a Markdown + LaTeX mathematical document in the left pane. Switch among source, split preview and reading views; click a rendered formula to edit its LaTeX source. Unsupported formulas remain visible as source. This document editor does not yet translate unrestricted prose into Lean.
+- Open an existing Lean project folder for searchable files, Lake metadata, declaration lists and import navigation. A declaration opens its source range read-only; project-wide Chinese proof narration and Lean checking are not implemented yet.
 - Read a mathematical proof next to its Lean source, with native Lean completion (Ctrl+Space), or switch to a notebook layout.
 - Inspect elaborated proof terms, local hypotheses and their types.
 - Capture actual tactic ranges, goal states and local references on demand with the local Lean backend; see [the trace schema](docs/INFOTREE_TRACE.md).
@@ -53,7 +55,7 @@ For the formal models and current experiments, see [research notes](docs/RESEARC
 
 ### Status
 
-LeanDuet is an early research prototype. It handles a restricted single-theorem source format. Natural-language editing uses a controlled grammar; unrestricted prose, arbitrary inductive case analysis, full-project LSP, universe-polymorphic export and source-preserving semantic edits remain open. The local service is not a sandbox: run trusted Lean code only. AI and Informath are optional; see [configuration](docs/CONFIGURATION.md).
+LeanDuet is an early research prototype. Its proof synchronizer handles a restricted single-theorem source format; project browsing is a separate read-only lexical index. Natural-language editing into Lean still uses a controlled grammar; unrestricted prose conversion, Chinese narration of large Lean proofs, arbitrary inductive case analysis, project-aware LSP, universe-polymorphic export and source-preserving semantic edits remain open. The local service is not a sandbox: run trusted Lean code only. AI and Informath are optional; see [configuration](docs/CONFIGURATION.md).
 
 ### Contributing
 
