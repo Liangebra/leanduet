@@ -76,6 +76,7 @@ with subprocess.Popen(
             expect(page.locator("#typedNarrative")).to_contain_text("假设 h")
             expect(page.locator("#typedNarrative")).to_contain_text("传递公理")
             expect(page.locator(".projectAxioms code")).to_have_text("[]")
+            expect(page.locator("#typedStatus")).to_contain_text("no transitive axioms")
             expect(page.locator("#verifyState")).to_contain_text("Project not checked")
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)

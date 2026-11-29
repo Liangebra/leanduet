@@ -280,7 +280,11 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             raw_axioms = audits[0].group(2)
             axioms = [item.strip() for item in raw_axioms.split(",") if item.strip()] if raw_axioms else []
             has_sorry = "sorryAx" in axioms
-            result["proofStatus"] = "contains_sorryAx" if has_sorry else "lean_checked_with_axioms"
+            result["proofStatus"] = (
+                "contains_sorryAx" if has_sorry
+                else "lean_checked_with_axioms" if axioms
+                else "lean_checked_no_axioms"
+            )
             result["axioms"] = axioms
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
