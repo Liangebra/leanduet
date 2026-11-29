@@ -513,12 +513,17 @@ theorem reindexFormula_id {n : Nat} (p : Formula n) :
 theorem reindexFormula_comp {n m k : Nat} (p : Formula n)
     (r : Fin n → Fin m) (s : Fin m → Fin k) :
     reindexFormula s (reindexFormula r p) = reindexFormula (s ∘ r) p := by
-  simp only [reindexFormula, substFormula_comp]
+  change
+    substFormula (fun i => NatExpr.var (s i))
+      (substFormula (fun i => NatExpr.var (r i)) p) =
+    substFormula (fun i => NatExpr.var (s (r i))) p
+  rw [substFormula_comp]
+  rfl
 
 /-- A finite equivalence transports formula slots without identifying distinct
     objects. Reindexing by it and then its inverse recovers the original
     formula. -/
-theorem reindexFormula_equiv_symm {n m : Nat} (e : Fin n ≃ Fin m)
+theorem reindexFormula_equiv_symm {n m : Nat} (e : Equiv (Fin n) (Fin m))
     (p : Formula n) :
     reindexFormula e.symm (reindexFormula e p) = p := by
   rw [reindexFormula_comp]
@@ -527,7 +532,7 @@ theorem reindexFormula_equiv_symm {n m : Nat} (e : Fin n ≃ Fin m)
     exact e.symm_apply_apply i
   rw [inverse, reindexFormula_id]
 
-theorem reindexFormula_symm_equiv {n m : Nat} (e : Fin n ≃ Fin m)
+theorem reindexFormula_symm_equiv {n m : Nat} (e : Equiv (Fin n) (Fin m))
     (p : Formula m) :
     reindexFormula e (reindexFormula e.symm p) = p := by
   rw [reindexFormula_comp]
