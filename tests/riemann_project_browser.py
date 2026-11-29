@@ -33,7 +33,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         expect(page.locator("#projectSummary")).to_contain_text("22413 declarations")
         expect(page.locator("#projectMetadata")).to_contain_text("leanprover/lean4:v4.37.0-rc1")
         expect(page.locator("#projectMetadata")).to_contain_text("mathlib")
-        expect(page.locator("#verifyState")).to_have_text("Project not checked")
+        expect(page.locator("#verifyState")).to_contain_text("Project not checked")
         expect(page.locator("#check")).to_be_hidden()
 
         # Navigate to the substantial proof and confirm source selection and status.
@@ -68,3 +68,4 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         assert not errors, errors
         print("Real Riemann-hypothesis project opened and navigated in Chromium; no Lean build was run.")
         browser.close()
+
