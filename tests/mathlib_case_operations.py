@@ -16,7 +16,7 @@ from semantic import infer_chain
 header = """theorem max_bound_from_disjunction
     (a b c : Nat) (h : a ≤ b ∨ a ≤ c)
     (leftMax : b ≤ max b c) (rightMax : c ≤ max b c) : a ≤ max b c"""
-source = "import Mathlib.Data.Nat.Max\n\n" + header + """ := by
+source = "import Mathlib.Data.Nat.Basic\n\n" + header + """ := by
   cases h with
   | inl hab => exact le_trans hab leftMax
   | inr hac => exact le_trans hac rightMax
@@ -70,7 +70,7 @@ actual_result = """theorem max_bound_from_disjunction_actual
 with TemporaryDirectory() as tmp:
     target = Path(tmp) / "MaxBoundFromDisjunction.lean"
     target.write_text(
-        "import Mathlib.Data.Nat.Max\n\n" + generated + "\n" + actual_result,
+        "import Mathlib.Data.Nat.Basic\n\n" + generated + "\n" + actual_result,
         encoding="utf-8")
     subprocess.run(["lake", "env", "lean", str(target)], cwd=project, check=True)
 
@@ -88,7 +88,7 @@ def browser_steps(script, label):
 
 negation_header = """theorem not_and_from_map
     (P Q : Prop) (h : (P ∧ Q) → False) : ¬ (P ∧ Q)"""
-negation_source = "import Mathlib.Data.Nat.Max\n\n" + negation_header + """ := by
+negation_source = "import Mathlib.Data.Nat.Basic\n\n" + negation_header + """ := by
   intro hpq
   exact h hpq
 """
@@ -111,7 +111,7 @@ assert "Classical.byContradiction" not in negation_candidate["term"], negation_c
 
 contradiction_header = """theorem false_from_opposite_facts
     (P : Prop) (hp : P) (hnp : ¬ P) : False"""
-contradiction_source = "import Mathlib.Data.Nat.Max\n\n" + contradiction_header + """ := by
+contradiction_source = "import Mathlib.Data.Nat.Basic\n\n" + contradiction_header + """ := by
   exact hnp hp
 """
 contradiction_script = """
@@ -130,7 +130,7 @@ assert contradiction_candidate["status"] == "inferred", contradiction_candidate
 
 classical_header = """theorem double_negation_classical
     (P : Prop) (hnn : ¬ ¬ P) : P"""
-classical_source = "import Mathlib.Data.Nat.Max\n\n" + classical_header + """ := by
+classical_source = "import Mathlib.Data.Nat.Basic\n\n" + classical_header + """ := by
   classical
   exact Classical.byContradiction (fun hn => hnn hn)
 """
@@ -160,7 +160,7 @@ logic_generated = "\n\n".join([
 ]) + "\n"
 with TemporaryDirectory() as tmp:
     target = Path(tmp) / "LogicOperations.lean"
-    target.write_text("import Mathlib.Data.Nat.Max\n\n" + logic_generated, encoding="utf-8")
+    target.write_text("import Mathlib.Data.Nat.Basic\n\n" + logic_generated, encoding="utf-8")
     subprocess.run(["lake", "env", "lean", str(target)], cwd=project, check=True)
 
 print("Mathlib logic: browser candidates compile; intuitionistic negation and classical reductio remain distinct")
