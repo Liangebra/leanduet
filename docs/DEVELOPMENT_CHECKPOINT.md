@@ -291,26 +291,27 @@ See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
 
 ## Active continuation (2026-11-29)
 
-- PR #106 merged as `9469a4fb63c48de4c7fe42ce8af77667a30dbcac`. Exact-head
-  Tests run `46216324759` and pinned Mathlib run `46216324642` passed. Edits
-  to the Lean counterexample file and both Mathlib JSON fixtures now trigger
-  the pinned integration workflow.
 - PR #105 merged as `44e266063f53eacd694e32bd8d2462ccc93f4e6e`; exact-head
   Tests run `46215769055` passed.
-- PR #107 was closed without merge after its first Node run exposed a mistaken
-  test assumption: graph dependencies include claim variables as well as
-  proof premises. The fixture now records these views separately.
-- PR #108 is the final source-range alignment candidate. It maps an explicit
-  mathematical sentence to the unique `S.add_mem h2 hy` occurrence, records
-  the pinned Lean/Mathlib versions, and keeps the general prose's ambiguity
-  between same-typed witnesses visible. Its exact-head checks are tracked on
-  PR #108; earlier PR #107 runs do not validate this final head.
-- Issue #9's corpus covers topology, dependent witnesses, submodule addition
-  and derivatives, including same-typed premises and local-let refactoring.
-  Issue #2 remains open for independent human review of the candidate prose
-  alignment.
-- Next: finish PR #108 exact-head checks and review its merge result; then
-  assess whether Issue #9 acceptance is met. Continue Issue #4 only with
-  conservative identity matches and cold-versus-incremental equality checks;
-  keep stage 2 proof-scope work ahead of broader parsing, as in
-  `IMPLEMENTATION_ORDER.md`.
+- PR #106 merged as `9469a4fb63c48de4c7fe42ce8af77667a30dbcac`; exact-head
+  Tests run `46216324759` and pinned Mathlib run `46216324642` passed.
+  Changes to the Lean counterexample file and both Mathlib JSON fixtures now
+  trigger the pinned integration workflow.
+- PR #108 merged as `76054d0fcf5847c8cdf83b51b05611fae22aadef`. On final head
+  `6e204eca1286475dc6359c12a8b0a60202a24ff2`, full Tests run
+  `46218466014` and pinned Mathlib run `46218466023` passed. It adds one
+  source-range alignment candidate for submodule addition and closes Issue #9.
+- The alignment distinguishes explicit rule premises `h2` and `hy` from
+  claim references `S`, `x`, and `y`; unused same-typed `h1` remains
+  excluded. The general prose does not select between `h1` and `h2`; only
+  the explicit aligned sentence names `h2`. This remains a curated candidate,
+  not a general semantic lens or a human-reviewed result.
+- Issue #2 remains open because narrative fidelity still requires independent
+  human review. PR #107 was a superseded, unmerged attempt; its initial test
+  caught an assertion that confused claim dependencies with proof premises.
+- Next: keep stage 2 scope/context work first; continue Issue #4 only with
+  conservative identity evidence and cold-versus-incremental result equality.
+  Then broaden stage 3 from type candidates to operation-structure candidates
+  under explicit budgets and unresolved-state reporting. Keep stage 6 claims
+  bounded to checked local correspondences until reviewed mappings and genuine
+  two-way edit laws exist, following `IMPLEMENTATION_ORDER.md`.
