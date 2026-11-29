@@ -1,5 +1,6 @@
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Constructions
+import Mathlib.Topology.Order
 
 open Set TopologicalSpace Function
 
@@ -24,10 +25,20 @@ theorem compactSpace_pi_via_alexander
   have htop : Pi.topologicalSpace = TopologicalSpace.generateFrom S := by
     change (⨅ i, TopologicalSpace.induced (eval i) (inferInstance : TopologicalSpace (X i))) =
       TopologicalSpace.generateFrom S
-    simp only [← TopologicalSpace.generateFrom_setOfPred_isOpen,
-      TopologicalSpace.induced_generateFrom_eq]
-    rw [← TopologicalSpace.generateFrom_iUnion]
-    rfl
+    have hfactor (i : ι) : (inferInstance : TopologicalSpace (X i)) =
+        TopologicalSpace.generateFrom {U : Set (X i) | IsOpen U} := by
+      symm
+      exact TopologicalSpace.generateFrom_setOfPred_isOpen _
+    calc
+      (⨅ i, TopologicalSpace.induced (eval i) (inferInstance : TopologicalSpace (X i))) =
+          ⨅ i, TopologicalSpace.generateFrom
+            (eval i ⁻¹' '' {U : Set (X i) | IsOpen U}) := by
+        congr 1
+        funext i
+        rw [hfactor i, TopologicalSpace.induced_generateFrom_eq]
+      _ = TopologicalSpace.generateFrom S := by
+        rw [← TopologicalSpace.generateFrom_iUnion]
+        rfl
 
   -- Alexander reduces compactness to finite subcovers by this subbasis.
   apply compactSpace_generateFrom htop
@@ -57,7 +68,8 @@ theorem compactSpace_pi_via_alexander
     have hrep : ∀ t : QType, ∃ p : Set (∀ i, X i), ∃ U : Set (X i),
         p ∈ P ∧ IsOpen U ∧ p = eval i ⁻¹' U ∧ t.1 = Uᶜ := by
       intro t
-      exact hQ t.property
+      rcases hQ t.property with ⟨p, hp, U, hU, hpU, htU⟩
+      exact ⟨p, U, hp, hU, hpU, htU⟩
     choose p U hrepData using hrep
     let P' : Set (Set (∀ i, X i)) := Set.range p
     have hP'sub : P' ⊆ P := by
@@ -72,7 +84,7 @@ theorem compactSpace_pi_via_alexander
         constructor
         · intro _
           trivial
-        · exact hbad x
+        · exact fun _ => hbad x
       exact (hno P' hP'sub hP'finite) hEq
     obtain ⟨x, hx⟩ := hpoint
     refine ⟨x i, ?_⟩
@@ -90,7 +102,7 @@ theorem compactSpace_pi_via_alexander
       exact mem_preimage.mpr hxiU
     change x i ∈ qt.1
     rw [htU]
-    exact mem_compl_iff.mpr hxi_not_U
+    exact hxi_not_U
 
   have hsectionInter (i : ι) : (⋂₀ sections i).Nonempty :=
     CompactSpace.nonempty_sInter (hsectionsClosed i) (hsectionsFIP i)
