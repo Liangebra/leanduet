@@ -426,7 +426,7 @@ test('an explicit element-operation choice survives only a semantics-preserving 
  assert.equal(current.ids.get('line:1'),previous.ids.get('line:1'),
   'the introduction is the same operation over an alpha-renamed local binder');
  assert.equal(current.ids.get('line:2'),previous.ids.get('line:2'),
-  'the later proof use is reconciled through that binder identity');
+  JSON.stringify({old:previous.graph.nodes,new:renamed.graph.nodes,oldIds:[...previous.ids],newIds:[...current.ids]},null,2));
  assert.deepEqual([...migrateDraftChoices(previous,current,choices)],
   [[1,renamedUniversal.choice]],
   'only the selected interpretation migrates; it is not guessed from candidate position');
