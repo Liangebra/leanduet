@@ -97,6 +97,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/project-extract':
                 return self.send_json(200,semantic.extract_project_declaration(
                     self.project,data.get('path'),data.get('declaration'),data.get('sha256')))
+            if self.path=='/api/project-trace':
+                return self.send_json(200,semantic.trace_project_declaration(
+                    self.project,data.get('path'),data.get('declaration'),data.get('sha256')))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')
             if self.path=='/api/completion': return self.send_json(200,lean_lsp.complete(source,data.get('line'),data.get('character'),self.project))

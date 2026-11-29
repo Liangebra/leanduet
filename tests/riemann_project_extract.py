@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from semantic import extract_project_declaration
+from semantic import extract_project_declaration, trace_project_declaration
 
 project = Path(sys.argv[1]).resolve()
 cases = [
@@ -41,3 +41,21 @@ for path, declaration, module in cases:
         f"source_mapping={result['proofSourceMapping']}",
         flush=True,
     )
+    if declaration == "New.grh":
+        traced = trace_project_declaration(
+            project, path, declaration, hashlib.sha256(source).hexdigest()
+        )
+        assert traced["traceStatus"] == "source_reelaborated", traced
+        assert traced["source"]["sha256"] == hashlib.sha256(source).hexdigest(), traced["source"]
+        assert traced["tacticObservationCount"] > 0, traced
+        ranges = [item.get("sourceRange") for item in traced["tactics"]]
+        ranges = [item for item in ranges if item is not None]
+        assert ranges, traced["tactics"]
+        for source_range in ranges:
+            assert 0 <= source_range["startByte"] < source_range["endByte"] <= len(source)
+            assert source[source_range["startByte"] : source_range["endByte"]].decode("utf-8", errors="strict").strip()
+        print(
+            f"{declaration}: source_tactic_observations={traced['tacticObservationCount']}; "
+            f"mapped_ranges={len(ranges)}; proof_status={traced['proofStatus']}; axioms={traced['axioms']}",
+            flush=True,
+        )
