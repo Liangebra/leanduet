@@ -31,14 +31,14 @@ compact_digest=hashlib.sha256(compact_file.read_bytes()).hexdigest()
 project_result=extract_project_declaration(
     project,
     "Mathlib/Topology/Compactness/Compact.lean",
-    "CompactSpace.iInter_nonempty",
+    "IsCompact.inter_iInter_nonempty",
     compact_digest,
 )
-assert project_result["declaration"]=="CompactSpace.iInter_nonempty",project_result
+assert project_result["declaration"]=="IsCompact.inter_iInter_nonempty",project_result
 assert project_result["source"]["module"]=="Mathlib.Topology.Compactness.Compact",project_result
 assert project_result["tree"]["kind"] in {"apply","opaque","reference","introduce","assume"},project_result
 assert "sorryAx" not in project_result["axioms"],project_result["axioms"]
-print("Mathlib project reader: imported CompactSpace.iInter_nonempty elaborated and transitive axioms audited")
+print("Mathlib project reader: imported IsCompact.inter_iInter_nonempty elaborated and transitive axioms audited")
 
 tree=extract(source,project)["tree"]
 node=next(n for n in walk(tree) if n.get("reference")=="IsCompact.image")

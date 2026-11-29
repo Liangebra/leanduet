@@ -93,10 +93,11 @@ are explicit current prototype bounds.
 The end-to-end fixture builds and imports declarations from a small Lake
 project, including a theorem that uses a cross-file helper, a local `have`,
 and a type-class binder. The pinned Mathlib integration also imports
-`CompactSpace.iInter_nonempty` from the actual Mathlib source tree and checks
-that Lean emits a transitive axiom audit. The browser-only RH acceptance opens
-the unadapted project in Chromium; the selected-module extraction workflow is
-being added separately and must pass against the pinned upstream snapshot.
+`IsCompact.inter_iInter_nonempty` from the actual Mathlib 4.19 source tree
+and checks that Lean emits a transitive axiom audit. The browser-only RH
+acceptance opens the unadapted project in Chromium. The selected-module
+extraction workflow is being added separately and must pass against the pinned
+upstream snapshot.
 These cases do not yet meet the polished A2/A3 narrative and source-alignment
 acceptance criteria.
 
