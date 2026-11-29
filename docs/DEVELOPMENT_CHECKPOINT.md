@@ -40,19 +40,45 @@ inferences from Lean terms, not recovered tactic intent. The prototype must
 still be tested against selected RH declarations at the pinned project
 revision, and it does not yet provide tactic-to-paragraph source alignment.
 
-Locally, the follow-up branch passes 40 Python tests, 373 Node tests, syntax
-checks, and `git diff --check`; the new Chromium and pinned RH extraction
-workflows still need exact-head CI. Local Chromium and Lean/Lake are not
-available in this workspace, so those acceptance claims must come from the
-remote jobs. No A2/A3 polished proof, free Chinese-to-Lean conversion, or
-Zhang-textbook translation is claimed.
+PR #118 is open at head `d1555d1e1b3fed0ed9ef768c0beb5bbc5af17c23`, pinned to
+the upstream RH main snapshot observed on 2026-11-29. Exact-head Runs
+`46267947823` (selected RH module build/extraction) and `46267947847` (full
+Tests including Chromium) are still in progress; pinned Mathlib run
+`46267947843` passed. Do not merge #118 until the two running jobs finish and
+their outputs are reviewed.
 
-Next: finish exact-head project-reader/extraction CI, inspect the actual
-`riemannHypothesis` and `New.grh` outputs, and record their proof-tree limits,
-axioms, unresolved obligations, and source mapping. Then connect the existing
-Markdown document to partial natural-language candidates and a persistent
-proof-obligation view. Continue to avoid direct use of `isCompact_pi_infinite`
-as a substitute for the independent Alexander proof route.
+A stacked, not-yet-pushed branch `research/source-tactic-trace` now prototypes
+the next source-provenance step. It re-elaborates a temporary copy of the
+selected file in its real Lake environment, wraps only the chosen theorem in
+the existing InfoTree command, remaps tactic ranges back through inserted
+bytes to the exact browser-selected UTF-8 source, exposes goal/context/reference
+observations in the project panel, and keeps the `sorryAx` audit separate. It
+adds fixture browser coverage and a pinned RH `New.grh` trace acceptance. Local
+Python checks (43 tests), Node tests (373), syntax checks, and `git diff
+--check` pass. This workspace has no `lean` or `lake`; Lean and Chromium
+acceptance for this branch are unrun, so the feature must not be merged until
+the exact-head browser fixture and current pinned RH workflow pass. The trace
+is still tactic/source provenance, not a Chinese proof narrative.
+
+External design comparison is recorded in `research/MATHEMATICAL_LANGUAGE_SYSTEMS.md`.
+It recommends a partial identity-aware mapping between Lean expressions,
+discourse nodes, and Chinese wording; it specifically rejects treating either
+Naproche's controlled language or Informath's existing language coverage as
+the user's only input route.
+
+No A2/A3 polished proof, free Chinese-to-Lean conversion, or Zhang-textbook
+translation is claimed. The browser-verified Markdown/LaTeX editor and
+project-folder reader are live on the deployed site; the editor still does
+not synchronize document prose into Lean.
+
+Next: finish and review #118 CI; merge only if the pinned source build,
+extraction, axiom audit, full browser suite, and main Pages deployment succeed.
+Then turn the source-trace prototype into a stacked PR, inspect exact tactic
+range and context output for RH `New.grh`, and compare it with the imported
+proof-term tree. After that, connect the Markdown document to partial
+natural-language candidates and persistent proof obligations. Continue to
+avoid direct use of `isCompact_pi_infinite` as a substitute for the independent
+Alexander proof route.
 
 ## Repository state
 
