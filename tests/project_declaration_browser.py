@@ -48,7 +48,7 @@ with subprocess.Popen(
             expect(declaration).to_be_visible()
             declaration.click()
             expect(page.locator("#lean")).to_have_attribute("readonly", "")
-            expect(page.locator("#lean")).to_contain_text("theorem importedIdentity")
+            expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
             page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
@@ -65,7 +65,7 @@ with subprocess.Popen(
             expect(page.locator("#projectProofBack")).to_be_visible()
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
-            expect(page.locator("#lean")).to_contain_text("theorem importedIdentity")
+            expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
             page.locator("#projectFilter").fill("Sample.importedIdentityViaHelper")
             helper_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.importedIdentityViaHelper").first
             helper_theorem.click()
@@ -77,7 +77,7 @@ with subprocess.Popen(
             page.locator("#typedNarrative .projectReferenceJump").click()
             expect(page.locator("#projectView")).to_be_visible()
             expect(page.locator(".projectDetailName")).to_have_text("Sample.identityLemma")
-            expect(page.locator("#lean")).to_contain_text("theorem identityLemma")
+            expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem identityLemma"))
 
             # Recover the mathematical role of a tactic-level `have` from its
             # elaborated proof term instead of calling every local binding a let.
