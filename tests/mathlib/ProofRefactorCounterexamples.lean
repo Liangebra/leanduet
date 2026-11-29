@@ -5,6 +5,9 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 /-!
 # Proof-refactoring counterexample: same-type premises and local lets
 
+This fixture is checked with `leanprover/lean4:v4.19.0` from the root
+`lean-toolchain` and Mathlib `v4.19.0`.
+
 The mathematical subterm selected for abstraction is
 `IsCompact.image h2 hf`.  The two local assumptions `h1` and `h2` have
 the same proposition type, but the proof uses only the identity of `h2`.
@@ -66,8 +69,7 @@ Human proof: `h2` gives x ∈ S and `hy` gives y ∈ S; the defining closure of
 S under addition gives x + y ∈ S. The distinct assumption `h1` has the same
 type as `h2`, but is not the premise selected by this proof.
 
-The selected
-subterm is `S.add_mem h2 hy`. Its expected dependency closure contains R, M,
+The selected subterm is `S.add_mem h2 hy`. Its expected dependency closure contains R, M,
 S, x, y, h2, hy, and the required algebraic structure instances; it excludes
 the same-typed but unused h1. The local-let variant keeps the same conclusion
 but changes the elaborated proof shape.
