@@ -18,20 +18,29 @@ Updated 2026-11-29 (UTC).
   caller-supplied IDs. This does not implement general node reconciliation or
   two-sided edit conflict resolution. The post-merge Pages deployment `46224323560` and main Tests run
   `46224323562` both passed; the main suite completed all 29 steps.
-- PR #111 (“Preserve element-operation choices across binder renames”) merged
-  as `ccc86a515c05859f5b537b20be66e0951b37550c`. Exact-head Tests run
-  `46225547594` passed on head `16b7bf41cdf148aecb10e84be4bcb47bfc63cc3e`.
-  The browser path selects between universal introduction and existential
-  extraction, renames the request binder and later proof use, and checks the
-  resulting Lean term. A changed property retires the selection. The migration
-  rule remains limited to the supported formula grammar and does not claim
-  general alpha-equivalence or a bidirectional lens. Post-merge main Tests
-  run `46227064947` is in progress; Pages deployment `46227064944` passed.
-- Current follow-up branch `test/sync-conflict-on-current-main-20261129`
-  adds browser coverage that both sync directions refuse concurrent edits,
-  preserve the two text buffers and dirty states, and restore both drafts after
-  a workspace reload. It is being prepared against the merged #111 tree so the
-  exact-head run covers the combined editor state.
+- PR #111 (“Preserve element-operation choices across binder renames”)
+  merged as `ccc86a515c05859f5b537b20be66e0951b37550c`. Exact-head Tests run
+  `46225547594` passed on head
+  `16b7bf41cdf148aecb10e84be4bcb47bfc63cc3e`. The bounded browser path
+  preserves a universal/existential element-operation choice through a binder
+  rename and retires it when the property changes. Post-merge main Tests run
+  `46227064947` passed all 29 steps; Pages run `46227064944` passed.
+- PR #113 (“Verify concurrent edit conflicts preserve both drafts”) merged as
+  `4d57aef0239c3dd0d49e2b9fbbe8f5a1286c2b5d`. Exact-head Tests run
+  `46227542798` passed on head
+  `507bd48efa0d40dd3b56c4102d2059a3a10f7847`. Its browser regression
+  confirms that both sync directions refuse overwriting simultaneous edits,
+  keep both dirty drafts, and recover them after workspace reload. Post-merge
+  main Tests run `46229164138` passed all 29 steps; Pages run
+  `46229164141` passed.
+- PR #114 (“Test identity across safe proof-row moves”) merged as
+  `26b429071b13aa02f2c73d261b87ed2afe19d906`. Exact-head Tests run
+  `46229576214` passed all 29 steps on head
+  `4667349f3e7504fa6616e5b81b6ad47fc93bc6e5`. The regression swaps two
+  independent, explicitly typed proof facts under an unchanged context and
+  checks that each object's identity, an explicit `And.right h` choice and an
+  unchanged continuation follow their corresponding proof rows. This is a
+  bounded safe-move case, not a general correspondence for arbitrary edits.
 
 - PR #102 (“Prove round-trip laws for inverse context reindexing”) merged as
   `66ef46ae29570d0d987525f4195e6dbaded6b228`. Its exact-head Tests run
@@ -246,32 +255,32 @@ recorded here.
 
 The original dependency order in
 [`IMPLEMENTATION_ORDER.md`](IMPLEMENTATION_ORDER.md) remains authoritative.
-Current effort is centered on stage 2 (scope/context), with bounded work in
-stages 3, 4, 5, 6, 7 and 8.
+Current work advances from scope/context into bounded identity migration and
+local edit preservation; performance reuse and broader candidate solving still
+depend on precise object correspondence.
 
-1. Confirm PR #111's merged-main Tests run `46227064947`; its Pages deployment
-   `46227064944` has passed.
-2. Finish the browser regression on
-   `test/sync-conflict-on-current-main-20261129`. It checks explicit conflict
-   refusal from both sync directions, retention of both edits, and workspace
-   reload recovery.
-3. Continue Issue #4 with unambiguous insertion, deletion and move identity
-   cases, repeated proof steps, and explicit two-sided conflict behavior.
-   Keep ambiguous repeated occurrences fresh rather than guessing.
-4. Use the benchmark baseline above to improve nested-scope cache reuse after
-   parent line shifts; require incremental/cold structural equality and report
-   median/P95 before claiming an improvement.
-5. Broaden structure-level candidates only where goal, type, identity and
-   later-proof constraints justify propagation; preserve unresolved readings
-   and distinguish unsupported rules from missing information and budget
-   exhaustion.
-6. Enrich concept retrieval from Lean environment data and declarations,
-   keeping type, value, instance and proof dependencies distinct.
-7. Grow the real-mathematics corpus with checked analysis, topology, algebra
-   and set-theory examples; assess proof-route fidelity independently of Lean
-   compilation.
-8. Advance local two-way edits under Issue #4 only with identity evidence,
-   conflict reporting, round-trip checks and preservation of unrelated text.
+1. PR #22's source-line mapping, residual-goal matching and local-lifetime
+   repairs are merged. The current tree also has isolated branch scopes,
+   bounded proof operations and explicit witness discharge.
+2. Issue #4 now has browser coverage for simultaneous edits that preserves both
+   drafts across reload, plus identity/candidate migration for a safe move of
+   two independent typed proof rows. Repeated or context-changing moves remain
+   conservative and are not claimed to correspond automatically.
+3. The measured incremental baseline shows exact replay gains but some nested
+   edits cost more than cold computation. Trace invalidation and scope keys
+   across parent source shifts; every reuse change must retain cold-result
+   structural equality.
+4. Extend operation-level candidate constraints only where target, type,
+   context and later proofs justify propagation. Preserve unresolved readings
+   and distinguish missing information, unsupported rules, contradictions and
+   search-budget exhaustion.
+5. Enrich concept retrieval from Lean environment data while separating
+   declaration types, values, instances and proof dependencies.
+6. Continue local two-way edits under Issue #4 with explicit conflict reporting,
+   round-trip checks and preservation of unrelated prose and Lean code.
+7. Expand the checked analysis, topology, algebra and set-theory corpus; assess
+   proof-route fidelity separately from Lean compilation and retain independent
+   human review as a separate status.
 
 ## Structured goal operations across browser and Lean backend
 
@@ -366,9 +375,7 @@ See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
 - Issue #2 remains open because narrative fidelity still requires independent
   human review. PR #107 was a superseded, unmerged attempt; its initial test
   caught an assertion that confused claim dependencies with proof premises.
-- Next: keep stage 2 scope/context work first; continue Issue #4 only with
-  conservative identity evidence and cold-versus-incremental result equality.
-  Then broaden stage 3 from type candidates to operation-structure candidates
-  under explicit budgets and unresolved-state reporting. Keep stage 6 claims
-  bounded to checked local correspondences until reviewed mappings and genuine
-  two-way edit laws exist, following `IMPLEMENTATION_ORDER.md`.
+- Next: trace why nested edits after parent source shifts can be slower than
+  cold evaluation. Preserve conservative identity matching and require
+  incremental/cold structural equality before claiming a latency gain. Issue
+  #2 still needs independent human review for proof-narrative fidelity.
