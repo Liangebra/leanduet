@@ -73,6 +73,18 @@ with subprocess.Popen(
             expect(page.locator("#projectProofBack")).to_be_visible()
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
+            expect(page.locator("#projectTracePanel")).to_contain_text("1 个唯一候选")
+            correspondence = page.locator("#projectTracePanel .projectTraceLink").first
+            expect(correspondence).to_be_visible()
+            proof_path = correspondence.get_attribute("data-proof-path")
+            assert proof_path
+            correspondence.click()
+            expect(page.locator("#typedView")).to_be_visible()
+            target_node = page.locator("#typedTree .alignmentTarget")
+            expect(target_node).to_be_visible()
+            assert target_node.get_attribute("data-proof-path") == proof_path
+            page.locator("#projectProofBack").click()
+            expect(page.locator("#projectView")).to_be_visible()
             expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
             page.locator("#projectFilter").fill("Sample.importedIdentityViaHelper")
             helper_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.importedIdentityViaHelper").first
