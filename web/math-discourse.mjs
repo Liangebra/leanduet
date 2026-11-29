@@ -6,6 +6,9 @@ const roleLabels={
   heading:'文档标题',
   theorem_statement:'定理陈述',proof_start:'证明开始',
   introduce_object:'引入对象',assume_proposition:'引入假设',define_object:'定义或记号',
+  ambiguous_setup:'“设”的语义候选待判定',
+  object_description_candidate:'对象类型候选',
+  existence_claim:'存在性主张',witness_construction:'见证构造候选',
   arbitrary_case:'任意对象',without_loss:'不妨设',goal_reduction:'目标化归',
   theorem_reference:'引用数学结果',definition_reference:'诉诸定义',
   contradiction:'反证结构',case_split:'分类讨论',inference:'推理连接',
@@ -17,6 +20,10 @@ const obligationsByRole={
   proof_start:['恢复完整证明依赖及其实际证明项'],
   introduce_object:['恢复对象类型与所在作用域'],
   assume_proposition:['恢复假设的命题类型'],
+  ambiguous_setup:['判断“设”是在引入对象、引入对象的性质，还是加入命题假设'],
+  object_description_candidate:['确认此对象描述是新对象声明、类型标注还是已有对象的性质断言'],
+  existence_claim:['恢复存在对象的定义域、性质及见证依赖'],
+  witness_construction:['确定构造对象、目标性质与需由 Lean 关闭的存在性义务'],
   define_object:['恢复定义的类型和值，并保持对象身份'],
   arbitrary_case:['确定量词、对象类型与作用域'],
   without_loss:['确认“不妨设”所依赖的对称性或等价变换'],
@@ -76,6 +83,24 @@ function cleanWithOffsets(text){
   return {clean,offsets};
 }
 
+function classifySetup(tail){
+  const clause=tail.split(/[，,。；;！？!?]/u,1)[0].trim();
+  if(!clause)return {kind:'ambiguous_setup',interpretations:['introduce_object','assume_proposition']};
+  const subject=/^(?:\$[^$\n]+\$|\\\([^\n]*?\\\)|[A-Za-z][A-Za-z0-9_']*)/u.exec(clause)?.[0]||null;
+  const remainder=subject?clause.slice(subject.length).trim():clause;
+  const declaration=/^(?:为|是)\s*(.{1,48})/u.exec(remainder)?.[1]?.trim()||'';
+  if(declaration&&/(?:一族|一组|一类|一个|一张|一项|指标集|空间|集合|子集|开覆盖|子基|函数|映射|关系|群|环|域|模|向量空间|拓扑|滤子|网|点|元素)/u.test(declaration)){
+    return {kind:'introduce_object',subjectCandidate:subject,conditionText:declaration,
+      interpretations:['introduce_object']};
+  }
+  if(/^(?:成立|为真|为假|等于|大于|小于|非空)/u.test(remainder)){
+    return {kind:'assume_proposition',subjectCandidate:subject,conditionText:remainder,
+      interpretations:['assume_proposition']};
+  }
+  return {kind:'ambiguous_setup',subjectCandidate:subject,
+    conditionText:remainder||clause,interpretations:['introduce_object','assume_proposition']};
+}
+
 function actsFor(text,absoluteStart){
   const {clean,offsets}=cleanWithOffsets(text);
   const matches=[];
@@ -87,8 +112,15 @@ function actsFor(text,absoluteStart){
       const sourceStart=offsets[relative]??0;
       const sourceEnd=(offsets[cleanEnd-1]??sourceStart)+1;
       const marker=match[0].trim();
-      matches.push({kind,marker,query:queryGroup?match[queryGroup]?.trim()||null:null,
-        sourceRange:{start:absoluteStart+sourceStart,end:absoluteStart+sourceEnd},priority});
+      const semantics=kind==='setup'?classifySetup(clean.slice(cleanEnd)):
+        kind==='object_description_candidate'?{
+          subjectCandidate:match[1]?.trim()||null,conditionText:match[2]?.trim()||null,
+          interpretations:['new_object','type_ascription','property_assertion']
+        }:kind==='witness_construction'?{
+          interpretations:['introduce_object','construct_witness']
+        }:{};
+      matches.push({kind:semantics.kind||kind,marker,query:queryGroup?match[queryGroup]?.trim()||null:null,
+        sourceRange:{start:absoluteStart+sourceStart,end:absoluteStart+sourceEnd},priority,...semantics});
     }
   };
   add('theorem_statement',/(?:^|\s)(定理|引理|命题|推论)(?=\s|[,，：:])/gu,{priority:5});
@@ -101,8 +133,15 @@ function actsFor(text,absoluteStart){
   add('definition_reference',/(?:由|根据)\s*([^，。；;！？!?]{0,24}定义)(?:可知|得到|有|可得)?/gu,{queryGroup:1,priority:8});
   add('finite_intersection_property',/(有限交性质|有限交性)/gu,{priority:8});
   add('choice_principle',/(选择公理|选择公理的使用|依赖选择公理)/gu,{priority:8});
+  add('existence_claim',/(存在至少一个|至少存在一个|存在某个|存在一个|存在一|有一个|有某个)/gu,{priority:7});
+  add('witness_construction',/(?:可取|取一个|取一组|(?<!的)选取|选出)(?=\s*(?:\$|\\\(|[A-Za-z]|一|某|其中))/gu,{priority:7});
+  add('witness_construction',/构造(?:出|一个|一组)?/gu,{priority:7});
   add('arbitrary_case',/(任取|任意给定|对任意|对于任意|对每个|对所有|任意)/gu,{priority:6});
-  add('assume_proposition',/(假设|设|假定)/gu,{priority:5});
+  add('assume_proposition',/(假设|假定)/gu,{priority:5});
+  add('setup',/(?:^|\s)(设)(?=\s|[A-Za-z_$\\{])/gu,{priority:5});
+  // An unmarked clause after a comma can still describe a newly introduced
+  // object, but without discourse context it may also describe an existing one.
+  add('object_description_candidate',/(?:^|[,，]\s*)((?:\$[^$\n]+\$|\\\([^\n]*?\\\)|[A-Za-z][A-Za-z0-9_']*))\s*(?:是|为)\s*([^，,。；;！？!?]{1,48}(?:一族|一组|一类|指标集|空间|集合|子集|开覆盖|子基|函数|映射|关系|群|环|域|模|向量空间|拓扑|滤子|网|点|元素))/gu,{priority:4});
   // Match verbal constructions such as “取定 x” and “令 x=…”, but not
   // nominal phrases such as “x 的选取”. A bare 取 is too ambiguous.
   add('introduce_object',/(固定|取定|取一个|取一点|取出|选取|令)(?=\s|[，,:：]|[A-Za-z_$])/gu,{priority:4});
