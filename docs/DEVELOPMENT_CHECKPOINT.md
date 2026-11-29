@@ -4,6 +4,24 @@ Updated 2026-11-29 (UTC).
 
 ## Repository state
 
+- PR #109 (“Add identity-aware element operation candidates”) merged as
+  `753f37a1a7b5512b2c9054a7ac575ac695d9c291`. Exact-head Tests run
+  `46220265516` passed; merged-main Tests run `46221853602` and Pages
+  deployment `46221853670` passed. The associated corpus remains an aligned
+  draft fixture, not a benchmark of broad natural-language coverage.
+- PR #110 (“Bind operation candidates to referenced context identities”)
+  merged as `b91c4ebed9498ebf2f3eb65a2bc261c2d8e84940`. On exact head
+  `c1aeb33b4da2d6cd55dd13202b3fc442d26ff450`, full Tests run
+  `46222695858` and pinned Mathlib run `46222695869` passed. Element
+  request candidates now retain identities for referenced local objects and
+  do not guess among duplicate names; root proof scopes accept validated
+  caller-supplied IDs. This does not implement general node reconciliation or
+  two-sided edit conflict resolution. The post-merge Pages deployment
+  `46224323560` passed; the post-merge main Tests run `46224323562` is still
+  in progress at this checkpoint update.
+- PR #111 is being prepared from the verified merge commit for a narrow
+  alpha-renaming choice-migration case. It is not merged or verified yet.
+
 - PR #102 (“Prove round-trip laws for inverse context reindexing”) merged as
   `66ef46ae29570d0d987525f4195e6dbaded6b228`. Its exact-head Tests run
   `46208152033` passed. The Lean model proves identity, composition and
