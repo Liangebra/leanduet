@@ -1040,6 +1040,32 @@ $P(x)$ | hall x""")
             expect(stale_page.locator("#check")).to_be_enabled()
             stale_page.close()
 
+            # Concurrent edits must remain visible regardless of which side
+            # the user asks to synchronize. The UI reports a conflict instead
+            # of choosing a winner or replacing either textarea.
+            conflict_page=browser.new_page(viewport={"width":1440,"height":900})
+            conflict_page.on("pageerror",lambda error:errors.append(str(error)))
+            conflict_page.goto(url)
+            conflict_base_lean=conflict_page.locator("#lean").input_value()
+            conflict_base_prose=conflict_page.locator("#prose").input_value()
+            lean_draft=conflict_base_lean+"\\n-- preserved Lean-side draft\\n"
+            prose_draft=conflict_base_prose+"\\n\\nPreserved natural-language-side draft"
+            conflict_page.locator("#lean").fill(lean_draft)
+            conflict_page.locator("#prose").fill(prose_draft)
+            expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
+            expect(conflict_page.locator("#proseDirty")).to_have_text("Edited")
+            conflict_page.locator("#fromLean").click()
+            expect(conflict_page.locator("#notice")).to_contain_text("Both sides changed")
+            assert conflict_page.locator("#lean").input_value()==lean_draft
+            assert conflict_page.locator("#prose").input_value()==prose_draft
+            conflict_page.locator("#fromProse").click()
+            expect(conflict_page.locator("#notice")).to_contain_text("Both sides changed")
+            assert conflict_page.locator("#lean").input_value()==lean_draft
+            assert conflict_page.locator("#prose").input_value()==prose_draft
+            expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
+            expect(conflict_page.locator("#proseDirty")).to_have_text("Edited")
+            conflict_page.close()
+
             assert not errors, errors
             browser.close()
         print("Browser smoke test passed")
