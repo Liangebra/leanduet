@@ -502,6 +502,27 @@ theorem denote_reindexFormula {n m : Nat} (p : Formula n) (r : Fin n → Fin m)
   simpa [reindexFormula, denoteNat] using
     (denote_subst p (fun i => NatExpr.var (r i)) ρ)
 
+/-- Reindexing along mutually inverse slot maps preserves object positions.
+    The inverse equation is the condition that rules out identifying two slots. -/
+theorem reindexFormula_leftInverse {n m : Nat} (r : Fin n → Fin m)
+    (s : Fin m → Fin n) (h : ∀ i, s (r i) = i) (p : Formula n) :
+    reindexFormula s (reindexFormula r p) = p := by
+  rw [reindexFormula_comp]
+  have inverse : s ∘ r = (id : Fin n → Fin n) := by
+    funext i
+    exact h i
+  rw [inverse, reindexFormula_id]
+
+/-- The reverse round trip follows from the other pointwise inverse equation. -/
+theorem reindexFormula_rightInverse {n m : Nat} (r : Fin n → Fin m)
+    (s : Fin m → Fin n) (h : ∀ j, r (s j) = j) (p : Formula m) :
+    reindexFormula r (reindexFormula s p) = p := by
+  rw [reindexFormula_comp]
+  have inverse : r ∘ s = (id : Fin m → Fin m) := by
+    funext j
+    exact h j
+  rw [inverse, reindexFormula_id]
+
 /-- Forget the typing and interpretation annotations into the existing generic
     scope-indexed syntax. This map is only for the fragment above. -/
 def eraseNat {n : Nat} : NatExpr n → LeanDuet.Scoped.Term n
