@@ -348,6 +348,14 @@ integration test checks the browser projections before and after reordering
 the same ids, compiles the formula reindexing and denotation equations, and
 checks erasure through a quantifier binder.
 
+The scoped fragment also proves identity and composition for context
+reindexing. If two slot maps satisfy both pointwise inverse equations, a
+round trip preserves the formula; an arbitrary map does not carry that
+guarantee. A Lean regression exhibits the failure mode by mapping two distinct
+slots to one and turning their equality into a reflexive equality. These laws
+characterize the bounded syntax fragment, not the browser's persistent identity
+matcher.
+
 This bridge covers only explicit Nat contexts. It does not prove persistent
 identity reconciliation, dependent-context reindexing, or a map from arbitrary
 browser expressions to native Lean Expr.
