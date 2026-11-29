@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 (project/"src"/"Sample").mkdir(parents=True)
                 (project/"lean-toolchain").write_text("leanprover/lean4:v4.19.0\n")
                 (project/"lakefile.toml").write_text('name = "mini-project"\n')
-                (project/"lake-manifest.json").write_text('{"version":"1.1.0","packages":[]}')
+                (project/"lake-manifest.json").write_text('{"packages":[]}')
                 (project/"src"/"Main.lean").write_text("import Sample.Core\nnamespace Sample\ntheorem mainResult : True := by\n  trivial\naxiom choiceAssumption : True\ntheorem unfinished : True := by\n  sorry\nend Sample\n")
                 (project/"src"/"Sample"/"Core.lean").write_text("namespace Sample\ndef coreMarker := True\nend Sample\n")
                 page.locator("#openProject").click()

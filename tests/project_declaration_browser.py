@@ -50,6 +50,14 @@ with subprocess.Popen(
             expect(page.locator("#lean")).to_have_attribute("readonly", "")
             expect(page.locator("#lean")).to_contain_text("theorem importedIdentity")
             page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="追踪原文件证明步骤 Trace source proof steps"
+            ).click()
+            expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=120000)
+            expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
+            page.locator(".projectTraceSummary").first.click()
+            selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+            assert "exact h" in selected_tactic, selected_tactic
+            page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
             expect(page.locator("#typedView")).to_be_visible(timeout=120000)

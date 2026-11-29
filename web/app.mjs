@@ -185,6 +185,10 @@ function showProjectDeclaration(row){
     const extract=element('button','提取 Lean 实际证明结构 Extract elaborated proof structure','primary');extract.type='button';
     if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
     extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
+    const trace=element('button','追踪原文件证明步骤 Trace source proof steps');trace.type='button';
+    if(!local)trace.title='Run the local server with --project /path/to/the/same/project';
+    trace.onclick=()=>traceProjectDeclaration(row,trace);target.append(trace);
+    const tracePanel=element('div',undefined,'projectTracePanel');tracePanel.id='projectTracePanel';tracePanel.hidden=true;target.append(tracePanel);
     if(!local)target.append(element('small','需本地 Lean/Lake 后端，并用 --project 指向与浏览器所选目录相同的项目。 / Requires the local Lean/Lake backend configured for this same folder.','hint'));
   }
 }
@@ -208,6 +212,48 @@ async function extractProjectDeclaration(row,button){
     $('typedStatus').textContent=`${state}. The generated reading comes from the actual imported theorem value; it is not the author's tactic-by-tactic narrative.`;
     $('projectProgress').textContent=`Lean extracted ${row.qualifiedName}; ${result.axioms.length} transitive axiom(s) reported. Source mapping is at declaration level only.`;
     setView('typed');
+  }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
+  finally{button.disabled=false;}
+}
+function utf8ByteToUtf16(source,target){let bytes=0,units=0;for(const point of source){if(bytes>=target)return units;const code=point.codePointAt(0),width=code<=0x7f?1:code<=0x7ff?2:point.length===1?3:4;if(bytes+width>target)return units;bytes+=width;units+=point.length;}return units;}
+function selectProjectTraceRange(range){if(!range)return;const start=utf8ByteToUtf16(lean.value,range.startByte),end=utf8ByteToUtf16(lean.value,range.endByte);lean.focus();lean.setSelectionRange(start,end);const before=lean.value.slice(0,start),line=before.split('\n').length;lean.scrollTop=Math.max(0,(line-3)*23);gutter();}
+function renderProjectSourceTrace(row,result,panel){
+  panel.replaceChildren();panel.hidden=false;
+  const incomplete=result.proofStatus==='contains_sorryAx';
+  panel.append(element('strong',incomplete?'含未完成证明义务 · sorryAx detected':'Lean 已重新 elaboration 所选源码 · source re-elaborated',incomplete?'projectWarning':''));
+  panel.append(element('small',`记录 ${result.tacticObservationCount??result.tactics.length} 个 tactic 观察；依赖公理：${(result.axioms||[]).join(', ')||'无'}。这些记录来自 Lean InfoTree，不等同于数学叙述。`,'projectTraceMeta'));
+  if(!result.tactics.length){panel.append(element('p','Lean 没有为此声明记录 tactic 节点；该证明可能使用项式写法。可用上方的 elaborated proof structure 阅读实际证明项。','hint'));return;}
+  const list=element('div',undefined,'projectTraceList');
+  for(const [index,tactic] of result.tactics.entries()){
+    const range=tactic.sourceRange,position=range?`${range.start.line}:${range.start.column+1}`:'no source range';
+    const item=element('details',undefined,'projectTraceItem');
+    const summary=element('summary',undefined,'projectTraceSummary');summary.append(element('span',`${index+1}. ${position}`),element('code',(tactic.syntax||'Lean tactic').trim().slice(0,180)));item.append(summary);
+    const body=element('div',undefined,'projectTraceBody');
+    for(const [label,goals] of [['Before',tactic.goalsBefore||[]],['After',tactic.goalsAfter||[]]]){
+      if(!goals.length)continue;const section=element('div',undefined,'projectTraceGoal');section.append(element('strong',label));
+      for(const goal of goals){section.append(element('code',goal.target||''));const context=(goal.localContext||[]).map(entry=>`${entry.name} : ${entry.type}`).join('\n');if(context)section.append(element('pre',context));}
+      body.append(section);
+    }
+    const refs=[...(tactic.referencedDeclarations||[]),...(tactic.referencedLocals||[]).map(local=>local.name)];if(refs.length)body.append(element('small','引用：'+refs.join(', '),'projectTraceMeta'));
+    if(tactic.sourceMappingStatus==='synthetic_or_unmapped_range')body.append(element('small','此范围由插入的追踪命令产生，不能定位到原文件。','projectWarning'));
+    item.append(body);item.addEventListener('toggle',()=>{if(item.open&&range)selectProjectTraceRange(range);});list.append(item);
+  }
+  panel.append(list);
+}
+async function traceProjectDeclaration(row,button){
+  if(!local){$('projectProgress').textContent='Start python server.py --project /path/to/the/same/project, then reopen this folder.';return;}
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){$('projectProgress').textContent='The selected source file is no longer available. Reopen the project folder.';return;}
+  if(!crypto?.subtle){$('projectProgress').textContent='Secure SHA-256 is unavailable; source matching cannot be verified.';return;}
+  const generation=projectGeneration;button.disabled=true;$('projectProgress').textContent='Lake is building the selected module, then Lean is re-elaborating this source file to capture InfoTree ranges…';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const result=await api('project-trace',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectSelection?.declaration!==row)return;
+    if(!Array.isArray(result.tactics)||!Array.isArray(result.axioms))throw Error('The backend returned an incomplete source trace.');
+    const panel=$('projectTracePanel');if(!panel)throw Error('The selected declaration panel is no longer open.');
+    renderProjectSourceTrace(row,result,panel);
+    $('projectProgress').textContent=`Captured ${result.tacticObservationCount??result.tactics.length} InfoTree observations for ${row.qualifiedName}; source ranges map to ${row.path}.`;
   }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
   finally{button.disabled=false;}
 }
