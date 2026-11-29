@@ -83,6 +83,15 @@ test('an explicit source constrains an element request to a matching existential
  assert.equal(result.candidates[0].type,'Nat');
 });
 
+test('an explicitly named witness source is not conflated across shadowed bindings',()=>{
+ const request=parseElementRequest('take an element x satisfying $P(x)$ from he');
+ const result=elementInterpretationCandidates(request,{goal:'Q',scope:['he','he'],scopeIds:['outer:he','inner:he'],
+  facts:new Map([['he','∃ y : Nat, P y']])});
+ assert.equal(result.status,'ambiguous-context');
+ assert.deepEqual(result.candidates,[]);
+ assert.match(result.reason,/multiple visible bindings/);
+});
+
 test('operation ambiguity remains unresolved without manufacturing a local binding',()=>{
  const session=createDraftSession();
  const result=session.evaluate('take an element x satisfying $P(x)$\n$P(x)$ | hx',
