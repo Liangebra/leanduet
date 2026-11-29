@@ -416,20 +416,26 @@ test('an explicit element-operation choice survives only a semantics-preserving 
  const previous=reconcileDraftIdentity(null,selected.graph);
 
  const renamedText=draft('z');
- const renamed=session.evaluate(renamedText,scope,facts,{goal,continuation:true});
- const renamedUniversal=renamed.rows[0].candidates.find(candidate=>
+ const probe=session.evaluate(renamedText,scope,facts,{goal,continuation:true});
+ const renamedUniversal=probe.rows[0].candidates.find(candidate=>
   candidate.operation==='universal-introduction');
  assert.ok(renamedUniversal);
  assert.notEqual(renamedUniversal.choice,universal.choice,
   'surface choice keys retain the authored binder spelling');
+ const probeIdentity=reconcileDraftIdentity(previous,probe.graph);
+ const migrated=migrateDraftChoices(previous,probeIdentity,choices);
+ assert.deepEqual([...migrated],[[1,renamedUniversal.choice]],
+  'the UI-style first pass migrates only the same candidate, not its index');
+ const renamed=session.evaluate(renamedText,scope,facts,{goal,continuation:true,choices:migrated});
+ assert.equal(renamed.rows[0].selectedChoice,renamedUniversal.choice);
  const current=reconcileDraftIdentity(previous,renamed.graph);
  assert.equal(current.ids.get('line:1'),previous.ids.get('line:1'),
   'the introduction is the same operation over an alpha-renamed local binder');
  assert.equal(current.ids.get('line:2'),previous.ids.get('line:2'),
-  JSON.stringify({old:previous.graph.nodes,new:renamed.graph.nodes,oldIds:[...previous.ids],newIds:[...current.ids]},null,2));
+  'after restoring the migrated choice, the later use resolves through that binder identity');
  assert.deepEqual([...migrateDraftChoices(previous,current,choices)],
   [[1,renamedUniversal.choice]],
-  'only the selected interpretation migrates; it is not guessed from candidate position');
+  'the selected interpretation remains stable after the resolved graph is rebuilt');
 
  const changed=session.evaluate(draft('z','Q'),scope,facts,{goal,continuation:true});
  const changedIdentity=reconcileDraftIdentity(previous,changed.graph);
