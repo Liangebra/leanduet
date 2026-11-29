@@ -43,7 +43,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null,scopeIds=[]}={}){
    const alternatives=(row.candidates||[]).map((candidate,index)=>{
     const candidateFormula=candidate.type?formula(candidate.type):null;
     return {id:id+':candidate:'+index,schema:candidate.schema,term:candidate.term,
-     ...(candidate.choice?{choice:candidate.choice}:{}),...(candidate.type?{type:candidate.type,formula:candidateFormula}:{}),
+     ...(candidate.choice?{choice:candidate.choice}:{}),...(candidate.migrationKey?{migrationKey:candidate.migrationKey}:{}),...(candidate.type?{type:candidate.type,formula:candidateFormula}:{}),
      dependencies:[...new Set([...refs(candidate.premises||[]),...(candidateFormula?.refs||[]),...(candidate.contextDependencies||[]),...(candidate.restrictionDependencies||[])])],
      ...(candidate.constraints?{constraints:candidate.constraints}:{})};
    });
@@ -54,7 +54,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null,scopeIds=[]}={}){
   }
   function alternative(c){
    const candidateFormula=c.type?formula(c.type):null;
-   return {schema:c.schema,term:c.term,...(c.choice?{choice:c.choice}:{}),...(c.type?{type:c.type,formula:candidateFormula}:{}),
+   return {schema:c.schema,term:c.term,...(c.choice?{choice:c.choice}:{}),...(c.migrationKey?{migrationKey:c.migrationKey}:{}),...(c.type?{type:c.type,formula:candidateFormula}:{}),
     dependencies:[...new Set([...refs(c.premises||[]),...(candidateFormula?.refs||[]),...(c.contextDependencies||[]),...(c.restrictionDependencies||[])])],
     ...(c.constraints?{constraints:c.constraints}:{})};
   }
