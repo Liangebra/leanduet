@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from semantic import trace_project_declaration
+from semantic import extract_project_declaration, trace_project_declaration
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
@@ -23,9 +23,15 @@ if not shutil.which("lake"):
 subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
 source_path = PROJECT / "src" / "Sample" / "Core.lean"
 source_bytes = source_path.read_bytes()
+source_digest = hashlib.sha256(source_bytes).hexdigest()
+direct = extract_project_declaration(
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity", source_digest,
+)
+assert direct["declaration"] == "Sample.importedIdentity", direct
+assert direct["axioms"] == [], direct["axioms"]
 direct_trace = trace_project_declaration(
     PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
-    hashlib.sha256(source_bytes).hexdigest(),
+    source_digest,
 )
 assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
 assert direct_trace["tactics"], direct_trace
@@ -96,16 +102,22 @@ with subprocess.Popen(
             page.locator(".projectTraceSummary").first.click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
             assert "exact h" in selected_tactic, selected_tactic
-            page.locator("#projectDeclarationDetail").get_by_role(
+            extract_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
-            ).click()
-            expect(page.locator("#typedView")).to_be_visible(timeout=240000)
+            )
+            with page.expect_response("**/api/project-extract", timeout=240000) as response_info:
+                extract_button.click()
+            response = response_info.value
+            if not response.ok:
+                raise AssertionError(f"Project extract returned HTTP {response.status}: {response.text()}")
+            expect(page.locator("#typedView")).to_be_visible(timeout=30000)
             page.locator("#typedLanguage").select_option("zh")
             expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("任取 P")
             expect(page.locator("#typedNarrative")).to_contain_text("假设 h")
             expect(page.locator("#typedNarrative")).to_contain_text("传递公理")
             expect(page.locator(".projectAxioms code")).to_have_text("[]")
+            expect(page.locator("#typedStatus")).to_contain_text("no transitive axioms")
             expect(page.locator("#verifyState")).to_contain_text("Project not checked")
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)

@@ -208,7 +208,7 @@ async function extractProjectDeclaration(row,button){
     document.body.classList.add('project-proof-open');$('projectProofBack').hidden=false;
     $('projectProofBack').onclick=()=>setView('project');
     showTypedNarrative();renderTyped(result.tree,$('typedTree'));
-    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':'Lean elaborated; transitive axioms listed below';
+    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':result.proofStatus==='lean_checked_no_axioms'?'Lean elaborated and checked; no transitive axioms':'Lean elaborated and checked; transitive axioms listed below';
     $('typedStatus').textContent=`${state}. The generated reading comes from the actual imported theorem value; it is not the author's tactic-by-tactic narrative.`;
     $('projectProgress').textContent=`Lean extracted ${row.qualifiedName}; ${result.axioms.length} transitive axiom(s) reported. Source mapping is at declaration level only.`;
     setView('typed');
