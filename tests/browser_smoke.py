@@ -1046,6 +1046,7 @@ $P(x)$ | hall x""")
             conflict_page=browser.new_page(viewport={"width":1440,"height":900})
             conflict_page.on("pageerror",lambda error:errors.append(str(error)))
             conflict_page.goto(url)
+            conflict_page.locator("#auto").uncheck()
             conflict_base_lean=conflict_page.locator("#lean").input_value()
             conflict_base_prose=conflict_page.locator("#prose").input_value()
             lean_draft=conflict_base_lean+"\n-- preserved Lean-side draft\n"
