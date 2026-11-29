@@ -502,6 +502,50 @@ theorem denote_reindexFormula {n m : Nat} (p : Formula n) (r : Fin n → Fin m)
   simpa [reindexFormula, denoteNat] using
     (denote_subst p (fun i => NatExpr.var (r i)) ρ)
 
+/-- Reindexing along the identity preserves the scoped formula. -/
+theorem reindexFormula_id {n : Nat} (p : Formula n) :
+    reindexFormula id p = p := by
+  change substFormula (fun i => NatExpr.var i) p = p
+  exact substFormula_var p
+
+/-- Reindexing is contravariant in the slot map: sequential maps compose in
+    reverse order on the contexts and in function-composition order on slots. -/
+theorem reindexFormula_comp {n m k : Nat} (p : Formula n)
+    (r : Fin n → Fin m) (s : Fin m → Fin k) :
+    reindexFormula s (reindexFormula r p) = reindexFormula (s ∘ r) p := by
+  simp only [reindexFormula, substFormula_comp]
+
+/-- A finite equivalence transports formula slots without identifying distinct
+    objects. Reindexing by it and then its inverse recovers the original
+    formula. -/
+theorem reindexFormula_equiv_symm {n m : Nat} (e : Fin n ≃ Fin m)
+    (p : Formula n) :
+    reindexFormula e.symm (reindexFormula e p) = p := by
+  rw [reindexFormula_comp]
+  have inverse : (e.symm ∘ e) = (id : Fin n → Fin n) := by
+    funext i
+    exact e.symm_apply_apply i
+  rw [inverse, reindexFormula_id]
+
+theorem reindexFormula_symm_equiv {n m : Nat} (e : Fin n ≃ Fin m)
+    (p : Formula m) :
+    reindexFormula e (reindexFormula e.symm p) = p := by
+  rw [reindexFormula_comp]
+  have inverse : (e ∘ e.symm) = (id : Fin m → Fin m) := by
+    funext i
+    exact e.apply_symm_apply i
+  rw [inverse, reindexFormula_id]
+
+/-- An arbitrary slot map may identify different objects; it is not automatically
+    a rename. This regression collapses the two free slots of an equality. -/
+private def twoSlotEquality : Formula 2 :=
+  Formula.equal (NatExpr.var (1 : Fin 2)) (NatExpr.var (0 : Fin 2))
+
+example :
+    reindexFormula (fun _ : Fin 2 => (0 : Fin 1)) twoSlotEquality =
+      Formula.equal (NatExpr.var (0 : Fin 1)) (NatExpr.var (0 : Fin 1)) := by
+  rfl
+
 /-- Forget the typing and interpretation annotations into the existing generic
     scope-indexed syntax. This map is only for the fragment above. -/
 def eraseNat {n : Nat} : NatExpr n → LeanDuet.Scoped.Term n
