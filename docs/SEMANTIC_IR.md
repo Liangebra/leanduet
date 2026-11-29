@@ -359,3 +359,27 @@ matcher.
 This bridge covers only explicit Nat contexts. It does not prove persistent
 identity reconciliation, dependent-context reindexing, or a map from arbitrary
 browser expressions to native Lean Expr.
+
+## Source-range proof alignment sample (Issues #2 and #9)
+
+The `submodule-addition-closure` entry in
+`tests/fixtures/mathlib-cases.json` now contains a candidate mapping from an
+explicit mathematical sentence to the selected Lean subterm
+`S.add_mem h2 hy`. The fixture records half-open JavaScript UTF-16 ranges,
+the named Lean declaration, invoked Mathlib rule, proof premises, claim
+objects, their direct dependency union, and the expected context closure. A regression test
+checks that both ranges still select the recorded text, that the Lean subterm
+is unique within the declaration, and that the browser draft retains the
+identities of `S`, `h2`, and `hy` while excluding same-typed `h1`.
+
+The mapping deliberately targets `alignedNaturalProof`, which names `h2`.
+The separate general prose says only that x and y belong to S; it does not
+distinguish two same-typed witnesses `h1` and `h2`. The fixture records that
+ambiguity rather than treating a successful Lean compilation as evidence that
+the free prose selected `h2`. This is a curated candidate alignment awaiting
+human review, not a general source-to-proof lens or a claim that prose entails
+a unique proof term. The Lean counterexample file states its exact
+Lean 4.19.0 and Mathlib v4.19.0 pins. The pinned Mathlib integration checks
+the theorem and dependency closure; the Node regression checks span stability and browser
+candidate identity. Neither test substitutes for a mathematician's review of
+the prose-to-claim correspondence.
