@@ -8,11 +8,14 @@ function formulaKey(text){
  return compileFormula(text,{syntax:'lean'}).scoped;
 }
 
-export function rootProofScope(names,facts,{goal=null,id='root'}={}){
+export function rootProofScope(names,facts,{goal=null,id='root',scopeIds=[]}={}){
  if(!Array.isArray(names)||!(facts instanceof Map))throw Error('Invalid root proof context.');
+ if(!Array.isArray(scopeIds)||(scopeIds.length&&(scopeIds.length!==names.length||
+  scopeIds.some(value=>typeof value!=='string'||!value)||new Set(scopeIds).size!==scopeIds.length)))
+  throw Error('Root proof object identities must be unique and align with the context.');
  const counts=new Map();for(const name of names)counts.set(name,(counts.get(name)||0)+1);
  const bindings=names.map((name,index)=>({
-  id:'context:'+index,name,type:counts.get(name)===1?facts.get(name)??null:null,
+  id:scopeIds.length?scopeIds[index]:'context:'+index,name,type:counts.get(name)===1?facts.get(name)??null:null,
   kind:'context',local:false
  }));
  return {id,parentId:null,goal:goal===null?null:formulaKey(goal),goalText:goal,bindings};
