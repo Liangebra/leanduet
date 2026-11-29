@@ -292,7 +292,7 @@ test('a goal binder may safely shadow an outer display name without reusing its 
  assert.equal(reusedRows,2);
  assert.equal(coldReused,0);
  assert.deepEqual(incremental,cold,'warm and cold semantic graphs agree for the shadowed binder');
- const outer=draft.graph.nodes.find(node=>node.id==='context:0');
+ const outer=draft.graph.nodes.find(node=>node.id==='outer-x');
  const introduced=draft.graph.nodes.find(node=>node.kind==='introduce');
  const conclusion=draft.graph.nodes.find(node=>node.kind==='conclude');
  assert.ok(outer&&introduced&&conclusion);
@@ -352,10 +352,10 @@ test('element request types and properties reject ambiguous local references',()
 });
 
 test('element operation choices and graph dependencies retain referenced object identity',()=>{
- const input='take an element x satisfying $P(x)$';
+ const input='take an element x satisfying $P(x)$\n$P(x)$ | hall x';
  const goal='∀ x : Nat, P x';
- const facts=new Map([['P','Nat → Prop']]);
- const first=createDraftSession().evaluate(input,['P'],facts,{goal,scopeIds:['predicate:v1']});
+ const facts=new Map([['P','Nat → Prop'],['hall','∀ x : Nat, P x']]);
+ const first=createDraftSession().evaluate(input,['P','hall'],facts,{goal,scopeIds:['predicate:v1','proof:v1']});
  const candidate=first.rows[0].candidates[0];
  assert.equal(candidate.operation,'universal-introduction');
  assert.deepEqual(candidate.contextDependencies,['predicate:v1']);
@@ -366,7 +366,7 @@ test('element operation choices and graph dependencies retain referenced object 
  assert.ok(first.graph.nodes.some(node=>node.id==='predicate:v1'&&node.kind==='context'),
   'the semantic reference resolves to the corresponding graph context object');
 
- const replacement=createDraftSession().evaluate(input,['P'],facts,{goal,scopeIds:['predicate:v2']});
+ const replacement=createDraftSession().evaluate(input,['P','hall'],facts,{goal,scopeIds:['predicate:v2','proof:v1']});
  assert.notEqual(replacement.rows[0].candidates[0].choice,candidate.choice,
   'the same display formula bound to a replacement object is a distinct operation candidate');
  const previous=reconcileDraftIdentity(null,first.graph);
