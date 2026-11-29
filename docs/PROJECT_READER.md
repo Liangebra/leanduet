@@ -104,7 +104,7 @@ acceptance criteria.
 ## Unadapted Riemann-hypothesis repository sample
 
 The real repository was indexed without changing or adding annotations to its
-source. At the snapshot used for this checkpoint (`leanprover-community/
+source. At the earlier measured snapshot (`leanprover-community/
 riemann-hypothesis`, `b18c37e`), the reader's lexical pass processed 806 Lean
 files and 29,725,849 source bytes in about 2.6 seconds in the local Node
 runtime. It found 22,413 named declarations: 17,584 theorem/lemma declarations,
@@ -112,12 +112,21 @@ runtime. It found 22,413 named declarations: 17,584 theorem/lemma declarations,
 visible `sorry`/`admit` markers. These counts describe the scanner, not
 elaboration, proof validity, or independence from imported axioms.
 
+The current reproducible browser and selected-module workflows are pinned to
+upstream commit `3c4390f22a75b8bb51188586c5d7b42efd908d73` (the upstream
+main head observed on 2026-11-29). The browser acceptance checks that this
+unadapted snapshot still exceeds 800 Lean files and 22,000 declarations and
+prints its exact observed counts; it also navigates the same named declarations.
+The earlier `b18c37e` counts above remain a separately measured performance
+baseline rather than a claim about the newer checkout.
+
 The reader finds `riemannHypothesis` in `src/Main.lean` and links the file's
 imports. That public theorem is a short application of `New.grh`; the central
 proof declaration is `New.grh` in
 `src/New/Reduction/OneSidedBound.lean`. The imported source is shown and
 selectable. A repeatable Chromium acceptance test opens the unmodified
-snapshot, checks the 806-file / 22,413-declaration index, jumps from the public
+snapshot, checks that the current project remains above the large-project
+thresholds, jumps from the public
 statement to `New.grh`, selects the theorem's actual source range, and keeps
 the legacy `Challenge.lean` sorry visibly separate. The selected theorem is
 not compiled by this browser-index test. The legacy `Challenge.lean` also
@@ -130,8 +139,8 @@ search declarations, follow local imports, and jump to source. The experimental
 extraction path now builds one selected module, obtains the stored elaborated
 proof term, displays a bounded type-driven reading, resolves visible theorem
 references back to the project index, and prints the transitive axiom list.
-The selected-modules RH workflow is being wired to test `riemannHypothesis`
-and `New.grh` at the pinned project revision. Even when that passes, it will
+The selected-modules RH workflow tests `riemannHypothesis` and `New.grh` at
+the pinned project revision. Even when that passes, it will
 not meet the principal A2/A3 criterion: the reading remains a partial
 proof-term explanation, not a polished, author-faithful Chinese proof with
 tactic-to-paragraph alignment. The index's lexical counts remain separate from

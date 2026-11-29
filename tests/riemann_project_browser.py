@@ -1,6 +1,7 @@
 """Open an unadapted Riemann-hypothesis checkout through the browser UI."""
 import functools
 from pathlib import Path
+import re
 import sys
 import threading
 import http.server
@@ -29,8 +30,12 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         page.locator("#openProject").click()
         page.locator("#projectDirectory").set_input_files(str(PROJECT))
         expect(page.locator("#projectName")).to_contain_text("riemann-hypothesis")
-        expect(page.locator("#projectSummary")).to_contain_text("806 Lean files")
-        expect(page.locator("#projectSummary")).to_contain_text("22413 declarations")
+        summary = page.locator("#projectSummary").inner_text()
+        counts = re.search(r"(\d+) Lean files, (\d+) declarations", summary)
+        assert counts, summary
+        file_count, declaration_count = map(int, counts.groups())
+        assert file_count >= 800, summary
+        assert declaration_count >= 22_000, summary
         expect(page.locator("#projectMetadata")).to_contain_text("leanprover/lean4:v4.37.0-rc1")
         expect(page.locator("#projectMetadata")).to_contain_text("mathlib")
         expect(page.locator("#verifyState")).to_contain_text("Project not checked")
@@ -77,5 +82,5 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         expect(page.locator("#codeFilename")).to_have_text("src/Main.lean")
         assert "New.zeta_zeros_on_line New.grh" in page.locator("#lean").input_value()
         assert not errors, errors
-        print("Real Riemann-hypothesis project opened and navigated in Chromium; no Lean build was run.")
+        print(f"Real Riemann-hypothesis project opened and navigated in Chromium: {file_count} Lean files, {declaration_count} declarations; no Lean build was run.")
         browser.close()

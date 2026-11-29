@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: leanprover-community/riemann-hypothesis
-          ref: b18c37e956f15f56a9ab7f45f1bc6f89a752876e
+          ref: 3c4390f22a75b8bb51188586c5d7b42efd908d73
           path: testdata/riemann-hypothesis
       - run: python tests/browser_smoke.py
       - run: python tests/project_declaration_browser.py
