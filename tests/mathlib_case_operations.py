@@ -75,3 +75,92 @@ with TemporaryDirectory() as tmp:
     subprocess.run(["lake", "env", "lean", str(target)], cwd=project, check=True)
 
 print("Mathlib Nat: browser case split re-inferred and accepted by Lean; the actual max theorem is discharged using Mathlib bounds")
+
+# The same operation bridge distinguishes intuitionistic negation introduction
+# and contradiction elimination from an explicitly classical reductio.
+def browser_steps(script, label):
+    browser = subprocess.run(
+        ["node", "--input-type=module"], input=script, text=True,
+        cwd=root, check=False, capture_output=True)
+    if browser.returncode:
+        raise RuntimeError(label + " browser draft failed:\n" + browser.stderr + browser.stdout)
+    return json.loads(browser.stdout)
+
+negation_header = """theorem not_and_from_map
+    (P Q : Prop) (h : (P ∧ Q) → False) : ¬ (P ∧ Q)"""
+negation_source = negation_header + """ := by
+  intro hpq
+  exact h hpq
+"""
+negation_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const context = new Map([
+  ['P', 'Prop'], ['Q', 'Prop'], ['h', '(P ∧ Q) → False']
+]);
+const input = ['assume hpq', '$False$ | from h, hpq'].join(String.fromCharCode(10));
+const result = compileNaturalDraft(input, [...context.keys()], context, {goal: '¬ (P ∧ Q)'});
+const operation = result.steps[0]?.goalOperation;
+if (!result.complete || operation?.kind !== 'negation-introduction' ||
+    operation.logic !== 'intuitionistic') throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.steps));
+"""
+negation_steps = browser_steps(negation_script, "Negation-introduction")
+negation_candidate = infer_chain(negation_source, "root", negation_steps, project)
+assert negation_candidate["status"] == "inferred", negation_candidate
+assert "Classical.byContradiction" not in negation_candidate["term"], negation_candidate
+
+contradiction_header = """theorem false_from_opposite_facts
+    (P : Prop) (hp : P) (hnp : ¬ P) : False"""
+contradiction_source = contradiction_header + """ := by
+  exact hnp hp
+"""
+contradiction_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const context = new Map([['P', 'Prop'], ['hp', 'P'], ['hnp', '¬ P']]);
+const input = '$False$ | from hnp, hp';
+const result = compileNaturalDraft(input, [...context.keys()], context, {goal: 'False'});
+if (!result.complete || result.steps.at(-1)?.application !== 'hnp hp') {
+  throw new Error(JSON.stringify(result));
+}
+console.log(JSON.stringify(result.steps));
+"""
+contradiction_steps = browser_steps(contradiction_script, "Contradiction-elimination")
+contradiction_candidate = infer_chain(contradiction_source, "root", contradiction_steps, project)
+assert contradiction_candidate["status"] == "inferred", contradiction_candidate
+
+classical_header = """theorem double_negation_classical
+    (P : Prop) (hnn : ¬ ¬ P) : P"""
+classical_source = classical_header + """ := by
+  classical
+  exact Classical.byContradiction (fun hn => hnn hn)
+"""
+classical_script = """
+import {compileNaturalDraft} from './web/natural-draft.mjs';
+const context = new Map([['P', 'Prop'], ['hnn', '¬ ¬ P']]);
+const input = [
+  'classical reductio hn',
+  '  contradiction',
+  '    $False$ | from hnn, hn'
+].join(String.fromCharCode(10));
+const result = compileNaturalDraft(input, [...context.keys()], context, {goal: 'P'});
+const operation = result.steps.at(-1)?.goalOperation;
+if (!result.complete || operation?.kind !== 'classical-reductio' ||
+    operation.logic !== 'classical') throw new Error(JSON.stringify(result));
+console.log(JSON.stringify(result.steps));
+"""
+classical_steps = browser_steps(classical_script, "Classical-reductio")
+classical_candidate = infer_chain(classical_source, "root", classical_steps, project)
+assert classical_candidate["status"] == "inferred", classical_candidate
+assert "Classical.byContradiction" in classical_candidate["term"], classical_candidate
+
+logic_generated = "\n\n".join([
+    negation_header + " := " + negation_candidate["term"],
+    contradiction_header + " := " + contradiction_candidate["term"],
+    classical_header + " := " + classical_candidate["term"]
+]) + "\n"
+with TemporaryDirectory() as tmp:
+    target = Path(tmp) / "LogicOperations.lean"
+    target.write_text("import Mathlib.Data.Nat.Max\n\n" + logic_generated, encoding="utf-8")
+    subprocess.run(["lake", "env", "lean", str(target)], cwd=project, check=True)
+
+print("Mathlib logic: browser candidates compile; intuitionistic negation and classical reductio remain distinct")
