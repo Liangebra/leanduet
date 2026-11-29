@@ -32,27 +32,29 @@ merge #118 until the exact-head browser run, selected RH builds and axiom
 outputs are reviewed.
 
 PR #119 is a stacked draft at head
-`693cb0157288fc96704d1258c87d0b39945b0858`. Lean re-elaborates a temporary
-copy of the chosen file, captures InfoTree tactics/goals/local context and
-references, maps UTF-8 ranges to the untouched source, and keeps this evidence
-separate from the imported proof-term explanation and axiom status. Its test
-assertions and Lake fixture were corrected after inspecting #118 CI. No exact
-head workflow result is available yet; GitHub reported it as not mergeable at
-last check, so refresh/reconcile the stacked base before review. Even when
-working, this is source provenance rather than reconstructed Chinese prose.
+`2efbe851efc88f38072303a57266d0ae7dff7070`, now mergeable against #118's latest
+head. Lean re-elaborates a temporary copy of the chosen file, captures InfoTree
+tactics/goals/local context and references, maps UTF-8 ranges to the untouched
+source, and keeps this evidence separate from the imported proof-term
+explanation and axiom status. Its test assertions and Lake fixture were
+corrected after inspecting #118 CI. The exact-head pinned RH trace run
+`46274382331` is in progress. Even when working, this is source provenance
+rather than reconstructed Chinese prose.
 
-The local `research/math-discourse` worktree now prototypes an authoring-side
-candidate layer over the independent Tychonoff Markdown sample. Its rules
-retain exact source spans for 29 discourse blocks, 32 formula occurrences and
-28 surface cues; they report unresolved types, context and reasoning, generate
-zero Lean code, and run no Lean verification. It recognizes markers such as
+PR #120 (“Add source-ranged math discourse candidates”) is a draft stacked on
+#119. Its rules retain exact
+source spans for 29 discourse blocks, 32 formula occurrences and 28 surface
+cues in the independent Tychonoff Markdown sample; they report unresolved
+types, context and reasoning, generate zero Lean code, and run no Lean
+verification. It recognizes markers such as
 “设”、“任取”、“由 Alexander 子基定理”、“只需证明”、“有限交性质”、
 “选择公理” and “反证” without requiring controlled-language input. The
 LaTeX renderer and expression-candidate grammar now cover set difference.
 Local validation passes 378 Node tests and 43 Python tests, plus syntax checks
-and `git diff --check`. The local Chromium wrapper exists but points to a
-missing `/usr/lib/chromium/chromium`; use the repository's GitHub browser CI
-for the real UI check. This prototype is not yet pushed as its own PR.
+and `git diff --check`. The exact-head Tests run `46274231975` and Mathlib run
+`46274232022` are in progress. The local Chromium wrapper exists but points to
+a missing `/usr/lib/chromium/chromium`; use the repository's GitHub browser CI
+for the real UI check.
 
 External design comparison remains in
 `research/MATHEMATICAL_LANGUAGE_SYSTEMS.md`: type-theoretic semantics,
@@ -62,8 +64,7 @@ controlled grammar nor an LLM text translator is the product interface.
 Not yet achieved: a polished RH Chinese proof with paragraph/source alignment,
 general free Chinese-to-Lean conversion, evaluation of user-pasted Zhang
 textbook wording, or semantic two-sided local edits. Continue by reviewing
-the exact-head #118 CI, synchronizing #119 with its updated base, then submit
-the discourse-candidate work as a separate stacked PR and validate its actual
+the exact-head #118 CI, then validate #119's pinned `New.grh` trace and #120's
 Markdown/LaTeX browser interaction. Do not bypass the Alexander proof route
 by calling `isCompact_pi_infinite` as the user's intended proof.
 
