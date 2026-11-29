@@ -18,7 +18,15 @@ PROJECT_DECLARATION = re.compile(
 PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(namespace|end)\s+([\w'.]+)[\t ]*$", re.UNICODE)
 LEAN_MODULE = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 LEAN_DECLARATION = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
-AXIOM_LINE = re.compile(r"(?m)^\s*'?([^'\s]+)'?\s+depends on axioms:\s*\[(.*?)\]\s*$")
+AXIOM_LINE = re.compile(
+    r"(?m)^\\s*(?:info:\\s*)?['\"]?([^'\"\\s]+)['\"]?\\s+"
+    r"(?:depends on axioms:\\s*\\[(.*?)\\]|does not depend on any axioms)\\s*$"
+)
+
+
+def _axiom_audit_name(name):
+    """Normalize Lean's printed constant name for exact audit matching."""
+    return name.strip("'\\\"").removeprefix("_root_.")
 
 def _name(source):
     names = NAME.findall(source)
@@ -259,11 +267,18 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             if current_sha256.lower() != expected_sha256.lower():
                 raise ProjectSourceMismatch("The selected source changed during Lean inspection. Reopen the folder and retry.")
             output = result.pop("_leanOutput", "")
-            audit = next((match for match in AXIOM_LINE.finditer(output)
-                          if match.group(1) == declaration), None)
-            if audit is None:
-                raise ValueError("Lean extracted the declaration but did not emit its transitive axiom audit.")
-            axioms = [item.strip() for item in audit.group(2).split(",") if item.strip()]
+            audits = [match for match in AXIOM_LINE.finditer(output)
+                      if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
+            if len(audits) != 1:
+                audit_output = "\\n".join(
+                    line.strip() for line in output.splitlines() if "axiom" in line.lower()
+                )[-1000:]
+                raise ValueError(
+                    f"Lean extracted {declaration} but did not emit exactly one transitive axiom audit. "
+                    f"Axiom output: {audit_output or '<none>'}"
+                )
+            raw_axioms = audits[0].group(2)
+            axioms = [item.strip() for item in raw_axioms.split(",") if item.strip()] if raw_axioms else []
             has_sorry = "sorryAx" in axioms
             result["proofStatus"] = "contains_sorryAx" if has_sorry else "lean_checked_with_axioms"
             result["axioms"] = axioms
