@@ -24,11 +24,16 @@ missing from the earlier single-theorem workbench:
   2.6 seconds in the local Node runtime. It found 22,413 named declarations,
   including `riemannHypothesis` and `New.grh`. This measures only source
   indexing; it is not a build, translation, or proof verification result.
-- The project's pinned Mathlib source
-  (`31ce06eaadf4a200c0e1407c5f10953cf606b8f8`) was inspected. It provides
-  `compactSpace_generateFrom_of_compl_mem` as an Alexander subbasis theorem in
-  FIP form. Mathlib's `isCompact_pi_infinite` follows the ultrafilter route,
-  so it is not an acceptable substitute for a user's Alexander proof.
+- The RH project's pinned Mathlib source
+  (`31ce06eaadf4a200c0e1407c5f10953cf606b8f8`) was inspected. Its
+  `compactSpace_generateFrom` is the applicable open-cover Alexander theorem.
+  The nearby `compactSpace_generateFrom_of_compl_mem` requires a generating
+  family closed under complements, which the ordinary product subbasis does
+  not satisfy for arbitrary compact factors. The remaining sample must prove
+  finite-subcover existence by taking coordinate sections of a cover with no
+  finite subcover, applying compactness in each factor, and using choice to
+  assemble a product point. Mathlib's `isCompact_pi_infinite` instead follows
+  the ultrafilter route and is not an acceptable substitute for this sample.
 
 Validation so far: `node --test tests/*.test.mjs` passed 370/370; targeted
 Node syntax checks and Python compilation passed. The new Playwright checks for
@@ -41,7 +46,8 @@ browser screenshot is claimed.
 
 Next: obtain exact-head CI for this branch; fix any browser issues; then build
 the RH declaration narration path from Lean's project-aware elaboration data
-and a distinct Tychonoff sample that uses the confirmed Alexander/FIP API.
+and a distinct Tychonoff sample using the open-cover Alexander theorem and
+factor-wise finite-intersection argument.
 Keep generated narrative, explicit source mapping, unresolved obligations and
 kernel status as separate fields. Do not call `isCompact_pi_infinite` to
 pretend the user's proof route has been formalized.
