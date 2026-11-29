@@ -237,10 +237,11 @@ export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),c
      const constrained=constrainElementCandidates(rawResolution.candidates,i);
      operationCandidates=constrained.candidates;
      const resolution={...rawResolution,...constrained,
-      status:constrained.targetConstraint&&!operationCandidates.length?'incompatible-constraints':
+      status:rawResolution.status==='ambiguous-context'?'ambiguous-context':
+       constrained.targetConstraint&&!operationCandidates.length?'incompatible-constraints':
        operationCandidates.length===1?'unique':operationCandidates.length>1?'ambiguous':rawResolution.status};
      const selected=choices.has(line)?operationCandidates.find(candidate=>candidateChoice(candidate)===choices.get(line)):
-      operationCandidates.length===1?operationCandidates[0]:null;
+      resolution.status==='unique'&&operationCandidates.length===1?operationCandidates[0]:null;
      if(!selected){
       const rejectedChoice=choices.has(line)&&resolution.rejectedCandidates?.some(candidate=>candidateChoice(candidate)===choices.get(line));
       const resolutionStatus=choices.has(line)?'incompatible-choice':resolution.status;
