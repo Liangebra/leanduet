@@ -29,6 +29,8 @@ test('presentation parser renders common topology notation without changing its 
  assert.equal(family.kind,'row');
  assert.equal(family.children[0].kind,'styled');
  assert.equal(family.children[1].text,'⊆');
+ const difference=parseLatexPresentation(String.raw`A \setminus B`);
+ assert.equal(difference.children[1].text,'∖');
  assert.equal(parseLatexPresentation('\\frac{1}{n+1}').kind,'fraction');
  assert.equal(parseLatexPresentation('(X_i)^2').kind,'superscript');
  assert.throws(()=>parseLatexPresentation('\\begin{cases}x\\end{cases}'),/Unsupported LaTeX command/);
