@@ -459,7 +459,7 @@ export function compileNaturalDraft(input,scope,context,options){
 }
 
 function evaluateScopeAware(input,scope=[],context=new Map(),options={}){
- const frame=options._proofScope||rootProofScope(scope,new Map(context),{goal:options.goal});
+ const frame=options._proofScope||rootProofScope(scope,new Map(context),{goal:options.goal,scopeIds:options.scopeIds});
  function cacheForFrame(currentFrame,sharedCache){
   if(!sharedCache)return null;
   if(currentFrame.id==='root')return sharedCache;
