@@ -433,12 +433,17 @@ unsupported ⊛"""
             operation_row.get_by_role("button",name="Use this candidate").first.click()
             expect(operation_page.locator("#chainStatus")).to_contain_text("Candidate choice changed")
             expect(operation_row).to_contain_text("Clear choice")
-            operation_text=operation_text.replace("unsupported ⊛", """cases h, establish hp : $P(x)$
+            operation_text=operation_text.replace("element x", "element z").replace("P(x)", "P(z)")
+            operation_page.locator("#chainText").fill(operation_text)
+            operation_row=operation_page.locator("#draftTranslation .ruleResult").first
+            expect(operation_row).to_contain_text("universal-variable introduction")
+            expect(operation_row).to_contain_text("Clear choice")
+            operation_text=operation_text.replace("unsupported ⊛", """cases h, establish hp : $P(z)$
   left case hleft
-    $P(x)$ | hall x
+    $P(z)$ | hall z
   right case hright
-    $P(x)$ | hall x
-$P(x)$ | hp""")
+    $P(z)$ | hall z
+$P(z)$ | hp""")
             operation_page.locator("#chainText").fill(operation_text)
             operation_row=operation_page.locator("#draftTranslation .ruleResult").first
             expect(operation_row).to_contain_text("universal-variable introduction")
