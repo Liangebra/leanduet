@@ -391,3 +391,48 @@ test('an ambiguous inferred goal type does not silently select a different opera
  assert.equal(result.rows[0].step,undefined,
   'a unique surviving candidate is not auto-selected while another reading has unresolved scope');
 });
+
+
+test('an explicit element-operation choice survives only a semantics-preserving binder rename',()=>{
+ const scope=['P','allP','someP'];
+ const facts=new Map([
+  ['P','Nat → Prop'],['allP','∀ y : Nat, P y'],['someP','∃ y : Nat, P y']
+ ]);
+ const goal='∀ y : Nat, P y';
+ const draft=(name,property='P')=>
+  `take an element ${name} satisfying $${property}(${name})$\n$${property}(${name})$ | allP ${name}`;
+ const session=createDraftSession();
+ const originalText=draft('x');
+ const originalDraft=session.evaluate(originalText,scope,facts,{goal,continuation:true});
+ const universal=originalDraft.rows[0].candidates.find(candidate=>
+  candidate.operation==='universal-introduction');
+ assert.ok(universal,'the target quantifier supports arbitrary-element introduction');
+ assert.ok(originalDraft.rows[0].candidates.some(candidate=>
+  candidate.operation==='existential-elimination'),
+  'the typed existential premise also supports witness extraction');
+ const choices=new Map([[1,universal.choice]]);
+ const selected=session.evaluate(originalText,scope,facts,{goal,continuation:true,choices});
+ assert.equal(selected.rows[0].selectedChoice,universal.choice);
+ const previous=reconcileDraftIdentity(null,selected.graph);
+
+ const renamedText=draft('z');
+ const renamed=session.evaluate(renamedText,scope,facts,{goal,continuation:true});
+ const renamedUniversal=renamed.rows[0].candidates.find(candidate=>
+  candidate.operation==='universal-introduction');
+ assert.ok(renamedUniversal);
+ assert.notEqual(renamedUniversal.choice,universal.choice,
+  'surface choice keys retain the authored binder spelling');
+ const current=reconcileDraftIdentity(previous,renamed.graph);
+ assert.equal(current.ids.get('line:1'),previous.ids.get('line:1'),
+  'the introduction is the same operation over an alpha-renamed local binder');
+ assert.equal(current.ids.get('line:2'),previous.ids.get('line:2'),
+  'the later proof use is reconciled through that binder identity');
+ assert.deepEqual([...migrateDraftChoices(previous,current,choices)],
+  [[1,renamedUniversal.choice]],
+  'only the selected interpretation migrates; it is not guessed from candidate position');
+
+ const changed=session.evaluate(draft('z','Q'),scope,facts,{goal,continuation:true});
+ const changedIdentity=reconcileDraftIdentity(previous,changed.graph);
+ assert.equal(migrateDraftChoices(previous,changedIdentity,choices).size,0,
+  'changing the mathematical property retires the old operation choice');
+});
