@@ -85,10 +85,10 @@ assert "leftMax" in candidate["term"] and "rightMax" in candidate["term"], candi
 binding_names = {binding.get("name") for binding in candidate.get("bindings", [])}
 assert "hab" not in binding_names and "hac" not in binding_names, candidate
 
-nested_candidate = "\\n".join("    " + line for line in candidate["term"].splitlines())
-generated_term = ("by\\n  intro a b c h leftMax rightMax\\n  exact (\\n" +
-                  nested_candidate + "\\n  )")
-generated = header + " := " + generated_term + "\\n"
+nested_candidate = "\n".join("    " + line for line in candidate["term"].splitlines())
+generated_term = ("by\n  intro a b c h leftMax rightMax\n  exact (\n" +
+                  nested_candidate + "\n  )")
+generated = header + " := " + generated_term + "\n"
 actual_result = """theorem max_bound_from_disjunction_actual
     (a b c : Nat) (h : a ≤ b ∨ a ≤ c) : a ≤ max b c := by
   apply max_bound_from_disjunction a b c h
