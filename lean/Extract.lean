@@ -170,13 +170,29 @@ partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestio
             ("propositionBinding", toJson propositionBinding),
             ("typeShape", toJson typeShape)]
   | .app .. =>
-      let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let head := e.getAppFn
+      let args := e.getAppArgs
+      -- Lean elaborates a proposition-valued `have` through `letFun` rather
+      -- than leaving a kernel `.letE`. Recover the local claim from that
+      -- exact encoding so it is not narrated as a new assumption.
+      if let .const name _ := head then
+        if name == `letFun && args.size == 4 then
+          if let .lam binder binderTy body binderInfo := args[3]! then
+            let binderType := (← ppExpr binderTy).pretty
+            let propositionBinding ← isProp binderTy
+            let value ← inspect args[2]! (fuel - 1) (path ++ "/value") suggestions
+            let body ← withLocalDecl binder binderInfo binderTy fun x =>
+              inspect (body.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
+            return node path editable scope "let" term typ #[value, body]
+              [("binder", toJson binder.toString), ("binderType", toJson binderType),
+                ("binderInfo", toJson (binderTag binderInfo)),
+                ("propositionBinding", toJson propositionBinding),
+                ("typeShape", toJson typeShape)]
+      let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let headText := (← ppExpr head).pretty
       let headType := (← ppExpr (← inferType head)).pretty
       let mut children := #[]
       let mut omittedProofArguments := 0
-      let args := e.getAppArgs
       for i in [:args.size] do
         let a := args[i]!
         let argPath := path ++ "/arg" ++ toString i
