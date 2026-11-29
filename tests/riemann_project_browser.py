@@ -35,13 +35,24 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         expect(page.locator("#projectMetadata")).to_contain_text("mathlib")
         expect(page.locator("#verifyState")).to_contain_text("Project not checked")
         expect(page.locator("#check")).to_be_hidden()
+        expect(page.locator("#projectProgress")).to_contain_text("not compiled")
 
-        # Navigate to the substantial proof and confirm source selection and status.
+        # Open the file, then select the declaration to confirm both file-tree
+        # navigation and source-range highlighting on the unadapted project.
+        page.locator("#projectFilter").fill("OneSidedBound.lean")
+        source_file = page.locator("#projectFiles button").filter(has_text="OneSidedBound.lean").first
+        expect(source_file).to_be_visible()
+        source_path = source_file.get_attribute("title")
+        source_file.click()
+        expect(page.locator("#codeFilename")).to_have_text(source_path)
+
         page.locator("#projectFilter").fill("New.grh")
         grh = page.locator(".projectDeclaration").filter(has_text="New.grh").first
         expect(grh).to_be_visible()
         grh.click()
-        expect(page.locator("#codeFilename")).to_have_text("src/New/Reduction/OneSidedBound.lean")
+        expect(page.locator("#projectDeclarationDetail")).to_contain_text("New.grh")
+        expect(page.locator("#projectDeclarationDetail")).to_contain_text("OneSidedBound.lean")
+        expect(page.locator("#codeFilename")).to_have_text(source_path)
         expect(page.locator("#lean")).to_have_attribute("readonly", "")
         assert "theorem grh" in page.locator("#lean").input_value()
         expect(page.locator("#projectDeclarationDetail")).to_contain_text(
@@ -68,4 +79,3 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         assert not errors, errors
         print("Real Riemann-hypothesis project opened and navigated in Chromium; no Lean build was run.")
         browser.close()
-

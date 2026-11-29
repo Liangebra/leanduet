@@ -32,7 +32,7 @@ theorem compactSpace_pi_via_alexander
     calc
       (⨅ i, TopologicalSpace.induced (eval i) (inferInstance : TopologicalSpace (X i))) =
           ⨅ i, TopologicalSpace.generateFrom
-            (eval i ⁻¹' '' {U : Set (X i) | IsOpen U}) := by
+            ((fun U : Set (X i) => eval i ⁻¹' U) '' {U : Set (X i) | IsOpen U}) := by
         congr 1
         funext i
         rw [hfactor i, TopologicalSpace.induced_generateFrom_eq]
@@ -115,9 +115,10 @@ theorem compactSpace_pi_via_alexander
     exact mem_univ _
   obtain ⟨p, hp, hxp⟩ := mem_sUnion.mp hxcover
   rcases mem_iUnion.mp (hPS hp) with ⟨i, hi⟩
-  rcases mem_image.mp hi with ⟨U, hU, hUp⟩
+  rcases (Set.mem_image (fun U : Set (X i) => eval i ⁻¹' U)
+      {U : Set (X i) | IsOpen U} p).mp hi with ⟨U, hU, hUp⟩
   have hUcompl : Uᶜ ∈ sections i := ⟨p, hp, U, hU, hUp.symm, rfl⟩
   have hxi_compl : x i ∈ Uᶜ := (mem_sInter.mp (hx i)) Uᶜ hUcompl
   have hx_preimage : x ∈ eval i ⁻¹' U := hUp.symm ▸ hxp
   -- The cover member contains x, while its coordinate condition excludes x.
-  exact (mem_compl_iff.mp hxi_compl) (mem_preimage.mp hx_preimage)
+  exact hxi_compl (mem_preimage.mp hx_preimage)
