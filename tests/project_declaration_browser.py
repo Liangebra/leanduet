@@ -1,4 +1,5 @@
 """End-to-end: selected project source -> Lake import -> Lean term -> reading pane."""
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -7,6 +8,9 @@ import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from semantic import trace_project_declaration
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
@@ -17,6 +21,21 @@ if not shutil.which("lake"):
     raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
 
 subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
+source_path = PROJECT / "src" / "Sample" / "Core.lean"
+source_bytes = source_path.read_bytes()
+direct_trace = trace_project_declaration(
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
+    hashlib.sha256(source_bytes).hexdigest(),
+)
+assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
+assert direct_trace["tactics"], direct_trace
+assert any("exact h" in tactic.get("syntax", "") for tactic in direct_trace["tactics"]), direct_trace
+print(
+    "Direct source trace succeeded; "
+    f"observations={direct_trace.get('tacticObservationCount')}; "
+    f"tactics={[t.get('syntax') for t in direct_trace['tactics']]}",
+    flush=True,
+)
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
@@ -49,10 +68,30 @@ with subprocess.Popen(
             declaration.click()
             expect(page.locator("#lean")).to_have_attribute("readonly", "")
             expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
-            page.locator("#projectDeclarationDetail").get_by_role(
+            trace_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="追踪原文件证明步骤 Trace source proof steps"
-            ).click()
-            expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=360000)
+            )
+            with page.expect_response("**/api/project-trace", timeout=360000) as trace_info:
+                trace_button.click()
+            trace_response = trace_info.value
+            if not trace_response.ok:
+                raise AssertionError(
+                    f"Project trace returned HTTP {trace_response.status}: {trace_response.text()}"
+                )
+            trace_payload = trace_response.json()
+            if not any("exact h" in item.get("syntax", "") for item in trace_payload.get("tactics", [])):
+                raise AssertionError(
+                    f"Project trace omitted the fixture tactic: {trace_payload}; "
+                    f"progress={page.locator('#projectProgress').inner_text()}"
+                )
+            try:
+                expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
+            except AssertionError as error:
+                raise AssertionError(
+                    f"Trace API returned tactics but the source panel did not render them: "
+                    f"progress={page.locator('#projectProgress').inner_text()}; "
+                    f"payload={trace_payload}"
+                ) from error
             expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
             page.locator(".projectTraceSummary").first.click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
