@@ -27,7 +27,7 @@ const context = new Map([
   ['a', 'Nat'], ['b', 'Nat'], ['c', 'Nat'],
   ['h', '(a ≤ b) ∨ (a ≤ c)']
 ]);
-const goal = 'a ≤ max(b,c)';
+const goal = 'a ≤ max b c';
 const input =
   'cases h, establish bound : $a ≤ max(b,c)$\\n' +
   '  left case hab\\n' +
