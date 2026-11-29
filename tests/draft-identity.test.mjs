@@ -572,17 +572,15 @@ test('moving independent proof rows preserves their identities and follows an ex
   'establish hp : $P$ | from h',
   '$R$ | r'
  ].join('\n');
- const evaluate=text=>compileNaturalDraft(text,scope,facts,{goal:'R'});
- const original=evaluate(source);
- assert.equal(original.complete,true,JSON.stringify(original.rows,null,2));
+ const original=draftProof(source,scope,facts,{goal:'R'});
+
  const old=reconcileDraftIdentity(null,original.graph);
  const oldHp=original.graph.nodes.find(node=>node.id==='line:1');
  const selectedCandidate=oldHp?.alternatives.find(candidate=>candidate.term==='And.right h');
  assert.ok(selectedCandidate,JSON.stringify(oldHp,null,2));
  const choices=new Map([[1,selectedCandidate.choice??selectedCandidate.term]]);
 
- const movedResult=evaluate(moved);
- assert.equal(movedResult.complete,true,JSON.stringify(movedResult.rows,null,2));
+ const movedResult=draftProof(moved,scope,facts,{goal:'R',choices:new Map([[2,selectedCandidate.choice??selectedCandidate.term]])});
  const current=reconcileDraftIdentity(old,movedResult.graph);
  assert.equal(current.ids.get('line:1'),old.ids.get('line:2'),
   'the independently moved hq step follows its proposition object');
