@@ -77,6 +77,19 @@ the typed syntax and its generic erasure. Free proposition names still need
 typed declaration identities, and the projection does not resolve arbitrary
 predicates, dependent domains, or natural-language proof routes.
 
+### Composition of typed substitutions
+
+The typed Nat/Prop fragment now proves simultaneous-substitution composition
+for arithmetic expressions and formulas. Formula composition lifts both
+substitutions beneath universal and existential binders, so outer-slot
+replacement preserves the bound slot. Corresponding theorems show that Lean
+denotation respects the composite substitution and that erasure performs the
+same two-step update in the generic scope IR.
+
+These are laws of the bounded syntax. They do not certify that an arbitrary
+context map is a permutation, recover persistent identities from edited source,
+or establish equivalence between unrestricted Lean expressions.
+
 ## Explicit local Nat contexts
 
 A separate `toScopedSemanticsInContext` projection accepts an explicit finite
