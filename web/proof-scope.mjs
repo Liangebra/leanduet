@@ -11,8 +11,9 @@ function formulaKey(text){
 export function rootProofScope(names,facts,{goal=null,id='root',scopeIds=[]}={}){
  if(!Array.isArray(names)||!(facts instanceof Map))throw Error('Invalid root proof context.');
  if(!Array.isArray(scopeIds)||(scopeIds.length&&(scopeIds.length!==names.length||
-  scopeIds.some(value=>typeof value!=='string'||!value)||new Set(scopeIds).size!==scopeIds.length)))
-  throw Error('Root proof object identities must be unique and align with the context.');
+  scopeIds.some(value=>typeof value!=='string'||!value||/^(?:line|constraint):/.test(value))||
+  new Set(scopeIds).size!==scopeIds.length)))
+  throw Error('Root proof object identities must be unique, align with the context, and avoid reserved proof-node prefixes.');
  const counts=new Map();for(const name of names)counts.set(name,(counts.get(name)||0)+1);
  const bindings=names.map((name,index)=>({
   id:scopeIds.length?scopeIds[index]:'context:'+index,name,type:counts.get(name)===1?facts.get(name)??null:null,
