@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator(".pane").first).to_have_css("border-radius","0px")
                 page.locator('[data-view="document"]').click()
                 expect(page.locator("#mathDocument")).to_be_visible()
+                expect(page.locator("#mathFormulaHelp")).to_contain_text("点击渲染出的公式")
                 assert "Composition of implications" in page.locator("#mathDocument").input_value()
                 expect(page.locator("#mathPreview math").first).to_be_visible()
                 page.locator("#mathPreview [data-formula]").first.click()
