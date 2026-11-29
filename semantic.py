@@ -19,14 +19,14 @@ PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(namespace|end)\s+([\w'.]+)[\t ]*$", re.
 LEAN_MODULE = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 LEAN_DECLARATION = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 AXIOM_LINE = re.compile(
-    r"(?m)^\\s*(?:info:\\s*)?['\"]?([^'\"\\s]+)['\"]?\\s+"
-    r"(?:depends on axioms:\\s*\\[(.*?)\\]|does not depend on any axioms)\\s*$"
+    r"(?m)^\s*(?:info:\s*)?'?([^'\s]+)'?\s+"
+    r"(?:depends on axioms:\s*\[(.*?)\]|does not depend on any axioms)\s*$"
 )
 
 
 def _axiom_audit_name(name):
     """Normalize Lean's printed constant name for exact audit matching."""
-    return name.strip("'\\\"").removeprefix("_root_.")
+    return name.removeprefix("_root_.").strip("'")
 
 def _name(source):
     names = NAME.findall(source)
@@ -270,7 +270,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             audits = [match for match in AXIOM_LINE.finditer(output)
                       if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
             if len(audits) != 1:
-                audit_output = "\\n".join(
+                audit_output = "\n".join(
                     line.strip() for line in output.splitlines() if "axiom" in line.lower()
                 )[-1000:]
                 raise ValueError(
