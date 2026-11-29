@@ -215,6 +215,16 @@ conjunction and Nat-induction plans through the local /api/structure and
 /api/chain endpoints; the backend status is checked separately from the
 browser draft's structural completion.
 
+## Dependent Mathlib witness operation bridge
+
+The pinned Mathlib integration extends the existing existential example over
+`Fin (n + 1)`: the browser emits an `exists-intro` operation, the extracted
+Lean tree selects the scoped `Exists.intro` occurrence, and `infer_chain`
+replaces that occurrence with the same plan. Lean elaboration checks the
+witness-property child under the dependent context. This checks the bounded
+browser/backend operation contract on a real dependent carrier; it does not
+type-check the browser's full semantic graph or establish narrative fidelity.
+
 ## Research relation
 
 The scope model and operation candidates continue the original dependency
