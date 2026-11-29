@@ -560,16 +560,16 @@ test('alpha-renaming local names leaves qualified theorem names untouched during
 
 
 test('moving independent proof rows preserves their identities and follows an explicit choice',()=>{
- const scope=['P','Q','R','p','q','r'];
- const facts=new Map([['P','Prop'],['Q','Prop'],['R','Prop'],['p','P'],['q','Q'],['r','R']]);
+ const scope=['P','Q','R','h','q','r'];
+ const facts=new Map([['P','Prop'],['Q','Prop'],['R','Prop'],['h','P ∧ P'],['q','Q'],['r','R']]);
  const source=[
-  'establish hp : $P$ | p',
+  'establish hp : $P$ | from h',
   'establish hq : $Q$ | q',
   '$R$ | r'
  ].join('\n');
  const moved=[
   'establish hq : $Q$ | q',
-  'establish hp : $P$ | p',
+  'establish hp : $P$ | from h',
   '$R$ | r'
  ].join('\n');
  const evaluate=text=>compileNaturalDraft(text,scope,facts,{goal:'R'});
@@ -577,7 +577,7 @@ test('moving independent proof rows preserves their identities and follows an ex
  assert.equal(original.complete,true,JSON.stringify(original.rows,null,2));
  const old=reconcileDraftIdentity(null,original.graph);
  const oldHp=original.graph.nodes.find(node=>node.id==='line:1');
- const selectedCandidate=oldHp?.alternatives.find(candidate=>candidate.term==='p');
+ const selectedCandidate=oldHp?.alternatives.find(candidate=>candidate.term==='And.right h');
  assert.ok(selectedCandidate,JSON.stringify(oldHp,null,2));
  const choices=new Map([[1,selectedCandidate.choice??selectedCandidate.term]]);
 
@@ -591,7 +591,7 @@ test('moving independent proof rows preserves their identities and follows an ex
  assert.equal(current.ids.get('line:3'),old.ids.get('line:3'),
   'an unchanged continuation keeps its identity');
  const movedHp=movedResult.graph.nodes.find(node=>node.id==='line:2');
- const movedCandidate=movedHp?.alternatives.find(candidate=>candidate.term==='p');
+ const movedCandidate=movedHp?.alternatives.find(candidate=>candidate.term==='And.right h');
  assert.ok(movedCandidate,JSON.stringify(movedHp,null,2));
  assert.deepEqual([...migrateDraftChoices(old,current,choices)],
   [[2,movedCandidate.choice??movedCandidate.term]],
