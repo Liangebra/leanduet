@@ -1,7 +1,7 @@
 // A draft is a revision-local, acyclic semantic graph, not a checked proof.
 // Identity is assigned by introduction occurrence, never by proposition or name.
 import {compileFormula} from './math-formula.mjs';
-export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
+export function buildDraftGraph(scope,facts,rows,{goal=null,scopeIds=[]}={}){
  const nodes=[],bindings=new Map(),symbolicBindings=new Map(),counts=new Map();
  for(const name of scope)counts.set(name,(counts.get(name)||0)+1);
  function declare(node){
@@ -33,7 +33,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
  for(let i=0;i<scope.length;i++){
   const name=scope[i],type=counts.get(name)===1?facts.get(name)||null:null;
   const parsed=formula(type);
-  declare({id:'context:'+i,kind:'context',name,type,formula:parsed,dependencies:parsed.refs,ambiguousName:counts.get(name)!==1});
+  declare({id:scopeIds[i]||'context:'+i,kind:'context',name,type,formula:parsed,dependencies:parsed.refs,ambiguousName:counts.get(name)!==1});
  }
  const scopeRefs=[],constraintGroups=new Map();
  for(const row of rows){
@@ -44,7 +44,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
     const candidateFormula=candidate.type?formula(candidate.type):null;
     return {id:id+':candidate:'+index,schema:candidate.schema,term:candidate.term,
      ...(candidate.choice?{choice:candidate.choice}:{}),...(candidate.type?{type:candidate.type,formula:candidateFormula}:{}),
-     dependencies:[...new Set([...refs(candidate.premises||[]),...(candidateFormula?.refs||[]),...(candidate.restrictionDependencies||[])])],
+     dependencies:[...new Set([...refs(candidate.premises||[]),...(candidateFormula?.refs||[]),...(candidate.contextDependencies||[]),...(candidate.restrictionDependencies||[])])],
      ...(candidate.constraints?{constraints:candidate.constraints}:{})};
    });
    declare({id,kind:'witness',name:step.name,type:step.type,raw:row.raw,modifiers:row.modifiers||[],formula:parsed,proofStatus:row.proofStatus,resolutionStatus:row.resolutionStatus||'candidate-unverified',status:row.status,alternatives,selectedCandidate:row.selectedChoice?alternatives.find(candidate=>candidate.choice===row.selectedChoice)?.id||null:null,scopeRefs:[...scopeRefs],dependencies:[...new Set([...scopeRefs,...sourceRefs,...parsed.refs])]});
@@ -55,7 +55,7 @@ export function buildDraftGraph(scope,facts,rows,{goal=null}={}){
   function alternative(c){
    const candidateFormula=c.type?formula(c.type):null;
    return {schema:c.schema,term:c.term,...(c.choice?{choice:c.choice}:{}),...(c.type?{type:c.type,formula:candidateFormula}:{}),
-    dependencies:[...new Set([...refs(c.premises||[]),...(candidateFormula?.refs||[]),...(c.restrictionDependencies||[])])],
+    dependencies:[...new Set([...refs(c.premises||[]),...(candidateFormula?.refs||[]),...(c.contextDependencies||[]),...(c.restrictionDependencies||[])])],
     ...(c.constraints?{constraints:c.constraints}:{})};
   }
   const alternatives=(row.candidates||[]).map((c,i)=>({id:id+':candidate:'+i,...alternative(c)}));
