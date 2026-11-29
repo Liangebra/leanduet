@@ -8,7 +8,13 @@ from tempfile import TemporaryDirectory
 root = Path(__file__).resolve().parents[1]
 project = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(root))
-from semantic import infer_chain
+from semantic import infer_chain, extract
+
+def walk(node):
+    yield node
+    for child in node.get("children", []):
+        yield from walk(child)
+
 
 # Keep a concrete Nat theorem at the boundary: the browser proposes the case
 # operation, infer_chain rebuilds it against the Lean goal, and Mathlib checks
@@ -53,14 +59,36 @@ if browser.returncode:
         "Browser case draft failed:\n" + browser.stderr + browser.stdout)
 steps = json.loads(browser.stdout)
 
-candidate = infer_chain(source, "root", steps, project)
+goal = "a ≤ max b c"
+required_context = {"a", "b", "c", "h", "leftMax", "rightMax"}
+tree = extract(source, project)["tree"]
+scoped_targets = []
+for node in walk(tree):
+    if (not node.get("editable") or node.get("kind") in ("hypothesis", "witness") or
+            node.get("type") != goal):
+        continue
+    names = {entry.get("name") for entry in node.get("scope", [])}
+    if required_context.issubset(names):
+        scoped_targets.append((names, node))
+exact_scope = [node for names, node in scoped_targets if names == required_context]
+targets = exact_scope or [node for _, node in scoped_targets]
+if not targets:
+    raise AssertionError("No editable Lean occurrence exposes the requested Nat context")
+# The shallowest exact-scope occurrence is the original target, before its
+# disjunction branches introduce additional local hypotheses.
+target = min(targets, key=lambda node: len(node["path"]))
+candidate = infer_chain(source, target["path"], steps, project)
 assert candidate["status"] == "inferred", candidate
+assert candidate["goal"] == goal, candidate
 assert "cases h with" in candidate["term"], candidate
 assert "leftMax" in candidate["term"] and "rightMax" in candidate["term"], candidate
 binding_names = {binding.get("name") for binding in candidate.get("bindings", [])}
 assert "hab" not in binding_names and "hac" not in binding_names, candidate
 
-generated = header + " := " + candidate["term"] + "\n"
+nested_candidate = "\\n".join("    " + line for line in candidate["term"].splitlines())
+generated_term = ("by\\n  intro a b c h leftMax rightMax\\n  exact (\\n" +
+                  nested_candidate + "\\n  )")
+generated = header + " := " + generated_term + "\\n"
 actual_result = """theorem max_bound_from_disjunction_actual
     (a b c : Nat) (h : a ≤ b ∨ a ≤ c) : a ≤ max b c := by
   apply max_bound_from_disjunction a b c h
