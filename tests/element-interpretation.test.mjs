@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {compileNaturalDraft,createDraftSession,draftProof} from '../web/natural-draft.mjs';
 import {elementInterpretationCandidates,parseElementRequest} from '../web/element-interpretation.mjs';
 import {planGoalOperation} from '../web/context-extension.mjs';
+import {dependentNodes} from '../web/draft-graph.mjs';
 import {reconcileDraftIdentity,migrateDraftChoices} from '../web/draft-identity.mjs';
 
 test('element requests keep a shared utterance and expose universal and existential operations',()=>{
@@ -365,6 +366,8 @@ test('element operation choices and graph dependencies retain referenced object 
  assert.ok(graphNode.alternatives[0].dependencies.includes('predicate:v1'));
  assert.ok(first.graph.nodes.some(node=>node.id==='predicate:v1'&&node.kind==='context'),
   'the semantic reference resolves to the corresponding graph context object');
+ assert.ok(dependentNodes(first.graph,['predicate:v1']).includes('line:1'),
+  'editing the referenced object invalidates the dependent operation candidate');
 
  const replacement=createDraftSession().evaluate(input,['P','hall'],facts,{goal,scopeIds:['predicate:v2','proof:v1']});
  assert.notEqual(replacement.rows[0].candidates[0].choice,candidate.choice,
