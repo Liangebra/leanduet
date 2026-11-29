@@ -2,7 +2,7 @@
 // The shared request is kept separate from its operational readings. A reading
 // is admitted only when the current goal or a typed existential premise
 // supplies its mathematical justification.
-import {compileFormula,sameScopedFormula} from './math-formula.mjs';
+import {compileFormula,parseFormula,scopedFormula,sameScopedFormula} from './math-formula.mjs';
 import {planGoalOperation,existentialBindings,canShadowGoalIntroduction} from './context-extension.mjs';
 
 const identifier="[A-Za-z_][A-Za-z0-9_']{0,63}";
@@ -10,6 +10,21 @@ const delimited='(?:\\$[^$\\n]+\\$|\\\\\\([^]*?\\\\\\))';
 const restrictionTerm=`(?:${delimited}|${identifier})`;
 const sameRestriction=(left,right)=>left==null||right==null?left==null&&right==null:
  sameScopedFormula(left,right,{syntax:'lean'});
+function formulaShape(expression,boundNames=[]){
+ if(!expression)return null;
+ try{return scopedFormula(parseFormula(expression,{syntax:'lean'}),boundNames);}
+ catch{return {unsupported:expression};}
+}
+function operationMigrationKey(operation,{type,restriction=null,property,evidenceType=null,
+ sourceType=null,parentGoal=null,residualGoal=null,binderName}){
+ // The request's element name is a binder in its property and witness evidence.
+ // Normalize that slot while leaving all free context names explicit. The
+ // graph separately carries object-identity dependencies for those names.
+ return JSON.stringify({operation,type:formulaShape(type),restriction:formulaShape(restriction),
+  property:formulaShape(property,[binderName]),evidenceType:formulaShape(evidenceType,[binderName]),
+  sourceType:formulaShape(sourceType),parentGoal:formulaShape(parentGoal),
+  residualGoal:formulaShape(residualGoal)});
+}
 function formulaReferences(expression,scope,scopeIds,ambiguousNames,boundNames=[]){
  if(!expression)return {key:[],dependencies:[],ambiguousName:null};
  const tree=compileFormula(expression,{syntax:'lean'}).scoped,names=new Set();
@@ -127,7 +142,10 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
     const key=JSON.stringify([request.name,binding.type,restriction,property,candidateReferenceKey]);
     add({kind:'introduce',name:request.name,type:binding.type,term:'introduce '+request.name,
      schema:restriction?'arbitrary element introduction under a set restriction':'universal-variable introduction',
-     choice:'element:forall:'+key,operation:'universal-introduction',contextDependencies:candidateContextDependencies,restrictionDependencies:restrictionRefs.dependencies,
+     choice:'element:forall:'+key,operation:'universal-introduction',
+     migrationKey:operationMigrationKey('universal-introduction',{type:binding.type,restriction,
+      property:request.property,binderName:request.name,parentGoal:goal,residualGoal:operation.subgoals[0].goal}),
+     contextDependencies:candidateContextDependencies,restrictionDependencies:restrictionRefs.dependencies,
      ...(restriction?{restrictionSet:restriction,requiredCondition:'('+request.name+' ∈ '+restriction+')'}:{})});
    }
   }catch{}
@@ -156,6 +174,9 @@ export function elementInterpretationCandidates(request,{goal=null,scope=[],fact
     evidenceType:binding.evidenceType,sourceId,premises:[source],term:`obtain ${request.name}, ${evidenceName} from ${source}`,
     schema:binding.restrictionSet?'restricted existential witness extraction':'existential witness extraction',
     choice:'element:exists:'+key,operation:'existential-elimination',
+    migrationKey:operationMigrationKey('existential-elimination',{type:binding.type,
+     restriction:binding.restrictionSet||null,property:request.property,evidenceType:binding.evidenceType,
+     sourceType,binderName:request.name}),
     contextDependencies:candidateContextDependencies,restrictionDependencies:restrictionRefs.dependencies,...(binding.restrictionSet?{restrictionSet:binding.restrictionSet}:{})});
   }
  }
