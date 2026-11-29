@@ -15,6 +15,11 @@ from server import Handler
 
 
 class ImportedDeclarationTests(unittest.TestCase):
+    def test_project_source_trace_uses_the_minimal_info_tree_adapter(self):
+        adapter = semantic._trace_adapter()
+        self.assertIn('elab "#duet_trace ', adapter)
+        self.assertNotIn('elab "#duet_extract ', adapter)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
