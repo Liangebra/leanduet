@@ -4,11 +4,11 @@ Updated 2026-11-29 (UTC).
 
 ## Repository state
 
-- PR #109 (“Add identity-aware element operation candidates”) merged as
-  `753f37a1a7b5512b2c9054a7ac575ac695d9c291`. Exact-head Tests run
-  `46220265516` passed; merged-main Tests run `46221853602` and Pages
-  deployment `46221853670` passed. The associated corpus remains an aligned
-  draft fixture, not a benchmark of broad natural-language coverage.
+- PR #109 (“Record proof-alignment corpus validation”) merged as
+  `753f37a1a7b5512b2c9054a7ac575ac695d9c291`. It records PR #108's
+  checked Lean source-range alignment and keeps independent human review as an
+  explicit boundary. Exact-head Tests run `46220265516` passed; merged-main
+  Tests run `46221853602` and Pages deployment `46221853670` passed.
 - PR #110 (“Bind operation candidates to referenced context identities”)
   merged as `b91c4ebed9498ebf2f3eb65a2bc261c2d8e84940`. On exact head
   `c1aeb33b4da2d6cd55dd13202b3fc442d26ff450`, full Tests run
