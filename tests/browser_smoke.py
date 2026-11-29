@@ -1055,8 +1055,8 @@ $P(x)$ | hall x""")
             conflict_base_lean=conflict_page.locator("#lean").input_value()
             conflict_page.locator('[data-view="prose"]').click()
             conflict_base_prose=conflict_page.locator("#prose").input_value()
-            lean_draft=conflict_base_lean+"\\n-- preserved Lean-side draft\\n"
-            prose_draft=conflict_base_prose+"\\n\\nPreserved natural-language-side draft"
+            lean_draft=conflict_base_lean+"\n-- preserved Lean-side draft\n"
+            prose_draft=conflict_base_prose+"\n\nPreserved natural-language-side draft"
             conflict_page.locator("#lean").fill(lean_draft)
             conflict_page.locator("#prose").fill(prose_draft)
             expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
