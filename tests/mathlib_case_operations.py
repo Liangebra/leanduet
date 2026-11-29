@@ -42,9 +42,13 @@ if (!result.complete ||
 }
 console.log(JSON.stringify(result.steps));
 """
-steps = json.loads(subprocess.run(
+browser = subprocess.run(
     ["node", "--input-type=module"], input=browser_script, text=True,
-    cwd=root, check=True, capture_output=True).stdout)
+    cwd=root, check=False, capture_output=True)
+if browser.returncode:
+    raise RuntimeError(
+        "Browser case draft failed:\\n" + browser.stderr + browser.stdout)
+steps = json.loads(browser.stdout)
 
 candidate = infer_chain(source, "root", steps, project)
 assert candidate["status"] == "inferred", candidate
