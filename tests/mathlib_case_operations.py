@@ -16,6 +16,46 @@ def walk(node):
         yield from walk(child)
 
 
+def compact_type(value):
+    compact = "".join(str(value).split())
+    while compact.startswith("(") and compact.endswith(")"):
+        depth = 0
+        wraps = True
+        for index, char in enumerate(compact):
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            if depth == 0 and index < len(compact) - 1:
+                wraps = False
+                break
+        if not wraps:
+            break
+        compact = compact[1:-1]
+    return compact
+
+
+def scoped_target_path(source, goal, required_context):
+    tree = extract(source, project)["tree"]
+    matches = []
+    for node in walk(tree):
+        if (not node.get("editable") or node.get("kind") in ("hypothesis", "witness") or
+                compact_type(node.get("type")) != compact_type(goal)):
+            continue
+        names = {entry.get("name") for entry in node.get("scope", [])}
+        if required_context.issubset(names):
+            matches.append((names, node))
+    exact_scope = [node for names, node in matches if names == required_context]
+    targets = exact_scope or [node for _, node in matches]
+    if not targets:
+        raise AssertionError(
+            "No editable Lean occurrence has goal " + goal +
+            " under context " + repr(sorted(required_context)))
+    # Prefer the shallowest exact-scope occurrence: the original target before
+    # any nested proof branch introduces additional local declarations.
+    return min(targets, key=lambda node: len(node["path"]))["path"]
+
+
 # Keep a concrete Nat theorem at the boundary: the browser proposes the case
 # operation, infer_chain rebuilds it against the Lean goal, and Mathlib checks
 # the resulting term independently.
@@ -61,23 +101,8 @@ steps = json.loads(browser.stdout)
 
 goal = "a ≤ max b c"
 required_context = {"a", "b", "c", "h", "leftMax", "rightMax"}
-tree = extract(source, project)["tree"]
-scoped_targets = []
-for node in walk(tree):
-    if (not node.get("editable") or node.get("kind") in ("hypothesis", "witness") or
-            node.get("type") != goal):
-        continue
-    names = {entry.get("name") for entry in node.get("scope", [])}
-    if required_context.issubset(names):
-        scoped_targets.append((names, node))
-exact_scope = [node for names, node in scoped_targets if names == required_context]
-targets = exact_scope or [node for _, node in scoped_targets]
-if not targets:
-    raise AssertionError("No editable Lean occurrence exposes the requested Nat context")
-# The shallowest exact-scope occurrence is the original target, before its
-# disjunction branches introduce additional local hypotheses.
-target = min(targets, key=lambda node: len(node["path"]))
-candidate = infer_chain(source, target["path"], steps, project)
+target_path = scoped_target_path(source, goal, required_context)
+candidate = infer_chain(source, target_path, steps, project)
 assert candidate["status"] == "inferred", candidate
 assert candidate["goal"] == goal, candidate
 assert "cases h with" in candidate["term"], candidate
@@ -131,7 +156,10 @@ if (!result.complete || operation?.kind !== 'negation-introduction' ||
 console.log(JSON.stringify(result.steps));
 """
 negation_steps = browser_steps(negation_script, "Negation-introduction")
-negation_candidate = infer_chain(negation_source, "root", negation_steps, project)
+negation_goal = "¬ (P ∧ Q)"
+negation_path = scoped_target_path(negation_source, negation_goal, {"P", "Q", "h"})
+negation_candidate = infer_chain(negation_source, negation_path, negation_steps, project)
+assert compact_type(negation_candidate["goal"]) == compact_type(negation_goal), negation_candidate
 assert negation_candidate["status"] == "inferred", negation_candidate
 assert "Classical.byContradiction" not in negation_candidate["term"], negation_candidate
 
@@ -151,7 +179,10 @@ if (!result.complete || result.steps.at(-1)?.application !== 'hnp hp') {
 console.log(JSON.stringify(result.steps));
 """
 contradiction_steps = browser_steps(contradiction_script, "Contradiction-elimination")
-contradiction_candidate = infer_chain(contradiction_source, "root", contradiction_steps, project)
+contradiction_goal = "False"
+contradiction_path = scoped_target_path(contradiction_source, contradiction_goal, {"P", "hp", "hnp"})
+contradiction_candidate = infer_chain(contradiction_source, contradiction_path, contradiction_steps, project)
+assert compact_type(contradiction_candidate["goal"]) == compact_type(contradiction_goal), contradiction_candidate
 assert contradiction_candidate["status"] == "inferred", contradiction_candidate
 
 classical_header = """theorem double_negation_classical
@@ -175,7 +206,10 @@ if (!result.complete || operation?.kind !== 'classical-reductio' ||
 console.log(JSON.stringify(result.steps));
 """
 classical_steps = browser_steps(classical_script, "Classical-reductio")
-classical_candidate = infer_chain(classical_source, "root", classical_steps, project)
+classical_goal = "P"
+classical_path = scoped_target_path(classical_source, classical_goal, {"P", "hnn"})
+classical_candidate = infer_chain(classical_source, classical_path, classical_steps, project)
+assert compact_type(classical_candidate["goal"]) == compact_type(classical_goal), classical_candidate
 assert classical_candidate["status"] == "inferred", classical_candidate
 assert "Classical.byContradiction" in classical_candidate["term"], classical_candidate
 
