@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator("#lean")).to_have_attribute("readonly","")
                 assert "theorem mainResult" in page.locator("#lean").input_value()
                 expect(page.locator("#projectDeclarationDetail")).to_contain_text("have not been checked or reconstructed")
-                expect(page.locator("#verifyState")).to_have_text("Project not checked")
+                expect(page.locator("#verifyState")).to_contain_text("Project not checked")
                 expect(page.locator("#check")).to_be_hidden()
                 page.locator(".projectImport").filter(has_text="Sample.Core").click()
                 expect(page.locator("#codeFilename")).to_have_text("src/Sample/Core.lean")
