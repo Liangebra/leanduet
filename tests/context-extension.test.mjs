@@ -670,7 +670,7 @@ test('root proof contexts preserve validated caller-supplied object identities',
   {scopeIds:['predicate:root','hypothesis:root']});
  assert.deepEqual(proofScopeBindings(scope).map(binding=>binding.id),['predicate:root','hypothesis:root']);
  assert.throws(()=>rootProofScope(['P','h'],new Map(),{scopeIds:['duplicate','duplicate']}),
-  /unique and align/);
+  /unique, align/);
  assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['','bad']}),
   /unique, align/);
  assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['line:1']}),
