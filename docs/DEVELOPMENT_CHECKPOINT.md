@@ -4,7 +4,7 @@ Updated 2026-11-28 (UTC).
 
 ## Repository state
 
-- `main` is at `2ee3b3afa23610554661d2676a43cff4045d3f69`, after PR #95.
+- PR #96 is based on `main` at `d08d8711fb840fdce4151d3c488d9600a2204353`, after PR #92.
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -48,6 +48,10 @@ Updated 2026-11-28 (UTC).
 - PR #95's merge triggered main push Tests run `46192648205` and Pages
   deployment run `46192648215`. These are post-merge workflow records,
   distinct from the exact-head PR run above.
+- PR #92 (“Refresh semantic checkpoint after scoped proof work”) merged as
+  `d08d8711fb840fdce4151d3c488d9600a2204353`. Its exact-head Tests run
+  `46192807248` passed. The resulting main Tests run `46194514032` and Pages
+  deployment `46194514017` also passed.
 
 ## Proof scopes and open status
 
@@ -184,6 +188,32 @@ stages 3, 4, 5, 6, 7 and 8.
    compilation.
 6. Advance local two-way edits under Issue #4 only with identity evidence,
    conflict reporting, round-trip checks and preservation of unrelated text.
+
+## Structured goal operations across browser and Lean backend
+
+The browser draft already models conjunction introduction, equivalence
+introduction, explicit classical reductio, existential introduction, and
+natural-number induction as parent goals with isolated child proofs. The
+Lean `infer_chain` adapter now accepts the same bounded operation shapes,
+checks operation metadata, ordered child-goal labels and local-context
+deltas against the generated Lean scope. In natural induction, an explicit
+Lean change command checks that the planned induction-hypothesis type matches
+the recursor-generated hypothesis; constructor introductions reject spurious
+child-local declarations. Its emitted
+`show` obligations and the independent Lean elaboration check keep metadata
+from being treated as a proof. Reductio emits
+`Classical.byContradiction` only for an explicitly classical operation;
+intuitionistic negation introduction remains separate.
+
+This aligns a previously missing backend path; it does not add arbitrary
+tactic translation or type-check the browser's semantic graph. Candidate
+generation, Lean elaboration, and mathematical-narrative fidelity remain
+separate statuses. The associated PR adds unit rejection tests and actual Lean
+integration examples for all five operations, plus an intuitionistic
+negation-introduction regression. Chromium smoke sends browser-generated
+conjunction and Nat-induction plans through the local /api/structure and
+/api/chain endpoints; the backend status is checked separately from the
+browser draft's structural completion.
 
 ## Research relation
 

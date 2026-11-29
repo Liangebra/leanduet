@@ -317,6 +317,127 @@ def infer_chain(source, path, steps, project=None):
                     add("show "+ty)
                 add("exact?" if app=="?" else "exact "+app)
                 continue
+            goal_operation_specs = {
+                "and-intro": ("conjunction-introduction", "intuitionistic", ("first", "second"), "constructor", "And.intro"),
+                "iff-intro": ("iff-introduction", "intuitionistic", ("forward", "reverse"), "constructor", "Iff.intro"),
+                "exists-intro": ("existential-introduction", "dependent-function", ("witness-property",), "constructor", "Exists.intro"),
+                "classical-reductio": ("classical-reductio", "classical", ("contradiction",), "classical-principle", "Classical.byContradiction"),
+                "nat-induction": ("nat-induction", "inductive", ("base", "successor"), "recursor", "Nat.rec"),
+            }
+            if kind in goal_operation_specs:
+                if not last:
+                    raise ValueError("A goal operation closes the current proof and must be its final step.")
+                operation_kind, logic, expected_ids, closure_kind, closure_name = goal_operation_specs[kind]
+                ty = step.get("type")
+                annotation(ty, "a single goal-operation target")
+                operation = step.get("goalOperation")
+                if (not isinstance(operation, dict) or operation.get("kind") != operation_kind or
+                    operation.get("parentGoal") != ty or operation.get("logic") != logic):
+                    raise ValueError("The goal operation is missing its matching semantic plan.")
+                closure = operation.get("closure")
+                if not isinstance(closure, dict) or (closure.get("kind"), closure.get("name")) != (closure_kind, closure_name):
+                    raise ValueError("The goal operation has an inconsistent closure.")
+                planned = operation.get("subgoals")
+                subgoals = step.get("subgoals")
+                if (not isinstance(planned, list) or not isinstance(subgoals, list) or
+                    tuple(item.get("id") for item in planned if isinstance(item, dict)) != expected_ids or
+                    len(planned) != len(expected_ids) or len(subgoals) != len(expected_ids)):
+                    raise ValueError("The goal operation has the wrong ordered subgoals.")
+                for expected, subgoal in zip(planned, subgoals):
+                    if (not isinstance(subgoal, dict) or subgoal.get("id") != expected.get("id") or
+                        subgoal.get("goal") != expected.get("goal")):
+                        raise ValueError("The child proof does not match its planned goal.")
+                    annotation(subgoal.get("goal"), "a single subgoal proposition")
+                if kind in ("and-intro", "iff-intro", "exists-intro") and any(
+                    item.get("contextDelta") != [] for item in planned
+                ):
+                    raise ValueError("This goal operation does not introduce child-local objects.")
+                def child_proof(subgoal, inherited_names, child_depth):
+                    child_steps = subgoal.get("steps")
+                    body, body_trace, _ = emit_sequence(
+                        child_steps, inherited_names, child_depth, False, case_depth
+                    )
+                    last_child = child_steps[-1] if isinstance(child_steps, list) and child_steps else None
+                    closes_annotated_goal = (
+                        isinstance(last_child, dict) and last_child.get("type") == subgoal["goal"] and
+                        last_child.get("kind") in (
+                            "conclude", "and-intro", "iff-intro", "exists-intro",
+                            "classical-reductio", "nat-induction"
+                        )
+                    )
+                    if closes_annotated_goal:
+                        return body, body_trace
+                    opening = "  " * child_depth + "show " + subgoal["goal"]
+                    return [opening] + body, [opening] + body_trace
+
+                add("show " + ty)
+                if kind in ("and-intro", "iff-intro"):
+                    add("constructor")
+                    for subgoal in subgoals:
+                        add("·")
+                        body, body_trace = child_proof(subgoal, known, depth + 1)
+                        lines_out.extend(body)
+                        trace_out.extend(body_trace)
+                elif kind == "exists-intro":
+                    witness = step.get("witness")
+                    if not isinstance(witness, str) or not re.fullmatch(_SIMPLE, witness) or operation.get("witness") != witness:
+                        raise ValueError("Existential introduction needs the planned simple witness name.")
+                    add("refine ⟨" + witness + ", ?_⟩")
+                    add("·")
+                    body, body_trace = child_proof(subgoals[0], known, depth + 1)
+                    lines_out.extend(body)
+                    trace_out.extend(body_trace)
+                elif kind == "classical-reductio":
+                    delta = planned[0].get("contextDelta")
+                    assumption = step.get("assumptionName")
+                    assumption_type = step.get("assumptionType")
+                    if (not isinstance(delta, list) or len(delta) != 1 or
+                        not isinstance(delta[0], dict) or
+                        not isinstance(assumption, str) or not re.fullmatch(_SIMPLE, assumption) or
+                        delta[0].get("name") != assumption or delta[0].get("type") != assumption_type or
+                        delta[0].get("kind") != "classical-assumption"):
+                        raise ValueError("Classical reductio needs its planned local negation assumption.")
+                    annotation(assumption_type, "the temporary negation type")
+                    add("apply Classical.byContradiction")
+                    add("intro " + assumption)
+                    add("change " + assumption_type + " at " + assumption)
+                    body, body_trace = child_proof(subgoals[0], known | {assumption}, depth)
+                    lines_out.extend(body)
+                    trace_out.extend(body_trace)
+                else:  # natural-number induction
+                    induction_variable = step.get("inductionVariable")
+                    step_name = operation.get("stepName")
+                    hypothesis_name = operation.get("inductionHypothesisName")
+                    delta = planned[1].get("contextDelta")
+                    if (not isinstance(induction_variable, str) or not re.fullmatch(_SIMPLE, induction_variable) or
+                        operation.get("inductionVariable") != induction_variable or
+                        not isinstance(step_name, str) or not re.fullmatch(_SIMPLE, step_name) or
+                        not isinstance(hypothesis_name, str) or not re.fullmatch(_SIMPLE, hypothesis_name) or
+                        step_name == hypothesis_name or planned[0].get("contextDelta") != [] or
+                        not isinstance(delta, list) or len(delta) != 2 or
+                        not isinstance(delta[0], dict) or not isinstance(delta[1], dict) or
+                        delta[0].get("name") != step_name or delta[0].get("type") != "Nat" or
+                        delta[0].get("kind") != "induction-variable" or
+                        delta[1].get("name") != hypothesis_name or
+                        delta[1].get("kind") != "induction-hypothesis" or
+                        not isinstance(delta[1].get("type"), str)):
+                        raise ValueError("Natural induction needs its planned variable and induction hypothesis.")
+                    induction_hypothesis_type = delta[1]["type"]
+                    annotation(induction_hypothesis_type, "a single induction-hypothesis type")
+                    add("intro " + induction_variable)
+                    add("induction " + induction_variable + " with")
+                    add("| zero =>")
+                    body, body_trace = child_proof(subgoals[0], known, depth + 1)
+                    lines_out.extend(body)
+                    trace_out.extend(body_trace)
+                    add("| succ " + step_name + " " + hypothesis_name + " =>")
+                    # Check the claimed context extension against the actual
+                    # induction hypothesis produced by Lean's recursor.
+                    add("  change " + induction_hypothesis_type + " at " + hypothesis_name)
+                    body, body_trace = child_proof(subgoals[1], known | {step_name, hypothesis_name}, depth + 1)
+                    lines_out.extend(body)
+                    trace_out.extend(body_trace)
+                continue
             if last:
                 raise ValueError("The chain must conclude exactly once, at its last step.")
             if kind=="cases":
