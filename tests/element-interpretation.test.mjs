@@ -333,3 +333,44 @@ test('a universal binder can be alpha-renamed to an outer display name safely',(
  assert.ok(!conclusion.dependencies.includes(outer.id),
   'the renamed universal binder must not resolve to the same-named outer object');
 });
+
+
+test('element request types and properties reject ambiguous local references',()=>{
+ const propertyRequest=parseElementRequest('take an element x satisfying $P(x)$');
+ const property=elementInterpretationCandidates(propertyRequest,{
+  goal:'∀ x : Nat, P x',scope:['P','P'],scopeIds:['outer:P','inner:P'],ambiguousNames:['P']});
+ assert.equal(property.status,'ambiguous-context');
+ assert.deepEqual(property.candidates,[]);
+ assert.match(property.reason,/ambiguous local object P/);
+
+ const typedRequest=parseElementRequest('take an element x : $T$ satisfying $Q(x)$');
+ const type=elementInterpretationCandidates(typedRequest,{
+  goal:'∀ x : T, Q x',scope:['T','T','Q'],scopeIds:['outer:T','inner:T','context:Q'],ambiguousNames:['T']});
+ assert.equal(type.status,'ambiguous-context');
+ assert.deepEqual(type.candidates,[]);
+ assert.match(type.reason,/ambiguous local object T/);
+});
+
+test('element operation choices and graph dependencies retain referenced object identity',()=>{
+ const input='take an element x satisfying $P(x)$';
+ const goal='∀ x : Nat, P x';
+ const facts=new Map([['P','Nat → Prop']]);
+ const first=createDraftSession().evaluate(input,['P'],facts,{goal,scopeIds:['predicate:v1']});
+ const candidate=first.rows[0].candidates[0];
+ assert.equal(candidate.operation,'universal-introduction');
+ assert.deepEqual(candidate.contextDependencies,['predicate:v1']);
+ assert.ok(candidate.choice.includes('predicate:v1'));
+
+ const graphNode=first.graph.nodes.find(node=>node.id==='line:1');
+ assert.ok(graphNode.alternatives[0].dependencies.includes('predicate:v1'));
+ assert.ok(first.graph.nodes.some(node=>node.id==='predicate:v1'&&node.kind==='context'),
+  'the semantic reference resolves to the corresponding graph context object');
+
+ const replacement=createDraftSession().evaluate(input,['P'],facts,{goal,scopeIds:['predicate:v2']});
+ assert.notEqual(replacement.rows[0].candidates[0].choice,candidate.choice,
+  'the same display formula bound to a replacement object is a distinct operation candidate');
+ const previous=reconcileDraftIdentity(null,first.graph);
+ const current=reconcileDraftIdentity(previous,replacement.graph);
+ const migrated=migrateDraftChoices(previous,current,new Map([[1,candidate.choice]]));
+ assert.equal(migrated.has(1),false,'a selected reading does not migrate across object replacement');
+});
