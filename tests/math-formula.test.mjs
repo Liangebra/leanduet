@@ -80,6 +80,14 @@ test('set intersection and union bind inside membership and subset relations',()
   assert.deepEqual(compileFormula(compileFormula(input).lean,{syntax:'lean'}).scoped,compileFormula(input).scoped,input);
 });
 
+test('set difference in ordinary LaTeX maps to Lean set-difference notation',()=>{
+ const difference=compileFormula(String.raw`(A \setminus B) \cap C`);
+ assert.equal(difference.lean,'((A \\ B) ∩ C)');
+ assert.equal(difference.scoped.op,'∩');
+ assert.equal(difference.scoped.left.op,'\\');
+ assert.deepEqual(compileFormula(difference.lean,{syntax:'lean'}).scoped,difference.scoped);
+});
+
 test('function composition follows Lean precedence and round-trips through the scoped AST',()=>{
  const composition=compileFormula('g ∘ f');
  assert.equal(composition.lean,'(g ∘ f)');

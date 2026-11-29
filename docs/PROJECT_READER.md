@@ -212,6 +212,36 @@ quotation from Zhang Dexue, and neither document was generated from the other.
 This verifies the proof route but does not show that LeanDuet can translate
 free Chinese text or synchronize the two documents.
 
+## Editing Chinese and LaTeX documents
+
+Choose **New math document** from the Explorer rail, or open a `.md` file.
+The left editor accepts ordinary Chinese, Markdown, Unicode mathematics and
+LaTeX. **Source** edits the Markdown directly, **Split** shows the live
+rendering beside it, and **Reading** emphasizes the rendered document. Click a
+rendered formula to edit its LaTeX source; the editor writes the change back
+into the same Markdown document. Workspace save and Markdown export preserve
+that authored document independently of the Lean source.
+
+The collapsed **Proof structure candidates** panel runs a deterministic,
+local first pass over the current document. It records source-ranged cues such
+as theorem/proof boundaries, assumptions, object introductions, references,
+goal reductions, finite-intersection statements, choice, contradiction and
+proof closure. It also stores formula source ranges and, when the small formula
+parser can parse an expression, an untyped Lean-expression candidate. Clicking
+a row selects its exact original text in the left editor. Formula names and
+types, omitted premises, object identity, quantifier scope and proof validity
+remain unresolved obligations; the panel always reports zero generated Lean
+code and no Lean verification.
+
+The current Tychonoff authoring fixture is the independently written
+`research/tychonoff/TychonoffAlexander.md`; it is not Zhang Dexue's textbook
+wording. The parser recognizes surface cues in this proof and renders common
+product, projection, intersection and set-difference notation. It does not
+formalize the prose, reconstruct hidden steps, or assert that the checked Lean
+sample was generated from the Chinese text. This panel is an inspectable
+discourse representation beneath ordinary Markdown input, not a controlled
+language users must learn.
+
 ## Related work and reuse decision
 
 - Ranta's type-theoretical grammar work motivates a compositional layer in
@@ -264,5 +294,6 @@ free Chinese text or synchronize the two documents.
 
 No external renderer or parser was added. The Markdown preview uses a small,
 presentation-only LaTeX subset and safe MathML construction; unsupported
-formula source is retained and displayed verbatim. This is a source editor and
-reader foundation, not a general TeX engine or a natural-language formalizer.
+formula source is retained and displayed verbatim. The discourse analyzer
+reuses the project's bounded formula parser; it is not a general TeX engine or
+a natural-language formalizer.

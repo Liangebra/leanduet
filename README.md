@@ -30,7 +30,7 @@ The [online editor](https://liangebra.github.io/leanduet/) is a static demo. **O
 
 ### Workbench
 
-- Create or open a Markdown + LaTeX mathematical document in the left pane. Switch among source, split preview and reading views; click a rendered formula to edit its LaTeX source. Unsupported formulas remain visible as source. This document editor does not yet translate unrestricted prose into Lean.
+- Create or open a Markdown + LaTeX mathematical document in the left pane. Switch among source, split preview and reading views; click a rendered formula to edit its LaTeX source. The optional proof-structure panel marks source-ranged discourse and formula candidates without claiming they are formalized. Unsupported formulas remain visible as source. Free prose is not yet translated into Lean.
 - Open an existing Lean project folder for searchable files, Lake metadata, declaration lists and import navigation. With the local project backend, a selected theorem can build its module dependency closure and expose a depth-bounded reading of the actual elaborated term, with transitive axioms listed. This is not yet a polished traditional proof or tactic-to-paragraph source alignment.
 - Read a mathematical proof next to its Lean source, with native Lean completion (Ctrl+Space), or switch to a notebook layout.
 - Inspect elaborated proof terms, local hypotheses and their types.
