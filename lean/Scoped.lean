@@ -249,6 +249,92 @@ def subst {n m : Nat} (s : Fin n → NatExpr m) : NatExpr n → NatExpr m
   | .succ a => .succ (subst s a)
   | .add a b => .add (subst s a) (subst s b)
 
+def liftRen {n m : Nat} (r : Fin n → Fin m) : Fin (n+1) → Fin (m+1) :=
+  Fin.cases 0 (fun i => (r i).succ)
+
+def rename {n m : Nat} (r : Fin n → Fin m) : NatExpr n → NatExpr m
+  | .var i => .var (r i)
+  | .zero => .zero
+  | .succ a => .succ (rename r a)
+  | .add a b => .add (rename r a) (rename r b)
+
+theorem rename_comp {n m k : Nat} (e : NatExpr n)
+    (r : Fin n → Fin m) (q : Fin m → Fin k) :
+    rename q (rename r e) = rename (q ∘ r) e := by
+  induction e generalizing m k with
+  | var i => rfl
+  | zero => rfl
+  | succ a ih => simp [rename, ih]
+  | add a b ia ib => simp [rename, ia, ib]
+
+/-- Lift a simultaneous substitution beneath one bound Nat variable. -/
+def liftSub {n m : Nat} (s : Fin n → NatExpr m) :
+    Fin (n+1) → NatExpr (m+1) :=
+  Fin.cases (.var 0) (fun i => rename Fin.succ (s i))
+
+/-- Capture-avoiding simultaneous substitution for Nat expressions. -/
+def subst {n m : Nat} (s : Fin n → NatExpr m) : NatExpr n → NatExpr m
+  | .var i => s i
+  | .zero => .zero
+  | .succ a => .succ (subst s a)
+  | .add a b => .add (subst s a) (subst s b)
+
+theorem liftSub_liftRen {n m k : Nat} (r : Fin n → Fin m)
+    (s : Fin m → NatExpr k) :
+    liftSub s ∘ liftRen r = liftSub (s ∘ r) := by
+  funext i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp [liftSub, liftRen, Function.comp_def]
+  · simp [liftSub, liftRen, Function.comp_def]
+
+theorem subst_rename {n m k : Nat} (e : NatExpr n)
+    (r : Fin n → Fin m) (s : Fin m → NatExpr k) :
+    subst s (rename r e) = subst (s ∘ r) e := by
+  induction e generalizing m k with
+  | var i => rfl
+  | zero => rfl
+  | succ a ih => simp [rename, subst, ih]
+  | add a b ia ib => simp [rename, subst, ia, ib]
+
+theorem liftRen_liftSub {n m k : Nat} (s : Fin n → NatExpr m)
+    (r : Fin m → Fin k) :
+    (fun i => rename (liftRen r) (liftSub s i)) =
+      liftSub (fun i => rename r (s i)) := by
+  funext i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp [liftSub, liftRen, rename]
+  · simp only [liftSub, Fin.cases_succ, rename_comp]
+    congr 1
+
+theorem rename_subst {n m k : Nat} (e : NatExpr n)
+    (s : Fin n → NatExpr m) (r : Fin m → Fin k) :
+    rename r (subst s e) = subst (fun i => rename r (s i)) e := by
+  induction e generalizing m k with
+  | var i => rfl
+  | zero => rfl
+  | succ a ih => simp [rename, subst, ih]
+  | add a b ia ib => simp [rename, subst, ia, ib]
+
+theorem liftSub_comp {n m k : Nat} (s : Fin n → NatExpr m)
+    (r : Fin m → NatExpr k) :
+    (fun i => subst (liftSub r) (liftSub s i)) =
+      liftSub (fun i => subst r (s i)) := by
+  funext i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · simp [liftSub, subst]
+  · simp only [liftSub, Fin.cases_succ, subst_rename, rename_subst]
+    congr 1
+
+/-- Simultaneous substitutions compose associatively, including below binders. -/
+theorem subst_comp {n m k : Nat} (e : NatExpr n)
+    (s : Fin n → NatExpr m) (r : Fin m → NatExpr k) :
+    subst r (subst s e) = subst (fun i => subst r (s i)) e := by
+  induction e generalizing m k with
+  | var i => rfl
+  | zero => rfl
+  | succ a ih => simp [subst, ih]
+  | add a b ia ib => simp [subst, ia, ib]
+
 abbrev Env (n : Nat) := Fin n → Nat
 
 def extend (ρ : Env n) (x : Nat) : Env (n+1) := Fin.cases x ρ
@@ -305,6 +391,25 @@ def substFormula {n m : Nat} (s : Fin n → NatExpr m) : Formula n → Formula m
   | .all p => .all (substFormula (liftSub s) p)
   | .existsNat p => .existsNat (substFormula (liftSub s) p)
 
+/-- Repeated substitution in the typed formula fragment agrees with
+    substitution by the composite map. The binder cases use lifted substitution
+    composition, so a bound variable stays bound while outer slots are updated. -/
+theorem substFormula_comp {n m k : Nat} (p : Formula n)
+    (s : Fin n → NatExpr m) (r : Fin m → NatExpr k) :
+    substFormula r (substFormula s p) =
+      substFormula (fun i => subst r (s i)) p := by
+  induction p generalizing m k with
+  | truth => rfl
+  | falsity => rfl
+  | disj p q hp hq => simp [substFormula, hp, hq]
+  | neg p ih => simp [substFormula, ih]
+  | equiv p q hp hq => simp [substFormula, hp, hq]
+  | equal a b => simp [substFormula, subst_comp]
+  | and p q hp hq => simp [substFormula, hp, hq]
+  | imp p q hp hq => simp [substFormula, hp, hq]
+  | all p ih => simp only [substFormula, ih, liftSub_comp]
+  | existsNat p ih => simp only [substFormula, ih, liftSub_comp]
+
 def denote {n : Nat} : Formula n → Env n → Prop
   | .truth, _ => True
   | .falsity, _ => False
@@ -360,6 +465,15 @@ theorem denote_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
         have envAgreement := ih (liftSub s) (extend ρ x)
         rw [denote_liftSub_env] at envAgreement
         exact Eq.mpr envAgreement hx
+
+/-- Interpretation respects substitution composition, by the
+    structural composition law and the existing substitution theorem. -/
+theorem denote_subst_comp {n m k : Nat} (p : Formula n)
+    (s : Fin n → NatExpr m) (r : Fin m → NatExpr k) (ρ : Env k) :
+    denote (substFormula r (substFormula s p)) ρ =
+      denote p (fun i => denoteNat (subst r (s i)) ρ) := by
+  rw [substFormula_comp]
+  exact denote_subst p (fun i => subst r (s i)) ρ
 
 /-- Reindex a scoped formula along an explicit map from old slots to
     new slots. When that map is a permutation induced by stable declaration
@@ -443,6 +557,19 @@ theorem eraseFormula_subst {n m : Nat} (p : Formula n) (s : Fin n → NatExpr m)
       rw [ih (liftSub s)]
       rw [eraseNat_liftSub s]
 
+/-- Erasure sends a two-step typed substitution to the corresponding
+    two-step substitution in the generic scope-indexed syntax. -/
+theorem eraseFormula_subst_comp {n m k : Nat} (p : Formula n)
+    (s : Fin n → NatExpr m) (r : Fin m → NatExpr k) :
+    eraseFormula (substFormula r (substFormula s p)) =
+      LeanDuet.Scoped.subst
+        (fun i => LeanDuet.Scoped.subst (fun j => eraseNat (r j)) (eraseNat (s i)))
+        (eraseFormula p) := by
+  rw [substFormula_comp, eraseFormula_subst]
+  congr 1
+  funext i
+  exact eraseNat_subst (s i) r
+
 /-- The typed fragment's erasure into the generic scope IR preserves
     identity-based context reindexing as variable substitution. -/
 theorem eraseFormula_reindex {n m : Nat} (p : Formula n) (r : Fin n → Fin m) :
@@ -525,5 +652,37 @@ example :
   simpa [mixedBinderFormula, eraseNat] using
     (eraseFormula_subst mixedBinderFormula
       (fun _ : Fin 1 => (NatExpr.zero : NatExpr 0)))
+
+
+/-- Structural, denotational, and erased composition agree on a quantified
+    mixed-connective formula with a nontrivial two-stage context map. -/
+private def outerSlotToSecond : Fin 1 → NatExpr 2 :=
+  fun _ => NatExpr.var (1 : Fin 2)
+
+private def bothSlotsToOuter : Fin 2 → NatExpr 1 :=
+  fun _ => NatExpr.var (0 : Fin 1)
+
+example :
+    substFormula bothSlotsToOuter (substFormula outerSlotToSecond mixedBinderFormula) =
+      substFormula (fun i => subst bothSlotsToOuter (outerSlotToSecond i))
+        mixedBinderFormula := by
+  exact substFormula_comp mixedBinderFormula outerSlotToSecond bothSlotsToOuter
+
+example (ρ : Env 1) :
+    denote (substFormula bothSlotsToOuter
+      (substFormula outerSlotToSecond mixedBinderFormula)) ρ =
+      denote mixedBinderFormula
+        (fun i => denoteNat (subst bothSlotsToOuter (outerSlotToSecond i)) ρ) := by
+  exact denote_subst_comp mixedBinderFormula outerSlotToSecond bothSlotsToOuter ρ
+
+example :
+    eraseFormula (substFormula bothSlotsToOuter
+      (substFormula outerSlotToSecond mixedBinderFormula)) =
+      LeanDuet.Scoped.subst
+        (fun i => LeanDuet.Scoped.subst
+          (fun j => eraseNat (bothSlotsToOuter j))
+          (eraseNat (outerSlotToSecond i)))
+        (eraseFormula mixedBinderFormula) := by
+  exact eraseFormula_subst_comp mixedBinderFormula outerSlotToSecond bothSlotsToOuter
 
 end LeanDuet.ScopedSemantics
