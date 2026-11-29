@@ -249,15 +249,6 @@ def subst {n m : Nat} (s : Fin n → NatExpr m) : NatExpr n → NatExpr m
   | .succ a => .succ (subst s a)
   | .add a b => .add (subst s a) (subst s b)
 
-def liftRen {n m : Nat} (r : Fin n → Fin m) : Fin (n+1) → Fin (m+1) :=
-  Fin.cases 0 (fun i => (r i).succ)
-
-def rename {n m : Nat} (r : Fin n → Fin m) : NatExpr n → NatExpr m
-  | .var i => .var (r i)
-  | .zero => .zero
-  | .succ a => .succ (rename r a)
-  | .add a b => .add (rename r a) (rename r b)
-
 theorem rename_comp {n m k : Nat} (e : NatExpr n)
     (r : Fin n → Fin m) (q : Fin m → Fin k) :
     rename q (rename r e) = rename (q ∘ r) e := by
@@ -266,18 +257,6 @@ theorem rename_comp {n m k : Nat} (e : NatExpr n)
   | zero => rfl
   | succ a ih => simp [rename, ih]
   | add a b ia ib => simp [rename, ia, ib]
-
-/-- Lift a simultaneous substitution beneath one bound Nat variable. -/
-def liftSub {n m : Nat} (s : Fin n → NatExpr m) :
-    Fin (n+1) → NatExpr (m+1) :=
-  Fin.cases (.var 0) (fun i => rename Fin.succ (s i))
-
-/-- Capture-avoiding simultaneous substitution for Nat expressions. -/
-def subst {n m : Nat} (s : Fin n → NatExpr m) : NatExpr n → NatExpr m
-  | .var i => s i
-  | .zero => .zero
-  | .succ a => .succ (subst s a)
-  | .add a b => .add (subst s a) (subst s b)
 
 theorem liftSub_liftRen {n m k : Nat} (r : Fin n → Fin m)
     (s : Fin m → NatExpr k) :
