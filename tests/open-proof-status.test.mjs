@@ -116,3 +116,30 @@ test('a universal variable may shadow an open parent name without inheriting its
  assert.equal(result.rows[1].proofStatus,'candidate');
  assert.deepEqual(result.rows[1].dependencies,[]);
 });
+
+test('same display names in sibling branches keep separate object identities',()=>{
+ const facts=new Map([
+  ['P','Prop'],['Q','Prop'],['R','Prop'],['h','P ∨ Q'],
+  ['f','P → R'],['g','Q → R']
+ ]);
+ const input=[
+  'cases h, establish common : $R$',
+  '  left case hx',
+  '    $R$ | f hx',
+  '  right case hx',
+  '    $R$ | g hx',
+  '$R$ | common'
+ ].join('\n');
+ const result=compileNaturalDraft(input,[...facts.keys()],facts,{goal:'R'});
+ assert.equal(result.complete,true,JSON.stringify(result));
+ const row=result.rows.find(item=>item.kind==='cases');
+ assert.ok(row);
+ const [left,right]=row.branches;
+ assert.equal(left.name,right.name);
+ assert.notEqual(left.id,right.id);
+ assert.notEqual(left.bindingId,right.bindingId);
+ const leftBinding=left.graph.nodes.find(node=>node.id===left.bindingId);
+ const rightBinding=right.graph.nodes.find(node=>node.id===right.bindingId);
+ assert.equal(leftBinding.type,'P');
+ assert.equal(rightBinding.type,'Q');
+});
