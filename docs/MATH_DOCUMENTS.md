@@ -7,8 +7,9 @@ from the existing controlled proof draft and Lean source.
 
 ## How to edit
 
-1. Choose **New proof** or **Open document** in the Explorer rail. Open a
-   `.md` or `.markdown` file to preserve its ordinary prose and LaTeX.
+1. Choose **New math document** for a blank document, or **Open document** in
+   the Explorer rail. Open a `.md` or `.markdown` file to preserve its ordinary
+   prose and LaTeX.
 2. Choose **数学文档 Math document** in the mathematics tabs.
 3. Use **源码 Source** to edit Markdown directly, or **源码 + 预览 Source +
    preview** to see the rendered document while editing. **预览 Preview** is
