@@ -9,6 +9,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from semantic import trace_project_declaration
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
 sys.path.insert(0, str(ROOT))
@@ -29,6 +32,19 @@ direct = extract_project_declaration(
 assert direct["declaration"] == "Sample.importedIdentity", direct
 assert direct["axioms"] == [], direct["axioms"]
 print(f"Direct imported-proof extraction succeeded; axioms={direct['axioms']}", flush=True)
+direct_trace = trace_project_declaration(
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
+    hashlib.sha256(source_bytes).hexdigest(),
+)
+assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
+assert direct_trace["tactics"], direct_trace
+assert any("exact h" in tactic.get("syntax", "") for tactic in direct_trace["tactics"]), direct_trace
+print(
+    "Direct source trace succeeded; "
+    f"observations={direct_trace.get('tacticObservationCount')}; "
+    f"tactics={[t.get('syntax') for t in direct_trace['tactics']]}",
+    flush=True,
+)
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
@@ -71,7 +87,20 @@ with subprocess.Popen(
                 raise AssertionError(
                     f"Project trace returned HTTP {trace_response.status}: {trace_response.text()}"
                 )
-            expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
+            trace_payload = trace_response.json()
+            if not any("exact h" in item.get("syntax", "") for item in trace_payload.get("tactics", [])):
+                raise AssertionError(
+                    f"Project trace omitted the fixture tactic: {trace_payload}; "
+                    f"progress={page.locator('#projectProgress').inner_text()}"
+                )
+            try:
+                expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
+            except AssertionError as error:
+                raise AssertionError(
+                    f"Trace API returned tactics but the source panel did not render them: "
+                    f"progress={page.locator('#projectProgress').inner_text()}; "
+                    f"payload={trace_payload}"
+                ) from error
             expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
             page.locator(".projectTraceSummary").first.click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")

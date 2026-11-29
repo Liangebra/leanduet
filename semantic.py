@@ -401,7 +401,7 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     declaration_start = len(source[:match[0]].encode("utf-8"))
     header_end_char = _project_header_end(source)
     header_end = len(source[:header_end_char].encode("utf-8"))
-    adapter = _adapter()
+    adapter = _trace_adapter()
     adapter_block = "\nimport Lean\n" + adapter + "\n"
     wrapper = "#duet_trace "
     adapter_bytes = len(adapter_block.encode("utf-8"))
@@ -450,9 +450,14 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         return result
     raise ValueError("Could not build selected project module. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
+def _trace_adapter():
+    """Load only the self-contained InfoTree command used for source tracing."""
+    return (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
+
+
 def _adapter():
     return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
-            (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8"))
+            _trace_adapter())
 
 def extract(source, project=None, *, reading_only=False):
     name = _name(source)

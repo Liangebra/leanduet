@@ -15,6 +15,11 @@ from server import Handler
 
 
 class ImportedDeclarationTests(unittest.TestCase):
+    def test_project_source_trace_uses_the_minimal_info_tree_adapter(self):
+        adapter = semantic._trace_adapter()
+        self.assertIn('elab "#duet_trace ', adapter)
+        self.assertNotIn('elab "#duet_extract ', adapter)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -152,7 +157,8 @@ end Outer
             )
 
         transformed = observed["source"]
-        self.assertIn("public import Lean\n\nimport Lean\n-- Appended after a trusted source file", transformed)
+        self.assertIn("public import Lean\n\nimport Lean\nnamespace LeanDuetExtract", transformed)
+        self.assertNotIn('elab "#duet_extract ', transformed)
         self.assertLess(transformed.index("end LeanDuetExtract"), transformed.index("namespace Topology"))
         self.assertIn("#duet_trace  theorem compact", transformed)
         self.assertEqual(result["source"]["sha256"], digest)
