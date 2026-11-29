@@ -35,9 +35,9 @@ theorem compactSpace_pi_via_alexander
             ((fun U : Set (X i) => eval i ⁻¹' U) '' {U : Set (X i) | IsOpen U}) := by
         congr 1
         funext i
-        rw [hfactor i, TopologicalSpace.induced_generateFrom_eq]
+        rw [hfactor i, induced_generateFrom_eq]
       _ = TopologicalSpace.generateFrom S := by
-        rw [← TopologicalSpace.generateFrom_iUnion]
+        rw [← generateFrom_iUnion]
         rfl
 
   -- Alexander reduces compactness to finite subcovers by this subbasis.
