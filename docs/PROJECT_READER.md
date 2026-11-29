@@ -71,9 +71,38 @@ The returned reader is a separate view; the source pane remains read-only and
 still shows the selected declaration. The generated Chinese reading uses the
 existing type-driven vocabulary over the actual elaborated term. It is not a
 reconstruction of the original tactic sequence or a polished textbook proof.
-The only source association currently certified is the selected declaration
-range. Tactic-to-paragraph alignment, proof-term source ranges and cross-file
-dependency navigation from each inference remain open.
+The imported theorem value does not retain original tactic ranges; in this
+view, the selected declaration range is its only source association.
+
+## Source-level tactic tracing (experimental)
+
+For a selected theorem, **Trace source proof steps** asks the local backend to
+build its module and re-elaborate a temporary copy of the selected source file.
+The copy preserves the original imports, earlier commands, namespaces,
+sections, notation, and declaration text; it inserts the trace adapter after
+the Lean header and wraps only the selected theorem command. The configured
+project file is never rewritten. A SHA-256 check rejects changes to the
+selected source during the operation.
+
+Lean's resolved InfoTree observations include tactic syntax, source ranges,
+goals before and after a step, local context, and recorded references. Ranges
+are mapped back through the inserted adapter and command prefix to half-open
+UTF-8 byte offsets in the browser's original source. Opening a trace row selects
+and scrolls the matching text in the read-only source pane. A separate
+`#print axioms` audit supplies the declaration's transitive axioms and marks
+`sorryAx` as unfinished.
+
+This is source provenance, not prose reconstruction. A tactic row may cover a
+nested block or expose no useful expression; opaque rows remain tied only to
+their syntax range. Term-style proofs may have no tactic observations. The
+adapter can fail on project-specific elaborators or a module whose syntax
+conflicts with the injected command; it does not silently substitute an
+imported proof-term range. Re-elaborating the selected whole file can take
+time, and it is not run on each keystroke. The temporary file stays beside the
+selected source to preserve directory-relative resources, but its basename
+differs, so custom macros that inspect `__FILE__` may behave differently. A
+source trace still does not align Chinese paragraphs or determine the author's
+intended mathematical explanation.
 
 The backend reports the transitive axiom list. A declaration whose list
 contains `sorryAx` is marked unfinished. Other axioms remain visible for
@@ -86,19 +115,20 @@ This route requires the exact source tree to match between the browser and the
 selected module and its dependency closure on demand, which can take time for
 large libraries; it does not build every project module. `lake build` and Lean
 elaboration are local computations, not sandboxed execution. Use trusted
-projects only. The 300-second single-module build timeout, 180-second Lean
-inspection timeout, 8 MiB selected-source limit and 2 MiB proof-tree limit
-are explicit current prototype bounds.
+projects only. The 300-second module-build and source-re-elaboration timeouts,
+180-second imported-term inspection timeout, 8 MiB selected-source limit and
+2 MiB proof-tree/trace limits are explicit current prototype bounds.
 
 The end-to-end fixture builds and imports declarations from a small Lake
 project, including a theorem that uses a cross-file helper, a local `have`,
-and a type-class binder. The pinned Mathlib integration also imports
+and a type-class binder. The source-trace browser check also opens a fixture
+theorem, captures its InfoTree row, and verifies that clicking the row selects
+the original `exact` source. The pinned Mathlib integration also imports
 `IsCompact.inter_iInter_nonempty` from the actual Mathlib 4.19 source tree
 and checks that Lean emits a transitive axiom audit. The browser-only RH
 acceptance opens the unadapted project in Chromium. The selected-module
-extraction workflow is being added separately and must pass against the pinned
-upstream snapshot.
-These cases do not yet meet the polished A2/A3 narrative and source-alignment
+extraction workflow is pinned to the current upstream snapshot. These cases do
+not yet meet the polished A2/A3 narrative and prose-to-source alignment
 acceptance criteria.
 
 ## Unadapted Riemann-hypothesis repository sample
