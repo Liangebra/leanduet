@@ -227,8 +227,9 @@ local first pass over the current document. It records source-ranged cues such
 as theorem/proof boundaries, assumptions, object introductions, references,
 goal reductions, finite-intersection statements, choice, contradiction and
 proof closure. It also stores formula source ranges and, when the small formula
-parser can parse an expression, an untyped Lean-expression candidate. Clicking
-a row selects its exact original text in the left editor. Formula names and
+parser can parse an expression, an untyped Lean-expression candidate labeled
+as not inserted into Lean code. Clicking a row selects its exact original text
+in the left editor. Formula names and
 types, omitted premises, object identity, quantifier scope and proof validity
 remain unresolved obligations; the panel always reports zero generated Lean
 code and no Lean verification.

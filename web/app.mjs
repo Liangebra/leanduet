@@ -66,6 +66,7 @@ function renderMathDiscourse(analysis){
     for(const formula of node.formulas){
       const status=formula.status==='expression_candidate'?'公式语法候选，尚未定型':formula.status==='presentation_only'?'仅支持公式显示':'当前公式解析器不支持';
       item.append(element('small',`LaTeX：${formula.latex} · ${status}`,'mathDiscourseFormula'));
+      if(formula.leanCandidate)item.append(element('small',`Lean 表达式候选（未定型，不写入右侧代码）：${formula.leanCandidate} / untyped expression candidate; not inserted into Lean source`,'mathDiscourseLeanCandidate'));
     }
     if(node.obligations.length)item.append(element('small','待解决：'+node.obligations.join('；'),'mathDiscourseObligation'));
     list.append(item);
