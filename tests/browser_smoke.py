@@ -1065,6 +1065,12 @@ $P(x)$ | hall x""")
             assert conflict_page.locator("#prose").input_value()==prose_draft
             expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
             expect(conflict_page.locator("#proseDirty")).to_have_text("Edited")
+            conflict_page.reload()
+            expect(conflict_page.locator("#lean")).to_have_value(lean_draft)
+            expect(conflict_page.locator("#prose")).to_have_value(prose_draft)
+            expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
+            expect(conflict_page.locator("#proseDirty")).to_have_text("Edited")
+            expect(conflict_page.locator("#notice")).to_contain_text("Restored unsynchronized drafts")
             conflict_page.close()
 
             assert not errors, errors
