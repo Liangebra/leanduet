@@ -29,8 +29,11 @@ export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='d
     }
     if(n.kind==='let'){
       if(n.propositionBinding){
-        add(n,'have',say('have',n.binder),n.binderType,d);
-        if(children[0])walk(children[0],d+1);
+        const foldable=!!children[0]&&typeof n.path==='string';
+        const folded=foldable&&collapsed.has(n.path);
+        const hiddenCount=folded?(counts?.get(children[0])??rowCount(children[0])):0;
+        add(n,'have',say('have',n.binder),n.binderType,d,{foldable,folded,hiddenCount});
+        if(children[0]&&!folded)walk(children[0],d+1);
         if(children[1])walk(children[1],d+1);
         return;
       }
@@ -70,6 +73,7 @@ export function outlinePaths(root){
   function visit(n){
     if(!n)return;
     const children=Array.isArray(n.children)?n.children:[];
+    if(n.kind==='let'&&n.propositionBinding&&children.length&&typeof n.path==='string')paths.add(n.path);
     if(n.kind==='apply'&&children.length&&typeof n.path==='string'){
       paths.add(n.path);
       // Include nested applications so opening one level reveals its immediate steps.
