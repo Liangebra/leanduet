@@ -62,7 +62,11 @@ theorem fin_witness_refactor_local_let
 /-!
 # Subspace addition and proof identity
 
-The sum of two members of a submodule is again a member. The selected
+Human proof: `h2` gives x ∈ S and `hy` gives y ∈ S; the defining closure of
+S under addition gives x + y ∈ S. The distinct assumption `h1` has the same
+type as `h2`, but is not the premise selected by this proof.
+
+The selected
 subterm is `S.add_mem h2 hy`. Its expected dependency closure contains R, M,
 S, x, y, h2, hy, and the required algebraic structure instances; it excludes
 the same-typed but unused h1. The local-let variant keeps the same conclusion
