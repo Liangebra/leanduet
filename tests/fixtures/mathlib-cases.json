@@ -262,12 +262,13 @@
       },
       "invokedDeclaration": "Submodule.add_mem",
       "explicitPremises": [
-        "S",
         "h2",
         "hy"
       ],
       "directDependencies": [
         "S",
+        "x",
+        "y",
         "h2",
         "hy"
       ],
@@ -281,7 +282,12 @@
         "hy"
       ],
       "sameTypedUnusedAlternative": "h1",
-      "caveat": "The general naturalProof does not identify h2; this alignment uses alignedNaturalProof, which names h2 explicitly. The match is a curated candidate, not a claim that the general prose determines a unique proof dependency."
+      "caveat": "The general naturalProof does not identify h2; this alignment uses alignedNaturalProof, which names h2 explicitly. The match is a curated candidate, not a claim that the general prose determines a unique proof dependency.",
+      "claimObjects": [
+        "S",
+        "x",
+        "y"
+      ]
     }
   }
 ]
