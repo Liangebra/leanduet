@@ -82,6 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator("#lean")).to_have_value(original_lean)
                 expect(page.locator("#lean")).not_to_have_attribute("readonly","")
                 page.locator('[data-view="reading"]').click()
+                page.once("dialog",lambda dialog: dialog.accept())
                 page.locator(".example").first.click()
                 expect(page.locator("#theoremName")).to_have_text("compose imp")
                 original_source=page.locator("#lean").input_value()
