@@ -1,10 +1,28 @@
 # Development checkpoint
 
-Updated 2026-11-28 (UTC).
+Updated 2026-11-29 (UTC).
 
 ## Repository state
 
-- PR #96 is based on `main` at `d08d8711fb840fdce4151d3c488d9600a2204353`, after PR #92.
+- PR #102 (“Prove round-trip laws for inverse context reindexing”) merged as
+  `66ef46ae29570d0d987525f4195e6dbaded6b228`. Its exact-head Tests run
+  `46208152033` passed. The Lean model proves identity, composition and
+  inverse round-trip laws for the bounded scoped Nat/Prop syntax, and keeps a
+  counterexample showing that a non-injective slot map can collapse distinct
+  variables. This is not a proof about the browser's persistent identity
+  matcher or dependent contexts.
+- PR #104 (“Report ambiguous names in existential source selection”) merged
+  as `300c8f21fdb07839271c14b0275e10c7c681a8bb`. Its exact-head Tests run
+  `46212026494` passed. The merged-main Tests run `46213226755` and Pages
+  deployment `46213226768` passed. Duplicate visible source names now produce
+  an actionable `ambiguous-context` status in the editor rather than being
+  reduced to `no-supported-match`.
+- PR #103 (“Verify browser-generated proof operations against Mathlib”) merged
+  as `e79da0490c575f12c43e472814c2bd4e5855c0d7`. On exact head
+  `b6fbf4b7b1890004122371285a7596f80bbf930e`, Tests run `46213776465`
+  and pinned Mathlib run `46213776472` both passed before merge.
+- Earlier merged work and baseline validation records follow.
+
 - PR #88 (“Propagate open case obligations to later proofs”) merged as
   `5e255125244a812d4807ea3ad7ff9c18a53874b3`. Its exact-head Tests run
   `46176111545` passed, including a browser-generated sequential case term
@@ -82,6 +100,14 @@ global theorem merely because a local binder acquired the old final component.
 Without Lean name resolution, this policy can conservatively fail to preserve a
 choice for field notation; it does not claim to distinguish field notation
 from a qualified declaration.
+
+PR #104 tests the same-name existential-source boundary through
+`createDraftSession().evaluate`: two distinct binding identities with the
+same display name remain ambiguous, produce no selected witness operation,
+and do not prevent a later independent proof row from retaining its candidate.
+The labels for the generalized ambiguous-local-name status are checked in
+English, Chinese and Japanese. The evaluator does not guess which binding the
+author intended.
 
 The full Tests run exercised direct holes, nested conjunctions, case branches,
 a classical reductio binder and a universal binder that shadows an open name.
@@ -172,8 +198,9 @@ The original dependency order in
 Current effort is centered on stage 2 (scope/context), with bounded work in
 stages 3, 4, 5, 6, 7 and 8.
 
-1. Preserve the verified distinction between exact-head CI and post-merge
-   main Tests / Pages runs; PR #95's merged-main checks are recorded above.
+1. Preserve the distinction between exact-head CI and post-merge main
+   checks. PR #104's merged-main Tests and Pages runs are recorded above;
+   PR #103's exact-head Tests and Mathlib checks passed before merge.
 2. Continue Issue #4 with source-anchored IDs for unambiguous insertions,
    deletions and moves; test repeated steps and concurrent-edit conflicts, and
    compare incremental results with cold recomputation.
@@ -225,6 +252,31 @@ witness-property child under the dependent context. This checks the bounded
 browser/backend operation contract on a real dependent carrier; it does not
 type-check the browser's full semantic graph or establish narrative fidelity.
 
+## Browser proof operations checked against Mathlib
+
+PR #103 exercises the disjunction-split operation through the browser draft,
+Lean tree extraction and `infer_chain`. The generated candidate proves a Nat
+bound by splitting `a ≤ b ∨ a ≤ c` and using the explicit branch-local
+premises `leftMax` and `rightMax` with `le_trans`. A separate theorem then
+discharges those bounds with Mathlib's `Nat.le_max_left` and
+`Nat.le_max_right`. This keeps the browser's contribution distinct from
+library theorem discovery.
+
+The same pinned Mathlib test compiles intuitionistic negation introduction
+and contradiction elimination without classical reasoning, and compiles
+double-negation elimination only through an explicitly classical reductio
+candidate containing `Classical.byContradiction`. Lean prints `¬ P` using
+a definitionally equivalent arrow form in some extracted targets; the test
+harness permits a unique editable occurrence only under the exact expected
+local context, then relies on `infer_chain` and actual Lean compilation. It
+does not treat printer text as semantic equivalence or relax product
+validation.
+
+The browser regression also confirms that sibling case branches may reuse the
+display name `hx` while retaining distinct branch and binding identities
+with types `P` and `Q`. These are bounded operation-bridge examples, not
+general natural-language proof parsing or a proof of narrative fidelity.
+
 ## Research relation
 
 The scope model and operation candidates continue the original dependency
@@ -236,3 +288,27 @@ bounded parts of those ideas. It is not a full dependent elaborator, a general
 mathematical parser, a verified two-way lens, or an automated proof system.
 See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
 `SEMANTIC_ROUNDTRIP.md` for the detailed model boundaries.
+
+## Active continuation (2026-11-29)
+
+- PR #106 merged as `9469a4fb63c48de4c7fe42ce8af77667a30dbcac`. Exact-head Tests run
+  `46216324759` and pinned Mathlib run `46216324642` passed. Corpus edits to
+  the Lean counterexample file and both Mathlib JSON fixtures now trigger the
+  pinned integration workflow.
+- PR #105 merged as `44e266063f53eacd694e32bd8d2462ccc93f4e6e`; exact-head
+  Tests run `46215769055` passed.
+- PR #107 adds a source-range alignment candidate for the submodule addition
+  example. It maps an explicitly premise-naming mathematical sentence to the
+  unique `S.add_mem h2 hy` occurrence and checks premise identity and span
+  stability. Its full Tests and pinned Mathlib results are pending in this
+  checkpoint revision.
+- Issue #9's counterexample corpus now has compiling topology, dependent
+  witness, submodule and derivative examples, including same-typed premises
+  and local-let refactoring. Do not close Issue #2: its candidate mapping is
+  explicitly awaiting human review, and the free prose alone does not identify
+  whether `h1` or `h2` is intended.
+- Next: finish exact-head and merged-main checks for #107; then record whether
+  Issue #9's acceptance is met. Continue Issue #4 only with conservative
+  identity matches and cold-versus-incremental equality checks; keep stage 2's
+  proof-scope work ahead of broader semantic parsing, as in
+  `IMPLEMENTATION_ORDER.md`.
