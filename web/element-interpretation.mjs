@@ -23,7 +23,7 @@ function operationMigrationKey(operation,{type,restriction=null,property,evidenc
  return JSON.stringify({operation,type:formulaShape(type),restriction:formulaShape(restriction),
   property:formulaShape(property,[binderName]),evidenceType:formulaShape(evidenceType,[binderName]),
   sourceType:formulaShape(sourceType),parentGoal:formulaShape(parentGoal),
-  residualGoal:formulaShape(residualGoal)});
+  residualGoal:formulaShape(residualGoal,[binderName])});
 }
 function formulaReferences(expression,scope,scopeIds,ambiguousNames,boundNames=[]){
  if(!expression)return {key:[],dependencies:[],ambiguousName:null};
