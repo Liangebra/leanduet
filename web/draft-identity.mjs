@@ -116,13 +116,24 @@ function explicitProofFactKey(node){
  try{return JSON.stringify(['named-proof-object',node.name,compileFormula(node.type,{syntax:'lean'}).scoped]);}
  catch{return null;}
 }
+function elementCandidateFamilyShape(node){
+ const keys=(node.alternatives||[]).map(candidate=>candidate.migrationKey);
+ if(!keys.length||keys.some(key=>typeof key!=='string'))return null;
+ return JSON.stringify(keys.sort());
+}
 const lineKey=n=>explicitProofFactKey(n)||(
- n.origin==='element-request'?JSON.stringify([n.origin,n.raw]):
+ n.origin==='element-request'?JSON.stringify([n.origin,elementCandidateFamilyShape(n)??n.raw]):
  operationLineKey(n)||JSON.stringify([n.origin||n.kind,n.raw])
 );
 function candidateKey(c,ids,nodesById=new Map(),renamedNames=new Map()){
  if(c.dependencies.some(id=>!ids.has(id)))return null;
  if(c.type&&!c.formula?.tree)return null;
+ if(typeof c.migrationKey==='string'){
+  let type=null;
+  try{type=c.type?stableTree(c.formula.tree,ids):null;}catch{return null;}
+  return JSON.stringify(['element-operation',c.schema,c.migrationKey,type,
+   c.dependencies.map(id=>ids.get(id)).sort()]);
+ }
  // Normalize only a dependency whose display name changed between these
  // revisions and whose identity is unique on both sides. This preserves
  // proof routes while allowing a selected term to follow a local alpha-rename.
@@ -175,7 +186,15 @@ function matchingContent(a,b,oldIds,newIds){
   const oldSource=oldIds.get(a.sourceRef),newSource=newIds.get(b.sourceRef);
   if(oldSource===undefined||newSource===undefined||oldSource!==newSource)return false;
  }
- if(a.origin==='element-request'&&b.origin===a.origin)return a.raw===b.raw;
+ if(a.origin==='element-request'&&b.origin===a.origin){
+  if(a.raw===b.raw)return true;
+  const family=(node,identityMap)=>{ 
+   const keys=(node.alternatives||[]).map(candidate=>candidateKey(candidate,identityMap));
+   return keys.length&&!keys.includes(null)?JSON.stringify(keys.sort()):null;
+  };
+  const oldFamily=family(a,oldIds),newFamily=family(b,newIds);
+  return oldFamily!==null&&oldFamily===newFamily;
+ }
  if(a.origin==='infer-proposition'&&b.origin===a.origin){
   // The hole is the introduction; resolving its type is not a new
   // introduction. Require the entire original candidate domain to match.
