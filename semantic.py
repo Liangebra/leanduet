@@ -401,7 +401,10 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     declaration_start = len(source[:match[0]].encode("utf-8"))
     header_end_char = _project_header_end(source)
     header_end = len(source[:header_end_char].encode("utf-8"))
-    adapter = _adapter()
+    # Keep source tracing isolated from extraction commands such as #duet_extract.
+    # Project modules may define local command macros that interact with those
+    # elaborators during re-elaboration; the InfoTree adapter is self-contained.
+    adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
     adapter_block = "\nimport Lean\n" + adapter + "\n"
     wrapper = "#duet_trace "
     adapter_bytes = len(adapter_block.encode("utf-8"))
