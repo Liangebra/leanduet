@@ -1077,7 +1077,8 @@ $P(x)$ | hall x""")
             expect(conflict_page.locator("#prose")).to_have_value(prose_draft)
             expect(conflict_page.locator("#leanDirty")).to_have_text("Edited")
             expect(conflict_page.locator("#proseDirty")).to_have_text("Edited")
-            expect(conflict_page.locator("#notice")).to_contain_text("Restored unsynchronized drafts")
+            expect(conflict_page.locator("#notice")).to_contain_text("Restored unsynchronized Lean drafts")
+            expect(conflict_page.locator("#notice")).to_contain_text("Mathematical document text is separately preserved")
             conflict_page.close()
 
             assert not errors, errors
