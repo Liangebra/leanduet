@@ -5,6 +5,7 @@ import {parseRuleIntent} from '../web/rule-intent.mjs';
 import {compileChain} from '../web/proof-chain.mjs';
 import {narrate} from '../web/typed-narrative.mjs';
 import fs from 'node:fs';
+import {translate} from '../web/interface-language.mjs';
 
 const p=JSON.parse(fs.readFileSync(new URL('../examples/language-fr.json',import.meta.url),'utf8'));
 const ur=JSON.parse(fs.readFileSync(new URL('../examples/language-ur.json',import.meta.url),'utf8'));
@@ -53,4 +54,11 @@ test('malformed packs and built-in replacement are rejected',()=>{
   assert.throws(()=>validatePack({...p,words:{}}));
   assert.throws(()=>registerPack({...p,id:'en'}));
   assert.throws(()=>validatePack({...p,grammar:{...p.grammar,using:[{}]}}));
+});
+
+test('ambiguous local-name status is accurate in all built-in UI languages',()=>{
+  const label='A local object name is ambiguous';
+  assert.equal(translate(label,'en'),label);
+  assert.equal(translate(label,'zh'),'局部对象名称存在歧义');
+  assert.equal(translate(label,'ja'),'局所オブジェクト名が曖昧です');
 });
