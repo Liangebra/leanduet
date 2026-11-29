@@ -1,0 +1,39 @@
+name: Alexander proof for Tychonoff
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/tychonoff-*]
+  pull_request:
+    paths:
+      - 'research/tychonoff/**'
+      - '.github/workflows/tychonoff-alexander.yml'
+permissions:
+  contents: read
+jobs:
+  compile-alexander-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checkout the exact Mathlib revision used by the RH project
+        run: |
+          git clone --filter=blob:none https://github.com/leanprover-community/mathlib4.git "$RUNNER_TEMP/mathlib4"
+          git -C "$RUNNER_TEMP/mathlib4" checkout 31ce06eaadf4a200c0e1407c5f10953cf606b8f8
+          cd "$RUNNER_TEMP/mathlib4"
+          lake exe cache get Mathlib/Topology/Compactness/Compact.lean Mathlib/Topology/Constructions.lean Mathlib/Topology/Order.lean
+      - name: Compile the independent proof sample and audit transitive axioms
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean "$GITHUB_WORKSPACE/research/tychonoff/TychonoffAlexander.lean" | tee "$RUNNER_TEMP/tychonoff-compile.txt"
+          grep -F "'compactSpace_pi_via_alexander' depends on axioms:" "$RUNNER_TEMP/tychonoff-compile.txt"
+          ! grep -F 'sorryAx' "$RUNNER_TEMP/tychonoff-compile.txt"
+        working-directory: ${{ runner.temp }}/mathlib4
+      - name: Check that the sample does not contain unfinished proof markers
+        run: '! grep -En "\\b(sorry|admit)\\b" research/tychonoff/TychonoffAlexander.lean'
+      - name: Reject direct product-compactness shortcuts
+        run: '! grep -En "isCompact_pi_infinite|isCompact_univ_pi|Pi\\.compactSpace" research/tychonoff/TychonoffAlexander.lean'
