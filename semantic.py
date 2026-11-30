@@ -18,7 +18,15 @@ PROJECT_DECLARATION = re.compile(
 PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(namespace|end)\s+([\w'.]+)[\t ]*$", re.UNICODE)
 LEAN_MODULE = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 LEAN_DECLARATION = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
-AXIOM_LINE = re.compile(r"(?m)^\s*'?([^'\s]+)'?\s+depends on axioms:\s*\[(.*?)\]\s*$")
+AXIOM_LINE = re.compile(
+    r"(?m)^\s*(?:info:\s*)?'?([^'\s]+)'?\s+"
+    r"(?:depends on axioms:\s*\[(.*?)\]|does not depend on any axioms)\s*$"
+)
+
+
+def _axiom_audit_name(name):
+    """Normalize Lean's printed constant name for exact audit matching."""
+    return name.removeprefix("_root_.").strip("'")
 
 def _name(source):
     names = NAME.findall(source)
@@ -264,13 +272,24 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             if current_sha256.lower() != expected_sha256.lower():
                 raise ProjectSourceMismatch("The selected source changed during Lean inspection. Reopen the folder and retry.")
             output = result.pop("_leanOutput", "")
-            audit = next((match for match in AXIOM_LINE.finditer(output)
-                          if match.group(1) == declaration), None)
-            if audit is None:
-                raise ValueError("Lean extracted the declaration but did not emit its transitive axiom audit.")
-            axioms = [item.strip() for item in audit.group(2).split(",") if item.strip()]
+            audits = [match for match in AXIOM_LINE.finditer(output)
+                      if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
+            if len(audits) != 1:
+                audit_output = "\n".join(
+                    line.strip() for line in output.splitlines() if "axiom" in line.lower()
+                )[-1000:]
+                raise ValueError(
+                    f"Lean extracted {declaration} but did not emit exactly one transitive axiom audit. "
+                    f"Axiom output: {audit_output or '<none>'}"
+                )
+            raw_axioms = audits[0].group(2)
+            axioms = [item.strip() for item in raw_axioms.split(",") if item.strip()] if raw_axioms else []
             has_sorry = "sorryAx" in axioms
-            result["proofStatus"] = "contains_sorryAx" if has_sorry else "lean_checked_with_axioms"
+            result["proofStatus"] = (
+                "contains_sorryAx" if has_sorry
+                else "lean_checked_with_axioms" if axioms
+                else "lean_checked_no_axioms"
+            )
             result["axioms"] = axioms
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
@@ -401,7 +420,7 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     declaration_start = len(source[:match[0]].encode("utf-8"))
     header_end_char = _project_header_end(source)
     header_end = len(source[:header_end_char].encode("utf-8"))
-    adapter = _trace_adapter()
+    adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
     adapter_block = "\nimport Lean\n" + adapter + "\n"
     wrapper = "#duet_trace "
     adapter_bytes = len(adapter_block.encode("utf-8"))
@@ -450,9 +469,42 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         return result
     raise ValueError("Could not build selected project module. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
-def _trace_adapter():
-    """Load only the self-contained InfoTree command used for source tracing."""
-    return (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
+def _project_supports_meta_definitions(project):
+    """Whether the project's Lean parser supports `meta` declaration modifiers.
+
+    Lean 4.19 projects use the older command syntax. Lean 4.22 added the
+    modifier needed by command elaborators in newer toolchains. Prefer the
+    project's pinned toolchain file; query Lake only for non-versioned names.
+    """
+    project = Path(project)
+    toolchain = project / "lean-toolchain"
+    version = toolchain.read_text(encoding="utf-8").strip() if toolchain.is_file() else ""
+    match = re.search(r"(?:^|:)v?(\d+)\.(\d+)(?:\.\d+)?(?:[-+][\w.-]+)?$", version)
+    if match:
+        return (int(match.group(1)), int(match.group(2))) >= (4, 22)
+    try:
+        result = subprocess.run(
+            ["lake", "env", "lean", "--version"], cwd=project,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=20, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("Could not determine the selected project's Lean toolchain version.") from exc
+    match = re.search(r"\bLean \(version (\d+)\.(\d+)", result.stdout + result.stderr)
+    if result.returncode or not match:
+        raise ValueError("Could not determine the selected project's Lean toolchain version.")
+    return (int(match.group(1)), int(match.group(2))) >= (4, 22)
+
+
+def _trace_adapter(*, meta_helpers=False):
+    """Load the InfoTree command, adapting helper visibility to Lean's toolchain."""
+    adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
+    if meta_helpers:
+        marker = "private partial def collectTacticTrace"
+        if adapter.count(marker) != 1:
+            raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
+        adapter = adapter.replace(marker, "private meta partial def collectTacticTrace", 1)
+    return adapter
 
 
 def _adapter():

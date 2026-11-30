@@ -109,9 +109,15 @@ function formula(parent,source){
   if(!source||!/^[\p{L}\p{N}\s_=:→∧∨¬↔∀∃()'+*≤≥<>∘∈∉⊆∪∩-]+$/u.test(source)){parent.append(element('code',source));return;}
   const ns='http://www.w3.org/1998/Math/MathML',m=document.createElementNS(ns,'math');
   m.setAttribute('aria-label',source);
-  for(const token of source.match(/\p{L}[\p{L}\p{N}_]*|\p{N}+|[^\s]/gu)||[]){
-    const tag=/^\p{L}/u.test(token)?'mi':/^\p{N}/u.test(token)?'mn':'mo',child=document.createElementNS(ns,tag);
-    child.textContent=token;m.append(child);
+  let previousEnd=0,previousWasName=false;
+  for(const match of source.matchAll(/\p{L}[\p{L}\p{N}_]*|\p{N}+|[^\s]/gu)){
+    const token=match[0],start=match.index;
+    const isName=/^\p{L}/u.test(token);
+    if(previousWasName&&/[\p{L}\p{N}]/u.test(token)&&/\s/u.test(source.slice(previousEnd,start))){
+      const gap=document.createElementNS(ns,'mspace');gap.setAttribute('width','0.25em');m.append(gap);
+    }
+    const tag=isName?'mi':/^\p{N}/u.test(token)?'mn':'mo',child=document.createElementNS(ns,tag);
+    child.textContent=token;m.append(child);previousEnd=start+token.length;previousWasName=isName;
   }parent.append(m);
 }
 function appendNarrative(parent,parts){for(const part of parts){if(typeof part==='string')parent.append(document.createTextNode(part));else formula(parent,part.math);}}

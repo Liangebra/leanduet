@@ -1,97 +1,144 @@
 # Development checkpoint
 
-Updated 2026-11-29 (Asia/Shanghai).
+## Recovery checkpoint (2026-11-30 UTC)
+
+PRs #116 and #117 are merged into `main` at
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open stack is #118 → #119 →
+#120 → #121. Active branches: `feat/project-proof-extraction-20261129`,
+`feat/project-source-trace-20261129`, `feat/math-document-discourse-20261129`,
+and `feat/proof-trace-candidates-20261129`. #119's source UI repair is
+published. #120's current head includes that UI, MathML spacing, discourse
+candidate display, and the repaired transitive axiom audit. #121 is locally
+merged on current #120 and retains proof-term/source correspondence candidates;
+its branch update is pending exact-tree checks and publish.
+
+Latest exact-head checks: #118 Tests `46386554634` and pinned RH extraction
+`46386554671` are running; Mathlib `46386554794` passed. #119 Tests
+`46390238340`, Mathlib `46390238381`, and pinned RH extraction `46390238315`
+are running on the restored UI head. #120 Tests `46390827324`, Mathlib
+`46390827313`, and pinned RH extraction `46390827253` are running on the
+combined front end. #121's earlier Tests run `46296737666` failed because its
+parent stack lost the “does not depend on any axioms” audit parser; that parser
+is restored in #120. The local #121 merge has no remote CI yet.
+
+Recovered failures and fixes:
+
+- #118: MathML rendered adjacent identifiers as `DecidableP` despite preserving
+  the accessible formula label. The renderer now inserts spacing from source
+  whitespace, and the browser test checks both label and visible spacing.
+  Exact-head browser CI then found that the test tried to close the project
+  while still viewing an extracted proof. It now returns with “Back to project”
+  and asserts the project view before closing.
+- #119: Lean emits nested InfoTree observations for `by`, its body, and
+  `exact h`; the browser now renders all of them and selects the exact source
+  range. Source-trace helpers must also work with two Lean generations: the
+  repository is pinned to 4.19, whose parser lacks the `meta` declaration
+  modifier, while the RH project uses 4.37. The adapter keeps the 4.19 form in
+  source and adds `meta` for a selected project toolchain from 4.22 onward.
+  An earlier remote commit also contained a truncated `semantic.py`; the full
+  file was restored and passed Python syntax and unit checks.
+- A later stack merge silently dropped the source-trace UI while retaining its
+  backend and browser assertions. #119 now restores the trace button and panel,
+  preserves #118's MathML spacing repair, and is under a fresh fixture-browser
+  run. #120's current app keeps the trace view beside its discourse analyzer.
+- #120's first restack restored axiom output parsing for nonempty axiom lists
+  and Lean's explicit “does not depend on any axioms” result, normalizes
+  `_root_`-qualified names, and reports empty lists as
+  `lean_checked_no_axioms`. Regression tests cover all three cases.
+- #121's candidate links use shared elaborated declaration references or an
+  exact local-binding identity to offer navigation. Multiple or unsupported
+  matches remain ambiguous or unlinked; the UI labels these as candidates,
+  not certified mathematical-step alignments.
+
+Local validation on #121's integrated tree: Node tests 387/387, Python tests
+47/47, Python compilation, JavaScript syntax, browser-test syntax, and
+`git diff --check` pass. The environment has no Lean/Lake or Chromium
+executable; GitHub Actions must verify the source trace, actual RH build, and
+browser behavior on the new heads.
+
+Next: finish and review #118–#120 checks, publish #121's integrated tree, and
+run its exact-head browser, Mathlib, and pinned RH checks. Continue with the RH
+proof narrative and the Tychonoff authoring flow; the current discourse parser
+identifies candidates but generates no Lean code. Keep project indexing,
+proof-term extraction, InfoTree observations, axiom audit, semantic narrative,
+and human-reviewed Chinese fidelity distinct.
+
+Updated 2026-11-30 (UTC).
 
 ## Current product state and next work
 
-PR #116 (“Add Markdown authoring and Lean project reader”) is merged as
-`abb965a26a33735e6613c4c076d7bee19f51ec13`. The left pane has a saved Markdown
-+ LaTeX document model, source/split/reading views, direct formula-source
-editing and Markdown export. The browser can index an existing Lean directory,
-search declarations and navigate imports. PR #117 added a separately authored
-Alexander-route Tychonoff proof; its pinned Mathlib run passed and reported
-`[propext, Classical.choice, Quot.sound]` with no `sorryAx`. The Chinese sample
-is not from Zhang Dexue and was not generated from the Lean file.
+PR #116 (“Add Markdown authoring and Lean project reader”) merged into `main`
+as `abb965a26a33735e6613c4c076d7bee19f51ec13`. It adds the persistent
+Markdown + LaTeX document model, source/split/reading views, formula-source
+editing, local persistence and Markdown export. It also adds a browser-local
+Lean project index and source navigation. The editor does not yet turn
+unrestricted Chinese prose into Lean.
 
-For the unmodified RH snapshot `3c4390f22a75b8bb51188586c5d7b42efd908d73`,
-the local Node harness indexed 806 Lean files, 29,776,238 source bytes and
-22,509 declarations (17,675 theorems/lemmas and 4,834 definitions) in 2.047
-seconds. It observed five visible `sorry`/`admit` markers, ten Lake
-dependencies and 4,952 import edges, of which 2,029 resolve within the selected
-directory. This is lexical indexing, not project elaboration or proof
-validation.
+PR #117 (“Add independent Alexander proof of Tychonoff”) merged as
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. Its exact-head Tests run
+`46263548680` and pinned Mathlib proof run `46263548629` passed. The
+independently written proof uses the open-cover form of Alexander's subbasis
+theorem, factor-wise compactness, and choice. The transitive axiom list is
+`[propext, Classical.choice, Quot.sound]`, with no `sorryAx`. The accompanying
+Chinese document is not a quotation from Zhang Dexue and was not generated
+from the Lean file. See `research/tychonoff/TychonoffAlexander.md` and
+`research/CASE_CORPUS.md`.
 
-PR #118 is open at head `086ca6f3d38e2aa76a94a967240af3f618216fea`. It adds
-on-demand Lake builds for a selected declaration, extraction of Lean's actual
-imported proof term, bounded type-driven reading and a transitive axiom audit.
-An earlier exact-head browser run showed that Lean extracted the proof term but
-the axiom audit parser rejected the valid output `does not depend on any
-axioms`; Lean uses that sentence when the transitive axiom set is empty. The
-parser now records this as an audited empty list, normalizes root-qualified
-names, and includes matched audit lines in errors. A fixture regression covers
-this exact case. On the new head, Tests run `46282205750` is measuring draft
-latency, Mathlib run `46282205748` is preparing Mathlib, and pinned RH
-extraction run `46282205869` is installing the toolchain; none has reached its
-final result. The test also calls the extractor directly before checking the
-browser view. Merge only after exact-head browser and selected RH output are
-reviewed.
+The unadapted RH source snapshot `b18c37e` indexes 806 Lean files,
+29,725,849 source bytes, and 22,413 named declarations in about 2.6 seconds
+in the local Node runtime. A Chromium acceptance opens the directory, follows
+the public theorem to `New.grh`, selects its source range, and separately
+flags the legacy `Challenge.lean` declaration containing `sorry`. It does
+not compile the project or produce a complete Chinese proof. The actual
+browser flow is recorded in `research/CASE_CORPUS.md`.
 
-PR #119 is a stacked draft at head
-`d388d2dc7ae56a337c7d85ea41cce111b094b4e0`, based on an older #118 commit and
-currently not mergeable with its updated base. Lean re-elaborates a temporary
-copy of the selected source file, captures InfoTree tactics, goals, local
-context and references, then maps UTF-8 ranges to the untouched source. This
-source provenance is separate from imported proof-term explanation and axiom
-status; it is not reconstructed Chinese prose. At its previous head, Tests
-`46276288238` failed: after the fixture module built, the browser saw no
-`.projectTraceItem` for 360 seconds. It remains unclear whether Lean returned
-no tactic observations, source re-elaboration failed, or the UI failed to render.
-The latest commit calls the trace backend directly and checks its HTTP response
-and payload before the browser assertion; no exact-head run is available yet.
-The older pinned RH trace job `46276288241` is still running on a stale head and
-is not evidence for the latest code.
+The current follow-up work adds an opt-in, local imported-declaration path:
+build only the selected module, obtain Lean's actual elaborated theorem value,
+render a bounded type-driven reading, resolve visible references to indexed
+source declarations, and report transitive axioms. It also preserves whether
+a binder is an instance and whether a local proof binding has proposition
+type, so a class parameter is not described as “任取” and a `have` result is
+not presented as an arbitrary data `let`. These descriptions remain bounded
+inferences from Lean terms, not recovered tactic intent. The prototype must
+still be tested against selected RH declarations at the pinned project
+revision, and it does not yet provide tactic-to-paragraph source alignment.
 
-PR #120 (“Add source-ranged math discourse candidates”) is a draft stacked on
-#119 at head `c9482ac8911aec282f0c518b63e3ea2917572bfd`. It retains exact
-source spans for 29 discourse blocks, 33 formula
-occurrences and 28 surface cues in the independent Tychonoff sample. It now
-analyzes both inline and display-math formulas; parsed expressions are visibly
-labeled untyped and not
-inserted into Lean code. It recognizes “设”、“任取”、“由 Alexander 子基引理”、
-“只需证明”、“有限交性质”、“选择公理” and “反证” without requiring a
-controlled input language. Local checks on the working tree pass 383 Node
-tests, 45 Python tests, syntax checks and `git diff --check`. The previous
-head's Tests run `46277134233` failed at the project-reader browser check
-because no `.projectTraceItem` appeared within 360 seconds; pinned Mathlib run
-`46277134201` passed. The current commit adds a visible instruction for
-editing LaTeX formulas and a browser assertion for that instruction. Its
-exact-head CI has not reported a run yet. The local workspace has no usable
-Chromium executable; the earlier remote Chromium run exposed a real trace-path
-failure.
+PR #118 is open at head `576fe57b1b3309cb69c795ef23a1fd35bfc42349`, pinned to
+the upstream RH snapshot observed on 2026-11-29. The exact-head Mathlib run
+`46386554794` passed; Tests `46386554634` and selected RH module
+build/extraction `46386554671` are running. The browser regression now returns
+from the extracted proof detail to the project view before closing the folder.
 
-An uncommitted PR #121 prototype (“Link project tactics to proof-term
-candidates”) is prepared locally on top of the #120/#119 working tree. It adds
-a conservative matcher between trace references and proof-tree nodes: exact
-fully qualified declaration references and exact local name/context-index
-pairs. The panel preserves ambiguous or missing links, and a candidate can
-navigate to its tree path. This is a source navigation aid, not a certified
-mathematical alignment or Chinese proof. The local suite passes 383 Node and
-43 Python tests plus syntax and diff checks; the candidate matcher is not on
-GitHub and its fixture browser assertion has not run. The local Chromium
-launcher is unavailable in this workspace.
+PR #119 is open at head `bc18904e120e3123da2101c32941bd2fc22f1eee`. It builds
+on #118 with InfoTree source observations for the selected declaration,
+remaps byte ranges to the original UTF-8 source, exposes goals/context and
+references in the project panel, and keeps the transitive `sorryAx` audit
+separate. On a real imported RH declaration, the browser test selects the exact
+`exact h` source span from nested InfoTree observations. It also adapts the
+helper declaration to the selected project's Lean parser version (repository
+Lean 4.19 versus RH Lean 4.37). Exact-head Tests `46387477305`, Mathlib
+`46387477364`, and RH extraction `46387477276` are running. This is
+tactic/source provenance, not a Chinese proof narrative.
 
-External design comparison is recorded in
-`research/MATHEMATICAL_LANGUAGE_SYSTEMS.md`. Type-theoretic semantics,
-discourse structure and local update contracts are useful; neither a
-controlled grammar nor an LLM text translator is the product interface.
+External design comparison is recorded in `research/MATHEMATICAL_LANGUAGE_SYSTEMS.md`.
+It recommends a partial identity-aware mapping between Lean expressions,
+discourse nodes, and Chinese wording; it specifically rejects treating either
+Naproche's controlled language or Informath's existing language coverage as
+the user's only input route.
 
-Not yet achieved: a polished RH Chinese proof with paragraph/source alignment,
-general free Chinese-to-Lean conversion, evaluation of user-pasted Zhang
-textbook wording, or semantic two-sided local edits. Continue by resolving
-#118's exact-head CI and diagnosing #119's direct trace call, then validate
-#120's Chinese and inline/display
-LaTeX browser interaction. Do not replace the Alexander proof route by calling
-`isCompact_pi_infinite` as the user's intended proof.
+No A2/A3 polished proof, free Chinese-to-Lean conversion, or Zhang-textbook
+translation is claimed. The browser-verified Markdown/LaTeX editor and
+project-folder reader are live on the deployed site; the editor still does
+not synchronize document prose into Lean.
+
+Next: finish and review exact-head CI for #118 and #119, then publish #120's
+merged dependency tree with the axiom-audit regression and refresh #121. For
+the RH flow, inspect the actual rendered source trace against the imported
+proof-term tree; neither currently provides a complete polished Chinese proof.
+For authoring, continue from the independent Alexander proof route and treat
+discourse candidates as unresolved obligations until Lean validates a
+generated proof. Do not use `isCompact_pi_infinite` as a substitute for that
+route, and do not claim unrestricted Chinese-to-Lean conversion yet.
 
 ## Repository state
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from semantic import trace_project_declaration
+from semantic import extract_project_declaration, trace_project_declaration
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
@@ -25,16 +25,16 @@ if not shutil.which("lake"):
 subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
 source_path = PROJECT / "src" / "Sample" / "Core.lean"
 source_bytes = source_path.read_bytes()
+source_digest = hashlib.sha256(source_bytes).hexdigest()
 direct = extract_project_declaration(
-    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
-    hashlib.sha256(source_bytes).hexdigest(),
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity", source_digest,
 )
 assert direct["declaration"] == "Sample.importedIdentity", direct
 assert direct["axioms"] == [], direct["axioms"]
 print(f"Direct imported-proof extraction succeeded; axioms={direct['axioms']}", flush=True)
 direct_trace = trace_project_declaration(
     PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
-    hashlib.sha256(source_bytes).hexdigest(),
+    source_digest,
 )
 assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
 assert direct_trace["tactics"], direct_trace
@@ -93,28 +93,25 @@ with subprocess.Popen(
                     f"Project trace omitted the fixture tactic: {trace_payload}; "
                     f"progress={page.locator('#projectProgress').inner_text()}"
                 )
-            try:
-                expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
-            except AssertionError as error:
-                raise AssertionError(
-                    f"Trace API returned tactics but the source panel did not render them: "
-                    f"progress={page.locator('#projectProgress').inner_text()}; "
-                    f"payload={trace_payload}"
-                ) from error
-            expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
-            page.locator(".projectTraceSummary").first.click()
+            trace_items = page.locator(".projectTraceItem")
+            expect(trace_items).to_have_count(len(trace_payload["tactics"]), timeout=30000)
+            summary_texts = page.locator(".projectTraceSummary code").all_text_contents()
+            exact_index = next(
+                (index for index, text in enumerate(summary_texts) if text.strip() == "exact h"),
+                None,
+            )
+            assert exact_index is not None, summary_texts
+            trace_items.nth(exact_index).locator(".projectTraceSummary").click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
-            assert "exact h" in selected_tactic, selected_tactic
+            assert selected_tactic.strip() == "exact h", selected_tactic
             extract_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )
-            with page.expect_response("**/api/project-extract", timeout=240000) as extract_info:
+            with page.expect_response("**/api/project-extract", timeout=240000) as response_info:
                 extract_button.click()
-            extract_response = extract_info.value
-            if not extract_response.ok:
-                raise AssertionError(
-                    f"Project extract returned HTTP {extract_response.status}: {extract_response.text()}"
-                )
+            response = response_info.value
+            if not response.ok:
+                raise AssertionError(f"Project extract returned HTTP {response.status}: {response.text()}")
             expect(page.locator("#typedView")).to_be_visible(timeout=30000)
             page.locator("#typedLanguage").select_option("zh")
             expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated", timeout=240000)
@@ -122,6 +119,7 @@ with subprocess.Popen(
             expect(page.locator("#typedNarrative")).to_contain_text("假设 h")
             expect(page.locator("#typedNarrative")).to_contain_text("传递公理")
             expect(page.locator(".projectAxioms code")).to_have_text("[]")
+            expect(page.locator("#typedStatus")).to_contain_text("no transitive axioms")
             expect(page.locator("#verifyState")).to_contain_text("Project not checked")
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)
@@ -175,7 +173,11 @@ with subprocess.Popen(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
             expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=240000)
-            expect(page.locator("#typedNarrative")).to_contain_text("Decidable P")
+            instance_type = page.locator('#typedNarrative math[aria-label="Decidable P"]')
+            expect(instance_type).to_have_count(1)
+            expect(instance_type.locator("mspace")).to_have_count(1)
+            page.locator("#projectProofBack").click()
+            expect(page.locator("#projectView")).to_be_visible()
             page.locator("#closeProject").click()
             expect(page.locator("#lean")).to_have_value(original_source)
             assert not errors, errors
