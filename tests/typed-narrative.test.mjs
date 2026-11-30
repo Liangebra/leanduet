@@ -32,6 +32,23 @@ test('propositional let-bindings are narrated as intermediate claims',()=>{
   assert.match(rows[0].phrase,/中间结论 hIntermediate/);assert.equal(rows[0].editable,false);
   assert.deepEqual(rows.map(row=>row.expr),['P','P','P']);
 });
+test('outlining a have hides only its proof value and retains the claim and continuation',()=>{
+  const value={kind:'apply',reference:'hpq',type:'Q',path:'root/value',children:[
+    {kind:'hypothesis',reference:'hp',type:'P',path:'root/value/arg0',children:[]}
+  ]};
+  const body={kind:'apply',reference:'hqr',type:'R',path:'root/body',children:[
+    {kind:'hypothesis',reference:'hq',type:'Q',path:'root/body/arg0',children:[]}
+  ]};
+  const tree={kind:'let',propositionBinding:true,binder:'hq',binderType:'Q',path:'root/have',children:[value,body]};
+  const paths=outlinePaths(tree),folded=narrate(tree,'en',{collapsed:paths});
+  const claim=folded.find(row=>row.kind==='have');
+  assert.equal(claim.folded,true);
+  assert.equal(claim.hiddenCount,2);
+  assert.equal(folded.some(row=>row.phrase.includes('hpq')),false);
+  assert.ok(folded.some(row=>row.phrase.includes('hqr')));
+  const expanded=narrate(tree);
+  assert.ok(expanded.some(row=>row.phrase.includes('hpq')));
+});
 test('unknown nodes are not assigned invented semantics',()=>assert.match(narrate({kind:'opaque',type:'P',children:[]})[0].phrase,/unexpanded/));
 
 test('Japanese explanation retains the exact editable occurrence',()=>{
