@@ -1,17 +1,14 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
-PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The dependency stack is
-#118 → #119 → #120 → #121 → #122 → #123. Merge only after exact-head checks
-pass in dependency order.
+PRs #116 and #117 are merged into `main`; #118 was merged as
+`9c2a71fcefb5d11e90344f827622ed22d92699b5` after all exact-head checks passed.
+The remaining dependency stack is #119 → #120 → #121 → #122 → #123. Merge only
+after exact-head checks pass in dependency order.
 
-- #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests `46386554634`,
-  Mathlib `46386554794`, and pinned RH extraction `46386554671` passed.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
-  Mathlib `46408603501` passed; pinned RH extraction `46408603502` was
-  cancelled during the selected-module build, before proof-term extraction.
-  Its retry is attempt 2 of the same run and is rebuilding the pinned Mathlib
-  dependency cache; require the actual proof-term extraction step to pass.
+  Mathlib `46408603501` passed; its base has been retargeted to `main` after
+  #118 merged. Pinned RH extraction `46408603502` was cancelled before
+  proof-term extraction; attempt 2 is rebuilding the dependency cache.
 - #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
   `46423494381` and pinned RH extraction `46423494151` are in progress;
   Mathlib `46423493979` passed. The browser regression now selects the actual
@@ -27,8 +24,10 @@ pass in dependency order.
   independent Tychonoff prose and checkpoint on top of prior head
   `d49c158bdaa0c32b82decc530786ca7a6d808118`. Its exact-head Tests
   `46425564875`, RH extraction `46425564885`, and Alexander Lean proof
-  `46425564893` are running. The source follow-up contains the
-  complete verified 121,166-byte web/app.mjs blob
+  `46425564893` were started; Alexander proof passed. A metadata-only
+  checkpoint commit follows that source commit and has triggered another
+  exact-head CI cycle, so query the current branch head before merging. The
+  source follow-up contains the complete verified 121,166-byte web/app.mjs blob
   `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Earlier tests
   `46423054211` and `46423054255` used a superseded browser assertion; runs
   `46424193392` and `46424193432` on the parent head are superseded too.
@@ -44,6 +43,12 @@ the empty-index case separately and derives factor nonemptiness from the
 assumed absence of a finite subcover before using the empty finite intersection
 in the FIP argument. Source coverage, proof-term
 extraction, Lean checking, and prose fidelity remain separate results.
+
+The current #123 exact-head Tests and RH extraction are from the checkpoint
+refresh immediately before this record; any checkpoint-only commit on the PR
+branch starts a fresh exact-head run. Always query CI by the live head SHA
+before merging. Local test results apply to the source tree and are unchanged
+by checkpoint-only commits.
 
 Next: finish #119 attempt 2 and exact-head CI from #120 onward in dependency
 order, review and merge only fully validated heads, then continue both
