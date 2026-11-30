@@ -1,6 +1,48 @@
 # Development checkpoint
 
-Updated 2026-11-29 (UTC).
+## Recovery checkpoint (2026-11-30 UTC)
+
+PRs #116 and #117 are merged into `main` at `7a1203d3dc17cc0a556ad59199db5b54314ef161`.
+The current open stack is #118 → #119 → #120 → #121. The recovered branch
+heads are #118 `4fddba3`, #119 `8de4ea3`, #120 `45cfcc2`, and #121 `6656702`;
+do not treat the old CI summaries in the PR bodies as current evidence.
+
+Exact-head CI for the recorded heads found these regressions:
+
+- #118: Lean extraction, the pinned RH module build/extraction, and Mathlib
+  integration passed, but the browser asserted literal text `Decidable P`.
+  MathML token rendering preserved that label in `aria-label` but did not add
+  visible spacing between adjacent identifier tokens. The browser rendering
+  now inserts a small MathML space for such source gaps and checks the label
+  and rendered spacing.
+- #119: the test expected one InfoTree observation, while Lean correctly
+  exposed three nested observations for `by`, its body, and `exact h`. The
+  UI must retain these distinct source ranges; browser acceptance should select
+  the exact `exact h` observation rather than assert a single row.
+- #120 and #121: later merge commits reverted #118's updated parser for both
+  Lean's nonempty axiom list and its explicit “does not depend on any axioms”
+  output. Re-merge each repaired dependency layer and confirm the parser remains
+  present before advancing the stack.
+- #119's RH run also found a Lean meta-definition error in the inserted InfoTree
+  adapter. The large-project source trace is not accepted until this runs on
+  the pinned RH snapshot and returns byte ranges within the selected source.
+
+Next gates: validate #118's browser change locally where possible, commit it to
+the #118 head, and wait for exact-head Tests, Mathlib, and RH extraction. Then
+repair and validate each descendant against the updated parent. Keep imported
+proof-term reading, source InfoTree observations, source-to-term navigation
+candidates, kernel status, and human-judged Chinese narrative fidelity separate.
+For Tychonoff, retain the independent Chinese sample and the Alexander subbasis
+route; the discourse-candidate parser currently produces no Lean code and is
+not an automatic Chinese-to-Lean translator.
+
+Local recovery validation on the #118 source layer: Node tests passed 374/374;
+Python unit tests passed 42/42; JavaScript syntax, Python compilation, and
+`git diff --check` passed. This environment has Playwright's Python package but
+no `lake` or Chromium executable, so the end-to-end browser and Lean checks must
+run in GitHub Actions.
+
+Updated 2026-11-30 (UTC).
 
 ## Current product state and next work
 

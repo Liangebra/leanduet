@@ -118,7 +118,9 @@ with subprocess.Popen(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
             expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=240000)
-            expect(page.locator("#typedNarrative")).to_contain_text("Decidable P")
+            instance_type = page.locator('#typedNarrative math[aria-label="Decidable P"]')
+            expect(instance_type).to_have_count(1)
+            expect(instance_type.locator("mspace")).to_have_count(1)
             page.locator("#closeProject").click()
             expect(page.locator("#lean")).to_have_value(original_source)
             assert not errors, errors
