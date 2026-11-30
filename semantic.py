@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 16237)
-Total output lines: 1190
-
 """Opt-in local semantic tools. Execute trusted Lean sources only."""
 import hashlib
 import json
@@ -499,7 +496,330 @@ def _project_supports_meta_definitions(project):
     return (int(match.group(1)), int(match.group(2))) >= (4, 22)
 
 
-def _trace…4237 tokens truncated…ce(child_steps, list) and child_steps else None
+def _trace_adapter(*, meta_helpers=False):
+    """Load the InfoTree command, adapting helper visibility to Lean's toolchain."""
+    adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
+    if meta_helpers:
+        marker = "private partial def collectTacticTrace"
+        if adapter.count(marker) != 1:
+            raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
+        adapter = adapter.replace(marker, "private meta partial def collectTacticTrace", 1)
+    return adapter
+
+
+def _adapter():
+    return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
+            _trace_adapter())
+
+def extract(source, project=None, *, reading_only=False):
+    name = _name(source)
+    if re.search(r"\b(?:sorry|admit|sorryAx)\b", source):
+        raise ValueError("Incomplete proofs cannot be inspected as verified derivations.")
+    return _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
+                     ("\n#duet_extract_fast " if reading_only else "\n#duet_extract ") + name + "\n", project)
+
+
+
+def _coalesce_trace_observations(tactics):
+    """Collapse repeated InfoTree wrappers for one source/goal observation.
+
+    Distinct source ranges or goal states remain distinct. The raw node
+    multiplicity is retained in infoNodeCount; counts from duplicate wrappers
+    are not added as if they were independent proof occurrences.
+    """
+    groups = {}
+    order = []
+    for index, tactic in enumerate(tactics):
+        source_range = tactic.get("sourceRange")
+        if source_range is None:
+            key = "unranged:" + str(index)
+        else:
+            key = json.dumps([
+                tactic.get("syntax"), source_range, tactic.get("contextAvailable"),
+                tactic.get("goalsBefore"), tactic.get("goalsAfter")
+            ], ensure_ascii=False, sort_keys=True)
+        if key not in groups:
+            groups[key] = {
+                "record": dict(tactic),
+                "declarations": list(tactic.get("referencedDeclarations", [])),
+                "declaration_set": set(tactic.get("referencedDeclarations", [])),
+                "locals": list(tactic.get("referencedLocals", [])),
+                "local_set": {
+                    (local.get("name"), local.get("contextIndex"))
+                    for local in tactic.get("referencedLocals", [])
+                },
+                "info_node_count": 1,
+                "term_info_count": tactic.get("termInfoCount", 0),
+                "assigned_count": tactic.get("assignedProofTermCount", 0),
+                "saw_assignment": tactic.get("assignedProofTermCount", 0) > 0,
+                "assignments_closed": (
+                    tactic.get("assignedProofTermCount", 0) == 0
+                    or tactic.get("assignedProofTermsClosed", False)
+                ),
+            }
+            order.append(key)
+            continue
+        group = groups[key]
+        group["info_node_count"] += 1
+        group["term_info_count"] = max(
+            group["term_info_count"], tactic.get("termInfoCount", 0)
+        )
+        group["assigned_count"] = max(
+            group["assigned_count"], tactic.get("assignedProofTermCount", 0)
+        )
+        if tactic.get("assignedProofTermCount", 0) > 0:
+            group["saw_assignment"] = True
+            group["assignments_closed"] = (
+                group["assignments_closed"]
+                and tactic.get("assignedProofTermsClosed", False)
+            )
+        for name in tactic.get("referencedDeclarations", []):
+            if name not in group["declaration_set"]:
+                group["declaration_set"].add(name)
+                group["declarations"].append(name)
+        for local in tactic.get("referencedLocals", []):
+            local_key = (local.get("name"), local.get("contextIndex"))
+            if local_key not in group["local_set"]:
+                group["local_set"].add(local_key)
+                group["locals"].append(local)
+    result = []
+    for key in order:
+        group = groups[key]
+        record = group["record"]
+        record["infoNodeCount"] = group["info_node_count"]
+        record["termInfoCount"] = group["term_info_count"]
+        record["assignedProofTermCount"] = group["assigned_count"]
+        record["assignedProofTermsClosed"] = (
+            group["saw_assignment"] and group["assignments_closed"]
+        )
+        record["referencedDeclarations"] = group["declarations"]
+        record["referencedLocals"] = group["locals"]
+        record["opaque"] = record["termInfoCount"] == 0
+        record["opaqueRange"] = record["sourceRange"] if record["opaque"] else None
+        record["opaqueMapping"] = (
+            "No child TermInfo expression was recorded; opaque tactic syntax maps to sourceRange. References may still be observed from assigned goals."
+            if record["opaque"] else None
+        )
+        result.append(record)
+    return result
+
+
+def trace(source, project=None):
+    """Capture tactic ranges and goal/context snapshots from Lean's InfoTree.
+
+    The initial adapter accepts one declaration preceded only by imports. It
+    never treats indentation as proof dependency information.
+    """
+    name = _name(source)
+    match = NAME.search(source)
+    prelude = source[:match.start()]
+    for line in prelude.splitlines():
+        if line.strip() and not line.lstrip().startswith("import "):
+            raise ValueError("InfoTree tracing accepts only imports before the declaration.")
+    declaration = source[match.start():].strip()
+    if re.search(r"\b(?:sorry|admit|sorryAx)\b", declaration):
+        raise ValueError("Incomplete proofs cannot be traced as verified derivations.")
+    adapter = _adapter()
+    prefix = "import Lean\n" + prelude + adapter + "\n#duet_trace\n"
+    output = _run_lean(prefix + declaration + "\n", project, "LEANDUET_TRACE_JSON:")
+    marker = "LEANDUET_TRACE_JSON:"
+    encoded = [line.split(marker, 1)[1] for line in output.splitlines() if marker in line]
+    if len(encoded) != 1:
+        raise ValueError("Lean did not produce exactly one InfoTree trace.")
+    if len(encoded[0].encode("utf-8")) > MAX_OUTPUT:
+        raise ValueError("InfoTree trace exceeds the current inspection limit.")
+    result = json.loads(encoded[0])
+    if result.get("schema") != 1:
+        raise ValueError("Unsupported InfoTree trace schema.")
+    byte_delta = len(prefix.encode("utf-8")) - len(prelude.encode("utf-8"))
+    line_delta = prefix.count("\n") - prelude.count("\n")
+    for tactic in result.get("tactics", []):
+        for range_key in ("sourceRange", "opaqueRange"):
+            source_range = tactic.get(range_key)
+            if source_range is None:
+                continue
+            source_range["startByte"] -= byte_delta
+            source_range["endByte"] -= byte_delta
+            source_range["start"]["line"] -= line_delta
+            source_range["end"]["line"] -= line_delta
+            if source_range["startByte"] < 0 or source_range["endByte"] > len(source.encode("utf-8")):
+                raise ValueError("InfoTree source range lies outside the supplied declaration.")
+    raw_tactics = result.get("tactics", [])
+    result["tactics"] = _coalesce_trace_observations(raw_tactics)
+    result["tacticObservationCount"] = len(result["tactics"])
+    result["declaration"] = name
+    result["sourceEncoding"] = "UTF-8"
+    result["rangeConvention"] = "half-open UTF-8 byte offsets; 1-based lines; 0-based Unicode-scalar columns"
+    return result
+
+def _safe_proof(source):
+    if re.search(r"\b(?:sorry|admit|sorryAx)\b", source):
+        raise ValueError("Incomplete proofs cannot be used in a typed replacement.")
+    return source
+
+def _candidate(name, type_text, term_text, prelude):
+    def indent(s):
+        return "\n".join("    " + line if line.strip() else "" for line in s.splitlines())
+    return (prelude + "theorem " + name + " :\n" + indent(type_text) +
+            " := by\n  exact (\n" + indent(term_text) + "\n  )\n")
+
+def patch(source, path, replacement, project=None):
+    """Check a replacement preview, never mutate the original source."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(replacement, str) or not replacement.strip() or len(replacement) > 16000:
+        raise ValueError("Replacement must be a nonempty Lean term of at most 16000 characters.")
+    _safe_proof(replacement)
+    prelude = source[:NAME.search(source).start()]
+    if any(line.strip() and not re.fullmatch(r"import\s+\S.*", line) for line in prelude.splitlines()):
+        raise ValueError("Typed export currently supports only imports before the theorem.")
+    adapter = _adapter()
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,replacement))
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + adapter +
+                       "\n#duet_patch " + name + " " + args + "\n", project)
+    unchanged = result.get("unchanged") is True
+    candidate = source if unchanged else _safe_proof(_candidate(name, result["type"], result["term"], prelude))
+    _run_lean(candidate + '\n#eval "LEANDUET_EXPORT_OK"\n', project, "LEANDUET_EXPORT_OK")
+    if unchanged:
+        return {"source":source, "path":path, "localType":result["localType"],
+                "oldTerm":result["oldTerm"], "status":"checked", "statementDefEq":True,
+                "proofShapePreserved":True, "surfaceHeaderChanged":False, "unchanged":True}
+    other = "LeanDuetReplacementPreview"
+    if name == other or re.search(r"\b" + other + r"\b", source):
+        raise ValueError("Reserved preview declaration name.")
+    renamed = _candidate(other, result["type"], result["term"], "")
+    _run_lean("import Lean\n" + source.rstrip() + "\n\n" + renamed + "\n" + adapter +
+              "\n#duet_compare " + name + " " + other + " " + args + "\n", project, "LEANDUET_TYPE_AND_SHAPE_MATCH")
+    return {"source":candidate, "path":path, "localType":result["localType"],
+            "oldTerm":result["oldTerm"], "status":"checked",
+            "statementDefEq":True, "proofShapePreserved":True, "surfaceHeaderChanged":True, "unchanged":False}
+
+
+_SIMPLE = r"[A-Za-z_][A-Za-z0-9_']{0,63}"
+_RULE = r"[A-Za-z_][A-Za-z0-9_'.]{0,159}"
+
+def _ordered_application(app):
+    """Restricted named applications with bounded parenthesized arguments."""
+    if not isinstance(app, str) or len(app) > 2000:
+        return False
+    if app == "?":
+        return True
+    tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_'.]*|[()]|[ \t]+", app)
+    if "".join(tokens) != app:
+        return False
+    tokens = [t for t in tokens if not t.isspace()]
+    forbidden = {"by", "fun", "match", "let", "have", "show", "do", "if", "then", "else", "where", "sorry", "admit", "sorryAx"}
+    if len(tokens) > 80 or any(t in forbidden for t in tokens):
+        return False
+    pos = 0
+    def parse(depth):
+        nonlocal pos
+        if depth > 8 or pos >= len(tokens) or not re.fullmatch(_RULE, tokens[pos]):
+            return False
+        pos += 1
+        argc = 0
+        while pos < len(tokens) and tokens[pos] != ")":
+            argc += 1
+            if argc > 8:
+                return False
+            if tokens[pos] == "(":
+                pos += 1
+                if not parse(depth + 1) or pos >= len(tokens) or tokens[pos] != ")":
+                    return False
+                pos += 1
+            elif re.fullmatch(_SIMPLE, tokens[pos]):
+                pos += 1
+            else:
+                return False
+        return True
+    return parse(0) and pos == len(tokens)
+
+def infer_chain(source, path, steps, project=None):
+    """Elaborate an ordered chain at the selected occurrence; never edit source."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    def annotation(value, label, *, optional=False):
+        if optional and value is None:
+            return
+        if (not isinstance(value,str) or not value.strip() or len(value)>2000 or
+            re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",value)):
+            raise ValueError("Expected "+label+".")
+
+    emitted_steps=[0]
+    def emit_sequence(sequence, inherited, depth=1, trace_scope=True, case_depth=0):
+        if not isinstance(sequence,list) or not 1<=len(sequence)<=16 or depth>20:
+            raise ValueError("Each proof scope needs 1–16 steps and nesting is bounded.")
+        known=set(inherited)
+        lines_out=[]
+        trace_out=[]
+        introduced=[]
+        pad="  "*depth
+        def add(line):
+            lines_out.append(pad+line)
+            trace_out.append(pad+line)
+        for i,step in enumerate(sequence):
+            emitted_steps[0]+=1
+            if emitted_steps[0]>128:
+                raise ValueError("The nested proof exceeds the 128-step elaboration budget.")
+            if not isinstance(step,dict):
+                raise ValueError("Expected a structured proof step.")
+            kind=step.get("kind")
+            last=i==len(sequence)-1
+            if kind=="conclude" and last:
+                app=step.get("application")
+                if not _ordered_application(app):
+                    raise ValueError("Expected an ordered application of a named rule.")
+                ty=step.get("type")
+                annotation(ty,"a single conclusion proposition",optional=True)
+                if ty is not None:
+                    add("show "+ty)
+                add("exact?" if app=="?" else "exact "+app)
+                continue
+            goal_operation_specs = {
+                "and-intro": ("conjunction-introduction", "intuitionistic", ("first", "second"), "constructor", "And.intro"),
+                "iff-intro": ("iff-introduction", "intuitionistic", ("forward", "reverse"), "constructor", "Iff.intro"),
+                "exists-intro": ("existential-introduction", "dependent-function", ("witness-property",), "constructor", "Exists.intro"),
+                "classical-reductio": ("classical-reductio", "classical", ("contradiction",), "classical-principle", "Classical.byContradiction"),
+                "nat-induction": ("nat-induction", "inductive", ("base", "successor"), "recursor", "Nat.rec"),
+            }
+            if kind in goal_operation_specs:
+                if not last:
+                    raise ValueError("A goal operation closes the current proof and must be its final step.")
+                operation_kind, logic, expected_ids, closure_kind, closure_name = goal_operation_specs[kind]
+                ty = step.get("type")
+                annotation(ty, "a single goal-operation target")
+                operation = step.get("goalOperation")
+                if (not isinstance(operation, dict) or operation.get("kind") != operation_kind or
+                    operation.get("parentGoal") != ty or operation.get("logic") != logic):
+                    raise ValueError("The goal operation is missing its matching semantic plan.")
+                closure = operation.get("closure")
+                if not isinstance(closure, dict) or (closure.get("kind"), closure.get("name")) != (closure_kind, closure_name):
+                    raise ValueError("The goal operation has an inconsistent closure.")
+                planned = operation.get("subgoals")
+                subgoals = step.get("subgoals")
+                if (not isinstance(planned, list) or not isinstance(subgoals, list) or
+                    tuple(item.get("id") for item in planned if isinstance(item, dict)) != expected_ids or
+                    len(planned) != len(expected_ids) or len(subgoals) != len(expected_ids)):
+                    raise ValueError("The goal operation has the wrong ordered subgoals.")
+                for expected, subgoal in zip(planned, subgoals):
+                    if (not isinstance(subgoal, dict) or subgoal.get("id") != expected.get("id") or
+                        subgoal.get("goal") != expected.get("goal")):
+                        raise ValueError("The child proof does not match its planned goal.")
+                    annotation(subgoal.get("goal"), "a single subgoal proposition")
+                if kind in ("and-intro", "iff-intro", "exists-intro") and any(
+                    item.get("contextDelta") != [] for item in planned
+                ):
+                    raise ValueError("This goal operation does not introduce child-local objects.")
+                def child_proof(subgoal, inherited_names, child_depth):
+                    child_steps = subgoal.get("steps")
+                    body, body_trace, _ = emit_sequence(
+                        child_steps, inherited_names, child_depth, False, case_depth
+                    )
+                    last_child = child_steps[-1] if isinstance(child_steps, list) and child_steps else None
                     closes_annotated_goal = (
                         isinstance(last_child, dict) and last_child.get("type") == subgoal["goal"] and
                         last_child.get("kind") in (
