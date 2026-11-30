@@ -109,10 +109,22 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             browser = playwright.chromium.launch(executable_path=os.environ.get("LEANDUET_CHROMIUM_PATH"))
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             errors = []
+            console_errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
             page.on("dialog", lambda dialog: dialog.accept())
             page.goto(url)
+            assert not errors, f"Page errors before interaction: {errors}"
             page.locator('[data-view="document"]').click()
+            math_view = page.locator("#mathDocumentView")
+            view_state = math_view.evaluate("el => ({hidden: el.hidden, display: getComputedStyle(el).display})")
+            tab_state = page.locator('[data-view="document"]').get_attribute("aria-pressed")
+            if not page.locator("#mathDocument").is_visible():
+                raise AssertionError(
+                    f"Document tab did not reveal the Markdown editor; view={view_state}, "
+                    f"aria-pressed={tab_state}, page_errors={errors}, console_errors={console_errors}"
+                )
+            assert not errors, f"Page errors opening document view: {errors}"
             expect(page.locator("#mathDocument")).to_be_visible()
             page.locator("#newDoc").click()
             page.locator("#mathDocument").fill(DOCUMENT)

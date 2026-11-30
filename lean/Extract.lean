@@ -135,6 +135,22 @@ def isWitnessArg (head : Expr) (i : Nat) : Bool :=
   | .const n _ => n == `Exists.intro && i == 2
   | _ => false
 
+/- Lean elaborates some tactic `have` declarations in propositions through
+   the `letFun (fun h : P => body) value` combinator instead of retaining an
+   Expr.letE node. Recognize this only when Lean itself confirms that replacing
+   the application with the corresponding let is definitionally equal. -/
+private def propositionLetParts? (e : Expr) : MetaM (Option (Name × Expr × Expr × Expr)) := do
+  let .const headName _ := e.getAppFn | return none
+  unless headName == `letFun do return none
+  let args := e.getAppArgs
+  if args.size < 2 then return none
+  let .lam binder binderType body _ := args[args.size - 2]! | return none
+  unless ← isProp binderType do return none
+  let value := args[args.size - 1]!
+  unless ← isDefEq (← inferType value) binderType do return none
+  unless ← isDefEq e (.letE binder binderType value body false) do return none
+  return some (binder, binderType, value, body)
+
 partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestions : Bool := true) : MetaM Json := do
   let term := (← ppExpr e).pretty
   let ty ← inferType e
@@ -170,6 +186,14 @@ partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestio
             ("propositionBinding", toJson propositionBinding),
             ("typeShape", toJson typeShape)]
   | .app .. =>
+      if let some (binder, binderType, value, body) ← propositionLetParts? e then
+        let valueNode ← inspect value (fuel - 1) (path ++ "/value") suggestions
+        return ← withLetDecl binder binderType value fun x => do
+          let bodyNode ← inspect (body.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
+          return node path editable scope "let" term typ #[valueNode, bodyNode]
+            [("binder", toJson binder.toString), ("binderType", toJson (← ppExpr binderType).pretty),
+              ("binderInfo", toJson "explicit"), ("propositionBinding", toJson true),
+              ("typeShape", toJson typeShape), ("encoding", toJson "letFun")]
       let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let head := e.getAppFn
       let headText := (← ppExpr head).pretty
