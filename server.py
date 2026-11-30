@@ -347,6 +347,13 @@ def _validate_math_formalization(draft, source_catalog):
             raise ValueError('An axiom-audited declaration must cite source spans represented by Lean candidate steps.')
         names.add(name)
         normalized_declarations.append({'name': name, 'sourceNodeIds': source_ids})
+    if not no_candidate:
+        source_declarations = semantic._project_declaration_names(lean_source)
+        declared_names = [item['name'] for item in normalized_declarations]
+        if not source_declarations or declared_names != source_declarations:
+            raise ValueError(
+                'The axiom-audit list must exactly match every named theorem and lemma in the generated Lean source.'
+            )
     covered = cited | unresolved_ids
     return {
         'schema': 1, 'title': title.strip(), 'leanSource': lean_source,

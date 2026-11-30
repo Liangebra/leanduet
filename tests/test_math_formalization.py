@@ -153,6 +153,18 @@ class MathFormalizationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must cite source spans represented by Lean candidate steps"):
             server._validate_math_formalization(draft, catalog)
 
+    def test_axiom_audit_list_must_cover_every_named_theorem_and_lemma(self):
+        source, discourse, source_id, draft = self.setup_document()
+        draft["leanSource"] += "\nlemma helper : True := by\n  trivial\n"
+        draft["steps"][0]["leanRange"]["endByte"] = len(draft["leanSource"].encode("utf-8"))
+        catalog = server._math_source_catalog(source, discourse)
+        with self.assertRaisesRegex(ValueError, "must exactly match every named theorem and lemma"):
+            server._validate_math_formalization(draft, catalog)
+
+        draft["declarations"].append({"name": "helper", "sourceNodeIds": [source_id]})
+        validated = server._validate_math_formalization(draft, catalog)
+        self.assertEqual([item["name"] for item in validated["declarations"]], ["candidate", "helper"])
+
     def test_static_screen_rejects_explicit_holes_and_axiom_declarations(self):
         for code in ("axiom invented : True\ntheorem candidate : True := invented\n",
                      "theorem candidate : True := by\n  sorry\n"):
