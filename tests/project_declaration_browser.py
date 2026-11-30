@@ -195,6 +195,7 @@ with subprocess.Popen(
             ]
             assert len(encoded_data) == 1, data_tree
             assert encoded_data[0].get("propositionBinding") is False, encoded_data[0]
+            expect(page.locator("#typedNarrative")).not_to_contain_text("中间结论 value")
 
             # An instance binder is a type-class assumption, not a freely
             # chosen mathematical object like an explicit non-Prop binder.
