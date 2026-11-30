@@ -8,36 +8,42 @@ pass in dependency order.
 - #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests `46386554634`,
   Mathlib `46386554794`, and pinned RH extraction `46386554671` passed.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
-  Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
-  progress.
+  Mathlib `46408603501` passed; pinned RH extraction `46408603502` was
+  cancelled during the selected-module build, before proof-term extraction.
+  Rerun that cancelled job before merging this layer.
 - #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
-  `46423494381`, Mathlib `46423493979`, and pinned RH extraction `46423494151`
-  are in progress. The browser regression now selects the actual proposition-
-  valued local binding node after verifying the outline behavior.
+  `46423494381` and pinned RH extraction `46423494151` are in progress;
+  Mathlib `46423493979` passed. The browser regression now selects the actual
+  proposition-valued local binding node after verifying the outline behavior.
 - #121 head `ac6dd95d7d8b3479a1776cbce723ffcb76c84aee`: Tests
   `46423759461` is in progress on the new restack; local checks passed 388 Node
   and 47 Python tests.
 - #122 head `ab33964380aa76babb7d43c3b8ec3ce2325fc4d9`: Tests
-  `46423956453`, Mathlib `46423956434`, and pinned RH extraction `46423956459`
-  are in progress. Local checks passed 388 Node and 56 Python tests.
-- #123 prior head `b97222ef873973f6e6fadde49ee378eddbb177ba` contains the
+-  `46423956453` and pinned RH extraction `46423956459` are in progress;
+  Mathlib `46423956434` passed. Local checks passed 388 Node and 56 Python
+  tests.
+- #123 published head `d49c158bdaa0c32b82decc530786ca7a6d808118`: Tests
+  `46424193392` and pinned RH extraction `46424193432` are in progress. It
+  contains the
   complete verified 121,166-byte web/app.mjs blob
-  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Its tests
-  `46423054211` and pinned RH extraction `46423054255` belong to the older
-  browser assertion. This local branch is restacked on #122 `ab339643`; fresh
-  exact-head browser and RH runs must be checked after publication.
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Earlier tests
+  `46423054211` and `46423054255` used a superseded browser assertion.
 
-The current local #123 integration source passed 389 Node tests and 70 Python
+The published #123 integration source passed 389 Node tests and 70 Python
 tests, Python compilation, all web-module syntax checks, and `git diff --check`.
 Local Lean/Lake and Chromium are unavailable. No AI provider is configured,
 so no actual RH narrative has been generated and reviewed for fidelity. The
 Tychonoff browser fixture still checks honest no-candidate handling using
 independently written prose; it neither formalizes Zhang Dexue's text nor
-claims successful Chinese-to-Lean translation. Source coverage, proof-term
+claims successful Chinese-to-Lean translation. The prose sample now states
+the empty-index case separately and derives factor nonemptiness from the
+assumed absence of a finite subcover before using the empty finite intersection
+in the FIP argument. Source coverage, proof-term
 extraction, Lean checking, and prose fidelity remain separate results.
 
-Next: publish #123 on the refreshed #122 branch, inspect its exact-head CI,
-then continue both real-use scenarios.
+Next: rerun #119's cancelled RH job, finish exact-head CI from #120 onward in
+dependency order, review and merge only fully validated heads, then continue
+both real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
