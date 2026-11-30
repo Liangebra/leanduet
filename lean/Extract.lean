@@ -135,18 +135,18 @@ def isWitnessArg (head : Expr) (i : Nat) : Bool :=
   | .const n _ => n == `Exists.intro && i == 2
   | _ => false
 
-/- Lean elaborates some tactic `have` declarations in propositions through
-   the `letFun (fun h : P => body) value` combinator instead of retaining an
-   Expr.letE node. Recognize this only when Lean itself confirms that replacing
-   the application with the corresponding let is definitionally equal. -/
+/- Lean may elaborate tactic `have` declarations in propositions through
+   `letFun value (fun h : P => body)` instead of retaining an Expr.letE node.
+   Recognize this only when Lean itself confirms that replacing the application
+   with the corresponding let is definitionally equal. -/
 private def propositionLetParts? (e : Expr) : MetaM (Option (Name × Expr × Expr × Expr)) := do
   let .const headName _ := e.getAppFn | return none
   unless headName == `letFun do return none
   let args := e.getAppArgs
   if args.size < 2 then return none
-  let .lam binder binderType body _ := args[args.size - 2]! | return none
+  let value := args[args.size - 2]!
+  let .lam binder binderType body _ := args[args.size - 1]! | return none
   unless ← isProp binderType do return none
-  let value := args[args.size - 1]!
   unless ← isDefEq (← inferType value) binderType do return none
   unless ← isDefEq e (.letE binder binderType value body false) do return none
   return some (binder, binderType, value, body)
