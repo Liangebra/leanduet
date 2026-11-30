@@ -10,7 +10,8 @@ pass in dependency order.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
   Mathlib `46408603501` passed; pinned RH extraction `46408603502` was
   cancelled during the selected-module build, before proof-term extraction.
-  Rerun that cancelled job before merging this layer.
+  Its retry is attempt 2 of the same run and is rebuilding the pinned Mathlib
+  dependency cache; require the actual proof-term extraction step to pass.
 - #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
   `46423494381` and pinned RH extraction `46423494151` are in progress;
   Mathlib `46423493979` passed. The browser regression now selects the actual
@@ -22,12 +23,15 @@ pass in dependency order.
 -  `46423956453` and pinned RH extraction `46423956459` are in progress;
   Mathlib `46423956434` passed. Local checks passed 388 Node and 56 Python
   tests.
-- #123 published head `d49c158bdaa0c32b82decc530786ca7a6d808118`: Tests
-  `46424193392` and pinned RH extraction `46424193432` are in progress. It
-  contains the
+- #123 source follow-up `919b5d0ecacd358274ade780834a01913beb115d` updates the
+  independent Tychonoff prose and checkpoint on top of prior head
+  `d49c158bdaa0c32b82decc530786ca7a6d808118`. Its exact-head Tests
+  `46425564875`, RH extraction `46425564885`, and Alexander Lean proof
+  `46425564893` are running. The source follow-up contains the
   complete verified 121,166-byte web/app.mjs blob
   `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Earlier tests
-  `46423054211` and `46423054255` used a superseded browser assertion.
+  `46423054211` and `46423054255` used a superseded browser assertion; runs
+  `46424193392` and `46424193432` on the parent head are superseded too.
 
 The published #123 integration source passed 389 Node tests and 70 Python
 tests, Python compilation, all web-module syntax checks, and `git diff --check`.
@@ -41,9 +45,9 @@ assumed absence of a finite subcover before using the empty finite intersection
 in the FIP argument. Source coverage, proof-term
 extraction, Lean checking, and prose fidelity remain separate results.
 
-Next: rerun #119's cancelled RH job, finish exact-head CI from #120 onward in
-dependency order, review and merge only fully validated heads, then continue
-both real-use scenarios.
+Next: finish #119 attempt 2 and exact-head CI from #120 onward in dependency
+order, review and merge only fully validated heads, then continue both
+real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
