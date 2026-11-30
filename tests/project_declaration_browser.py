@@ -121,6 +121,8 @@ with subprocess.Popen(
             instance_type = page.locator('#typedNarrative math[aria-label="Decidable P"]')
             expect(instance_type).to_have_count(1)
             expect(instance_type.locator("mspace")).to_have_count(1)
+            page.locator("#projectProofBack").click()
+            expect(page.locator("#projectView")).to_be_visible()
             page.locator("#closeProject").click()
             expect(page.locator("#lean")).to_have_value(original_source)
             assert not errors, errors
