@@ -20,6 +20,9 @@ Current remote heads and CI:
   `46396438044` are in progress.
 - #121 `92f8f152ff6dccce95de0503833740bf301b1b6d`: Tests
   `46396435010` is in progress.
+- #122 `c8caa91e1005efa981a9e34650deb3a2fb242c23`: Tests
+  `46398018045`, Mathlib `46398018079`, and pinned RH extraction
+  `46398018161` are in progress.
 
 The previous red browser runs exposed two concrete defects. #119's project
 imports row was clipped below the selected-declaration panel and occluded by
@@ -35,26 +38,24 @@ source-ranged discourse candidates, and #121's evidence-based source-to-proof
 navigation candidates. These are separate evidence layers; none alone recovers
 author intent or certifies a Chinese narrative.
 
-Active local worktree: `leanduet-rh-narrative`, branch
-`codex/evidence-grounded-rh-narrative-20261130`, based on the old #121 head
-`a7fe7856b1b524590d084f2c38d04d84abd15b15`. The uncommitted next-stage work
-builds a bounded evidence packet from one selected declaration's source,
-Lean proof term, InfoTree observations and transitive axiom audit; an
-explicitly consented, configured AI provider may draft cited Chinese reading
-paragraphs, with links back to source or term nodes. It never sends the whole
-project and it labels the prose as unverified. This work is not published yet;
-before publication, rebase it onto #121's current head `92f8f152...`, preserve
-the two browser fixes above, rerun checks, commit it and open a stacked PR.
+PR #122 is now published as a draft, stacked on #121, at
+`c8caa91e1005efa981a9e34650deb3a2fb242c23`. It builds a bounded evidence
+packet from one selected declaration's source, Lean proof term, InfoTree
+observations and transitive axiom audit; an explicitly consented, configured
+AI provider may draft cited Chinese reading paragraphs with links to source
+or term nodes. It never sends the whole project and labels the prose as
+unverified. The browser workflow uses a fake local provider; no real RH
+Chinese draft has yet been generated.
 
-Local validation from the prior worktree snapshot: 387 Node tests and 53 Python
-tests passed; Python compilation, JavaScript syntax and `git diff --check`
-passed. This environment has no local Lean/Lake or Chromium executable, and
-the provider credentials are not configured. GitHub CI must verify the real
-Lean/Lake and browser paths; no real RH Chinese draft has yet been generated.
+Local validation on the PR #122 content: 387 Node tests and 56 Python tests
+passed; Python compilation, JavaScript syntax and `git diff --check` passed.
+This environment has no local Lean/Lake or Chromium executable and no AI
+provider credentials. GitHub CI must verify the real Lean/Lake and browser
+paths.
 
 Next: poll exact-head checks; merge #118, then #119–#121 in dependency order
 only after each required check passes; refresh this checkpoint after each
-merge. Then publish and validate the evidence-grounded RH reading prototype.
+merge. Keep #122 based on the corrected #121 head until its dependency merges.
 Continue the independent Tychonoff authoring path after that: the ordinary
 Chinese input and candidate analyzer exist, but the system still does not
 generate a Lean proof from unrestricted prose. Keep proof correctness,
