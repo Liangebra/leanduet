@@ -90,18 +90,17 @@ with subprocess.Popen(
                     f"Project trace omitted the fixture tactic: {trace_payload}; "
                     f"progress={page.locator('#projectProgress').inner_text()}"
                 )
-            try:
-                expect(page.locator(".projectTraceItem")).to_have_count(1, timeout=30000)
-            except AssertionError as error:
-                raise AssertionError(
-                    f"Trace API returned tactics but the source panel did not render them: "
-                    f"progress={page.locator('#projectProgress').inner_text()}; "
-                    f"payload={trace_payload}"
-                ) from error
-            expect(page.locator(".projectTraceSummary code").first).to_contain_text("exact h")
-            page.locator(".projectTraceSummary").first.click()
+            trace_items = page.locator(".projectTraceItem")
+            expect(trace_items).to_have_count(len(trace_payload["tactics"]), timeout=30000)
+            summary_texts = page.locator(".projectTraceSummary code").all_text_contents()
+            exact_index = next(
+                (index for index, text in enumerate(summary_texts) if text.strip() == "exact h"),
+                None,
+            )
+            assert exact_index is not None, summary_texts
+            trace_items.nth(exact_index).locator(".projectTraceSummary").click()
             selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
-            assert "exact h" in selected_tactic, selected_tactic
+            assert selected_tactic.strip() == "exact h", selected_tactic
             extract_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )
@@ -159,7 +158,9 @@ with subprocess.Popen(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             ).click()
             expect(page.locator("#typedNarrative")).to_contain_text("采用隐式结构参数", timeout=240000)
-            expect(page.locator("#typedNarrative")).to_contain_text("Decidable P")
+            instance_type = page.locator('#typedNarrative math[aria-label="Decidable P"]')
+            expect(instance_type).to_have_count(1)
+            expect(instance_type.locator("mspace")).to_have_count(1)
             page.locator("#closeProject").click()
             expect(page.locator("#lean")).to_have_value(original_source)
             assert not errors, errors
