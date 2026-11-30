@@ -19,12 +19,23 @@ class ImportedDeclarationTests(unittest.TestCase):
         adapter = semantic._trace_adapter()
         self.assertIn('elab "#duet_trace ', adapter)
         self.assertNotIn('elab "#duet_extract ', adapter)
+        self.assertIn("private partial def collectTacticTrace", adapter)
+        self.assertNotIn("meta partial def collectTacticTrace", adapter)
+
+    def test_meta_modifier_is_added_only_for_toolchains_that_support_it(self):
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
+        self.assertFalse(semantic._project_supports_meta_definitions(self.root))
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.37.0-rc1\n", encoding="utf-8")
+        self.assertTrue(semantic._project_supports_meta_definitions(self.root))
+        modern = semantic._trace_adapter(meta_helpers=True)
+        self.assertIn("private meta partial def collectTacticTrace", modern)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.source_path = self.root / "src" / "Topology" / "Compact.lean"
         self.source_path.parent.mkdir(parents=True)
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
         self.source = "namespace Topology\ntheorem compact (P : Prop) : P := by exact P\nend Topology\n"
         self.source_path.write_text(self.source, encoding="utf-8")
         self.digest = hashlib.sha256(self.source.encode()).hexdigest()

@@ -19,8 +19,10 @@ Exact-head CI for the recorded heads found these regressions:
   exposed three nested observations for `by`, its body, and `exact h`. Browser
   acceptance now checks that every observation is rendered and selects the
   exact `exact h` range, rather than asserting a single row. The pinned RH run
-  also found that Lean's command elaborator requires `collectTacticTrace` to be
-  a meta definition; that adapter fix is now in the repair branch.
+  also found that the newer RH toolchain requires `collectTacticTrace` to be a
+  meta definition. The repository's pinned Lean 4.19 does not parse the `meta`
+  modifier, so the adapter now adds it only when the selected project toolchain
+  supports that syntax (Lean 4.22 and newer).
 - #120 and #121: later merge commits reverted #118's updated parser for both
   Lean's nonempty axiom list and its explicit “does not depend on any axioms”
   output. Re-merge each repaired dependency layer and confirm the parser remains
@@ -44,10 +46,11 @@ Python unit tests passed 42/42; JavaScript syntax, Python compilation, and
 no `lake` or Chromium executable, so the end-to-end browser and Lean checks must
 run in GitHub Actions.
 
-On the composed #119 repair state, Node tests passed 374/374 and Python unit
-tests passed 46/46; changed JavaScript/Python syntax checks and `git diff
---check` passed. Lean/Lake and Chromium are unavailable in this environment,
-so the source-trace adapter and browser interaction remain exact-head CI gates.
+On the composed #119 repair state before toolchain-specific adaptation, Node
+tests passed 374/374 and Python unit tests passed 46/46; changed
+JavaScript/Python syntax checks and `git diff --check` passed. This environment
+has no Lean/Lake or Chromium executable, so source-trace adapter and browser
+interaction remain exact-head CI gates.
 
 Updated 2026-11-30 (UTC).
 
