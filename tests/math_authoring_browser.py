@@ -110,11 +110,14 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             errors = []
             console_errors = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+            failed_requests = []
+            page.on("pageerror", lambda error: errors.append({"message": str(error), "stack": error.stack}))
+            page.on("console", lambda message: console_errors.append({"text": message.text, "location": message.location}) if message.type == "error" else None)
+            page.on("requestfailed", lambda request: failed_requests.append({"url": request.url, "failure": request.failure}))
             page.on("dialog", lambda dialog: dialog.accept())
             page.goto(url)
-            assert not errors, f"Page errors before interaction: {errors}"
+            assert not errors, (f"Page errors before interaction: {errors}; "
+                                f"console_errors={console_errors}; failed_requests={failed_requests}")
             page.locator('[data-view="document"]').click()
             math_view = page.locator("#mathDocumentView")
             view_state = math_view.evaluate("el => ({hidden: el.hidden, display: getComputedStyle(el).display})")
@@ -122,9 +125,11 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             if not page.locator("#mathDocument").is_visible():
                 raise AssertionError(
                     f"Document tab did not reveal the Markdown editor; view={view_state}, "
-                    f"aria-pressed={tab_state}, page_errors={errors}, console_errors={console_errors}"
+                    f"aria-pressed={tab_state}, page_errors={errors}, console_errors={console_errors}, "
+                    f"failed_requests={failed_requests}"
                 )
-            assert not errors, f"Page errors opening document view: {errors}"
+            assert not errors, (f"Page errors opening document view: {errors}; "
+                                f"console_errors={console_errors}; failed_requests={failed_requests}")
             expect(page.locator("#mathDocument")).to_be_visible()
             page.locator("#newDoc").click()
             page.locator("#mathDocument").fill(DOCUMENT)
@@ -180,7 +185,8 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(page.locator("#applyMathFormalization")).to_be_hidden()
             expect(page.locator("#mathDocument")).to_have_value(TYCHONOFF_DOCUMENT)
             expect(page.locator("#lean")).to_have_value(lean_before_unresolved)
-            assert not errors, errors
+            assert not errors, (f"page_errors={errors}; console_errors={console_errors}; "
+                                f"failed_requests={failed_requests}")
             browser.close()
     finally:
         process.terminate()
