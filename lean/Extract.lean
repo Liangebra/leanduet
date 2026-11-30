@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 12650)
+Total output lines: 998
+
 -- Appended after a trusted source file (import Lean is added by the driver).
 -- The output is an explanatory tree, NOT a lossless Expr serialization.
 namespace LeanDuetExtract
@@ -135,6 +138,22 @@ def isWitnessArg (head : Expr) (i : Nat) : Bool :=
   | .const n _ => n == `Exists.intro && i == 2
   | _ => false
 
+/- Lean elaborates some tactic `have` declarations in propositions through
+   the `letFun (fun h : P => body) value` combinator instead of retaining an
+   Expr.letE node. Recognize this only when Lean itself confirms that replacing
+   the application with the corresponding let is definitionally equal. -/
+private def propositionLetParts? (e : Expr) : MetaM (Option (Name × Expr × Expr × Expr)) := do
+  let .const headName _ := e.getAppFn | return none
+  unless headName == `letFun do return none
+  let args := e.getAppArgs
+  if args.size < 2 then return none
+  let .lam binder binderType body _ := args[args.size - 2]! | return none
+  unless ← isProp binderType do return none
+  let value := args[args.size - 1]!
+  unless ← isDefEq (← inferType value) binderType do return none
+  unless ← isDefEq e (.letE binder binderType value body false) do return none
+  return some (binder, binderType, value, body)
+
 partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestions : Bool := true) : MetaM Json := do
   let term := (← ppExpr e).pretty
   let ty ← inferType e
@@ -170,6 +189,14 @@ partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestio
             ("propositionBinding", toJson propositionBinding),
             ("typeShape", toJson typeShape)]
   | .app .. =>
+      if let some (binder, binderType, value, body) ← propositionLetParts? e then
+        let valueNode ← inspect value (fuel - 1) (path ++ "/value") suggestions
+        return ← withLetDecl binder binderType value fun x => do
+          let bodyNode ← inspect (body.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
+          return node path editable scope "let" term typ #[valueNode, bodyNode]
+            [("binder", toJson binder.toString), ("binderType", toJson (← ppExpr binderType).pretty),
+              ("binderInfo", toJson "explicit"), ("propositionBinding", toJson true),
+              ("typeShape", toJson typeShape), ("encoding", toJson "letFun")]
       let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let head := e.getAppFn
       let headText := (← ppExpr head).pretty
@@ -374,235 +401,7 @@ partial def withNodeAt {α : Type} (e : Expr) (path : List String)
     | _ => throwError "Invalid expression path"
 
 
-/-- Structural names preserve numeric components and dots inside individual
-    components; display strings alone do not suffice for serialization. -/
-def encodeName : Name → Json
-  | .anonymous => Json.arr #[]
-  | .str p s => Json.arr #[encodeName p, toJson "str", toJson s]
-  | .num p n => Json.arr #[encodeName p, toJson "num", toJson (toString n)]
-
-def encodeLevel : Level → Json
-  | .zero => Json.arr #[toJson "zero"]
-  | .succ u => Json.arr #[toJson "succ", encodeLevel u]
-  | .max u v => Json.arr #[toJson "max", encodeLevel u, encodeLevel v]
-  | .imax u v => Json.arr #[toJson "imax", encodeLevel u, encodeLevel v]
-  | .param n => Json.arr #[toJson "param", encodeName n]
-  | .mvar _ => Json.arr #[toJson "unresolved"]
-
--- A separate on-demand representation, not the bounded explanatory tree.
--- All kernel constructors are preserved except source metadata; unresolved
--- variables and exhausted budgets are rejected, not represented as proofs.
-partial def encodeExpr (e : Expr) (fuel : Nat := 96) (depth : Nat := 0) :
-    StateT Nat MetaM Json := do
-  let budget ← get
-  if fuel == 0 || budget == 0 then
-    throwError "Semantic IR exceeds the structural inspection limit"
-  set (budget - 1)
-  let next := fuel - 1
-  let tag (s : String) (a : Array Json) := Json.arr (#[toJson s] ++ a)
-  match e with
-  | .bvar i =>
-    unless i < depth do throwError "Loose bound variable in IR"
-    return tag "bound" #[toJson i]
-  | .fvar id =>
-    for d in (← getLCtx) do
-      if d.fvarId == id then return tag "local" #[toJson d.index]
-    throwError "Unknown free variable in IR"
-  | .mvar _ => throwError "Unresolved metavariable in IR"
-  | .sort u => return tag "sort" #[encodeLevel u]
-  | .const n us => return tag "const" #[encodeName n, Json.arr (us.toArray.map encodeLevel)]
-  | .app f a => return tag "app" #[← encodeExpr f next depth, ← encodeExpr a next depth]
-  | .lam n t b bi =>
-    return tag "lambda" #[encodeName n, toJson (binderTag bi), ← encodeExpr t next depth,
-      ← encodeExpr b next (depth + 1)]
-  | .forallE n t b bi =>
-    return tag "pi" #[encodeName n, toJson (binderTag bi), ← encodeExpr t next depth,
-      ← encodeExpr b next (depth + 1)]
-  | .letE n t v b nd =>
-    return tag "let" #[encodeName n, ← encodeExpr t next depth, ← encodeExpr v next depth,
-      ← encodeExpr b next (depth + 1), toJson nd]
-  | .lit (.natVal n) => return tag "nat" #[toJson (toString n)]
-  | .lit (.strVal s) => return tag "string" #[toJson s]
-  | .mdata _ b => encodeExpr b next depth
-  | .proj n i b => return tag "projection" #[encodeName n, toJson i, ← encodeExpr b next depth]
-
-def checkedEncode (e : Expr) : StateT Nat MetaM Json := do
-  if e.hasMVar || e.hasLevelMVar then
-    throwError "Unresolved term or universe metavariable in IR"
-  encodeExpr e
-
-
-/-- Decode only the schema's exact constructors. Slots are resolved against
-    the selected local context, never by pretty-printed identifier. -/
-def parseDecimal (j : Json) : Except String Nat := do
-  let s ← j.getStr?
-  let some n := s.toNat? | throw "Invalid decimal natural"
-  unless toString n == s do throw "Noncanonical decimal natural"
-  return n
-
-def decodeName (j : Json) (fuel : Nat := 96) : Except String Name :=
-  match fuel with
-  | 0 => throw "Name nesting limit"
-  | fuel + 1 => do
-    let a ← j.getArr?
-    if a.isEmpty then return .anonymous
-    unless a.size == 3 do throw "Invalid structural name"
-    let p ← decodeName a[0]! fuel
-    match ← a[1]!.getStr? with
-    | "str" => return .str p (← a[2]!.getStr?)
-    | "num" => return .num p (← parseDecimal a[2]!)
-    | _ => throw "Unknown name constructor"
-termination_by structural fuel
-
-def decodeLevel (j : Json) (fuel : Nat := 96) : Except String Level :=
-  match fuel with
-  | 0 => throw "Universe nesting limit"
-  | fuel + 1 => do
-    let a ← j.getArr?
-    if a.isEmpty then throw "Missing universe constructor"
-    let tag ← a[0]!.getStr?
-    match tag, a.size with
-    | "zero", 1 => return .zero
-    | "succ", 2 => return .succ (← decodeLevel a[1]! fuel)
-    | "max", 3 => return .max (← decodeLevel a[1]! fuel) (← decodeLevel a[2]! fuel)
-    | "imax", 3 => return .imax (← decodeLevel a[1]! fuel) (← decodeLevel a[2]! fuel)
-    | "param", 2 => return .param (← decodeName a[1]!)
-    | _, _ => throw "Unknown or unresolved universe constructor"
-termination_by structural fuel
-
-def decodeBinder (j : Json) : Except String BinderInfo := do
-  match ← j.getStr? with
-  | "explicit" => return .default
-  | "implicit" => return .implicit
-  | "strictImplicit" => return .strictImplicit
-  | "instance" => return .instImplicit
-  | _ => throw "Unknown binder mode"
-
-partial def decodeExpr (slots : Array (Nat × Expr)) (j : Json)
-    (fuel : Nat := 96) (depth : Nat := 0) : StateT Nat (Except String) Expr := do
-  let budget ← get
-  if fuel == 0 || budget == 0 then throw "Semantic IR exceeds decoding limit"
-  set (budget - 1)
-  let a ← j.getArr?
-  if a.isEmpty then throw "Missing expression constructor"
-  let tag ← a[0]!.getStr?
-  let child (i : Nat) (d : Nat := depth) := decodeExpr slots a[i]! (fuel - 1) d
-  match tag, a.size with
-  | "bound", 2 =>
-    let i ← a[1]!.getNat?
-    unless i < depth do throw "Loose bound variable in IR"
-    return .bvar i
-  | "local", 2 =>
-    let i ← a[1]!.getNat?
-    for (k, v) in slots do
-      if k == i then return v
-    throw "Unknown local slot in IR"
-  | "sort", 2 => return .sort (← decodeLevel a[1]!)
-  | "const", 3 =>
-    let us ← a[2]!.getArr?
-    let levels ← us.toList.mapM fun u => decodeLevel u
-    return .const (← decodeName a[1]!) levels
-  | "app", 3 => return .app (← child 1) (← child 2)
-  | "lambda", 5 =>
-    return .lam (← decodeName a[1]!) (← child 3) (← child 4 (depth + 1)) (← decodeBinder a[2]!)
-  | "pi", 5 =>
-    return .forallE (← decodeName a[1]!) (← child 3) (← child 4 (depth + 1)) (← decodeBinder a[2]!)
-  | "let", 6 =>
-    return .letE (← decodeName a[1]!) (← child 2) (← child 3) (← child 4 (depth + 1)) (← a[5]!.getBool?)
-  | "nat", 2 => return .lit (.natVal (← parseDecimal a[1]!))
-  | "string", 2 => return .lit (.strVal (← a[1]!.getStr?))
-  | "projection", 4 => return .proj (← decodeName a[1]!) (← a[2]!.getNat?) (← child 3)
-  | _, _ => throw "Unknown or malformed expression constructor"
-
-def decodeChecked (slots : Array (Nat × Expr)) (j : Json) : MetaM Expr := do
-  let (e, _) ← match (decodeExpr slots j).run 12000 with
-    | .ok r => pure r
-    | .error err => throwError "Semantic IR decode: {err}"
-  Lean.Meta.check e
-  return e
-
-/-- Verify the actual exported syntax, not merely equality of propositions.
-    Re-encoding checks all preserved fields (including names and let flags);
-    shape equality independently checks the original term modulo metadata. -/
-def roundTripExpr (slots : Array (Nat × Expr)) (original : Expr) (j : Json) :
-    StateT Nat MetaM Expr := do
-  let decoded ← decodeChecked slots j
-  unless sameShape original decoded do throwError "IR round trip changed expression shape"
-  let encoded ← checkedEncode decoded
-  unless encoded == j do throwError "IR round trip changed encoded fields"
-  return decoded
-
-
-def jsonField (j : Json) (key : String) : MetaM Json :=
-  match j.getObjVal? key with
-  | .ok v => pure v
-  | .error err => throwError "Invalid IR context field: {err}"
-
-def fromDecoded {α : Type} (r : Except String α) : MetaM α :=
-  match r with
-  | .ok v => pure v
-  | .error err => throwError "IR context decode: {err}"
-
-/-- Rebuild the local telescope with fresh free variables. The original slot
-    numbers identify declarations only within the serialized judgment. -/
-partial def withDecodedContext {α : Type} (entries : List Json)
-    (slots : Array (Nat × Expr)) (k : Array (Nat × Expr) → MetaM α) : MetaM α := do
-  match entries with
-  | [] => k slots
-  | entry :: rest =>
-    let slot ← fromDecoded (← jsonField entry "slot").getNat?
-    if let some (previous, _) := slots.back? then
-      unless previous < slot do throwError "IR context slots are not strictly increasing"
-    let name ← fromDecoded (decodeName (← jsonField entry "name"))
-    let binder ← fromDecoded (decodeBinder (← jsonField entry "binder"))
-    let ty ← decodeChecked slots (← jsonField entry "type")
-    unless (← whnf (← inferType ty)).isSort do
-      throwError "IR declaration is not a type"
-    let value ← jsonField entry "value"
-    let next (x : Expr) := withDecodedContext rest (slots.push (slot, x)) k
-    match value with
-    | .null => withLocalDecl name binder ty next
-    | _ =>
-      let v ← decodeChecked slots value
-      unless ← isDefEq (← inferType v) ty do
-        throwError "IR let value has the wrong type"
-      withLetDecl name ty v next
-
-/-- Check the reconstructed judgment in an empty initial local context.
-    Compare both term and type after abstracting old/new variable identities.
-    The global environment and universe parameter names remain the same. -/
-def checkFreshContext (context : Array Json) (oldSlots : Array (Nat × Expr))
-    (original originalType : Expr) (termIR typeIR : Json) : MetaM Unit :=
-  withLCtx {} #[] do
-    withDecodedContext context.toList #[] fun slots => do
-      let term ← decodeChecked slots termIR
-      let ty ← decodeChecked slots typeIR
-      unless ← isDefEq (← inferType term) ty do
-        throwError "Fresh-context judgment has the wrong type"
-      let oldVars := oldSlots.map Prod.snd
-      let newVars := slots.map Prod.snd
-      unless sameShape (original.abstract oldVars) (term.abstract newVars) &&
-          sameShape (originalType.abstract oldVars) (ty.abstract newVars) do
-        throwError "Fresh-context round trip changed variable binding structure"
-
-def encodeJudgment (e ty : Expr) (proposed : Option Expr) : StateT Nat MetaM Json := do
-  let mut context : Array Json := #[]
-  let mut slots : Array (Nat × Expr) := #[]
-  for d in (← getLCtx) do
-    if context.size >= 128 then throwError "IR context exceeds 128 declarations"
-    let encodedType ← checkedEncode d.type
-    let _ ← roundTripExpr slots d.type encodedType
-    let value ← match d.value? with
-      | some v => do
-        let j ← checkedEncode v
-        let _ ← roundTripExpr slots v j
-        pure j
-      | none => pure Json.null
-    context := context.push (Json.mkObj [
-      ("slot", toJson d.index), ("name", encodeName d.userName), ("display", toJson d.userName.toString),
-      ("binder", toJson (binderTag d.binderInfo)), ("internal", toJson d.isImplementationDetail),
-      ("type", encodedType), ("value", value)])
-    slots := slots.push (d.index, mkFVar d.fvarId)
+/-- Structural names preserv…2650 tokens truncated…push (d.index, mkFVar d.fvarId)
   let formula ← match proposed with
     | none => pure Json.null
     | some p => do
