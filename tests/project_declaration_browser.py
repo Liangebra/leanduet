@@ -172,6 +172,30 @@ with subprocess.Popen(
             expect(page.locator("#typedNarrative")).to_contain_text("中间结论 hIntermediate", timeout=240000)
             expect(page.locator("#typedNarrative")).to_contain_text("P")
 
+            # A data-valued let stays distinct from a proposition-valued have.
+            page.locator("#projectProofBack").click()
+            page.locator("#projectFilter").fill("Sample.importedDataLet")
+            data_theorem = page.locator(".projectDeclaration").filter(has_text="Sample.importedDataLet").first
+            data_theorem.click()
+            data_extract = page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
+            )
+            with page.expect_response("**/api/project-extract", timeout=240000) as data_response_info:
+                data_extract.click()
+            data_response = data_response_info.value
+            if not data_response.ok:
+                raise AssertionError(
+                    f"Project data-let extraction returned HTTP {data_response.status}: "
+                    f"{data_response.text()}"
+                )
+            data_tree = data_response.json()["tree"]
+            encoded_data = [
+                node for node in walk_nodes(data_tree)
+                if node.get("kind") == "let" and node.get("binder") == "value"
+            ]
+            assert len(encoded_data) == 1, data_tree
+            assert encoded_data[0].get("propositionBinding") is False, encoded_data[0]
+
             # An instance binder is a type-class assumption, not a freely
             # chosen mathematical object like an explicit non-Prop binder.
             page.locator("#projectProofBack").click()

@@ -11,6 +11,10 @@ theorem importedHave (P : Prop) (h : P) : P := by
   have hIntermediate : P := h
   exact hIntermediate
 
+theorem importedDataLet (n : Nat) : n + 1 = n + 1 := by
+  let value := n + 1
+  exact Eq.refl value
+
 theorem excludedMiddleUsingDecidable (P : Prop) [Decidable P] : P ∨ ¬ P := by
   by_cases hP : P
   · exact Or.inl hP
