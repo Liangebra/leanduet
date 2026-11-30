@@ -146,6 +146,8 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             page.locator("#check").click()
             expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=30000)
             expect(page.locator("#output")).to_contain_text("Transitive axioms")
+            expect(page.locator("#output")).to_contain_text("Transitive axioms: none")
+            expect(page.locator("#output")).not_to_contain_text("LEANDUET_FORMALIZATION_AXIOM_AUDIT")
             page.locator(".mathFormalizationStep button").first.click()
             selected_source = page.locator("#mathDocument").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
             assert "证明" in selected_source or "定理" in selected_source, selected_source
