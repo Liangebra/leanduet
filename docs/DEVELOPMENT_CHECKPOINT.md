@@ -22,26 +22,26 @@ pass in dependency order.
 - #122 restack `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Tests
   `46421601925`, Mathlib `46421601062`, and pinned RH extraction `46421600859`
   are in progress. Local #122 tree: 388 Node and 56 Python tests passed.
-- #123 candidate head `c0b690f9382231fdbffa4885a5ad98d7635360ea`: Runs
-  `46421955347` (Tests) and `46421955255` (pinned RH extraction) were queued.
-  A tree check found that this commit's web/app.mjs blob is 90,060 bytes, while
-  the locally validated file is 121,166 bytes (Git blob `b8a4eb0e70840f9abbe677265f0e0389a41dff26`). This upload is incomplete and must not be
-  treated as a successful repair. The complete local source passes the syntax
-  regression across all web modules; it is being republished with a blob-SHA
-  check before new exact-head CI.
+- #123 complete-source commit `3104ad2d9dad5edf4e6de27a2b686a4c81256ee9`:
+  the uploaded web/app.mjs blob now matches the validated local Git blob
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26` at 121,166 bytes. Previous
+  candidate `c0b690f` had a 90,060-byte truncated blob; its Tests run
+  `46421955347` failed the new module syntax test, which caught the incomplete
+  upload. Current Tests `46422707808` and pinned RH extraction `46422707789`
+  are in progress. A checkpoint-only follow-up is being committed; it changes no
+  application code and requires fresh exact-head checks before merge.
 
-Local integration checks on the complete #123 source: 389 Node tests and 70
-Python tests passed; Python compilation, all web-module syntax checks, and
-`git diff --check` passed. Local Lean/Lake and Chromium are unavailable. No AI
-provider is configured, so no actual RH narrative has been generated and
-reviewed for fidelity. The Tychonoff browser test still exercises honest
-no-candidate handling; it is not successful Chinese-to-Lean formalization and
-does not use Zhang Dexue's text. Source coverage, proof-term extraction, Lean
-checking, and prose fidelity remain separate acceptance results.
+Local integration checks on the complete source: 389 Node tests and 70 Python
+tests passed; Python compilation, all web-module syntax checks, and `git diff
+--check` passed. Local Lean/Lake and Chromium are unavailable. No AI provider is
+configured, so no actual RH narrative has been generated and reviewed for
+fidelity. The Tychonoff browser test still exercises honest no-candidate
+handling; it is not successful Chinese-to-Lean formalization and does not use
+Zhang Dexue's text. Source coverage, proof-term extraction, Lean checking, and
+prose fidelity remain separate acceptance results.
 
-Next: replace the truncated GitHub app.mjs blob with the verified complete
-source, confirm the Git object SHA, and wait for its exact-head browser and RH
-results. Then continue both real-use scenarios.
+Next: wait for exact-head browser and pinned RH results on the latest checkpoint
+commit, then continue both real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
