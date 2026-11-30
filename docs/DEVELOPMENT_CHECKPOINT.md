@@ -1,85 +1,51 @@
-# Development checkpoint
-
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The dependency stack is
-#118 → #119 → #120 → #121 → #122 → #123. #122 reads one imported declaration
-using Lean-produced evidence; #123 tests ordinary Chinese authoring. Both are
-drafts. Merge only after exact-head Tests, Mathlib, and pinned RH extraction
-checks pass in dependency order.
-
-Current remote checks:
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The active stack is
+#118 → #119 → #120 → #121 → #122 → #123. Merge only after exact-head checks
+pass in dependency order.
 
 - #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests
   `46386554634` and Mathlib `46386554794` passed; pinned RH extraction
-  `46386554671` remains in progress. The actual project module extraction and
-  transitive axiom audit have not completed.
+  `46386554671` is still building selected modules.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests
   `46408603552` and Mathlib `46408603501` passed; pinned RH extraction
-  `46408603502` remains in progress. The browser confirms the project import
-  path and exact local-source index fix.
-- #120 `3c468e18d16e13d392c90c2ba5c17c97ce28f581`: Tests
-  `46411601925`, Mathlib `46411601855`, and pinned RH extraction
-  `46411601889` are in progress. This head retains the #119 scroll fix,
-  proposition-valued `have` extraction, and the data-valued `let` regression.
-- #121 `f3f65679266f58fb0befc2b3c91c056ac85ad864`: Tests
-  `46412355691`, Mathlib `46412354604`, and pinned RH extraction
-  `46412354663` are in progress. The source/proof correspondence now uses
-  Lean's canonical `LocalDecl.index`; earlier failed tests on `92f8f15`
-  predate this fix.
-- #122's previous head `2a4020ce4ac6b5b251f3ab098507504aee6f1d7e` is stale:
-  its Mathlib run `46398187700` passed, but Tests `46398187631` failed on
-  the old source/proof correspondence and RH extraction `46398187679` was
-  cancelled. The current local restack includes #121 head `f3f6567`; publish
-  it and rerun all checks before treating the failure as resolved.
-- #123 previous head `668195e8a9fcd27534f021f550a78b81c968b9ee`: its browser
-  Tests run `46409329586` failed when the math-document tab did not expose
-  the left editor; pinned RH run `46409329602` was still running. The failure
-  needs exact-head reproduction and correction before a successful UI check.
-  Restack #123 after #122 has a clean, validated parent.
+  `46408603502` is still building selected modules.
+- #120 corrected head `fe3eadd3ca0a964573e8dbd061ac53e625b074f8`: Tests
+  `46417404240`, Mathlib `46417404283`, and pinned RH extraction `46417404290`
+  are in progress. The prior exact-head Tests run `46411601925` failed because
+  the proof-term extractor read `letFun`'s arguments in reverse order. The
+  repair reads the value before the lambda and checks definitional equality
+  with the corresponding local let.
+- #121 corrected restack head `0a774662a5c8aeef8d20dc93be282de62f60cc77`:
+  Tests `46417749040` are in progress. This head contains the #120 parser fix
+  and retains local-source identity based on Lean's `LocalDecl.index`.
+- #122 old head `78b93c6022b12f7f158505f94ff756ba0a22da98`: Mathlib
+  `46414114182` passed; Tests `46414114225` and pinned RH extraction
+  `46414114340` are pending or running on the old parser stack. Restack before
+  treating them as exact-head validation.
+- #123 old head `0cacd18cadf2bc2af9424ec83abf89bc395ba75a`: Tests
+  `46415207129` and pinned RH extraction `46415207234` are running on the old
+  parser stack. Restack after #122 moves to #121's corrected head.
 
-#119's scroll behavior and selected-declaration source mapping passed its
-current browser test. #121's exact-head browser and Lean project checks are
-still pending. Do not merge the stack while any required check is pending or
-red.
+Local tests on the corrected #121 merge tree: 387 Node and 47 Python tests
+passed. Python compilation, JavaScript syntax and whitespace checks passed.
+This worktree has no local Chromium or Lean/Lake executable, and no configured
+AI provider. Exact browser, Lean, Mathlib and pinned RH results must come from
+GitHub Actions.
 
-## Actual-use acceptance
+The independent Tychonoff reference is `research/tychonoff/TychonoffAlexander.md`;
+it is not Zhang Dexue's text. The browser acceptance still verifies honest
+no-candidate behavior rather than a successful Chinese-to-Lean proof. No
+polished Chinese reading of an actual RH proof has been generated and reviewed
+for fidelity. Source coverage, proof-term structure, Lean checking and prose
+fidelity remain separate results.
 
-The unadapted RH project can be indexed in the browser, and selected modules
-can be built on demand. PRs #118–#122 add distinct evidence layers: imported
-proof term, source InfoTree, discourse cues, navigation candidates, and an
-evidence-cited Chinese draft. The draft remains model-generated and requires
-human review; no polished Chinese narrative for a real RH proof has yet been
-generated or reviewed for fidelity. Axiom and `sorryAx` status must be shown
-separately from narrative prose.
+Next: finish exact-head checks for #120 and #121, restack #122 and #123 in
+order, then continue both real-use scenarios beyond this dependency stack.
 
-PR #123's independent Alexander-route Tychonoff document is used only as a
-real authoring stress case. Its current fake-provider browser scenario
-deliberately returns no Lean candidate and checks that every mathematical
-span stays unresolved while both editors are preserved. This is a safe failure
-test, not successful Chinese-to-Lean conversion. No theorem-name match,
-whole-proof template, or direct call to the Tychonoff theorem is accepted as a
-conversion result. The Chinese document is independently written and is not
-quoted from Zhang Dexue.
-
-Local Node/Python checks on the authoring branch previously passed (387 and 70
-tests respectively), as did syntax and whitespace checks. This environment has
-no local Chromium, Lean/Lake, or configured AI provider. GitHub Actions must
-supply exact-head browser and Lean verification. Keep the three review
-questions distinct: Lean correctness, fidelity to the user's Chinese source,
-and usability of the editor.
-
-## Next
-
-Publish the clean #122 restack on #121's latest head; run its exact-head Tests,
-Mathlib, and RH workflows. Resolve the #123 browser failure, restack #123 on the
-validated #122 head, and repeat browser, Lean, and independent-source checks.
-Continue toward a successful generated Tychonoff proof and an evidence-grounded
-Chinese reading of a selected RH proof; current safe-failure and evidence-layer
-prototypes do not meet those end-user outcomes.
-
-Updated 2026-11-30 (UTC). Historical notes below may contain older heads; the recovery section above is authoritative.
+Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
+section is the authoritative resume point.
 
 ## Current product state and next work
 
