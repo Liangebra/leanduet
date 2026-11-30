@@ -1,71 +1,43 @@
-# Development checkpoint
-
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
 `7a1203d3dc17cc0a556ad59199db5b54314ef161`. The active stack is
-#118 → #119 → #120 → #121 → #122 → #123. #123 is a draft on the
-free-Chinese authoring branch. Merge only after exact-head Tests, Mathlib, and
-pinned RH extraction checks pass in dependency order.
-
-Current work:
+#118 → #119 → #120 → #121 → #122 → #123. No PR is ready to merge until its
+exact-head checks pass in dependency order.
 
 - #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests
-  `46386554634` and Mathlib `46386554794` passed. Pinned RH extraction
-  `46386554671` is still building Tau Ceti dependencies; proof extraction and
-  transitive axiom audit remain pending.
-- #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Mathlib
-  `46408603501` passed. Tests `46408603552` are still in browser smoke checks;
-  pinned RH extraction `46408603502` is still building the selected project.
-  This head includes the project-reader scroll fix and uses Lean's
-  `LocalDecl.index` consistently for source references and proof scopes.
-- #120 latest restack commit `bca07c9059ce1c20b24f067dfe70dd1e074ef7f4`
-  merges current #119 head `fb1bb6e` into the discourse branch. The merge
-  conflict in `web/style.css` was resolved by preserving the scrolling project
-  reader rules, discourse-candidate styles, and left-editor help text. It also
-  retains the proposition-valued `have`/`letFun` extraction and adds a
-  data-valued `let` regression fixture. GitHub reports the PR clean; no fresh
-  workflow run was returned for this restack SHA yet. The earlier test
-  `46396438058` on `ea25e95` is stale and failed before these fixes.
-- #121 `92f8f152ff6dccce95de0503833740bf301b1b6d`: Tests
-  `46396435010` failed because a local source reference did not map to a proof
-  node. Its local restack now merges the clean #120 branch, including the
-  canonical `LocalDecl.index` fix. Publish the merge and re-run the browser
-  alignment check against this combined tree.
-- #122 `2a4020ce4ac6b5b251f3ab098507504aee6f1d7e`: Tests
-  `46398187631` failed on that earlier alignment path, Mathlib
-  `46398187700` passed, and pinned RH extraction `46398187679` is still
-  building. The provider-based Chinese reading remains a draft; no real RH
-  Chinese narrative has been produced in this environment.
-- #123 branch `codex/free-chinese-proof-formalization-20261130`: the source
-  preservation path accepts no-code results with every mathematical span
-  marked unresolved. It preserves both editors and never loads placeholder
-  code. Its Tychonoff browser fixture uses the independent Alexander-route
-  document (not Zhang Dexue's text) and deliberately returns no candidate, so
-  it checks safe failure handling rather than successful translation. Tests
-  `46409329586` and pinned RH extraction `46409329602` were running on the
-  initial checkpoint head `668195e`.
+  `46386554634` and Mathlib `46386554794` passed; pinned RH extraction
+  `46386554671` is still building selected modules.
+- #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests
+  `46408603552` and Mathlib `46408603501` passed; pinned RH extraction
+  `46408603502` is still building selected modules.
+- #120 corrected head `fe3eadd3ca0a964573e8dbd061ac53e625b074f8`: Tests
+  `46417404240`, Mathlib `46417404283`, and pinned RH extraction `46417404290`
+  are in progress. The prior exact-head Tests run `46411601925` failed because
+  the proof-term extractor reversed `letFun`'s final arguments. The repair now
+  reads the value before the lambda and checks definitional equality with the
+  corresponding local let. The browser regression exercises a proposition
+  `have` and a data-valued `let` separately.
+- #121 head `64711259c426fc593eb7405aaf06b54e7072c24b` still contains the old
+  extractor and is being restacked on #120's corrected head. Its old Tests run
+  `46414021039` is stale for the corrected stack.
+- #122 head `78b93c6022b12f7f158505f94ff756ba0a22da98`: Mathlib
+  `46414114182` passed; Tests `46414114225` and pinned RH extraction
+  `46414114340` are running on the old stack and will be superseded by restacking.
+- #123 head `0cacd18cadf2bc2af9424ec83abf89bc395ba75a`: Tests
+  `46415207129` and pinned RH extraction `46415207234` are running on the old
+  stack and will be superseded after #121 and #122 are restacked.
 
-The remaining mathematical/product gap is real: no successful unrestricted
-Chinese-to-Lean Tychonoff proof has been generated, and no polished Chinese
-narrative for the actual RH project has been reviewed for fidelity. Source
-ranges, proof-term candidates, Lean compilation, and axiom audits are separate
-evidence; none alone establishes that the generated prose faithfully states
-the source proof.
+The independent Tychonoff reference remains `research/tychonoff/TychonoffAlexander.md`;
+it is not Zhang Dexue's text. Its browser acceptance still verifies honest
+no-candidate behavior, not a successful Chinese-to-Lean proof. No polished
+Chinese reading of an actual RH proof has been generated and reviewed for
+fidelity. Source coverage, proof-term structure, Lean checking and prose
+fidelity remain separate results.
 
-Local tests on the authoring branch: 387 Node tests and 70 Python tests passed;
-Python compilation, JavaScript syntax, and `git diff --check` passed. This
-worktree has no Chromium or Lean/Lake executable and no configured AI provider.
-Exact browser, Lean, Mathlib, and RH paths depend on GitHub Actions. After this
-checkpoint update, fetch the new #120 head and its exact workflow run IDs before
-recording a pass or considering a merge.
-
-Next: finish #119/#120 browser and RH checks, publish and validate the restacked
-#121 tree, then restack #122/#123 on their corrected parents. Keep
-the user's ordinary Chinese/Markdown/LaTeX editor as the authoring surface;
-use no theorem-name shortcut or whole-proof template for Tychonoff. Continue
-until the repository has evidence from both real scenarios, not merely more
-infrastructure PRs.
+Next: validate the corrected `letFun` extraction at #120, restack #121–#123 in
+order, and inspect exact-head browser and pinned RH results. Continue both
+real-use scenarios after the stack is repaired.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
