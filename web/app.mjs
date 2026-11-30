@@ -236,7 +236,7 @@ async function extractProjectDeclaration(row,button){
     const result=await api('project-extract',{path:row.path,declaration:row.qualifiedName,sha256});
     if(generation!==projectGeneration||projectSelection?.declaration!==row)return;
     if(!result.tree||!Array.isArray(result.axioms))throw Error('The backend returned no proof tree or transitive axiom audit.');
-    projectExtracted={row,result};typedRoot=result.tree;proofIndex=indexProof(typedRoot);foldedPaths.clear();patchNode=null;$('typedTree').replaceChildren();$('typedNarrative').replaceChildren();$('theoremName').textContent=row.qualifiedName;$('theoremMeta').textContent=`${row.kind} · ${row.path}:${row.line} · imported declaration`;
+    projectExtracted={row,result,narrative:null};typedRoot=result.tree;proofIndex=indexProof(typedRoot);foldedPaths.clear();patchNode=null;$('typedTree').replaceChildren();$('typedNarrative').replaceChildren();$('theoremName').textContent=row.qualifiedName;$('theoremMeta').textContent=`${row.kind} · ${row.path}:${row.line} · imported declaration`;
     document.body.classList.add('project-proof-open');$('projectProofBack').hidden=false;
     $('projectProofBack').onclick=()=>setView('project');
     showTypedNarrative();renderTyped(result.tree,$('typedTree'));
@@ -626,6 +626,25 @@ function showProjectTypedNarrative(){
   if(result.proofStatus==='contains_sorryAx')target.append(element('p','未完成证明义务：传递公理列表含 sorryAx。该声明不能表述为已完成的实质证明。','projectWarning'));
   const axioms=element('details',undefined,'projectAxioms');const summary=element('summary',`Lean 报告的传递公理 (${result.axioms.length})`);axioms.append(summary);
   axioms.append(element('code',result.axioms.length?result.axioms.join(', '):'[]'));target.append(axioms);
+  if(projectExtracted.narrative){
+    const draft=projectExtracted.narrative,section=element('section',undefined,'projectNarrativeDraft');
+    section.append(element('div','AI 草稿 · Lean 证据链接 · 数学叙事忠实度未验证','eyebrow'));
+    section.append(element('strong',draft.title||`${row.qualifiedName} · 中文阅读草稿`));
+    section.append(element('p','这是基于所选源码、Lean 证明项、InfoTree 目标观察和传递公理生成的待审稿。引文可跳转到对应证据；引文存在不等于中文解释已被形式化验证。','hint'));
+    for(const paragraph of draft.paragraphs||[]){
+      const item=element('p',paragraph.text,'projectNarrativeParagraph');
+      item.dataset.grounding=paragraph.grounding;
+      for(const id of paragraph.evidence||[]){
+        const ref=(draft.evidenceCatalog||[]).find(entry=>entry.id===id);if(!ref)continue;
+        const button=element('button',narrativeEvidenceLabel(ref),'projectNarrativeEvidence');button.type='button';
+        button.onclick=()=>selectProjectNarrativeEvidence(ref);item.append(' ',button);
+      }
+      section.append(item);
+    }
+    if(draft.coverage?.partial)section.append(element('p','证据输入经过截断或省略；当前内容只是阶段性提纲。','projectWarning'));
+    for(const limitation of draft.limitations||[])section.append(element('small',limitation,'projectNarrativeLimitation'));
+    target.append(section);
+  }
   for(const step of narrate(result.tree,lang,{style:$('narrativeStyle').value})){
     const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(step.depth,6)*9+'px';
     line.append(document.createTextNode(step.phrase+' '));formula(line,step.expr);
@@ -634,6 +653,34 @@ function showProjectTypedNarrative(){
     if(step.truncated||step.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
     target.append(line);
   }
+}
+function narrativeEvidenceLabel(ref){
+  if(ref.kind==='selected-source')return `定理源码 ${ref.path||''}`;
+  if(ref.id?.startsWith('term:'))return `Lean 项 ${ref.path||ref.id.slice(5)}`;
+  const line=ref.sourceRange?.start?.line;
+  return `InfoTree 源码${line?` L${line}`:''}`;
+}
+function selectProjectNarrativeEvidence(ref){
+  if(ref.id?.startsWith('term:')){focusProjectProofNode(ref.path||ref.id.slice(5));return;}
+  if(ref.sourceRange){selectProjectTraceRange(ref.sourceRange);notice('已定位到被引用的 Lean 源码证据。');return;}
+  notice('该证据没有可映射到原文件的源码范围。',true);
+}
+async function draftProjectNarrative(){
+  if(!projectExtracted||!local){notice('请先通过本地项目后端提取一个 Lean 定理。',true);return;}
+  const {row}=projectExtracted;
+  if(!confirm('将只把当前所选定理的源码片段、Lean 证明项、InfoTree 目标观察和公理清单发送给本地配置的 AI 服务。不会发送项目其他文件。AI 中文叙事未经形式化验证，继续吗？'))return;
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){notice('所选项目源码已不可用，请重新打开项目。',true);return;}
+  const button=$('draftProjectNarrative'),generation=projectGeneration;button.disabled=true;$('typedStatus').textContent='正在重新提取所选源码与 Lean 证据，并请求一份带可跳转引文的中文阅读草稿…';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const draft=await api('project-narrative',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectExtracted?.row!==row)return;
+    if(draft.schema!==1||!Array.isArray(draft.paragraphs)||!Array.isArray(draft.evidenceCatalog))throw Error('The backend returned an invalid evidence-linked narrative.');
+    projectExtracted.narrative=draft;showProjectTypedNarrative();
+    $('typedStatus').textContent=`AI 生成的中文阅读候选已引用 ${draft.evidenceCatalog.length} 条证据；Lean 检查的是原始证明项，不是中文叙述的忠实度。${draft.proofStatus==='contains_sorryAx'?' 检测到传递 sorryAx，定理仍未完成。':''}`;
+  }catch(error){if(generation===projectGeneration)$('typedStatus').textContent=error.message;}
+  finally{button.disabled=false;}
 }
 function refreshLanguageOptions(selected){
   const select=$('typedLanguage');select.replaceChildren();
@@ -659,6 +706,7 @@ $('languageFile').onchange=async()=>{
 $('narrativeStyle').onchange=showTypedNarrative;
 $('collapseProof').onclick=()=>{foldedPaths=outlinePaths(typedRoot);showTypedNarrative();};
 $('expandProof').onclick=()=>{foldedPaths.clear();showTypedNarrative();};
+$('draftProjectNarrative').onclick=draftProjectNarrative;
 function openPatch(node){
   if(!clean()||!typedRoot||proofIndex?.find(node.path)!==node)return;
   clearDraftChoices();draftSession.reset();patchNode=node;patchCandidate=null;interpretVersion++;clearTimeout(interpretTimer);$('interpretPanel').hidden=node.kind==='witness';$('interpretPanel').open=false;$('interpretText').value='';$('aiInterpretText').value='';$('includeAiInterpret').checked=false;$('aiInterpretStatus').textContent='';$('interpretAiPanel').open=false;$('interpretResults').replaceChildren();$('interpretStatus').textContent='';$('typedPatch').hidden=false;$('applyPatch').disabled=true;

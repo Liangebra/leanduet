@@ -3,65 +3,62 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open stack is #118 → #119 →
-#120 → #121. Active branches: `feat/project-proof-extraction-20261129`,
-`feat/project-source-trace-20261129`, `feat/math-document-discourse-20261129`,
-and `feat/proof-trace-candidates-20261129`. #119's source UI repair is
-published. #120's current head includes that UI, MathML spacing, discourse
-candidate display, and the repaired transitive axiom audit. #121 is locally
-merged on current #120 and retains proof-term/source correspondence candidates;
-its branch update is pending exact-tree checks and publish.
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The pending dependency order is
+#118 → #119 → #120 → #121. Do not merge until the required checks pass on the
+current heads.
 
-Latest exact-head checks: #118 Tests `46386554634` and pinned RH extraction
-`46386554671` are running; Mathlib `46386554794` passed. #119 Tests
-`46390238340`, Mathlib `46390238381`, and pinned RH extraction `46390238315`
-are running on the restored UI head. #120 Tests `46390827324`, Mathlib
-`46390827313`, and pinned RH extraction `46390827253` are running on the
-combined front end. #121's earlier Tests run `46296737666` failed because its
-parent stack lost the “does not depend on any axioms” audit parser; that parser
-is restored in #120. The local #121 merge has no remote CI yet.
+Current remote heads and CI:
 
-Recovered failures and fixes:
+- #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests
+  `46386554634` passed; Mathlib `46386554794` passed; pinned RH extraction
+  `46386554671` is still in progress.
+- #119 `7acc8109a066640b87cbc98af33e0e80ed9eae0f`: Tests
+  `46396433928`, Mathlib `46396433952`, and pinned RH extraction
+  `46396433992` are in progress.
+- #120 `ea25e9542e5db18c1a880da3cdf411c7bb93e81b`: Tests
+  `46396438058`, Mathlib `46396438060`, and pinned RH extraction
+  `46396438044` are in progress.
+- #121 `92f8f152ff6dccce95de0503833740bf301b1b6d`: Tests
+  `46396435010` is in progress.
 
-- #118: MathML rendered adjacent identifiers as `DecidableP` despite preserving
-  the accessible formula label. The renderer now inserts spacing from source
-  whitespace, and the browser test checks both label and visible spacing.
-  Exact-head browser CI then found that the test tried to close the project
-  while still viewing an extracted proof. It now returns with “Back to project”
-  and asserts the project view before closing.
-- #119: Lean emits nested InfoTree observations for `by`, its body, and
-  `exact h`; the browser now renders all of them and selects the exact source
-  range. Source-trace helpers must also work with two Lean generations: the
-  repository is pinned to 4.19, whose parser lacks the `meta` declaration
-  modifier, while the RH project uses 4.37. The adapter keeps the 4.19 form in
-  source and adds `meta` for a selected project toolchain from 4.22 onward.
-  An earlier remote commit also contained a truncated `semantic.py`; the full
-  file was restored and passed Python syntax and unit checks.
-- A later stack merge silently dropped the source-trace UI while retaining its
-  backend and browser assertions. #119 now restores the trace button and panel,
-  preserves #118's MathML spacing repair, and is under a fresh fixture-browser
-  run. #120's current app keeps the trace view beside its discourse analyzer.
-- #120's first restack restored axiom output parsing for nonempty axiom lists
-  and Lean's explicit “does not depend on any axioms” result, normalizes
-  `_root_`-qualified names, and reports empty lists as
-  `lean_checked_no_axioms`. Regression tests cover all three cases.
-- #121's candidate links use shared elaborated declaration references or an
-  exact local-binding identity to offer navigation. Multiple or unsupported
-  matches remain ambiguous or unlinked; the UI labels these as candidates,
-  not certified mathematical-step alignments.
+The previous red browser runs exposed two concrete defects. #119's project
+imports row was clipped below the selected-declaration panel and occluded by
+the bottom inspector; the project declaration column now scrolls so its import
+buttons stay reachable. #120 and #121 still expected an obsolete status string
+that said there were no transitive axioms; their tests now match the current UI
+that explicitly lists the Lean-reported axiom set. Recheck both behaviors on
+the exact new heads before merging.
 
-Local validation on #121's integrated tree: Node tests 387/387, Python tests
-47/47, Python compilation, JavaScript syntax, browser-test syntax, and
-`git diff --check` pass. The environment has no Lean/Lake or Chromium
-executable; GitHub Actions must verify the source trace, actual RH build, and
-browser behavior on the new heads.
+The stack still contains the completed foundations: #118's selected-module
+proof extraction and axiom audit, #119's InfoTree/source ranges, #120's
+source-ranged discourse candidates, and #121's evidence-based source-to-proof
+navigation candidates. These are separate evidence layers; none alone recovers
+author intent or certifies a Chinese narrative.
 
-Next: finish and review #118–#120 checks, publish #121's integrated tree, and
-run its exact-head browser, Mathlib, and pinned RH checks. Continue with the RH
-proof narrative and the Tychonoff authoring flow; the current discourse parser
-identifies candidates but generates no Lean code. Keep project indexing,
-proof-term extraction, InfoTree observations, axiom audit, semantic narrative,
-and human-reviewed Chinese fidelity distinct.
+Active local worktree: `leanduet-rh-narrative`, branch
+`codex/evidence-grounded-rh-narrative-20261130`, based on the old #121 head
+`a7fe7856b1b524590d084f2c38d04d84abd15b15`. The uncommitted next-stage work
+builds a bounded evidence packet from one selected declaration's source,
+Lean proof term, InfoTree observations and transitive axiom audit; an
+explicitly consented, configured AI provider may draft cited Chinese reading
+paragraphs, with links back to source or term nodes. It never sends the whole
+project and it labels the prose as unverified. This work is not published yet;
+before publication, rebase it onto #121's current head `92f8f152...`, preserve
+the two browser fixes above, rerun checks, commit it and open a stacked PR.
+
+Local validation from the prior worktree snapshot: 387 Node tests and 53 Python
+tests passed; Python compilation, JavaScript syntax and `git diff --check`
+passed. This environment has no local Lean/Lake or Chromium executable, and
+the provider credentials are not configured. GitHub CI must verify the real
+Lean/Lake and browser paths; no real RH Chinese draft has yet been generated.
+
+Next: poll exact-head checks; merge #118, then #119–#121 in dependency order
+only after each required check passes; refresh this checkpoint after each
+merge. Then publish and validate the evidence-grounded RH reading prototype.
+Continue the independent Tychonoff authoring path after that: the ordinary
+Chinese input and candidate analyzer exist, but the system still does not
+generate a Lean proof from unrestricted prose. Keep proof correctness,
+Chinese-source fidelity, and editor usability as separate acceptance checks.
 
 Updated 2026-11-30 (UTC).
 

@@ -1,10 +1,14 @@
 """End-to-end: selected project source -> Lake import -> Lean term -> reading pane."""
 import hashlib
+import json
+import os
 import shutil
 import subprocess
 import sys
 import time
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
@@ -18,6 +22,32 @@ sys.path.insert(0, str(ROOT))
 from semantic import extract_project_declaration
 PORT = 18766
 URL = f"http://127.0.0.1:{PORT}"
+
+
+class NarrativeProvider(BaseHTTPRequestHandler):
+    requests = []
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+        self.requests.append(request)
+        draft = {
+            "title": "Fixture Chinese reading",
+            "paragraphs": [{
+                "text": "Lean 的实际证明项与选中声明源码支持这一段阅读草稿。",
+                "evidence": ["declaration"],
+                "grounding": "direct",
+            }],
+            "limitations": ["这是 AI 草稿；数学叙事忠实度仍需人工审阅。"],
+        }
+        body = json.dumps({"choices": [{"message": {"content": json.dumps(draft, ensure_ascii=False)}}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
 
 if not shutil.which("lake"):
     raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
@@ -45,9 +75,16 @@ print(
     f"tactics={[t.get('syntax') for t in direct_trace['tactics']]}",
     flush=True,
 )
+ai_server = ThreadingHTTPServer(("127.0.0.1", 0), NarrativeProvider)
+ai_thread = Thread(target=ai_server.serve_forever, daemon=True)
+ai_thread.start()
+child_env = os.environ.copy()
+child_env["LEANDUET_AI_URL"] = f"http://127.0.0.1:{ai_server.server_port}/v1/chat/completions"
+child_env["LEANDUET_AI_MODEL"] = "fixture-narrative-test"
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
+    env=child_env,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
 ) as server:
@@ -124,6 +161,32 @@ with subprocess.Popen(
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)
             expect(page.locator("#projectProofBack")).to_be_visible()
+            narrative_button = page.locator("#draftProjectNarrative")
+            expect(narrative_button).to_be_visible()
+            page.once("dialog", lambda dialog: dialog.accept())
+            narrative_button.click()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "Fixture Chinese reading", timeout=240000
+            )
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "数学叙事忠实度仍需人工审阅"
+            )
+            expect(page.locator("#typedStatus")).to_contain_text("证据")
+            expect(page.locator("#typedNarrative .projectNarrativeEvidence")).to_have_count(1)
+            page.locator("#typedNarrative .projectNarrativeEvidence").click()
+            selected_source = page.locator("#lean").evaluate(
+                "el => el.value.slice(el.selectionStart, el.selectionEnd)"
+            )
+            assert "theorem importedIdentity" in selected_source, selected_source
+            assert len(NarrativeProvider.requests) == 1
+            provider_context = json.loads(NarrativeProvider.requests[0]["messages"][1]["content"])
+            assert provider_context["source"]["path"] == "src/Sample/Core.lean"
+            selected_source_context = next(
+                item["source"] for item in provider_context["evidence"]
+                if item["id"] == "declaration"
+            )
+            assert "theorem importedIdentity" in selected_source_context
+            assert "theorem importedIdentityViaHelper" not in selected_source_context
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
             expect(page.locator("#projectTracePanel")).to_contain_text("1 个唯一候选")
@@ -189,3 +252,6 @@ with subprocess.Popen(
             server.wait(timeout=5)
         except subprocess.TimeoutExpired:
             server.kill()
+        ai_server.shutdown()
+        ai_thread.join(timeout=5)
+        ai_server.server_close()
