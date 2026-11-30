@@ -2,47 +2,49 @@
 
 PRs #116 and #117 are merged into `main` at
 `7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open dependency stack is
-#118 → #119 → #120 → #121 → #122 → #123. Merge only after the exact head of
-each stack position passes the relevant checks.
+#118 → #119 → #120 → #121 → #122 → #123. Merge only after each exact-head
+check passes in dependency order.
 
 - #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests `46386554634`,
   Mathlib `46386554794`, and pinned RH extraction `46386554671` passed.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
-  Mathlib `46408603501` passed; pinned RH extraction `46408603502` is still
-  building selected modules.
-- #120 published head `fe3eadd3ca0a964573e8dbd061ac53e625b074f8`: Mathlib
-  `46417404283` passed and pinned RH extraction `46417404290` is still
-  running. Tests `46417404240` failed in `tests/browser_smoke.py`: after
-  “Outline”, the intermediate `Apply hpq` proof remained visible. The `letFun`
-  decoder correction now preserves the value/body order; the local repair
-  restores folding of a proposition-valued `have` proof value while retaining
-  the named claim and continuation. A regression test covers this projection.
-  Local Node tests on this #120 tree: 384 passed; Python tests: 47 passed;
-  Python compilation and whitespace checks passed. The
-  follow-up is prepared on the current #120 tree and awaits publication and a
-  fresh exact-head CI run. Local Lean/Lake and Chromium are unavailable.
-- #121 published head `0a774662a5c8aeef8d20dc93be282de62f60cc77`: Tests
-  `46417749040` is still running; restack after the #120 follow-up.
-- #122 published head `9c20b83dfbcdfe8ee4c9b9470f5ecf631d01b7a2`:
-  Mathlib `46417964881` passed; Tests `46417964866` and pinned RH extraction
-  `46417964936` are still running. Restack after #121 is refreshed.
-- #123 published head `0cacd18cadf2bc2af9424ec83abf89bc395ba75a`: Tests
-  `46415207129` failed before browser interaction. Two transcript header lines
-  and a truncated block had been inserted into `web/app.mjs`, causing a JS
-  parse failure. The file is repaired locally from its prior clean counterpart;
-  a Node regression syntax-checks every `web/*.mjs`. On the local #123 tree,
-  the JS syntax regression passes. Publish and run exact-head browser/RH checks
-  after refreshing its dependencies.
+  Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
+  progress.
+- #120 follow-up `4ee23c6b1603f54b2d28aee04432d209f7cb3d22`: Mathlib
+  `46420707880` passed and pinned RH extraction `46420708386` is still in
+  progress. Tests `46420707969` failed in `browser_smoke.py`. The first failure
+  exposed outline folding of a local have; after that repair, the browser
+  reached the extraction editor and showed the expected node label
+  “Establish local binding localQ”. The test had still searched for “Apply
+  letFun”; its selector now follows the actual proposition-valued local
+  binding produced by the corrected extractor. This selector fix is local and
+  awaits publication and fresh CI. Local #120 tree: 384 Node and 47 Python
+  tests passed; Python compilation and `git diff --check` passed.
+- #121 head `97e483e7bca43ab5810edb1230d57ea448255e23`: Tests
+  `46421256825` are running on the same stale browser assertion; restack after
+  #120 is updated.
+- #122 head `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Mathlib
+  `46421601062` passed; Tests `46421601925` and pinned RH extraction
+  `46421600859` remain in progress. Restack after #121 is updated.
+- #123 head `b97222ef873973f6e6fadde49ee378eddbb177ba` contains the verified
+  complete 121,166-byte `web/app.mjs` blob
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Tests `46423054211` and pinned
+  RH extraction `46423054255` are in progress on the earlier #120 test; restack
+  after #122 is updated. Its older candidate `c0b690f` had a truncated module,
+  caught by the syntax regression before browser interaction.
 
-The actual RH narrative has not yet been generated and reviewed for fidelity.
-The Tychonoff browser test still exercises honest no-candidate handling; it is
-not successful Chinese-to-Lean formalization and does not use Zhang Dexue's
-text. Source coverage, proof-term extraction, Lean checking, and prose fidelity
-remain separate acceptance results.
+Local integration checks on the complete #123 source: 389 Node tests and 70
+Python tests passed; Python compilation, all web-module syntax checks, and
+`git diff --check` passed. Local Lean/Lake and Chromium are unavailable. No AI
+provider is configured, so no real RH narrative has been generated and reviewed
+for fidelity. The Tychonoff browser fixture still exercises honest no-candidate
+handling; it is not successful Chinese-to-Lean formalization and does not use
+Zhang Dexue's text. Source coverage, proof-term extraction, Lean checking, and
+prose fidelity remain separate acceptance results.
 
-Next: publish and validate the #120 outline repair, then restack #121–#123 in
-order. Continue the real RH reading and ordinary-Chinese Tychonoff authoring
-scenarios after the stack is healthy.
+Next: publish the corrected browser selector, rerun #120 exact-head CI, and
+restack #121–#123 in order. Continue both real-use scenarios after the stack
+is healthy.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
