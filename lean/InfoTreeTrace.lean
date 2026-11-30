@@ -30,14 +30,12 @@ private partial def expressionDeclarations : Expr → Array String
 
 private def referencesFromTerm (expr : Expr) (lctx : LocalContext) : TermReferences := Id.run do
   let mut locals := #[]
-  let mut index := 0
   for declaration in lctx do
     if !declaration.isImplementationDetail && expr.containsFVar declaration.fvarId then
       locals := locals.push (Json.mkObj [
         ("name", toJson declaration.userName.toString),
-        ("contextIndex", toJson index)
+        ("contextIndex", toJson declaration.index)
       ])
-    index := index + 1
   return {
     termInfoCount := 1
     declarations := expressionDeclarations expr
@@ -62,15 +60,13 @@ private partial def collectTermReferences : InfoTree → TermReferences
 
 private def traceLocalContext : MetaM Json := do
   let mut entries := #[]
-  let mut index := 0
   for declaration in (← getLCtx) do
     if !declaration.isImplementationDetail then
       entries := entries.push (Json.mkObj [
         ("name", toJson declaration.userName.toString),
-        ("contextIndex", toJson index),
+        ("contextIndex", toJson declaration.index),
         ("type", toJson (← ppExpr declaration.type).pretty)
       ])
-    index := index + 1
   return Json.arr entries
 
 private def traceGoalJson (ctx : ContextInfo) (mctx : MetavarContext)
