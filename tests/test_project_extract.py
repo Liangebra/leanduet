@@ -19,12 +19,23 @@ class ImportedDeclarationTests(unittest.TestCase):
         adapter = semantic._trace_adapter()
         self.assertIn('elab "#duet_trace ', adapter)
         self.assertNotIn('elab "#duet_extract ', adapter)
+        self.assertIn("private partial def collectTacticTrace", adapter)
+        self.assertNotIn("meta partial def collectTacticTrace", adapter)
+
+    def test_meta_modifier_is_added_only_for_toolchains_that_support_it(self):
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
+        self.assertFalse(semantic._project_supports_meta_definitions(self.root))
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.37.0-rc1\n", encoding="utf-8")
+        self.assertTrue(semantic._project_supports_meta_definitions(self.root))
+        modern = semantic._trace_adapter(meta_helpers=True)
+        self.assertIn("private meta partial def collectTacticTrace", modern)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.source_path = self.root / "src" / "Topology" / "Compact.lean"
         self.source_path.parent.mkdir(parents=True)
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
         self.source = "namespace Topology\ntheorem compact (P : Prop) : P := by exact P\nend Topology\n"
         self.source_path.write_text(self.source, encoding="utf-8")
         self.digest = hashlib.sha256(self.source.encode()).hexdigest()
@@ -48,6 +59,34 @@ class ImportedDeclarationTests(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["timeout_seconds"], 180)
         self.assertEqual(run.call_args.kwargs["max_output_bytes"], 2 * 1024 * 1024)
         build.assert_called_once_with(self.root, "Topology.Compact")
+
+    def test_axiom_free_declaration_uses_leans_explicit_no_axioms_result(self):
+        output = (
+            "LEANDUET_JSON:{\"schema\":1,\"tree\":{\"kind\":\"hypothesis\",\"children\":[]}}\n"
+            "'Topology.compact' does not depend on any axioms\n"
+        )
+        with patch("semantic._build_project_module"), patch(
+            "semantic._run_lean",
+            return_value={
+                "schema": 1,
+                "tree": {"kind": "hypothesis", "children": []},
+                "_leanOutput": output,
+            },
+        ):
+            result = extract_project_declaration(
+                self.root, "src/Topology/Compact.lean", "Topology.compact", self.digest
+            )
+        self.assertEqual(result["proofStatus"], "lean_checked_no_axioms")
+        self.assertEqual(result["axioms"], [])
+
+    def test_axiom_audit_accepts_root_qualified_names_and_log_prefix(self):
+        output = "info: '_root_.Topology.compact' depends on axioms: [propext]\n"
+        audits = list(semantic.AXIOM_LINE.finditer(output))
+        self.assertEqual(len(audits), 1)
+        self.assertEqual(
+            semantic._axiom_audit_name(audits[0].group(1)), "Topology.compact"
+        )
+        self.assertEqual(audits[0].group(2), "propext")
 
     def test_reports_transitive_sorry_axiom_without_claiming_completed_proof(self):
         output = "LEANDUET_JSON:{\"schema\":1,\"tree\":{\"kind\":\"reference\",\"children\":[]}}\n'Topology.compact' depends on axioms: [sorryAx, propext]\n"
