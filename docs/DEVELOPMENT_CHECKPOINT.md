@@ -3,10 +3,11 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The remaining stack is
-#118 → #119 → #120 → #121 → #122; an ordinary-Chinese authoring branch is now
-being prepared on top of #122. Merge in dependency order only after exact-head
-tests, Mathlib checks, and the pinned RH extraction pass.
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The active dependency stack is
+#118 → #119 → #120 → #121 → #122 → #123. PR #123 is a draft on branch
+`codex/free-chinese-proof-formalization-20261130`, stacked on #122. Merge in
+dependency order only after exact-head tests, Mathlib checks, and the pinned RH
+extraction pass.
 
 Current remote heads and observed CI:
 
@@ -16,58 +17,62 @@ Current remote heads and observed CI:
   imported-term extraction and axiom audit have not run yet.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests
   `46408603552`, Mathlib `46408603501`, and pinned RH extraction
-  `46408603502` are in progress. This head includes the project-reader scroll
-  fix and uses Lean's `LocalDecl.index` consistently for InfoTree local
-  references and proof-tree scopes; exact-head browser validation is pending.
+  `46408603502` are in progress. This includes the project-reader scroll fix
+  and uses Lean's `LocalDecl.index` consistently for InfoTree local references
+  and proof-tree scopes. Exact-head browser validation is pending.
 - #120 `6e190c8c282c8996392b4e85a8f42d466068d39f`: the Lean `have`/`letFun`
-  extraction and its browser assertion are updated. GitHub has not produced a
+  extraction and its browser assertion are updated. GitHub has not returned a
   workflow run for this exact head yet. Its earlier Tests run `46396438058`
-  exposed the misclassification; do not treat that older result as validation
-  of the fix.
+  exposed the misclassification; do not count that older run as validation.
 - #121 `92f8f152ff6dccce95de0503833740bf301b1b6d`: Tests
   `46396435010` failed because a local source reference produced no unique
-  proof-tree candidate. A source-index fix using Lean's `LocalDecl.index` is
-  prepared locally; it still needs publication and exact-head browser checks.
+  proof-tree candidate. The `LocalDecl.index` correction is now in #119; this
+  downstream PR still needs an exact-head run against the corrected base.
 - #122 `2a4020ce4ac6b5b251f3ab098507504aee6f1d7e`: Tests
-  `46398187631` failed on the same source/proof alignment path, Mathlib
-  `46398187700` passed, and pinned RH extraction `46398187679` is still in
+  `46398187631` failed on the same earlier source/proof alignment path, Mathlib
+  `46398187700` passed, and pinned RH extraction `46398187679` remains in
   progress. Its evidence-cited narrative remains an opt-in prototype; no real
-  RH Chinese narrative has yet been generated in this environment.
+  RH Chinese narrative has been generated in this environment.
+- #123 initial code head `23b68797ae7c6b3f61ab439042bceb7166c6b976`:
+  Tests `46409058911` and pinned RH extraction `46409058963` started after the
+  draft was opened. A checkpoint-only commit is being added, so record fresh
+  exact-head checks after that commit.
 
 The current failures are concrete acceptance defects, not merely stale
-checkpoint statuses: the project reader's imports were clipped (a CSS fix is
-in #119 and under browser test), proposition-valued `have` can be encoded as
-`letFun` (a type-checked extraction fix is in #120 awaiting CI), and local
-context indices used by source tracing diverged from proof extraction (the
-canonical-index fix is now in #119 and under exact-head CI). None of these candidate links or
-AI-written explanations certify that Chinese prose faithfully states the Lean
-proof.
+checkpoint statuses: project imports were clipped (scroll fix in #119),
+proposition-valued `have` can be encoded as `letFun` (type-checked extraction
+fix in #120 awaiting exact CI), and local context indices used by source
+tracing diverged from proof extraction (canonical-index fix now in #119).
+None of these navigation candidates or AI-written explanations certifies that
+Chinese prose faithfully states the Lean proof.
 
 The independent Tychonoff source at
 `research/tychonoff/TychonoffAlexander.md` is a development specimen, not a
-Zhang Dexue quotation. The new authoring-path browser case will exercise a
-provider response that honestly marks every mathematical span unresolved; it
-must preserve the input and existing Lean pane without manufacturing code.
-This verifies failure handling and source retention, not successful free-Chinese
-formalization. The route from that proof to a generated Lean derivation remains
-open and must not use the theorem name or a whole-proof template as a shortcut.
+Zhang Dexue quotation. PR #123 adds a configured-provider path from ordinary
+Chinese, Markdown, LaTeX and Unicode prose to source-linked Lean candidates.
+Its Tychonoff browser fixture deliberately has the provider mark every
+mathematical span unresolved. This checks transparent failure and preservation
+of both editors, not successful formalization. No candidate code is loaded or
+executed in that fixture, and there is no theorem-name matcher or whole-proof
+template. The route to a generated Lean derivation remains open.
 
 Latest local checks on the authoring worktree: `node --test tests/*.test.mjs`
 passed (387); `python -m unittest discover -s tests` passed (70); Python
-compilation, JavaScript syntax, and `git diff --check` passed. The local
-worktree has no Chromium executable, and no configured AI credentials; the
-exact browser and RH/Lean paths require GitHub Actions. Keep CI state updated
-here after each pushed stage.
+compilation, JavaScript syntax, and `git diff --check` passed. The worktree has
+no Chromium executable or configured AI credentials; exact browser, Lean/Lake,
+and RH project paths require GitHub Actions. Local checks do not establish
+Chinese-source fidelity.
 
-Next: finish #119's exact-head checks, then force #120–#122 through the
-corrected dependency and resolve remaining failures before merging. Publish the
-no-candidate source-preservation work as a draft stacked on #122, run its
-fake-provider browser case, and continue toward an actual source-grounded
-Tychonoff formalization. Keep Lean correctness, fidelity to the
-Chinese source, and user editing experience as separate acceptance checks.
+Next: finish #119's exact-head checks, trigger #120–#122 against the corrected
+dependency, and fix any remaining failures before merging. Run #123's browser
+case on the exact pushed head. Then continue beyond these PRs toward a real
+source-grounded Tychonoff derivation and end-to-end RH Chinese reading. Keep
+Lean correctness, source fidelity, and editor usability as separate acceptance
+checks. Refresh this section after each pushed stage so another session can
+resume from branch heads, active failures, and unresolved math work.
 
-Updated 2026-11-30 (UTC). Historical snapshots below may contain earlier
-branch heads and CI IDs; this section is the authoritative resume point.
+Updated 2026-11-30 (UTC). Historical snapshots below may contain older branch
+heads and CI IDs; this is the authoritative resume point.
 
 ## Current product state and next work
 
