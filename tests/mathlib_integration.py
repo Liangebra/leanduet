@@ -4,10 +4,11 @@ Usage: python tests/mathlib_integration.py /path/to/mathlib4
 from pathlib import Path
 import sys
 import json
+import hashlib
 import subprocess
 from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from semantic import extract, search, patch, inspect_ir, abstract_preview, factor_preview
+from semantic import extract, extract_project_declaration, search, patch, inspect_ir, abstract_preview, factor_preview
 from semantic import infer_chain
 
 project=Path(sys.argv[1]).resolve()
@@ -21,6 +22,24 @@ def walk(n):
         yield from walk(c)
 
 print('Checking semantic adapter under Mathlib syntax extensions',flush=True)
+
+# Exercise the project-level route against an unmodified imported Mathlib
+# declaration. The source digest models the browser's selected-file contract;
+# the backend reads and elaborates the file only through this Lake project.
+compact_file=project/"Mathlib/Topology/Compactness/Compact.lean"
+compact_digest=hashlib.sha256(compact_file.read_bytes()).hexdigest()
+project_result=extract_project_declaration(
+    project,
+    "Mathlib/Topology/Compactness/Compact.lean",
+    "IsCompact.inter_iInter_nonempty",
+    compact_digest,
+)
+assert project_result["declaration"]=="IsCompact.inter_iInter_nonempty",project_result
+assert project_result["source"]["module"]=="Mathlib.Topology.Compactness.Compact",project_result
+assert project_result["tree"]["kind"] in {"apply","opaque","reference","introduce","assume"},project_result
+assert "sorryAx" not in project_result["axioms"],project_result["axioms"]
+print("Mathlib project reader: imported IsCompact.inter_iInter_nonempty elaborated and transitive axioms audited")
+
 tree=extract(source,project)["tree"]
 node=next(n for n in walk(tree) if n.get("reference")=="IsCompact.image")
 result=search(source,node["path"],"IsCompact.image",project)

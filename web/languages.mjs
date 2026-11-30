@@ -2,6 +2,7 @@ import {BUILTIN_PACKS} from './builtin-languages.mjs';
 // Data-only extension boundary. No executable JS, regex, HTML or remote URLs.
 const packs=new Map(BUILTIN_PACKS.map(p=>[p.id,p]));
 const fields=Object.keys(BUILTIN_PACKS[0].words);
+const optionalPhraseFields=new Set(['instance','have']);
 const grammarFields=Object.keys(BUILTIN_PACKS[0].grammar);
 const idPattern=/^[a-z][a-z0-9-]{1,23}$/;
 const rulePattern=/^[A-Za-z_][A-Za-z0-9_'.]{0,159}$/;
@@ -10,6 +11,7 @@ export function validatePack(p){
   if(!p||p.schema!==1||!idPattern.test(p.id)||!validText(p.label,60))throw Error('Expected a version 1 language pack with a valid id and label.');
   const words=Object.fromEntries(fields.map(k=>{
     const s=p.words?.[k];
+    if(s===undefined&&optionalPhraseFields.has(k))return [k,BUILTIN_PACKS[0].words[k]];
     if(!validText(s)||/\{(?!name\})|(?<!\{name)\}/.test(s))throw Error('Invalid phrase: '+k);
     return [k,s];
   }));
@@ -36,7 +38,7 @@ export function registerPack(p){
 export const languagePacks=()=>[...packs.values()];
 export const languagePack=id=>packs.get(id)||packs.get('en');
 export const customPacks=()=>languagePacks().filter(p=>!BUILTIN_PACKS.some(x=>x.id===p.id));
-export function phrase(id,key,name=''){return languagePack(id).words[key].replaceAll('{name}',()=>String(name));}
+export function phrase(id,key,name=''){return (languagePack(id).words[key]??languagePack('en').words[key]).replaceAll('{name}',()=>String(name));}
 export function rulePhrase(id,rule){const p=languagePack(id);return Object.hasOwn(p.rules,rule)?p.rules[rule]:null;}
 export function grammarWords(key){return [...new Set(languagePacks().flatMap(p=>p.grammar[key]))].sort((a,b)=>b.length-a.length);}
 export function allAliases(){return languagePacks().flatMap(p=>Object.entries(p.aliases).flatMap(([rule,labels])=>labels.map(label=>({rule,label}))));}

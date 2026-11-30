@@ -1,7 +1,8 @@
 """Opt-in local semantic tools. Execute trusted Lean sources only."""
+import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -10,6 +11,22 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 NAME = re.compile(r"(?m)^(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_'.]*)\s")
 MAX_OUTPUT = 512 * 1024
+PROJECT_DECLARATION = re.compile(
+    r"(?m)^[\t ]*((?:(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*)"
+    r"(?:theorem|lemma)\s+([\w'.]+)", re.UNICODE
+)
+PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(namespace|end)\s+([\w'.]+)[\t ]*$", re.UNICODE)
+LEAN_MODULE = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
+LEAN_DECLARATION = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
+AXIOM_LINE = re.compile(
+    r"(?m)^\s*(?:info:\s*)?'?([^'\s]+)'?\s+"
+    r"(?:depends on axioms:\s*\[(.*?)\]|does not depend on any axioms)\s*$"
+)
+
+
+def _axiom_audit_name(name):
+    """Normalize Lean's printed constant name for exact audit matching."""
+    return name.removeprefix("_root_.").strip("'")
 
 def _name(source):
     names = NAME.findall(source)
@@ -17,7 +34,8 @@ def _name(source):
         raise ValueError("Semantic extraction currently requires one ASCII-named theorem or lemma.")
     return names[0]
 
-def _run_lean(text, project=None, marker=None, trace=False):
+def _run_lean(text, project=None, marker=None, trace=False, *, allow_sorry_output=False,
+              include_output=False, timeout_seconds=45, max_output_bytes=MAX_OUTPUT):
     command = ["lake", "env", "lean"] if project else ["lean"]
     if not shutil.which(command[0]):
         raise ValueError("Lean toolchain not available.")
@@ -25,9 +43,9 @@ def _run_lean(text, project=None, marker=None, trace=False):
         path = Path(directory) / "Inspect.lean"
         path.write_text(text, encoding="utf-8")
         r = subprocess.run(command + [str(path)], cwd=project or ROOT, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=45)
+                           text=True, encoding="utf-8", errors="replace", timeout=timeout_seconds)
     out = r.stdout + r.stderr
-    if r.returncode or re.search(r"\bsorry\b", out):
+    if r.returncode or (not allow_sorry_output and re.search(r"\bsorry\b", out)):
         raise ValueError("Lean semantic check failed:\n" + (out if len(out)<=8000 else out[:4000]+"\n…\n"+out[-4000:]))
     if marker:
         if marker not in out:
@@ -36,14 +54,250 @@ def _run_lean(text, project=None, marker=None, trace=False):
     for line in out.splitlines():
         if "LEANDUET_JSON:" in line:
             raw = line.split("LEANDUET_JSON:", 1)[1]
-            if len(raw.encode()) > MAX_OUTPUT:
+            if len(raw.encode()) > max_output_bytes:
                 raise ValueError("Proof tree exceeds the current inspection limit.")
             result = json.loads(raw)
             if trace:
                 result['bindings'] = [json.loads(line.split('LEANDUET_BINDING:',1)[1])
                                       for line in out.splitlines() if 'LEANDUET_BINDING:' in line]
+            if include_output:
+                result['_leanOutput'] = out
             return result
     raise ValueError("No semantic result was produced.")
+
+
+def _project_module_candidates(relative_path):
+    """Return conventional Lake module names for a project-relative source path.
+
+    Lake's configurable `srcDir` is not represented in the browser's lexical
+    index. `src/` and package-root layouts are common; trying both is safe
+    because module strings are validated before they reach Lean syntax.
+    """
+    path = PurePosixPath(relative_path)
+    without_suffix = str(path.with_suffix(""))
+    candidates = []
+    if path.parts and path.parts[0] == "src" and len(path.parts) > 1:
+        candidates.append(".".join(path.parts[1:]).removesuffix(".lean"))
+    candidates.append(without_suffix.replace("/", "."))
+    result = []
+    for candidate in candidates:
+        if LEAN_MODULE.fullmatch(candidate) and candidate not in result:
+            result.append(candidate)
+    if not result:
+        raise ValueError("Could not derive a Lean module name from this file path.")
+    return result
+
+
+def _mask_project_comments_and_strings(source):
+    """Blank comments and strings so declaration names come from Lean syntax."""
+    chars = list(source)
+    i = 0
+    depth = 0
+    in_string = False
+    in_line_comment = False
+
+    def blank(at):
+        if chars[at] not in "\r\n":
+            chars[at] = " "
+
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if in_line_comment:
+            blank(i)
+            if char == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+        if in_string:
+            blank(i)
+            if char == "\\":
+                if i + 1 < len(source):
+                    blank(i + 1)
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+            i += 1
+            continue
+        if depth:
+            if char == "/" and nxt == "-":
+                blank(i); blank(i + 1); depth += 1; i += 2
+                continue
+            if char == "-" and nxt == "/":
+                blank(i); blank(i + 1); depth -= 1; i += 2
+                continue
+            blank(i); i += 1
+            continue
+        if char == "-" and nxt == "-":
+            blank(i); blank(i + 1); in_line_comment = True; i += 2
+            continue
+        if char == "/" and nxt == "-":
+            blank(i); blank(i + 1); depth = 1; i += 2
+            continue
+        if char == '"':
+            blank(i); in_string = True; i += 1
+            continue
+        i += 1
+    return "".join(chars)
+
+
+def _project_declaration_names(source):
+    """Mirror the browser's namespace-qualified names for theorem declarations."""
+    masked = _mask_project_comments_and_strings(source)
+    events = []
+    for match in PROJECT_SCOPE.finditer(masked):
+        events.append((match.start(), "scope", match.group(1), match.group(2), None))
+    for match in PROJECT_DECLARATION.finditer(masked):
+        events.append((match.start(), "declaration", None, match.group(2), match.group(1)))
+    events.sort(key=lambda event: event[0])
+    scopes = []
+    names = []
+    for _, kind, operation, name, modifiers in events:
+        if kind == "scope":
+            if operation == "namespace":
+                scopes.append(name)
+            else:
+                found = next((index for index in range(len(scopes) - 1, -1, -1)
+                              if scopes[index] == name or ".".join(scopes[index:]) == name), -1)
+                if found >= 0:
+                    del scopes[found:]
+            continue
+        if not re.search(r"(?:^|\s)private(?:\s|$)", modifiers):
+            names.append(".".join([*scopes, name]))
+    return names
+
+
+def _build_project_module(project, module):
+    """Build one module and its dependency closure, never the whole project."""
+    if not shutil.which("lake"):
+        raise ValueError("Lake is not available on PATH. Install the project's pinned Lean toolchain.")
+    command = ["lake", "build", "+" + module]
+    try:
+        result = subprocess.run(command, cwd=project, capture_output=True, text=True,
+                                encoding="utf-8", errors="replace", timeout=300, check=False)
+    except subprocess.TimeoutExpired:
+        raise
+    output = result.stdout + result.stderr
+    if result.returncode:
+        detail = output if len(output) <= 8000 else output[:4000] + "\n…\n" + output[-4000:]
+        raise ValueError("Lake could not build selected module " + module + ":\n" + detail)
+
+
+def _read_project_declaration(project, relative_path, declaration, expected_sha256):
+    if project is None:
+        raise ValueError("Start the local server with --project /path/to/project to inspect imported declarations.")
+    if not isinstance(relative_path, str) or len(relative_path) > 512 or "\\" in relative_path or "\x00" in relative_path:
+        raise ValueError("Project source path must be a normalized relative .lean path.")
+    pure = PurePosixPath(relative_path)
+    if str(pure) != relative_path or pure.is_absolute() or not pure.parts or any(part in {"", ".", ".."} for part in pure.parts) or pure.suffix != ".lean":
+        raise ValueError("Project source path must be a normalized relative .lean path.")
+    if not isinstance(declaration, str) or len(declaration) > 512 or not LEAN_DECLARATION.fullmatch(declaration):
+        raise ValueError("Declaration must be a fully qualified Lean identifier.")
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256):
+        raise ValueError("A SHA-256 digest for the selected source file is required.")
+
+    root = Path(project).resolve(strict=True)
+    try:
+        target = (root / Path(*pure.parts)).resolve(strict=True)
+    except OSError as exc:
+        raise ValueError("Selected Lean source file does not exist in the configured project.") from exc
+    try:
+        target.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("Selected source resolves outside the configured Lean project.") from exc
+    if not target.is_file():
+        raise ValueError("Selected project source is not a regular file.")
+    if target.stat().st_size > 8 * 1024 * 1024:
+        raise ValueError("Selected source exceeds the 8 MiB declaration extraction limit.")
+    source = target.read_bytes()
+    actual_sha256 = hashlib.sha256(source).hexdigest()
+    if actual_sha256.lower() != expected_sha256.lower():
+        raise ProjectSourceMismatch("The browser-selected project file does not match the local --project file. Open the same project folder in both places.")
+    decoded = source.decode("utf-8", errors="strict")
+    matching_declarations = _project_declaration_names(decoded)
+    if declaration not in matching_declarations:
+        same_basename = declaration.split(".")[-1] in {name.split(".")[-1] for name in matching_declarations}
+        if same_basename:
+            raise ValueError("The selected theorem's namespace-qualified name does not match this source file.")
+        private_match = any(
+            declaration.split(".")[-1] == match.group(2).split(".")[-1]
+            and "private" in match.group(1).split()
+            for match in PROJECT_DECLARATION.finditer(_mask_project_comments_and_strings(decoded))
+        )
+        if private_match:
+            raise ValueError("Private theorem names are file-local and cannot be imported by this reader yet.")
+        raise ValueError("The selected file does not contain the requested theorem or lemma name.")
+    return target, source, _project_module_candidates(relative_path)
+
+
+class ProjectSourceMismatch(ValueError):
+    """The browser's selected file differs from the configured local project."""
+
+
+def extract_project_declaration(project, relative_path, declaration, expected_sha256):
+    """Read one imported theorem through the configured Lake environment.
+
+    Only the configured local project is read. Browser-supplied source is
+    never evaluated. The returned proof tree is generated from Lean's
+    elaborated theorem value, and its transitive axioms are audited separately.
+    """
+    target, _, modules = _read_project_declaration(project, relative_path, declaration, expected_sha256)
+    adapter = _adapter()
+    failures = []
+    for module in modules:
+        if not LEAN_MODULE.fullmatch(module):
+            continue
+        try:
+            _build_project_module(project, module)
+        except ValueError as exc:
+            failures.append(str(exc))
+            if "unknown module" not in str(exc).lower() and "unknown target" not in str(exc).lower():
+                raise
+            continue
+        current_sha256 = hashlib.sha256(target.read_bytes()).hexdigest()
+        if current_sha256.lower() != expected_sha256.lower():
+            raise ProjectSourceMismatch("The selected source changed while Lake was building it. Reopen the folder and retry.")
+        text = "import Lean\nimport " + module + "\n\n" + adapter + \
+            "\n#duet_extract_fast " + declaration + "\n#print axioms " + declaration + "\n"
+        try:
+            result = _run_lean(text, project, allow_sorry_output=True, include_output=True,
+                               timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
+            current_sha256 = hashlib.sha256(target.read_bytes()).hexdigest()
+            if current_sha256.lower() != expected_sha256.lower():
+                raise ProjectSourceMismatch("The selected source changed during Lean inspection. Reopen the folder and retry.")
+            output = result.pop("_leanOutput", "")
+            audits = [match for match in AXIOM_LINE.finditer(output)
+                      if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
+            if len(audits) != 1:
+                audit_output = "\n".join(
+                    line.strip() for line in output.splitlines() if "axiom" in line.lower()
+                )[-1000:]
+                raise ValueError(
+                    f"Lean extracted {declaration} but did not emit exactly one transitive axiom audit. "
+                    f"Axiom output: {audit_output or '<none>'}"
+                )
+            raw_axioms = audits[0].group(2)
+            axioms = [item.strip() for item in raw_axioms.split(",") if item.strip()] if raw_axioms else []
+            has_sorry = "sorryAx" in axioms
+            result["proofStatus"] = (
+                "contains_sorryAx" if has_sorry
+                else "lean_checked_with_axioms" if axioms
+                else "lean_checked_no_axioms"
+            )
+            result["axioms"] = axioms
+            result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
+            result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
+            return result
+        except ValueError as exc:
+            failures.append(str(exc))
+            # Only try another conventional module name when Lean failed to
+            # resolve/import the candidate; proof extraction errors should be
+            # reported as-is rather than hidden behind another import attempt.
+            message = str(exc)
+            if "unknown module" not in message.lower() and "failed to import" not in message.lower() and "unknown identifier" not in message.lower():
+                raise
+    raise ValueError("Could not import the selected project file. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
 def _adapter():
     return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +

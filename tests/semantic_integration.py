@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from semantic import extract, infer_chain
+from semantic import extract, infer_chain, factor_preview
 source = """theorem composition (P Q R : Prop) (hpq : P → Q) (hqr : Q → R) : P → R := by
   intro hp
   exact hqr (hpq hp)
@@ -31,6 +31,34 @@ ex_falso_source = """theorem intuitionistic_contradiction_elimination (P Q : Pro
 ex_falso_result=extract(ex_falso_source)
 assert ex_falso_result["declaration"]=="intuitionistic_contradiction_elimination",ex_falso_result
 print("Lean independently elaborated negation elimination and subsequent intuitionistic ex falso")
+
+# Proposition-valued `have` is represented by Lean's `letFun` application,
+# while the reader exposes its continuation as a virtual local-scope node.
+local_lemma_source = """theorem local_lemma_path_demo (Q R : Prop) (hq : Q) (gr : Q → R) : R := by
+  have localQ : Q := hq
+  exact gr localQ
+"""
+local_lemma_tree = extract(local_lemma_source)["tree"]
+local_lemma_nodes = list(walk(local_lemma_tree))
+local_lemma_target = next(
+    node for node in local_lemma_nodes
+    if node.get("kind") == "apply" and node.get("reference", "").endswith("gr")
+)
+assert any(node.get("kind") == "let" and node.get("binder") == "localQ"
+           for node in local_lemma_nodes), local_lemma_nodes
+local_lemma_steps = [
+    {"kind":"local-lemma", "name":"localQ2", "type":"Q", "subgoals":[
+        {"id":"proof", "goal":"Q", "steps":[{"kind":"conclude", "type":"Q", "application":"hq"}]}
+    ]},
+    {"kind":"conclude", "type":"R", "application":"gr localQ2"},
+]
+local_lemma_result = infer_chain(local_lemma_source, local_lemma_target["path"], local_lemma_steps)
+assert local_lemma_result["status"] == "inferred", local_lemma_result
+assert "have localQ2 : Q := by" in local_lemma_result["term"], local_lemma_result
+local_lemma_factor = factor_preview(local_lemma_source, local_lemma_target["path"])
+assert local_lemma_factor["standaloneChecked"] and local_lemma_factor["lemmaShapePreserved"], local_lemma_factor
+print("Lean rebuilt and factored a local lemma through its virtual let-body source path")
+
 # Negation introduction is intuitionistic: assume P and close False using a
 # supplied P -> False premise; the generated term contains no classical axiom.
 negation_source = "theorem structured_negation_intro : ∀ P : Prop, ¬ P → ¬ P := by\n  intro P h\n  exact h"

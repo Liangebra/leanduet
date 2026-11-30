@@ -94,6 +94,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=MAX_BODY: raise ValueError('Invalid request size.')
             data=json.loads(self.rfile.read(n))
+            if self.path=='/api/project-extract':
+                return self.send_json(200,semantic.extract_project_declaration(
+                    self.project,data.get('path'),data.get('declaration'),data.get('sha256')))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')
             if self.path=='/api/completion': return self.send_json(200,lean_lsp.complete(source,data.get('line'),data.get('character'),self.project))
@@ -115,6 +118,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if not isinstance(prose,str): raise ValueError('Prose must be text.')
                 return self.send_json(200,ai_request(source,prose,self.path[5:]))
             return self.send_json(404,{'error':'Unknown endpoint.'})
+        except semantic.ProjectSourceMismatch as exc:
+            return self.send_json(409,{'error':str(exc)})
         except (ValueError,TypeError,AttributeError,KeyError,IndexError) as exc:
             return self.send_json(400,{'error':str(exc)})
         except subprocess.TimeoutExpired:

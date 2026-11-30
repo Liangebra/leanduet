@@ -1,56 +1,100 @@
 # Development checkpoint
 
-Updated 2026-11-29 (UTC).
+## Recovery checkpoint (2026-11-30 UTC)
 
-## Current unmerged product work
+PRs #116 and #117 are merged into `main` at `7a1203d3dc17cc0a556ad59199db5b54314ef161`.
+The current open stack is #118 → #119 → #120 → #121. The recovered branch
+heads are #118 `4fddba3`, #119 `8de4ea3`, #120 `45cfcc2`, and #121 `6656702`;
+do not treat the old CI summaries in the PR bodies as current evidence.
 
-Branch `feat/math-document-authoring-20261129` is based on main after PR #115.
-It is not merged yet. This work takes on two first product paths that were
-missing from the earlier single-theorem workbench:
+Exact-head CI for the recorded heads found these regressions:
 
-- The left pane now has a persistent Markdown + LaTeX document model with
-  source, split preview and reading modes, safe MathML rendering for a useful
-  textbook subset, formula-source editing, local workspace persistence and
-  Markdown export. The document is deliberately not treated as a Lean proof.
-  It does not yet translate unrestricted Chinese into Lean. See
-  `docs/MATH_DOCUMENTS.md`.
-- **Open Lean project folder** reads a user-selected folder locally, indexes
-  Lake metadata, declarations and imports, and opens the selected source range
-  read-only. It is a lexical browser, not a Lake loader or Lean verifier. The
-  exact bounds and Riemann-hypothesis sample are recorded in
-  `docs/PROJECT_READER.md`.
-- For the unadapted `leanprover-community/riemann-hypothesis` source snapshot
-  `b18c37e`, the index processed 806 Lean files / 29,725,849 bytes in about
-  2.6 seconds in the local Node runtime. It found 22,413 named declarations,
-  including `riemannHypothesis` and `New.grh`. This measures only source
-  indexing; it is not a build, translation, or proof verification result.
-- The RH project's pinned Mathlib source
-  (`31ce06eaadf4a200c0e1407c5f10953cf606b8f8`) was inspected. Its
-  `compactSpace_generateFrom` is the applicable open-cover Alexander theorem.
-  The nearby `compactSpace_generateFrom_of_compl_mem` requires a generating
-  family closed under complements, which the ordinary product subbasis does
-  not satisfy for arbitrary compact factors. The remaining sample must prove
-  finite-subcover existence by taking coordinate sections of a cover with no
-  finite subcover, applying compactness in each factor, and using choice to
-  assemble a product point. Mathlib's `isCompact_pi_infinite` instead follows
-  the ultrafilter route and is not an acceptable substitute for this sample.
+- #118: Lean extraction, the pinned RH module build/extraction, and Mathlib
+  integration passed, but the browser asserted literal text `Decidable P`.
+  MathML token rendering preserved that label in `aria-label` but did not add
+  visible spacing between adjacent identifier tokens. The browser rendering
+  now inserts a small MathML space for such source gaps and checks the label
+  and rendered spacing.
+- #119: the test expected one InfoTree observation, while Lean correctly
+  exposed three nested observations for `by`, its body, and `exact h`. The
+  UI must retain these distinct source ranges; browser acceptance should select
+  the exact `exact h` observation rather than assert a single row.
+- #120 and #121: later merge commits reverted #118's updated parser for both
+  Lean's nonempty axiom list and its explicit “does not depend on any axioms”
+  output. Re-merge each repaired dependency layer and confirm the parser remains
+  present before advancing the stack.
+- #119's RH run also found a Lean meta-definition error in the inserted InfoTree
+  adapter. The large-project source trace is not accepted until this runs on
+  the pinned RH snapshot and returns byte ranges within the selected source.
 
-Validation so far: `node --test tests/*.test.mjs` passed 370/370; targeted
-Node syntax checks and Python compilation passed. The new Playwright checks for
-formula editing and a selected-folder project flow are in `tests/static_browser.py`,
-but they have not run in this workspace: the Playwright browser download
-returned HTTP 403, the system Chromium wrapper points to a missing binary, and
-the cloud browser could not access the local preview URL. Exact-head GitHub
-Actions is still required for browser acceptance. No end-to-end translation or
-browser screenshot is claimed.
+Next gates: validate #118's browser change locally where possible, commit it to
+the #118 head, and wait for exact-head Tests, Mathlib, and RH extraction. Then
+repair and validate each descendant against the updated parent. Keep imported
+proof-term reading, source InfoTree observations, source-to-term navigation
+candidates, kernel status, and human-judged Chinese narrative fidelity separate.
+For Tychonoff, retain the independent Chinese sample and the Alexander subbasis
+route; the discourse-candidate parser currently produces no Lean code and is
+not an automatic Chinese-to-Lean translator.
 
-Next: obtain exact-head CI for this branch; fix any browser issues; then build
-the RH declaration narration path from Lean's project-aware elaboration data
-and a distinct Tychonoff sample using the open-cover Alexander theorem and
-factor-wise finite-intersection argument.
-Keep generated narrative, explicit source mapping, unresolved obligations and
-kernel status as separate fields. Do not call `isCompact_pi_infinite` to
-pretend the user's proof route has been formalized.
+Local recovery validation on the #118 source layer: Node tests passed 374/374;
+Python unit tests passed 42/42; JavaScript syntax, Python compilation, and
+`git diff --check` passed. This environment has Playwright's Python package but
+no `lake` or Chromium executable, so the end-to-end browser and Lean checks must
+run in GitHub Actions.
+
+Updated 2026-11-30 (UTC).
+
+## Current product state and next work
+
+PR #116 (“Add Markdown authoring and Lean project reader”) merged into `main`
+as `abb965a26a33735e6613c4c076d7bee19f51ec13`. It adds the persistent
+Markdown + LaTeX document model, source/split/reading views, formula-source
+editing, local persistence and Markdown export. It also adds a browser-local
+Lean project index and source navigation. The editor does not yet turn
+unrestricted Chinese prose into Lean.
+
+PR #117 (“Add independent Alexander proof of Tychonoff”) merged as
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. Its exact-head Tests run
+`46263548680` and pinned Mathlib proof run `46263548629` passed. The
+independently written proof uses the open-cover form of Alexander's subbasis
+theorem, factor-wise compactness, and choice. The transitive axiom list is
+`[propext, Classical.choice, Quot.sound]`, with no `sorryAx`. The accompanying
+Chinese document is not a quotation from Zhang Dexue and was not generated
+from the Lean file. See `research/tychonoff/TychonoffAlexander.md` and
+`research/CASE_CORPUS.md`.
+
+The unadapted RH source snapshot `b18c37e` indexes 806 Lean files,
+29,725,849 source bytes, and 22,413 named declarations in about 2.6 seconds
+in the local Node runtime. A Chromium acceptance opens the directory, follows
+the public theorem to `New.grh`, selects its source range, and separately
+flags the legacy `Challenge.lean` declaration containing `sorry`. It does
+not compile the project or produce a complete Chinese proof. The actual
+browser flow is recorded in `research/CASE_CORPUS.md`.
+
+The current follow-up work adds an opt-in, local imported-declaration path:
+build only the selected module, obtain Lean's actual elaborated theorem value,
+render a bounded type-driven reading, resolve visible references to indexed
+source declarations, and report transitive axioms. It also preserves whether
+a binder is an instance and whether a local proof binding has proposition
+type, so a class parameter is not described as “任取” and a `have` result is
+not presented as an arbitrary data `let`. These descriptions remain bounded
+inferences from Lean terms, not recovered tactic intent. The prototype must
+still be tested against selected RH declarations at the pinned project
+revision, and it does not yet provide tactic-to-paragraph source alignment.
+
+Locally, the follow-up branch passes 40 Python tests, 373 Node tests, syntax
+checks, and `git diff --check`; the new Chromium and pinned RH extraction
+workflows still need exact-head CI. Local Chromium and Lean/Lake are not
+available in this workspace, so those acceptance claims must come from the
+remote jobs. No A2/A3 polished proof, free Chinese-to-Lean conversion, or
+Zhang-textbook translation is claimed.
+
+Next: finish exact-head project-reader/extraction CI, inspect the actual
+`riemannHypothesis` and `New.grh` outputs, and record their proof-tree limits,
+axioms, unresolved obligations, and source mapping. Then connect the existing
+Markdown document to partial natural-language candidates and a persistent
+proof-obligation view. Continue to avoid direct use of `isCompact_pi_infinite`
+as a substitute for the independent Alexander proof route.
 
 ## Repository state
 

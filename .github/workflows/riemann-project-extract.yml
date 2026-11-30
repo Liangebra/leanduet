@@ -1,0 +1,41 @@
+name: Riemann project imported-declaration reading
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'semantic.py'
+      - 'server.py'
+      - 'lean/Extract.lean'
+      - 'tests/riemann_project_extract.py'
+      - '.github/workflows/riemann-project-extract.yml'
+permissions:
+  contents: read
+jobs:
+  extract-selected-declarations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 3c4390f22a75b8bb51188586c5d7b42efd908d73
+          path: external/riemann-hypothesis
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the project's pinned Lean toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.37.0-rc1
+      - name: Restore the pinned Mathlib dependency cache
+        working-directory: external/riemann-hypothesis
+        run: lake exe mathlib/cache get
+      - name: Build selected RH modules and Tau Ceti dependencies from source
+        working-directory: external/riemann-hypothesis
+        # Do not use this project's or Tau Ceti's third-party proof caches.
+        # Lake builds Tau Ceti dependencies from their pinned source checkout.
+        run: lake build +Main +New.Reduction.OneSidedBound
+      - name: Extract actual imported proof terms and audit transitive axioms
+        run: python tests/riemann_project_extract.py external/riemann-hypothesis

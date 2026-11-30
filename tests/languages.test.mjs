@@ -43,6 +43,12 @@ test('Urdu pack resolves exact Lean aliases and renders localized rule phrases',
     'by\n  have q := f p\n  exact g q'
   );
 
+  const [instance]=narrate(
+    {kind:'instance',binder:'inst✝',binderType:'[Decidable P]',children:[]},
+    'ur'
+  );
+  assert.match(instance.phrase,/Use the inferred type-class instance/);
+
   const [row]=narrate(
     {kind:'apply',reference:'Eq.symm',type:'P',children:[]},
     'ur'

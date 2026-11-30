@@ -8,8 +8,15 @@ def node (path : String) (editable : Bool) (scope : Array Json) (kind term type 
   Json.mkObj ([("kind", toJson kind), ("term", toJson term), ("type", toJson type),
     ("children", Json.arr children), ("path", toJson path), ("editable", toJson editable), ("scope", Json.arr scope)] ++ extra)
 
+def binderTag : BinderInfo → String
+  | .default => "explicit"
+  | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit"
+  | .instImplicit => "instance"
+
 -- Preserve variable occurrences and proof constructors: not definitional equality.
--- Alpha-renaming, binder visibility annotations, and source metadata are ignored.
+-- Alpha-renaming and source metadata are ignored; binder visibility is retained
+-- separately so inferred structures are not narrated as arbitrary objects.
 partial def shape (e : Expr) : Expr :=
   match e with
   | .mdata _ b => shape b
@@ -144,28 +151,48 @@ partial def inspect (e : Expr) (fuel : Nat) (path : String := "root") (suggestio
   match e with
   | .lam n t b bi =>
       let binderType := (← ppExpr t).pretty
-      let kind := if ← isProp t then "assume" else "introduce"
+      let kind := if ← isProp t then "assume" else if bi == .instImplicit then "instance" else "introduce"
       withLocalDecl n bi t fun x => do
         let child ← inspect (b.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
         return node path editable scope kind term typ #[child]
           [("binder", toJson n.toString), ("binderType", toJson binderType),
+            ("binderInfo", toJson (binderTag bi)),
             ("typeShape", toJson typeShape)]
   | .letE n t v b _ =>
       let binderType := (← ppExpr t).pretty
+      let propositionBinding ← isProp t
       let value ← inspect v (fuel - 1) (path ++ "/value") suggestions
       withLetDecl n t v fun x => do
         let body ← inspect (b.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
         return node path editable scope "let" term typ #[value, body]
           [("binder", toJson n.toString), ("binderType", toJson binderType),
+            ("binderInfo", toJson "explicit"),
+            ("propositionBinding", toJson propositionBinding),
             ("typeShape", toJson typeShape)]
   | .app .. =>
-      let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let head := e.getAppFn
+      let args := e.getAppArgs
+      -- Lean elaborates a proposition-valued `have` through `letFun` rather
+      -- than leaving a kernel `.letE`. Recover the local claim from that
+      -- exact encoding so it is not narrated as a new assumption.
+      if let .const name _ := head then
+        if name == `letFun && args.size == 4 then
+          if let .lam binder binderTy body binderInfo := args[3]! then
+            let binderType := (← ppExpr binderTy).pretty
+            let propositionBinding ← isProp binderTy
+            let value ← inspect args[2]! (fuel - 1) (path ++ "/value") suggestions
+            let body ← withLocalDecl binder binderInfo binderTy fun x =>
+              inspect (body.instantiate1 x) (fuel - 1) (path ++ "/body") suggestions
+            return node path editable scope "let" term typ #[value, body]
+              [("binder", toJson binder.toString), ("binderType", toJson binderType),
+                ("binderInfo", toJson (binderTag binderInfo)),
+                ("propositionBinding", toJson propositionBinding),
+                ("typeShape", toJson typeShape)]
+      let alternatives ← if editable && suggestions then localApplications ty else pure #[]
       let headText := (← ppExpr head).pretty
       let headType := (← ppExpr (← inferType head)).pretty
       let mut children := #[]
       let mut omittedProofArguments := 0
-      let args := e.getAppArgs
       for i in [:args.size] do
         let a := args[i]!
         let argPath := path ++ "/arg" ++ toString i
@@ -249,12 +276,33 @@ partial def replaceAt (e : Expr) (path : List String) (stx : Syntax)
           return (.letE n t v (b'.abstract #[x]) nd, ty, old)
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      let (v, ty, old) ← replaceAt args[i]! rest stx (isWitnessArg e.getAppFn i && rest.isEmpty)
-      return (mkAppN e.getAppFn (args.set! i v), ty, old)
+      let replaceArgument : TermElabM (Expr × String × String) := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        let (v, ty, old) ← replaceAt args[i]! rest stx (isWitnessArg e.getAppFn i && rest.isEmpty)
+        return (mkAppN e.getAppFn (args.set! i v), ty, old)
+      -- `have h : P := proof; body` elaborates to `letFun ... proof (fun h => body)`.
+      -- `inspect` presents that kernel application as a mathematical let node,
+      -- so resolve its virtual `value` and `body` paths here as well.
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then do
+              let (value, ty, old) ← replaceAt args[2]! rest stx
+              return (mkAppN e.getAppFn (args.set! 2 value), ty, old)
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x => do
+                let (body', ty, old) ← replaceAt (body.instantiate1 x) rest stx
+                let continuation := .lam binder binderType (body'.abstract #[x]) binderInfo
+                return (mkAppN e.getAppFn (args.set! 3 continuation), ty, old)
+            else replaceArgument
+          | _ => replaceArgument
+        else replaceArgument
+      | _ => replaceArgument
     | _ => throwError "Invalid expression path"
 
 /-- No self-reference, including auxiliary declarations under the theorem name. -/
@@ -355,11 +403,27 @@ partial def withNodeAt {α : Type} (e : Expr) (path : List String)
         withLetDecl n t v fun x => withNodeAt (b.instantiate1 x) rest k
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      withNodeAt args[i]! rest k
+      let traverseArgument : TermElabM α := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        withNodeAt args[i]! rest k
+      -- Keep traversal consistent with the virtual let node emitted by
+      -- `inspect` for proposition-valued `have` declarations.
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then withNodeAt args[2]! rest k
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x =>
+                withNodeAt (body.instantiate1 x) rest k
+            else traverseArgument
+          | _ => traverseArgument
+        else traverseArgument
+      | _ => traverseArgument
     | _ => throwError "Invalid expression path"
 
 
@@ -377,12 +441,6 @@ def encodeLevel : Level → Json
   | .imax u v => Json.arr #[toJson "imax", encodeLevel u, encodeLevel v]
   | .param n => Json.arr #[toJson "param", encodeName n]
   | .mvar _ => Json.arr #[toJson "unresolved"]
-
-def binderTag : BinderInfo → String
-  | .default => "explicit"
-  | .implicit => "implicit"
-  | .strictImplicit => "strictImplicit"
-  | .instImplicit => "instance"
 
 -- A separate on-demand representation, not the bounded explanatory tree.
 -- All kernel constructors are preserved except source metadata; unresolved
@@ -771,12 +829,29 @@ partial def replaceExprAt (e : Expr) (path : List String)
           return .letE n t v (b'.abstract #[x]) nd
       else throwError "Invalid let path"
     | .app .. =>
-      unless p.startsWith "arg" do throwError "Invalid application path"
-      let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
-      unless i < args.size do throwError "Argument index out of bounds"
-      let v ← replaceExprAt args[i]! rest k
-      return mkAppN e.getAppFn (args.set! i v)
+      let replaceArgument : MetaM Expr := do
+        unless p.startsWith "arg" do throwError "Invalid application path"
+        let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
+        unless i < args.size do throwError "Argument index out of bounds"
+        let v ← replaceExprAt args[i]! rest k
+        return mkAppN e.getAppFn (args.set! i v)
+      match e.getAppFn with
+      | .const name _ =>
+        if name == `letFun && args.size == 4 then
+          match args[3]! with
+          | .lam binder binderType body binderInfo =>
+            if p == "value" then
+              return mkAppN e.getAppFn (args.set! 2 (← replaceExprAt args[2]! rest k))
+            else if p == "body" then
+              withLocalDecl binder binderInfo binderType fun x => do
+                let body' ← replaceExprAt (body.instantiate1 x) rest k
+                let continuation := .lam binder binderType (body'.abstract #[x]) binderInfo
+                return mkAppN e.getAppFn (args.set! 3 continuation)
+            else replaceArgument
+          | _ => replaceArgument
+        else replaceArgument
+      | _ => replaceArgument
     | _ => throwError "Invalid expression path"
 
 /-- Build the exact lemma call using local-variable identities. Check its
