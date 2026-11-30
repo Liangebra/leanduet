@@ -1,7 +1,7 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The active stack is
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The dependency stack is
 #118 → #119 → #120 → #121 → #122 → #123. Merge only after exact-head checks
 pass in dependency order.
 
@@ -10,38 +10,34 @@ pass in dependency order.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
   Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
   progress.
-- #120 follow-up `4ee23c6b1603f54b2d28aee04432d209f7cb3d22`: Tests
-  `46420707969` and pinned RH extraction `46420708386` are in progress;
-  Mathlib `46420707880` passed. Prior Tests `46417404240` failed because
-  Outline showed the proof of intermediate claim hq. The repair folds only the
-  have-proof value, retains the claim and continuation, and adds a regression
-  test. Local #120 tree: 384 Node and 47 Python tests passed.
-- #121 restack `97e483e7bca43ab5810edb1230d57ea448255e23`: Tests
-  `46421256825` are in progress. Local #121 tree: 388 Node and 47 Python tests
-  passed.
-- #122 restack `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Tests
-  `46421601925`, Mathlib `46421601062`, and pinned RH extraction `46421600859`
-  are in progress. Local #122 tree: 388 Node and 56 Python tests passed.
-- #123 complete-source commit `3104ad2d9dad5edf4e6de27a2b686a4c81256ee9`:
-  the uploaded web/app.mjs blob now matches the validated local Git blob
-  `b8a4eb0e70840f9abbe677265f0e0389a41dff26` at 121,166 bytes. Previous
-  candidate `c0b690f` had a 90,060-byte truncated blob; its Tests run
-  `46421955347` failed the new module syntax test, which caught the incomplete
-  upload. Current Tests `46422707808` and pinned RH extraction `46422707789`
-  are in progress. A checkpoint-only follow-up is being committed; it changes no
-  application code and requires fresh exact-head checks before merge.
+- #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
+  `46423494381`, Mathlib `46423493979`, and pinned RH extraction `46423494151`
+  are in progress. The browser regression now selects the actual proposition-
+  valued local binding node after verifying the outline behavior.
+- #121 head `ac6dd95d7d8b3479a1776cbce723ffcb76c84aee`: Tests
+  `46423759461` is in progress on the new restack; local checks passed 388 Node
+  and 47 Python tests.
+- #122 head `ab33964380aa76babb7d43c3b8ec3ce2325fc4d9`: Tests
+  `46423956453`, Mathlib `46423956434`, and pinned RH extraction `46423956459`
+  are in progress. Local checks passed 388 Node and 56 Python tests.
+- #123 prior head `b97222ef873973f6e6fadde49ee378eddbb177ba` contains the
+  complete verified 121,166-byte web/app.mjs blob
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Its tests
+  `46423054211` and pinned RH extraction `46423054255` belong to the older
+  browser assertion. This local branch is restacked on #122 `ab339643`; fresh
+  exact-head browser and RH runs must be checked after publication.
 
-Local integration checks on the complete source: 389 Node tests and 70 Python
-tests passed; Python compilation, all web-module syntax checks, and `git diff
---check` passed. Local Lean/Lake and Chromium are unavailable. No AI provider is
-configured, so no actual RH narrative has been generated and reviewed for
-fidelity. The Tychonoff browser test still exercises honest no-candidate
-handling; it is not successful Chinese-to-Lean formalization and does not use
-Zhang Dexue's text. Source coverage, proof-term extraction, Lean checking, and
-prose fidelity remain separate acceptance results.
+The current local #123 integration source passed 389 Node tests and 70 Python
+tests, Python compilation, all web-module syntax checks, and `git diff --check`.
+Local Lean/Lake and Chromium are unavailable. No AI provider is configured,
+so no actual RH narrative has been generated and reviewed for fidelity. The
+Tychonoff browser fixture still checks honest no-candidate handling using
+independently written prose; it neither formalizes Zhang Dexue's text nor
+claims successful Chinese-to-Lean translation. Source coverage, proof-term
+extraction, Lean checking, and prose fidelity remain separate results.
 
-Next: wait for exact-head browser and pinned RH results on the latest checkpoint
-commit, then continue both real-use scenarios.
+Next: publish #123 on the refreshed #122 branch, inspect its exact-head CI,
+then continue both real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
