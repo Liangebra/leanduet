@@ -1,7 +1,7 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open dependency stack is
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The dependency stack is
 #118 → #119 → #120 → #121 → #122 → #123. Merge only after each exact-head
 check passes in dependency order.
 
@@ -10,35 +10,34 @@ check passes in dependency order.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
   Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
   progress.
-- #120 follow-up head `4ee23c6b1603f54b2d28aee04432d209f7cb3d22`: Tests
-  `46420707969`, Mathlib `46420707880`, and pinned RH extraction `46420708386`
-  are running. Its prior Tests run `46417404240` failed in `browser_smoke.py`:
-  Outline left the proof of the local claim hq visible. The fix restores folding
-  of a proposition-valued have proof while retaining the claim and continuation,
-  with a dedicated regression test. Local #120 tree: 384 Node tests and 47
-  Python tests passed; Python compilation and whitespace checks passed.
-- #121 previous head `0a774662a5c8aeef8d20dc93be282de62f60cc77` had Tests
-  `46417749040` running. This branch is restacked on #120 follow-up
-  `4ee23c6...`; fresh exact-head checks are required after publication.
-- #122 previous head `9c20b83dfbcdfe8ee4c9b9470f5ecf631d01b7a2`: Mathlib
-  `46417964881` passed; Tests `46417964866` and pinned RH extraction
-  `46417964936` remain in progress. Restack after #121 is updated.
-- #123 previous head `0cacd18cadf2bc2af9424ec83abf89bc395ba75a`: Tests
-  `46415207129` failed before browser interaction because output-truncation text
-  and a truncated source block were inserted into `web/app.mjs`. The local
-  repair restores the missing block and adds a Node syntax check for every
-  web module. Publish it after #122 is updated and run exact-head browser and
-  RH checks.
+- #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
+  `46423494381`, Mathlib `46423493979`, and pinned RH extraction `46423494151`
+  are in progress. The previous test run failed first on outline folding, then
+  on a stale selector expecting “Apply letFun”; the browser test now selects
+  the actual “Establish local binding localQ” node.
+- #121 previous head `97e483e7bca43ab5810edb1230d57ea448255e23` is being
+  restacked on the #120 browser assertion fix; its current exact-head run
+  `46421256825` still belongs to the old branch tip.
+- #122 previous head `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3` has Mathlib
+  `46421601062` passed; Tests `46421601925` and pinned RH extraction
+  `46421600859` are on the old stack and will be superseded.
+- #123 previous head `b97222ef873973f6e6fadde49ee378eddbb177ba` contains the
+  verified full app.mjs blob `b8a4eb0e70840f9abbe677265f0e0389a41dff26`.
+  Tests `46423054211` and pinned RH extraction `46423054255` run on the old
+  #120 browser selector; restack it after #122 is updated.
 
-The actual RH narrative has not yet been generated and reviewed for fidelity.
-The Tychonoff browser acceptance still exercises honest no-candidate handling;
-it is not successful Chinese-to-Lean formalization and does not use Zhang
-Dexue's text. Source coverage, proof-term extraction, Lean checking, and prose
-fidelity remain separate acceptance results.
+Local #121 checks: 388 Node tests and 47 Python tests passed; browser_smoke.py
+compilation and `git diff --check` passed. The final #123 integration tree also
+passed 389 Node tests, 70 Python tests, Python compilation, and all web-module
+syntax checks. Local Lean/Lake and Chromium are unavailable. No AI provider is
+configured, so there is no reviewed RH Chinese narrative or successful
+Chinese-to-Lean Tychonoff conversion. The current Tychonoff browser fixture
+checks honest no-candidate handling and uses independently written prose, not
+Zhang Dexue's textbook text.
 
-Next: publish and validate the #121 restack on #120's outline repair, then
-restack #122 and #123 in order. Continue the RH reading and ordinary-Chinese
-Tychonoff authoring scenarios after the dependency stack is healthy.
+Next: publish and validate the #121 restack, then refresh #122 and #123 in
+order. Keep proof extraction, Lean checking, and Chinese prose fidelity as
+separate acceptance results.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
