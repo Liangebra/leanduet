@@ -284,6 +284,21 @@ partial def replaceAt (e : Expr) (path : List String) (stx : Syntax)
           return (.letE n t v (b'.abstract #[x]) nd, ty, old)
       else throwError "Invalid let path"
     | .app .. =>
+      if (← propositionLetParts? e).isSome then
+        let args := e.getAppArgs
+        if p == "value" then
+          let valueIndex := args.size - 2
+          let (value, ty, old) ← replaceAt args[valueIndex]! rest stx
+          return (mkAppN e.getAppFn (args.set! valueIndex value), ty, old)
+        else if p == "body" then
+          let .lam binder binderType body binderInfo := args[args.size - 1]! |
+            throwError "Malformed proposition-valued letFun binding"
+          let value := args[args.size - 2]!
+          withLetDecl binder binderType value fun x => do
+            let (body', ty, old) ← replaceAt (body.instantiate1 x) rest stx
+            let lambda' := .lam binder binderType (body'.abstract #[x]) binderInfo
+            return (mkAppN e.getAppFn (args.set! (args.size - 1) lambda'), ty, old)
+        else throwError "Invalid local proof binding path"
       unless p.startsWith "arg" do throwError "Invalid application path"
       let some i := (String.mk (p.toList.drop 3)).toNat? | throwError "Invalid argument index"
       let args := e.getAppArgs
