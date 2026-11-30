@@ -168,7 +168,7 @@ private def traceTacticJson (fileMap : FileMap) (ctx? : Option ContextInfo)
       else Json.null)
   ]
 
-private meta partial def collectTacticTrace (fileMap : FileMap) (tree : InfoTree)
+meta partial def collectTacticTrace (fileMap : FileMap) (tree : InfoTree)
     (ctx? : Option ContextInfo := none) : IO (Array Json) := do
   match tree with
   | .hole _ => return #[]
