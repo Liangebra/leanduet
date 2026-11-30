@@ -4,16 +4,19 @@
 
 PRs #116 and #117 are merged into `main` at
 `7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open stack is #118 → #119 →
-#120 → #121. Remote heads: #118 `576fe57`, #119 `bc18904`, #120 `45cfcc2`,
-and #121 `6656702`. The #120 worktree has a resolved local merge of current
-#119 (`bc18904`) into #120 (`45cfcc2`), plus the axiom-audit repair described
-below; publish this tree after a final content/status check.
+#120 → #121. Active branches: `feat/project-proof-extraction-20261129`,
+`feat/project-source-trace-20261129`, `feat/math-document-discourse-20261129`,
+and `feat/proof-trace-candidates-20261129`. #119's source UI repair is now
+published; #120 is being restacked on it while preserving its discourse
+analyzer and the axiom-audit repair.
 
-Exact-head checks are still pending for #118 `576fe57`: Tests `46386554634`
-and pinned RH extraction `46386554671` are running; Mathlib `46386554794`
-passed. For #119 `bc18904`, Tests `46387477305`, Mathlib `46387477364`, and
-pinned RH extraction `46387477276` are running. Do not use older CI summaries
-in PR descriptions as current evidence.
+Latest exact-head checks: #118 Tests `46386554634` and pinned RH extraction
+`46386554671` are running; Mathlib `46386554794` passed. #119 Tests
+`46390238340`, Mathlib `46390238381`, and pinned RH extraction `46390238315`
+are running on the restored UI head. The published #120 checks from before the
+restack are superseded. #121's earlier Tests run `46296737666` failed because
+its parent stack lost the “does not depend on any axioms” audit parser; the
+parser is restored in #120 and #121 still needs a refreshed parent and new CI.
 
 Recovered failures and fixes:
 
@@ -31,25 +34,29 @@ Recovered failures and fixes:
   source and adds `meta` for a selected project toolchain from 4.22 onward.
   An earlier remote commit also contained a truncated `semantic.py`; the full
   file was restored and passed Python syntax and unit checks.
-- #120: the old stack had reverted #118's axiom-output parser and omitted
-  source-trace/browser fixes. The local merged tree now carries current #119,
-  parses both nonempty axiom lists and Lean's explicit “does not depend on any
-  axioms” result, normalizes `_root_`-qualified names, and classifies the empty
-  list as `lean_checked_no_axioms`. Regression tests cover these forms. #121
-  still needs to be refreshed after #120 is published and its checks pass.
+- A later stack merge silently dropped the source-trace UI while retaining its
+  backend and browser assertions. #119 now restores the trace button and panel,
+  preserves #118's MathML spacing repair, and is under a fresh fixture-browser
+  run.
+- #120's first restack restored axiom output parsing for nonempty axiom lists
+  and Lean's explicit “does not depend on any axioms” result, normalizes
+  `_root_`-qualified names, and reports empty lists as
+  `lean_checked_no_axioms`. Regression tests cover all three cases. Its new
+  front-end merge must retain the restored #119 trace UI.
 
-Local validation on the resolved #120 tree: Node tests 383/383, Python unit
-tests 47/47, Python compilation, JavaScript syntax, and `git diff --check` pass.
-This environment has no Lean/Lake or Chromium executable; exact-head GitHub
-Actions remains required for the Lean adapters, real RH project, and browser.
+Local validation before the latest app merge: #119 Node tests 374/374 and
+Python tests 47/47 passed; #120 Node tests 383/383 and Python tests 47/47
+passed. This environment has no Lean/Lake or Chromium executable; GitHub
+Actions must verify the source trace, actual RH build, and browser behavior on
+the new heads.
 
-Next: verify #118/#119 exact-head checks, publish the already locally validated
-#120 merge tree and wait for its own browser, Mathlib, and pinned RH checks,
-then refresh #121. Merge each layer only after its own checks pass. Keep
-project indexing, actual proof-term extraction, source InfoTree
-observations, axiom audit, semantic narration, and human-judged Chinese fidelity
-distinct. For Tychonoff, retain the independent Chinese sample and the
-Alexander subbasis proof; the discourse parser still generates no Lean code.
+Next: finish and review #118/#119 checks, run the combined #120 tree locally,
+publish it, then merge #120 into #121 and resolve its frontend integration.
+Merge each layer only after its browser, Mathlib, and pinned RH checks pass.
+Keep project indexing, actual proof-term extraction, InfoTree observations,
+axiom audit, semantic narration, and human-reviewed Chinese fidelity distinct.
+For Tychonoff, retain the independent Chinese sample and the Alexander
+subbasis proof; the discourse parser still generates no Lean code.
 
 Updated 2026-11-30 (UTC).
 
