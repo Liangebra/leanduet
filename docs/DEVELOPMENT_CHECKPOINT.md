@@ -11,38 +11,37 @@ pass in dependency order.
   Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
   progress.
 - #120 follow-up `4ee23c6b1603f54b2d28aee04432d209f7cb3d22`: Tests
-  `46420707969`, Mathlib `46420707880`, and pinned RH extraction `46420708386`
-  are in progress. Prior Tests `46417404240` failed because Outline showed the
-  proof of intermediate claim hq. The fix folds only that have-proof value,
-  retains the claim and continuation, and adds a regression test. Local #120
-  tree: 384 Node and 47 Python tests passed.
-- #121 restack `97e483e7bca43ab5810edb1230d57ea448255e23` includes the #120
-  outline repair; Tests `46421256825` is in progress. Local #121 tree: 388 Node
-  and 47 Python tests passed.
-- #122 restack `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3` is on #121's new
-  head; Tests `46421601925`, Mathlib `46421601062`, and pinned RH extraction
-  `46421600859` are in progress. Local #122 tree: 388 Node and 56 Python tests
+  `46420707969` and pinned RH extraction `46420708386` are in progress;
+  Mathlib `46420707880` passed. Prior Tests `46417404240` failed because
+  Outline showed the proof of intermediate claim hq. The repair folds only the
+  have-proof value, retains the claim and continuation, and adds a regression
+  test. Local #120 tree: 384 Node and 47 Python tests passed.
+- #121 restack `97e483e7bca43ab5810edb1230d57ea448255e23`: Tests
+  `46421256825` are in progress. Local #121 tree: 388 Node and 47 Python tests
   passed.
-- #123 published head `0cacd18cadf2bc2af9424ec83abf89bc395ba75a`: Tests
-  `46415207129` failed before browser interaction because transcript text and a
-  truncated block were inserted into web/app.mjs. The source was restored from
-  the clean counterpart; every web module now has a Node syntax check. The
-  updated #123 tree is being restacked on #122 `f7ea7c3`; publish it and wait
-  for fresh exact-head browser and RH checks.
+- #122 restack `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Tests
+  `46421601925`, Mathlib `46421601062`, and pinned RH extraction `46421600859`
+  are in progress. Local #122 tree: 388 Node and 56 Python tests passed.
+- #123 candidate head `c0b690f9382231fdbffa4885a5ad98d7635360ea`: Runs
+  `46421955347` (Tests) and `46421955255` (pinned RH extraction) were queued.
+  A tree check found that this commit's web/app.mjs blob is 90,060 bytes, while
+  the locally validated file is 121,166 bytes (Git blob `b8a4eb0e70840f9abbe677265f0e0389a41dff26`). This upload is incomplete and must not be
+  treated as a successful repair. The complete local source passes the syntax
+  regression across all web modules; it is being republished with a blob-SHA
+  check before new exact-head CI.
 
-Local checks on the current #123 integration tree: 389 Node tests and 70
+Local integration checks on the complete #123 source: 389 Node tests and 70
 Python tests passed; Python compilation, all web-module syntax checks, and
-git diff --check passed. Local Lean/Lake and Chromium are unavailable. There is
-no configured AI provider, so no actual RH narrative has been generated and
+`git diff --check` passed. Local Lean/Lake and Chromium are unavailable. No AI
+provider is configured, so no actual RH narrative has been generated and
 reviewed for fidelity. The Tychonoff browser test still exercises honest
 no-candidate handling; it is not successful Chinese-to-Lean formalization and
 does not use Zhang Dexue's text. Source coverage, proof-term extraction, Lean
 checking, and prose fidelity remain separate acceptance results.
 
-Next: publish the #123 restack, inspect its exact-head browser and RH results,
-then continue the RH reading and ordinary-Chinese Tychonoff authoring scenarios.
-Do not treat source coverage, a proof-term tree or Lean compilation alone as a
-faithful polished Chinese proof.
+Next: replace the truncated GitHub app.mjs blob with the verified complete
+source, confirm the Git object SHA, and wait for its exact-head browser and RH
+results. Then continue both real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.

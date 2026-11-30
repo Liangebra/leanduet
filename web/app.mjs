@@ -1,27 +1,1104 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíãMüõ:-jZ.¶›­–)Ş³V–×÷'B·'6TÆVâÇ&VæFW$ÆVâÇ&VæFW%&÷6RÇÆå7–æ2Ç6ÖU7FFVÖVçBÇ7FW6VçFVæ6RÇ6VçFVæ6Tg&vÖVçBÄU„ÕÄU7Òg&öÒrâö6÷&RæÖ§2s°¦–×÷'B·&WÆ6U7FWÇ6æ6†÷BÇ&W7F÷&RÆÆ–æU&ævWÒg&öÒrâ÷v÷&·76RæÖ§2s°¦–×÷'B¶V×G”W‡Æ÷&F–öâÆFDö&¦V7BÇWFFTö&¦V7BÇ&VfW&Væ6VDö&¦V7G2ÆW‡Æ÷&F–öäÖ&¶F÷vçÒg&öÒrâöW‡Æ÷&F–öâæÖ§2s°¦–×÷'B¶WF†÷&VDæ'&F—fWÒg&öÒrâöæ'&F—fW2æÖ§2s°¦–×÷'B¶æ'&FRÆ÷WFÆ–æUF‡7Òg&öÒrâ÷G—VBÖæ'&F—fRæÖ§2s°¦–×÷'B·v—FæW75FW&×Òg&öÒrâöFWVæFVçBÖVF—BæÖ§2s°¦–×÷'B¶6öæ6WDÆ&VÇ2Ç'6U'VÆT–çFVçGÒg&öÒrâ÷'VÆRÖ–çFVçBæÖ§2s°¦–×÷'B·fÆ–FFT§VFvÖVçGÒg&öÒrâ÷6VÖçF–2Ö—"æÖ§2s°¦–×÷'B¶6ö×–ÆTf÷&×VÆÒg&öÒrâöÖF‚Öf÷&×VÆæÖ§2s°¦–×÷'B¶6ö×–ÆT6†–âÆ6ö×–ÆTf÷&×VÆ6WVVæ6WÒg&öÒrâ÷&ööbÖ6†–âæÖ§2s°¦–×÷'B¶7&VFTG&gE6W76–öçÒg&öÒrâöæGW&ÂÖG&gBæÖ§2s°¦–×÷'B·&V6öæ6–ÆTG&gD–FVçF—G’ÆÖ–w&FTG&gD6†ö–6W7Òg&öÒrâöG&gBÖ–FVçF—G’æÖ§2s°¦–×÷'B¶f7G4g&öÕ66÷WÒg&öÒrâö6öçFW‡BÖw&ÖÖ"æÖ§2s°¦–×÷'B¶ÆæwVvU6·2Ç&Vv—7FW%6²Æ7W7FöÕ6·2Ç‡&6WÒg&öÒrâöÆæwVvW2æÖ§2s°¦–×÷'B·÷6—F–öäBÆ6ö×ÆWF–öäVF—GÒg&öÒrâö6ö×ÆWF–öâæÖ§2s°¦–×÷'B¶–çFW'&WFF–öç2Ç&æ´–çFW'&WFF–öç2ÆÖW&vT–çFW'&WFF–öç7Òg&öÒrâö–çFW'&WFF–öç2æÖ§2s°¦–×÷'B·v÷&F–ætf÷"ÇWEv÷&F–ærÇ&VGF6…v÷&F–æwÒg&öÒrâ÷v÷&F–æræÖ§2s°¦–×÷'B¶–æFW…&öögÒg&öÒrâ÷&ööbÖ–æFW‚æÖ§2s°¦–×÷'B¶Ö÷VçDVF—F÷'Òg&öÒrâöVF—F÷"æÖ§2s°¦–×÷'B¶Ö÷VçD–çFW&f6WÒg&öÒrâö–çFW&f6RÖÆæwVvRæÖ§2s°¦–×÷'Bµ5D%DU%ôDô5TÔTåBÇ&VæFW$ÖF„Fö7VÖVçGÒg&öÒrâöÖF‚ÖFö7VÖVçBæÖ§2s°¦–×÷'B¶æÇ—¦TÖF„Fö7VÖVçGÒg&öÒrâöÖF‚ÖF—66÷W'6RæÖ§2s°¦–×÷'B¶Æ–vå&ööeG&6WÒg&öÒrâ÷&ööb×G&6RÖÆ–væÖVçBæÖ§2s°¦–×÷'B¶–æFW„ÆVå&ö¦V7BÆf–æDFV6Æ&F–öå&ævWÒg&öÒrâöÆVâ×&ö¦V7BæÖ§2s°¦6öç7BCÖ–CÓæFö7VÖVçBævWDVÆVÖVçD'”–B†–B’ÆÆVãÒB‚vÆVâr’Ç&÷6SÒB‚w&÷6Rr’Ææ÷FW3ÒB‚w&ö×Br“°¦6öç7BÆö6ÃÒ†Æö6F–öâæ†÷7FæÖSÓÓÒs#rãããwÇÆÆö6F–öâæ†÷7FæÖSÓÓÒvÆö6Æ†÷7Br’bbæWrU$Å6V&6…&×2†Æö6F–öâç6V&6‚’æ†2‚vFVÖòr“°¦6öç7B7FF–5&öög3ÖæWrÖ‚“¶ÆWB7FF–5FööÆ6†–ãÒrs°¦ÆWBÆ7EF7F–5G&6SÖçVÆÃ°¦6öç7BV“ÖÖ÷VçD–çFW&f6R‚‚“Óç¶–b‚Æö6Â—6†÷u7FF–4æ'&F—fR‚“¶–b†Æ7EF7F–5G&6R—&VæFW%F7F–5G&6R†Æ7EF7F–5G&6R“·Ò“°¦6öç7B&Vg&W6„VF—F÷#ÖÖ÷VçDVF—F÷"‚“°¦6öç7B´U“ÒvÆVæGVWBçv÷&·76RçcrÅD„TÔSÒvÆVæGVWBçF†VÖRs°¦ÆWBG—VE&ö÷CÖçVÆÂÂ&ööd–æFWƒÖçVÆÂÂF6„æöFSÖçVÆÂÂF6„6æF–FFSÖçVÆÃ°¦ÆWBÆ7EG—VE6÷W&6SÖçVÆÂÆÆ7EG—VE&öf–ÆSÖçVÆÂÆÆ7EG—VEG&VSÖçVÆÂÇ6fUF–ÖW#°¦ÆWBÆ—fUF–ÖW"Æ–çFW'&WEF–ÖW"Æ–çFW'&WEfW'6–öãÓÆ–çFW'&WD'W7“ÖfÇ6RÇG—VD'W7“ÖfÇ6S°¦ÆWB6†V6´vVæW&F–öãÓÆ6†V6´6öçG&öÆÆW#ÖçVÆÃ°¦ÆWBW‡Æ÷&F–öãÖV×G”W‡Æ÷&F–öâ‚’Çv÷&F–æsÕµÓ°¦ÆWBföÆFVEF‡3ÖæWr6WB‚“°¦6öç7BG&gD6†ö–6W3ÖæWrÖ‚“¶ÆWBG&gD6†ö–6UfW'6–öãÓÆG&gD–FVçF—G“ÖçVÆÃ°¦6öç7BG&gE6W76–öãÖ7&VFTG&gE6W76–öâ‚’ÆöffÆ–æU6W76–öãÖ7&VFTG&gE6W76–öâ‚“°¦gVæ7F–öâ6ÆV$G&gD6†ö–6W2‚—¶G&gD6†ö–6W2æ6ÆV"‚“¶G&gD–FVçF—G“ÖçVÆÃ¶G&gD6†ö–6UfW'6–öâ²³·Ğ¦ÆWB—"Æ&6RÇ&WcÓÆæ÷FW5&WcÓÆ6æF–FFSÖçVÆÂÆæ'&F—fSÖçVÆÂÇF–ÖW"Ç6VÆV7FVCÖçVÆÂÆæÖSÒw&ööbrÆW†×ÆT–æFWƒÖçVÆÂÇf–WsÒw&VF–ærs°¦ÆWBÖF„f÷&×VÆ6VÆV7F–öãÖçVÆÂÇWFF–ætÖF„f÷&×VÆÖfÇ6RÆÖF„f÷&ÖÆ—¦F–öävVæW&F–öãÓÆÖF„f÷&ÖÆ—¦F–öå6÷W&6U6æ6†÷CÒrrÆÖF„f÷&ÖÆ—¦F–öå&W7VÇCÖçVÆÂÆÖF„f÷&ÖÆ—¦F–öäVF—DæÖW3ÕµÒÆÖF„f÷&ÖÆ—¦F–öäVF—E6÷W&6SÒrs°¦ÆWB&ö¦V7D–æFWƒÖçVÆÂÇ&ö¦V7DFV6Æ&F–öç4'”æÖSÖæWrÖ‚’Ç&ö¦V7D÷&–v–ãÖçVÆÂÇ&ö¦V7D7F—fSÖfÇ6RÇ&ö¦V7E6VÆV7F–öãÖçVÆÂÇ&ö¦V7DvVæW&F–öãÓÇ&ö¦V7DW‡G&7FVCÖçVÆÂÇ&ö¦V7E6÷W&6UG&6SÖçVÆÃ°¦6öç7B6ÆVãÒ‚“ÓæÆVâçfÇVSÓÓÖ&6RæÆVâbg&÷6RçfÇVSÓÓÖ&6Rç&÷6S°¦6öç7B7FFSÒ†–BÆÆ&VÂÆ¶–æCÒrr“Óç²B†–B’çFW‡D6öçFVçCÖÆ&VÃ²B†–B’æFF6WBç7FFSÖ¶–æC·Ó°¦gVæ7F–öâæ÷F–6R‡2ÆW'&÷#ÖfÇ6R—²B‚væ÷F–6Rr’çFW‡D6öçFVçC×3²B‚væ÷F–6Rr’æ6Æ74Æ—7BçFövvÆR‚vW'&÷"rÆW'&÷"“·Ğ¦gVæ7F–öâW'6—7B‚—¶6ÆV%F–ÖV÷WB‡6fUF–ÖW"“·G'—¶Æö6Å7F÷&vRç6WD—FVÒ„´U’Ä¥4ôâç7G&–æv–g’‡6æ6†÷B†&6RÇ¶ÆVã¦ÆVâçfÇVRÇ&÷6S§&÷6RçfÇVWÒÆæ÷FW2çfÇVRÆæÖRÆW‡Æ÷&F–öâÇv÷&F–ærÂB‚vÖF„Fö7VÖVçBr’çfÇVR’’“·7FFR‚w6fU7FFRrÂu6fVBÆö6ÆÇ’rÂw72r“·Ö6F6‡·7FFR‚w6fU7FFRrÂtæ÷B6fVBrÂvF—'G’r“·×Ğ¦gVæ7F–öâW'6—7E6ööâ‚—¶6ÆV%F–ÖV÷WB‡6fUF–ÖW"“·6fUF–ÖW#×6WEF–ÖV÷WB‡W'6—7BÃc“·Ğ§v–æF÷ræFDWfVçDÆ—7FVæW"‚wvV†–FRrÂ‚“Óç¶–b†&6R—W'6—7B‚“·Ò“°¦gVæ7F–öâ–çfÆ–FFR‡·&WF–å&VF–æsÖfÇ6WÓ×·Ò—·&Wb²³¶–b†6†V6´6öçG&öÆÆW"—¶6†V6´vVæW&F–öâ²³¶6†V6´6öçG&öÆÆW"æ&÷'B‚“¶6†V6´6öçG&öÆÆW#ÖçVÆÃ²B‚v6†V6²r’æF—6&ÆVCÖfÇ6S·Ö6ÆV%F–ÖV÷WB†Æ—fUF–ÖW"“¶6ÆV%F–ÖV÷WB†–çFW'&WEF–ÖW"“¶–çFW'&WEfW'6–öâ²³¶Æ7EF7F–5G&6SÖçVÆÃ²B‚wF7F–5G&6Rr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wG&6U7FGW2r’çFW‡D6öçFVçC×V’çB‚u'VââW‡Æ–6—B6GW&RFò–ç7V7BF†—2&Wf—6–öââr“·G—VE&ö÷CÖçVÆÃ·&ööd–æFWƒÖçVÆÃ¶föÆFVEF‡2æ6ÆV"‚“·F6„æöFSÖçVÆÃ·F6„6æF–FFSÖçVÆÃ²B‚wG—VEF6‚r’æ†–FFVã×G'VS²B‚vÇ•F6‚r’æF—6&ÆVC×G'VS²B‚wF6…&Wf–Wrr’çFW‡D6öçFVçCÒrs¶–b‡&WF–å&VF–ær—²B‚wG—VDæ'&F—fRr’æ6Æ74Æ—7BæFB‚w7FÆU&VF–ærr“²B‚wG—VEG&VRr’æ6Æ74Æ—7BæFB‚w7FÆU&VF–ærr“·ÖVÇ6W²B‚wG—VDæ'&F—fRr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wG—VEG&VRr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wG—VDæ'&F—fRr’æ6Æ74Æ—7Bç&VÖ÷fR‚w7FÆU&VF–ærr“²B‚wG—VEG&VRr’æ6Æ74Æ—7Bç&VÖ÷fR‚w7FÆU&VF–ærr“·ÒB‚v–æf÷&ÖF„÷WGWBr’çFW‡D6öçFVçCÒrs²B‚wG—VE7FGW2r’çFW‡D6öçFVçCÒu&ööb6†ævVB÷"æ÷B–ç7V7FVBâ'VâW‡G&7F–öâf÷"F†—2&Wf—6–öââs¶6æF–FFSÖçVÆÃ¶æ'&F—fSÖçVÆÃ²B‚v66WBr’æF—6&ÆVC×G'VS²B‚wW6Tæ'&F—fRr’æF—6&ÆVC×G'VS²B‚w&÷÷6Âr’çFW‡D6öçFVçCÒtæò&÷÷6Â–WBâs²B‚v÷WGWBr’çFW‡D6öçFVçCÒu'VâF†RÆö6Â6†V6¶W"Fò6VRF–væ÷7F–72f÷"F†—2&Wf—6–öââs·7FFR‚wfW&–g•7FFRrÂtæ÷B6†V6¶VBr“¶–b‚Æö6Â—·7FFR‚wfW&–g•7FFRrÂtÆö6Â6W'fW"&WV—&VBr“²B‚v÷WGWBr’çFW‡D6öçFVçCÒt'&÷w6W"ÖöæÇ’FVÖòâ'Vâ—F†öâ6W'fW"ç’Æö6ÆÇ’f÷"fW&–f–6F–öââs·×Ğ¦gVæ7F–öâF—'G’‚—·7FFR‚vÆVäF—'G’rÆÆVâçfÇVSÓÓÖ&6RæÆVãòu7–æ6VBs¢tVF—FVBrÆÆVâçfÇVSÓÓÖ&6RæÆVãòrs¢vF—'G’r“·7FFR‚w&÷6TF—'G’rÇ&÷6RçfÇVSÓÓÖ&6Rç&÷6Sòu7–æ6VBs¢tVF—FVBrÇ&÷6RçfÇVSÓÓÖ&6Rç&÷6Sòrs¢vF—'G’r“¶wWGFW"‚“¶–b‚Æö6Â—6†÷u7FF–4æ'&F—fR‚“·Ğ¦gVæ7F–öâwWGFW"‚—·&Vg&W6„VF—F÷"‚“²B‚vwWGFW"r’çFW‡D6öçFVçCÖÆVâçfÇVRç7Æ—B‚uÆâr’æÖ‚…òÆ’“Óæ’³’æ¦ö–â‚uÆâr“²B‚vwWGFW"r’ç67&öÆÅF÷ÖÆVâç67&öÆÅF÷²B‚v7W'6÷"r’çFW‡D6öçFVçCÒtÆâr²†ÆVâçfÇVRç6Æ–6RƒÆÆVâç6VÆV7F–öå7F'B’ç7Æ—B‚uÆâr’æÆVæwF‚“·Ğ¦gVæ7F–öâVÆVÖVçB‡FrÇG‡BÆ6Ç2—¶6öç7BSÖFö7VÖVçBæ7&VFTVÆVÖVçB‡Fr“¶–b‡G‡BÓ×VæFVf–æVB–RçFW‡D6öçFVçC×G‡C¶–b†6Ç2–Ræ6Æ74æÖSÖ6Ç3·&WGW&âS·Ğ¦gVæ7F–öâ&VæFW$ÖF„F—66÷W'6R†æÇ—6—2—°¢6öç7BÆ—7CÒB‚vÖF„F—66÷W'6T6æF–FFW2r’Ç7VÖÖ'“ÒB‚vÖF„F—66÷W'6U7VÖÖ'’r“¶Æ—7Bç&WÆ6T6†–ÆG&Vâ‚“°¢6öç7B¶æöFW7ÓÖæÇ—6—2ÆÆ–Ö—CÓc°¢7VÖÖ'’çFW‡D6öçFVçCÖŠønXŠ²G¶æöFW2æÆVæwF‡ÒKŠ®Šë®‹ûx˜~jë^8G¶æÇ—6—2ç7VÖÖ'’æ7VT6÷VçGÒKŠ®Š[.{«ş{J.8G¶æÇ—6—2ç7VÖÖ'’æf÷&×VÆ6÷VçGÒKŠ®XZÎ[ÈşX	˜ûÉ²G¶æÇ—6—2ç7VÖÖ'’çVç&W6öÇfVDö&Æ–vF–öç7Òši[ZÚnK˜XªiÊ®Šz>Xk>8$ÆVâKº>zyIşh‰ûÉ£+rš¨ÎŠøûÉ®iÊ®‹ùŠÎ8"òG¶æöFW2æÆVæwF‡ÒF—66÷W'6R7ç2ÂG¶æÇ—6—2ç7VÖÖ'’æ7VT6÷VçGÒ7W&f6R7VW2ÂG¶æÇ—6—2ç7VÖÖ'’æf÷&×VÆ6÷VçGÒf÷&×VÆ6æF–FFW3²G¶æÇ—6—2ç7VÖÖ'’çVç&W6öÇfVDö&Æ–vF–öç7ÒVç&W6öÇfVBÖF†VÖF–6Âö&Æ–vF–öç2âÆVâvVæW&FVC¢²fW&–f–6F–öã¢æ÷B'Vâæ°¢f÷"†6öç7BæöFRöbæöFW2ç6Æ–6RƒÆÆ–Ö—B’—°¢6öç7B—FVÓÖVÆVÖVçB‚vÆ’rÇVæFVf–æVBÂvÖF„F—66÷W'6T6æF–FFRr“°¢6öç7B§V×ÖVÆVÖVçB‚v'WGFöârÆæöFRæÆ&VÂÂvÖF„F—66÷W'6T§V×r“¶§V×çG—SÒv'WGFöâs°¢§V×çF—FÆSÖæöFRç6÷W&6U&ævRç7F'B²s¢r¶æöFRç6÷W&6U&ævRæVæC°¢§V×æöæ6Æ–6³Ò‚“Óç¶6öç7B6÷W&6SÒB‚vÖF„Fö7VÖVçBr“·6÷W&6Ræfö7W2‚“·6÷W&6Rç6WE6VÆV7F–öå&ævR†æöFRç6÷W&6U&ævRç7F'BÆæöFRç6÷W&6U&ævRæVæB“·Ó°¢—FVÒæVæB†§V×ÆVÆVÖVçB‚w7ârÆæöFRçFW‡BÂvÖF„F—66÷W'6UFW‡Br’“°¢–b†æöFRæ7G2æÆVæwF‚—°¢6öç7B7VW3ÖVÆVÖVçB‚w6ÖÆÂrÆæöFRæ7G2æÖ†7CÓæ7Bæ¶–æCÓÓÒwF†V÷&VÕ÷&VfW&Væ6RwÇÆ7Bæ¶–æCÓÓÒvFVf–æ—F–öå÷&VfW&Væ6RsöG¶7BæÖ&¶W'Ò(i"G¶7BçVW'—ÇÂ~iÊ®Šz>iéwÖ¦7BæÖ&¶W"’æ¦ö–â‚r+rr’ÂvÖF„F—66÷W'6T7VW2r“¶—FVÒæVæB†7VW2“°¢Ğ¢f÷"†6öç7Bf÷&×VÆöbæöFRæf÷&×VÆ2—°¢6öç7B7FGW3Öf÷&×VÆç7FGW3ÓÓÒvW‡&W76–öåö6æF–FFRsò~XZÎ[ÈşŠúŞk9^X	˜ûÈÎ[	®iÊ®Zé®Yè²s¦f÷&×VÆç7FGW3ÓÓÒw&W6VçFF–öåööæÇ’sò~K¸^iJşhÈXZÎ[Èşi‹îzK¢s¢~[Ù>X˜ŞXZÎ[ÈşŠz>iéYšKˆŞiJşhÈs°¢—FVÒæVæB†VÆVÖVçB‚w6ÖÆÂrÆÆFUûÉ¢G¶f÷&×VÆæÆFW‡Ò+rG·7FGW7ÖÂvÖF„F—66÷W'6Tf÷&×VÆr’“°¢–b†f÷&×VÆæÆVä6æF–FFR–—FVÒæVæB†VÆVÖVçB‚w6ÖÆÂrÆÆVâŠ‹ëî[ÈşX	˜ûÈiÊ®Zé®Yè¾ûÈÎKˆŞXiXZ^Xû>Kê~Kº>zûÈûÉ¢G¶f÷&×VÆæÆVä6æF–FFWÒòVçG—VBW‡&W76–öâ6æF–FFS²æ÷B–ç6W'FVB–çFòÆVâ6÷W&6VÂvÖF„F—66÷W'6TÆVä6æF–FFRr’“°¢Ğ¢–b†æöFRæö&Æ–vF–öç2æÆVæwF‚–—FVÒæVæB†VÆVÖVçB‚w6ÖÆÂrÂ~[è^Šz>Xk>ûÉ¢r¶æöFRæö&Æ–vF–öç2æ¦ö–â‚~ûÉ²r’ÂvÖF„F—66÷W'6Tö&Æ–vF–öâr’“°¢Æ—7BæVæB†—FVÒ“°¢Ğ¢–b†æöFW2æÆVæwFƒæÆ–Ö—B–Æ—7BæVæB†VÆVÖVçB‚vÆ’rÆK‹®KùŞhÈ{Én‹ékXyX^ûÈÎK¸^i‹îzK®X˜ÒG¶Æ–Ö—GÒKŠ®x˜~jë^ûÉ¾ZèÎi[Nk©ih~K¸ŞKùŞyY8"ò6†÷v–ærF†Rf—'7BG¶Æ–Ö—GÒ7ç3²F†RgVÆÂFö7VÖVçB&VÖ–ç2–çF7BæÂv†–çBr’“°¢–b‚æöFW2æÆVæwF‚–Æ—7BæVæB†VÆVÖVçB‚vÆ’rÂ~‹é>XZ^išî˜	®KŠŞih~i[ZÚnXù‹ûh‰bÖ&¶F÷vâŠøiˆîYîûÈÎ‹ù˜xÎKÉ®i‹îzK®XúşZé®KØŞy¨N{¹>ièNX	˜8"ò6æF–FFR7G'V7GW&Rv–ÆÂV"†W&R2–÷RG—RârÂv†–çBr’“°§Ğ¦gVæ7F–öâ&Vg&W6„ÖF„Fö7VÖVçB‚—·G'—·&VæFW$ÖF„Fö7VÖVçB‚B‚vÖF…&Wf–Wrr’ÂB‚vÖF„Fö7VÖVçBr’çfÇVRÇ6VÆV7DÖF„f÷&×VÆ“¶6öç7Bf÷&×VÆ3ÒB‚vÖF…&Wf–Wrr’çVW'•6VÆV7F÷$ÆÂ‚u¶FFÖf÷&×VÆÒr’æÆVæwF‚ÆæÇ—6—3ÖæÇ—¦TÖF„Fö7VÖVçB‚B‚vÖF„Fö7VÖVçBr’çfÇVR“·&VæFW$ÖF„F—66÷W'6R†æÇ—6—2“²B‚vÖF„Fö7VÖVçE7FGW2r’çFW‡D6öçFVçCÒ~ŠønXŠ¾X‹r¶f÷&×VÆ2²rKŠ®XZÎ[Èòòr¶f÷&×VÆ2²rf÷&×VÆr²†f÷&×VÆ3ÓÓÓòrs¢w2r’²r–FVçF–f–VB+rr¶æÇ—6—2ç7VÖÖ'’æ7VT6÷VçB²rKŠ®Š[.{«ş{J.8.x+(	ÎyIşh‰ÆVâX	˜(	Ş‹ù¾ŠÎ[ŠnXéşih~iŠ[Ny¨N[Ú.[ÈşXÉnûÉ¾‹ÚÎhÚ.™ÈŠh˜XŞ{ÚâûÈÄÆVâj8iú^KˆŞš¨ÎŠøKŠŞih~XùK¨¾[úZéî[ªn8"ò6Æ–6²f÷&ÖÆ—¦R&÷6Rf÷"6÷W&6RÖÆ–æ¶VB6æF–FFRâs¶–b†ÖF„f÷&ÖÆ—¦F–öå&W7VÇBbbB‚vÖF„Fö7VÖVçBr’çfÇVRÓÖÖF„f÷&ÖÆ—¦F–öå6÷W&6U6æ6†÷B—²B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçCÒ~[znKê~Xéşih~[{.KúîiKûÉ¾Kˆ¾ikX	˜Zû[©N‹è>izx˜iÊÎûÈÎiÚ^k©iŠ[N[{.‹ø~iÉş8.Šû~˜xŞikyIşh‰8"òF†RFö7VÖVçB6†ævVC²&VvVæW&FR&Vf÷&RW6–ærF†W6RÖ–æw2âs²B‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æ†–FFVã×G'VS·×Ğ¢6F6‚†W'&÷"—²B‚vÖF…&Wf–Wrr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚vÖF„F—66÷W'6T6æF–FFW2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚vÖF„F—66÷W'6U7VÖÖ'’r’çFW‡D6öçFVçCÒ~{¹>ièNX	˜KˆŞXúşyJûÉ¢r¶W'&÷"æÖW76vS²B‚vÖF„Fö7VÖVçE7FGW2r’çFW‡D6öçFVçCÒtFö7VÖVçB&Wf–Wr6÷VÆBæ÷B&R&Vg&W6†VC¢r¶W'&÷"æÖW76vS·×Ğ¦gVæ7F–öâ6VÆV7DÖF„f÷&×VÆ‡&ævR—¶ÖF„f÷&×VÆ6VÆV7F–öã×&ævS²B‚vÖF„f÷&×VÆVF—F÷"r’æ†–FFVãÖfÇ6S²B‚vÖF„f÷&×VÆ6÷W&6Rr’çfÇVS×&ævRç6÷W&6S²B‚vÖF„Fö7VÖVçBr’æfö7W2‚“²B‚vÖF„Fö7VÖVçBr’ç6WE6VÆV7F–öå&ævR‡&ævRç7F'BÇ&ævRæVæB“²B‚vÖF„f÷&×VÆ6÷W&6Rr’æfö7W2‚“·Ğ¦gVæ7F–öâVF—DÖF„f÷&×VÆ‡fÇVR—¶–b‚ÖF„f÷&×VÆ6VÆV7F–öâ—&WGW&ã¶6öç7B&ævSÖÖF„f÷&×VÆ6VÆV7F–öâÇ6÷W&6SÒB‚vÖF„Fö7VÖVçBr’çfÇVRÇ&WÆ6VÖVçC×&ævRæ÷Vâ·fÇVR·&ævRæ6Æ÷6S²B‚vÖF„Fö7VÖVçBr’çfÇVS×6÷W&6Rç6Æ–6RƒÇ&ævRç7F'B’·&WÆ6VÖVçB·6÷W&6Rç6Æ–6R‡&ævRæVæB“¶ÖF„f÷&×VÆ6VÆV7F–öã×²ââç&ævRÆVæC§&ævRç7F'B·&WÆ6VÖVçBæÆVæwF‚Æ6öçFVçE7F'C§&ævRç7F'B·&ævRæ÷VâæÆVæwF‚Æ6öçFVçDVæC§&ævRç7F'B·&ævRæ÷VâæÆVæwF‚·fÇVRæÆVæwF‚Ç6÷W&6S§fÇVWÓ·WFF–ætÖF„f÷&×VÆ×G'VS·&Vg&W6„ÖF„Fö7VÖVçB‚“·WFF–ætÖF„f÷&×VÆÖfÇ6S·W'6—7E6ööâ‚“·Ğ¦gVæ7F–öâ6WDÖF„Fö7VÖVçDÖöFR†ÖöFR—²B‚vÖF„Fö7VÖVçEv÷&·76Rr’æFF6WBæÖöFSÖÖöFS¶f÷"†6öç7B¶–BÇfÇVUÒöbµ²vFö7VÖVçE6÷W&6TÖöFRrÂw6÷W&6RuÒÅ²vFö7VÖVçE7Æ—DÖöFRrÂw7Æ—BuÒÅ²vFö7VÖVçE&Wf–WtÖöFRrÂw&Wf–WruÕÒ’B†–B’ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†ÖöFSÓÓ×fÇVR’“·Ğ¦gVæ7F–öâ6WDÖF„Fö7VÖVçE7FGW2‚—·&Vg&W6„ÖF„Fö7VÖVçB‚“·7FFR‚w6fU7FFRrÂtVF—FVBrÂvF—'G’r“·W'6—7E6ööâ‚“·Ğ¦gVæ7F–öâ–æ—DÖF„Fö7VÖVçB‚—¶–b‚B‚vÖF„Fö7VÖVçBr’çfÇVR’B‚vÖF„Fö7VÖVçBr’çfÇVSÕ5D%DU%ôDô5TÔTåC·&Vg&W6„ÖF„Fö7VÖVçB‚“·6WDÖF„Fö7VÖVçDÖöFR‚w7Æ—Br“·Ğ¦gVæ7F–öâ6ö×7DÖF„F—66÷W'6R†æÇ—6—2—·&WGW&â¶f÷&ÖC¦æÇ—6—2æf÷&ÖBÇfW'6–öã¦æÇ—6—2çfW'6–öâÆæöFW3¦æÇ—6—2ææöFW2æÖ†æöFSÓâ‡¶¶–æC¦æöFRæ¶–æBÇFW‡C¦æöFRçFW‡BÇ6÷W&6U&ævS¦æöFRç6÷W&6U&ævRÆ7G3¦æöFRæ7G2æÖ†7CÓâ‡¶¶–æC¦7Bæ¶–æBÆÖ&¶W#¦7BæÖ&¶W"ÇVW'“¦7BçVW'’Æ–çFW'&WFF–öç3¦7Bæ–çFW'&WFF–öç7Ò’’Æf÷&×VÆ3¦æöFRæf÷&×VÆ2æÖ†f÷&×VÆÓâ‡¶ÆFWƒ¦f÷&×VÆæÆFW‚ÆÆVä6æF–FFS¦f÷&×VÆæÆVä6æF–FFRÇ7FGW3¦f÷&×VÆç7FGW7Ò’—Ò’—Ó·Ğ¦gVæ7F–öâ6VÆV7DÖF…6÷W&6U7â‡7â—¶–b‚7â—&WGW&ã·6WEf–Wr‚vFö7VÖVçBr“·6WDÖF„Fö7VÖVçDÖöFR‚w7Æ—Br“¶6öç7Bf–VÆCÒB‚vÖF„Fö7VÖVçBr“¶f–VÆBæfö7W2‚“¶f–VÆBç6WE6VÆV7F–öå&ævR‡7âç7F'BÇ7âæVæB“·Ğ¦gVæ7F–öâÇ”ÖF„f÷&ÖÆ—¦F–öä6æF–FFR‚—¶6öç7B&W7VÇCÖÖF„f÷&ÖÆ—¦F–öå&W7VÇC¶–b‚&W7VÇCòç&VG•FôÆöB—&WGW&ã¶–b‚B‚vÖF„Fö7VÖVçBr’çfÇVRÓÖÖF„f÷&ÖÆ—¦F–öå6÷W&6U6æ6†÷B—²B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçCÒ~ih~j>[{.KúîiKûÉ¾jÚBÆVâX	˜Zû[©N‹è>izx˜iÊÎûÈÎŠû~˜xŞikyIşh‰8"òF†RFö7VÖVçB6†ævVC²&VvVæW&FR&Vf÷&RÆöF–ærâs·&WGW&ã·ÖÆVâçfÇVS×&W7VÇBæ6æF–FFU6÷W&6S¶ÆVâæF—7F6„WfVçB†æWrWfVçB‚v–çWBrÇ¶'V&&ÆW3§G'VWÒ’“¶ÖF„f÷&ÖÆ—¦F–öäVF—DæÖW3Ò‡&W7VÇBæFV6Æ&F–öç7ÇÅµÒ’æÖ†—FVÓÓæ—FVÒææÖR“¶ÖF„f÷&ÖÆ—¦F–öäVF—E6÷W&6SÖÆVâçfÇVS·&W7VÇBæÆ–VEFôVF—F÷#×G'VS²B‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æ†–FFVã×G'VS·7FFR‚wfW&–g•7FFRrÂtæ÷B6†V6¶VB+r’6æF–FFRr“²B‚v÷WGWBr’çFW‡D6öçFVçCÒt’ÖvVæW&FVB6÷W&6RÆöFVBâ&Wf–Wr—BÂF†Vâ6Æ–6²6†V6²–âÆVã²f÷&ÖÆ—¦F–öâvVæW&F–öâF–Bæ÷BW†V7WFRF†—26öFRâs¶æ÷F–6R‚uVçfW&–f–VBÆVâ6æF–FFRÆöFVBâ&Wf–WrF†R6÷W&6R&Vf÷&R'Vææ–ærÆVââr“·&VæFW$ÖF„f÷&ÖÆ—¦F–öâ‡&W7VÇB“·Ğ¦gVæ7F–öâ&VæFW$ÖF„f÷&ÖÆ—¦F–öâ‡&W7VÇB—°¢ÖF„f÷&ÖÆ—¦F–öå&W7VÇC×&W7VÇC²B‚vÖF„f÷&ÖÆ—¦F–öå&W7VÇG2r’æ†–FFVãÖfÇ6S²B‚vÖF„f÷&ÖÆ—¦F–öå&W7VÇG2r’æ÷Vã×G'VS°¢6öç7BfW&–f–6F–öã×&W7VÇBçfW&–f–6F–öçÇÇ·ÒÇ67&VVæ–æs×&W7VÇBç67&VVæ–æwÇÇ·Ó°¢6öç7B7FGW4Æ&VÇ3×¶æ÷Eö6†V6¶VC¢tÆVâ[	®iÊ®‹ùŠÎ8.yIşh‰‹ø~zˆ¾k*iÈhš~ŠÎX	˜Kº>z8"rÆæõö6æF–FFS¢~[Ù>X˜Şizk9^Xúş™Ú‹ÚÎhÚ.K‹¢ÆVâX	˜8"rÇ&V¦V7FVC¦X	˜Š*¾™ÙhzÙ¾™šNûÉ¢G·67&VVæ–ærç&V6öçÇÂ~XÈ^Y
-¾XÚKØŞzÊnh‰nˆz®Z;iˆîXZÎyn8"wÖÇ76VC¢tÆVâhê^Xù~Šú^X	˜8.KÊ˜	.XZÎynŠxÆVâ™Ú.iÛşŠø®ijŞûÉ¾KŠŞih~[úZéî[ªnK¸ŞiÊ®š¨ÎŠø8"rÇ76VE÷v—F…ö†–ö×3¢tÆVâhê^Xù~Šú^X	˜ûÈÎKØnKéŞ‹YnKÊ˜	.XZÎynûÉ¾ŠúnŠxÆVâ™Ú.iÛşŠø®ijŞ8"rÇ76VE÷v—F…÷6÷''”ƒ¢tÆVâhê^Xù~Šú^Kº>zûÈÎKØnKÊ˜	.KéŞ‹YnY
-²6÷''”ûÈÎŠøiˆîK¸ŞiÊ®ZèÎh‰8"rÆf–ÆVC¢tÆVâiÊ®ˆ;Ş{ÉnŠùX	˜ûÉ¾Šø®ijŞKùŞyYYÊ‚ÆVâ™Ú.iÛş8"rÆVF—Eöf–ÆVC¢tÆVâ{ÉnŠù{¹>iéÎXúşyJûÈÎKØnKÊ˜	.XZÎynZêŠêiÊ®ZèÎh‰8"wÓ°¢6öç7BÆVC×67&VVæ–ærç7FGW3ÓÓÒvæõö6æF–FFRs÷7FGW4Æ&VÇ2ææõö6æF–FFS§67&VVæ–ærç7FGW3ÓÓÒw&V¦V7FVBs÷7FGW4Æ&VÇ2ç&V¦V7FVC¢‡7FGW4Æ&VÇ5·fW&–f–6F–öâç7FGW5×ÇÇfW&–f–6F–öâç7FGW7ÇÂ~iÊ®š¨ÎŠør“°¢ÆWB7FGW3ÖG¶ÆVGÒ°¢7FGW2³×&W7VÇBæ6ö×ÆWFU6÷W&6T6÷fW&vSò~Xéşih~x˜~jë^YØ~iÈZû[©N{¹>ièNX	˜8"s§&W7VÇBæÆÅ6÷W&6U7ç466÷VçFVCò~h˜iÈi[ZÚnXéşih~x˜~jë^YØ~[{.Zû[©NX‹X	˜h‰niˆîzîiÊ®Šz>Xk>šûÈÎKØn‹ÚÎhÚ.[	®KˆŞZèÎi[N8"s¢~iÈiÊ®Šz>Xk>h‰niÊ®Šhny¹ny¨NXéşih~x˜~jë^ûÈÎ‹ÚÎhÚ.{¹>iéÎKˆŞZèÎi[N8"s°¢–b‡67&VVæ–ærç7FGW3ÓÓÒvæõö6æF–FFRr—7FGW2³Òri[ZÚnXh^Zë[{.˜	jë^X‰~K‹®iÊ®Šz>Xk>šûÉ¾[znKê~Xéşih~Y(ÎXû>KêrÆVâYØ~KùŞhÈXéşj~8"s°¢VÇ6R–b‡&W7VÇBæÆ–VEFôVF—F÷"—¶–b‡fW&–f–6F–öâç7FGW3ÓÓÒvæ÷Eö6†V6¶VBr—7FGW2³ÒrX	˜[{.‹ÛŞXZ^Xû>Kê~ûÈÎKØn[	®iÊ®˜	®‹ørÆVâj8iú^ûÉ¾KŠŞih~KˆâÆVây¨NŠúŞK˜[úZéî[ªnK¸Ş™Èi[ZÚnZê™ˆ^8"s¶VÇ6R7FGW2³ÒrX	˜[{.‹ÛŞXZ^Xû>Kê~ûÉ¾Šû~{¹>Y‚ÆVâ{ÉnŠùx«nhY(ÎKÊ˜	.XZÎynkˆ^XÙ^™ˆ^Šû¾8.KŠŞih~ŠúŞK˜[úZéî[ªnK¸ŞiÊ®š¨ÎŠø8"s·Ğ¢VÇ6R–b‡&W7VÇBç&VG•FôÆöB—7FGW2³ÒrXû>Kê~XéşiÈ’ÆVâXh^ZëiÊ®iKXªûÉ¾ZHŞjYîXúşi‹î[Èş‹ÛŞXZ^X	˜ûÈÎXhŞx+(	Ä6†V6²–âÆVî(	Ş8"s°¢VÇ6R7FGW2³ÒrXû>Kê~XéşiÈ’ÆVâXh^ZëiÊ®iKXªûÉ¾X	˜Y(Î™ÙhzÙ¾iú^{¹>iéÎyYYÊKˆ¾ik8"s°¢B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçC×7FGW3²B‚vÖF„f÷&ÖÆ—¦F–öäF–væ÷7F–72r’çFW‡D6öçFVçC×67&VVæ–ærç7FGW3ÓÓÒvæõö6æF–FFRsò‡67&VVæ–ærç&V6öçÇÂtæòÆVâ6öFRv2vVæW&FVC²F†R6÷W&6R&VÖ–ç2Væ6†ævVBâr“¢‡fW&–f–6F–öâç7FGW2ÓÒvæ÷Eö6†V6¶VBsò‡fW&–f–6F–öâæ÷WGWGÇÇ67&VVæ–ærç&V6öçÇÂr†æòÆVâF–væ÷7F–72’r“¢‡67&VVæ–ærç&V6öçÇÂtÆVâv2æ÷B'VâGW&–ærvVæW&F–öââW6R6†V6²–âÆVâgFW"&Wf–Wv–æræBÆöF–ærF†R6æF–FFRâr’“²B‚vÖF„f÷&ÖÆ—¦F–öä6æF–FFRr’çFW‡D6öçFVçC×67&VVæ–ærç7FGW3ÓÓÒvæõö6æF–FFRsò~ûÈk*iÈyIşh‰XúşXª‹ÛŞy¨BÆVâKº>zûÉ¾Xéşih~iÊ®KúîiK8.ûÈ’s¢‡&W7VÇBæ6æF–FFU6÷W&6WÇÂrr“°¢6öç7B6÷W&6TæöFW3ÖæWrÖ‚‡&W7VÇBç6÷W&6TæöFW7ÇÅµÒ’æÖ†æöFSÓå¶æöFRæ–BÆæöFUÒ’“°¢6öç7B7FW3ÒB‚vÖF„f÷&ÖÆ—¦F–öå7FW2r“·7FW2ç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7B¶–æFW‚Ç7FWÒöb‡&W7VÇBç7FW7ÇÅµÒ’æVçG&–W2‚’—°¢6öç7B—FVÓÖVÆVÖVçB‚vÆ’rÇVæFVf–æVBÂvÖF„f÷&ÖÆ—¦F–öå7FWr“¶—FVÒæVæB†VÆVÖVçB‚w7G&öærrÆG¶–æFW‚³ÒâG·7FWç&öÆWÒ+rÖöFVÂ–çFW'&WFF–öã²6÷W&6Rf–FVÆ—G’æ÷B6†V6¶VF’“¶—FVÒæVæB†VÆVÖVçB‚w7ârÇ7FWæÖF†VÖF–6ÄW‡ÆæF–öâ’“°¢6öç7BÆ–æ·3ÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂvÖF„f÷&ÖÆ—¦F–öäÆ–æ·2r“°¢f÷"†6öç7B–Böb7FWç6÷W&6TæöFT–G7ÇÅµÒ—¶6öç7BæöFS×6÷W&6TæöFW2ævWB†–B“¶–b‚æöFR–6öçF–çVS¶6öç7BW†6W'CÖæöFRçFW‡BæÆVæwFƒãCCöæöFRçFW‡Bç6Æ–6RƒÃCB’²~(
-bs¦æöFRçFW‡C¶6öç7B§V×ÖVÆVÖVçB‚v'WGFöârÆXéşih~ûÉ¢G¶W†6W'GÖ“¶§V×çG—SÒv'WGFöâs¶§V×æöæ6Æ–6³Ò‚“Óç6VÆV7DÖF…6÷W&6U7â†æöFRç6÷W&6U&ævR“¶Æ–æ·2æVæB†§V×“·Ğ¢6öç7B&ævS×7FWæÆVå&ævS¶–b‡&ævRbg&W7VÇBæÆ–VEFôVF—F÷"—¶6öç7B6öFT§V×ÖVÆVÖVçB‚v'WGFöârÂtÆVâX	˜Kº>z+r‹{>‹ÚÂr“¶6öFT§V×çG—SÒv'WGFöâs¶6öFT§V×æöæ6Æ–6³Ò‚“Óç6VÆV7E&ö¦V7EG&6U&ævR‡&ævR“¶Æ–æ·2æVæB†6öFT§V×“·Ğ¢—FVÒæVæB†Æ–æ·2“·7FW2æVæB†—FVÒ“°¢Ğ¢–b‚‡&W7VÇBç7FW7ÇÅµÒ’æÆVæwF‚bg67&VVæ–ærç7FGW3ÓÓÒvæõö6æF–FFRr—7FW2æVæB†VÆVÖVçB‚vÆ’rÂ~k*iÈXúşXª‹ÛŞy¨BÆVâŠøiˆîjÚ^šªN8.Xéşih~KùŞyYYÊ[znKê~ûÈÎiÊ®Šz>Xk>Xh^ZëŠxKˆ¾ik8"rÂvÖF„f÷&ÖÆ—¦F–öåv&æ–ærr’“°¢6öç7BVç&W6öÇfVCÒB‚vÖF„f÷&ÖÆ—¦F–öåVç&W6öÇfVBr“·Vç&W6öÇfVBç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7B—FVÒöb&W7VÇBçVç&W6öÇfVGÇÅµÒ—¶6öç7BæöFS×6÷W&6TæöFW2ævWB†—FVÒç6÷W&6TæöFT–B“¶6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂvÖF„f÷&ÖÆ—¦F–öå7FWÖF„f÷&ÖÆ—¦F–öåv&æ–ærr“·&÷ræVæB†VÆVÖVçB‚w7ârÆ—FVÒç&V6öâ’“¶–b†æöFR—¶6öç7B§V×ÖVÆVÖVçB‚v'WGFöârÆiú^yÈ¾iÊ®Šz>Xk>Xéşih~ûÉ¢G¶æöFRçFW‡Bç6Æ–6RƒÃS"—Ö“¶§V×çG—SÒv'WGFöâs¶§V×æöæ6Æ–6³Ò‚“Óç6VÆV7DÖF…6÷W&6U7â†æöFRç6÷W&6U&ævR“·&÷ræVæB†§V×“·×Vç&W6öÇfVBæVæB‡&÷r“·Ğ¢B‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æ†–FFVãÒ‡&W7VÇBç&VG•FôÆöBbb&W7VÇBæÆ–VEFôVF—F÷"“°§Ğ¦7–æ2gVæ7F–öâf÷&ÖÆ—¦TÖF„Fö7VÖVçB‚—°¢–b‚Æö6Â—¶æ÷F–6R‚~Y
-şXªiÊÎYË—F†öâ6W'fW"çûÉµG–6†öæöfbzØ’ÖF†Æ–"Zé®yn‹ù™ÈŠhKºRÖF†Æ–"šyºîKÙÎK‹¢ÆVâxêşZ(>8"rÇG'VR“·&WGW&ã·Ğ¢6öç7B6÷W&6SÒB‚vÖF„Fö7VÖVçBr’çfÇVS¶–b‚6÷W&6RçG&–Ò‚’—¶æ÷F–6R‚~XXYÊ[znKê~‹é>XZ^išî˜	®i[ZÚnŠøiˆîXéşih~8"rÇG'VR“²B‚vÖF„Fö7VÖVçBr’æfö7W2‚“·&WGW&ã·Ğ¢–b†æWrFW‡DVæ6öFW"‚’æVæ6öFR‡6÷W&6R’æÆVæwFƒã3"£#B—¶æ÷F–6R‚~XÙ^jÊ‹ÚÎhÚ.iÈZI®iJşhÈ3"¶”"Xéşih~ûÉ¾Šû~Xˆnh‰‹è>[şih~j>8"rÇG'VR“·&WGW&ã·Ğ¢–b‚6öæf—&Ò‚~[nh¨®[Ù>X˜Şi[Nzø~i[ZÚnih~j>Xø®X[nˆz®XªŠønXŠ¾y¨NŠë®‹ûx˜~jë^Xù˜{¹iÊÎYË˜XŞ{Úîy¨B’iÈŞXª8.{¹>iéÎKÉ®j~X{®Xéşih~ˆÈ>Y»NûÈÎKØnyIşh‰‹ø~zˆ¾KˆŞKÉ®‹ùŠÂÆVîûÉ¾Šû~XXZHŞjKº>zûÈÎXhŞXÙ^xºÎ˜hºiŠşY
-nhš~ŠÂÆVâj8iú^8$ÆVâKˆŞKÉ®š¨ÎŠøKŠŞih~Šz>˜x®[úZéî[ªn8.{º~{ºŞY	~ûÉòr’—&WGW&ã°¢ÆWBæÇ—6—3·G'—¶æÇ—6—3ÖæÇ—¦TÖF„Fö7VÖVçB‡6÷W&6R“·Ö6F6‚†W'&÷"—¶æ÷F–6R†W'&÷"æÖW76vRÇG'VR“·&WGW&ã·Ğ¢6öç7BvVæW&F–öãÒ²¶ÖF„f÷&ÖÆ—¦F–öävVæW&F–öâÆ'WGFöãÒB‚vf÷&ÖÆ—¦TÖF„Fö7VÖVçBr“¶'WGFöâæF—6&ÆVC×G'VS²B‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æ†–FFVã×G'VS²B‚vÖF„f÷&ÖÆ—¦F–öå&W7VÇG2r’æ†–FFVãÖfÇ6S²B‚vÖF„f÷&ÖÆ—¦F–öå&W7VÇG2r’æ÷Vã×G'VS²B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçCÒ~jÚ>YÊXˆnié[Ù>X˜ŞXéşih~[›nŠû~k.[ŠniÚ^k©iŠ[Ny¨BÆVâX	˜ûÉ¾h‰X©ş˜:XˆnKˆîiÊ®Šz>Xk>šKÉ®XˆnXŠ¾i‹îzK®(
-n(
-bs°¢G'—°¢6öç7B&W7VÇCÖv—B’‚vÖF‚Öf÷&ÖÆ—¦RrÇ·6÷W&6RÆF—66÷W'6S¦6ö×7DÖF„F—66÷W'6R†æÇ—6—2—Ò“°¢–b†vVæW&F–öâÓÖÖF„f÷&ÖÆ—¦F–öävVæW&F–öçÇÇ6÷W&6RÓÒB‚vÖF„Fö7VÖVçBr’çfÇVR—&WGW&ã°¢–b‡&W7VÇBç66†VÖÓÓÇÂ'&’æ—4'&’‡&W7VÇBç7FW2—ÇÂ'&’æ—4'&’‡&W7VÇBç6÷W&6TæöFW2—ÇÇG—Vöb&W7VÇBæÆÅ6÷W&6U7ç466÷VçFVBÓÒv&ööÆVâwÇÂ&W7VÇBçfW&–f–6F–öçÇÂ&W7VÇBç67&VVæ–ær—F‡&÷rW'&÷"‚tf÷&ÖÆ—¦F–öâ&6¶VæB&WGW&æVBâ–æ6ö×ÆWFR&Wf–Wr&V6÷&Bâr“°¢ÖF„f÷&ÖÆ—¦F–öå6÷W&6U6æ6†÷C×6÷W&6S·&VæFW$ÖF„f÷&ÖÆ—¦F–öâ‡&W7VÇB“°¢Ö6F6‚†W'&÷"—¶–b†vVæW&F–öãÓÓÖÖF„f÷&ÖÆ—¦F–öävVæW&F–öâ—¶–b†ÖF„f÷&ÖÆ—¦F–öå&W7VÇBbfÖF„f÷&ÖÆ—¦F–öå6÷W&6U6æ6†÷CÓÓÒB‚vÖF„Fö7VÖVçBr’çfÇVR—&VæFW$ÖF„f÷&ÖÆ—¦F–öâ†ÖF„f÷&ÖÆ—¦F–öå&W7VÇB“¶VÇ6RB‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æ†–FFVã×G'VS²B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçCÖ‹ÚÎhÚ.i¨.KˆŞXúşyJûÉ¾[znKê~Xéşih~Y(ÎXû>KêrÆVâYØ~[{.KùŞyY8"òf÷&ÖÆ—¦F–öâf–ÆVC²&÷F‚VF—F÷'2vW&R&W6W'fVBâG¶W'&÷"æÖW76vWÖ·×Ğ¢f–æÆÇ—¶–b†vVæW&F–öãÓÓÖÖF„f÷&ÖÆ—¦F–öävVæW&F–öâ–'WGFöâæF—6&ÆVCÖfÇ6S·Ğ§Ğ¦6öç7B&W6öÇWF–öäÆ&VÇ3×°¢v6æF–FFR×VçfW&–f–VBs¢t6æF–FFRvVæW&FVB+rÆVâæ÷B6†V6¶VBrÀ¢vFWVæG2ÖöâÖ÷Vâs¢tFWVæG2öââ÷Vâö&Æ–vF–öârÀ¢v÷VâÖö&Æ–vF–öâs¢t÷Vâ&ööbö&Æ–vF–öârÀ¢væVVG2Ö6öçFW‡Bs¢tæVVG2Ö÷&R6öçFW‡BrÀ¢væVVG2×G—RÖææ÷FF–öâs¢tæVVG2âW‡Æ–6—BVÆVÖVçBG—RrÀ¢v–æ6ö×F–&ÆR×G—Rs¢tVÆVÖVçBG—R6öæfÆ–7G2v—F‚F†R¶æ÷vâ6'&–W"rÀ¢vÖ&–wV÷W2Ö6öçFW‡Bs¢tÆö6Âö&¦V7BæÖR—2Ö&–wV÷W2rÀ¢væVVG2Ö6†ö–6Rs¢t6æF–FFR—2f–Æ&ÆR+r6†ö÷6R†÷rFò&ö6VVBrÀ¢vÖ&–wV÷W2s¢t×VÇF—ÆR7W÷'FVB–çFW'&WFF–öç2&VÖ–ârÀ¢v'VFvWBÖW††W7FVBs¢t6æF–FFR6V&6‚'VFvWBW††W7FVBrÀ¢v–æ6ö×F–&ÆRÖ6†ö–6Rs¢t7W'&VçB6†ö–6RæòÆöævW"f—G2rÀ¢v–æ6ö×F–&ÆRÖ6öç7G&–çG2s¢tG&gB6öç7G&–çG26öæfÆ–7BrÀ¢væò×7W÷'FVBÖÖF6‚s¢tæòÖF6‚–âF†R7W÷'FVB'VÆR6WBrÀ¢wVç7W÷'FVBs¢uv÷&F–ær÷"'VÆR—2æ÷B7W÷'FVBrÀ¢v–æ6ö×F–&ÆR×F&vWBs¢tFöW2æ÷BÖF6‚F†R7W'&VçBvöÂp§Ó°¦gVæ7F–öâVæE&W6öÇWF–öå7FGW2‡&VçBÇ&÷r—°¢6öç7B7FGW3×&÷rç&W6öÇWF–öå7FGW7ÇÂv÷VâÖö&Æ–vF–öâs°¢&VçBæFF6WBç&W6öÇWF–öå7FGW3×7FGW3°¢&VçBæVæB†VÆVÖVçB‚w6ÖÆÂrÇV’çB‡&W6öÇWF–öäÆ&VÇ5·7FGW5×ÇÇ7FGW2’Âw&W6öÇWF–öå7FGW2r’“°§Ğ¦gVæ7F–öâf÷&×VÆ‡&VçBÇ6÷W&6R—°¢òò6öç6W'fF—fRöffÆ–æRFö¶Vâ&VæFW&–ærâVæ¶æ÷vâ7–çF‚—2¶WB26÷W&6Rà¢–b‚6÷W&6WÇÂõåµÇ´ÇÕÇ´çÕÇ5óÓ®(i.(Š~(ŠŒ*Î(iN(ˆ(ˆ2‚’r²®(šN(šSÃî(‰(ˆ(ˆ(¨n(Š®(Š’ÕÒ²B÷RçFW7B‡6÷W&6R’—·&VçBæVæB†VÆVÖVçB‚v6öFRrÇ6÷W&6R’“·&WGW&ã·Ğ¢6öç7Bç3Òv‡GG¢ò÷wwrçs2æ÷&ró““‚ôÖF‚ôÖF„ÔÂrÆÓÖFö7VÖVçBæ7&VFTVÆVÖVçDå2†ç2ÂvÖF‚r“°¢Òç6WDGG&–'WFR‚v&–ÖÆ&VÂrÇ6÷W&6R“°¢ÆWB&Wf–÷W4VæCÓÇ&Wf–÷W5v4æÖSÖfÇ6S°¢f÷"†6öç7BÖF6‚öb6÷W&6RæÖF6„ÆÂ‚õÇ´ÇÕµÇ´ÇÕÇ´çÕõÒ§ÅÇ´çÒ·ÅµåÇ5ÒöwR’—°¢6öç7BFö¶VãÖÖF6…³ÒÇ7F'CÖÖF6‚æ–æFWƒ°¢6öç7B—4æÖSÒõåÇ´ÇÒ÷RçFW7B‡Fö¶Vâ“°¢–b‡&Wf–÷W5v4æÖRbbõµÇ´ÇÕÇ´çÕÒ÷RçFW7B‡Fö¶Vâ’bbõÇ2÷RçFW7B‡6÷W&6Rç6Æ–6R‡&Wf–÷W4VæBÇ7F'B’’—°¢6öç7BvÖFö7VÖVçBæ7&VFTVÆVÖVçDå2†ç2Âv×76Rr“¶vç6WDGG&–'WFR‚wv–GF‚rÂsã#VVÒr“¶ÒæVæB†v“°¢Ğ¢6öç7BFsÖ—4æÖSòvÖ’s¢õåÇ´çÒ÷RçFW7B‡Fö¶Vâ“òvÖâs¢vÖòrÆ6†–ÆCÖFö7VÖVçBæ7&VFTVÆVÖVçDå2†ç2ÇFr“°¢6†–ÆBçFW‡D6öçFVçC×Fö¶Vã¶ÒæVæB†6†–ÆB“·&Wf–÷W4VæC×7F'B·Fö¶VâæÆVæwFƒ·&Wf–÷W5v4æÖSÖ—4æÖS°¢×&VçBæVæB†Ò“°§Ğ¦gVæ7F–öâVæDæ'&F—fR‡&VçBÇ'G2—¶f÷"†6öç7B'Böb'G2—¶–b‡G—Vöb'CÓÓÒw7G&–ærr—&VçBæVæB†Fö7VÖVçBæ7&VFUFW‡DæöFR‡'B’“¶VÇ6Rf÷&×VÆ‡&VçBÇ'BæÖF‚“·×Ğ¦gVæ7F–öâFW67&–&R†â—°¢6öç7BÆ&VÇ3×¶–çG&ó¢t–çG&öGV6RrÆW†7C¢t6öæ6ÇVFRW6–ærrÆ†fS¢tW7F&Æ—6‚rÆÇ“¢tÇ’rÇ's¢u&Ww&—FRW6–ærrÇ6–×¢u6–×Æ–g’rÇ6†÷s¢u6†÷rrÇ&Vf–æS¢u&Vf–æRW6–ærrÆ6†ævS¢t6†ævRF†RvöÂFòrÆ66W3¢u7Æ—B–çFò66W2öârÆ–æGV7F–öã¢u&ö6VVB'’–æGV7F–öâöârÆ÷VS¢tf÷&ÖÂ7FWwÓ°¢&WGW&âÆ&VÇ5¶âæ¶–æE×ÇÆâæÆ&VÃ°§Ğ¦gVæ7F–öâ6WEf–Wr†æW‡B—¶–b‡&ö¦V7D7F—fRbfæW‡BÓÒw&ö¦V7Brbb†æW‡CÓÓÒwG—VBrbg&ö¦V7DW‡G&7FVB’—¶æ÷F–6R‚tW‡G&7BF†—2–×÷'FVBFV6Æ&F–öâf—'7BÂ÷"6Æ÷6RF†R&ö¦V7B&VFW"Fò&WGW&âFòF†R&ööbv÷&·76RârÇG'VR“·&WGW&ã·×f–WsÖæW‡C¶–b†æW‡CÓÓÒvæ÷FW2r—&Vg&W6…7FvR‚“¶f÷"†6öç7B¶W’öb²w&VF–ærrÂvFö7VÖVçBrÂw&ö¦V7BrÂw&÷6RrÂwG—VBrÂvæ÷FW2uÒ—²B†¶W“ÓÓÒvFö7VÖVçBsòvÖF„Fö7VÖVçEf–Wrs¦¶W’²uf–Wrr’æ†–FFVãÖ¶W’Ó×f–Ws·ÖFö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FF×f–WuÒr’æf÷$V6‚†#Óæ"ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†"æFF6WBçf–WsÓÓ×f–Wr’’“·Ğ¦gVæ7F–öâ6VÆV7F–öâ†–BÆÆö6FSÖfÇ6R—°¢–b‚6ÆVâ‚’—¶æ÷F–6R‚u7–æ6‡&öæ—¦RVF—G2&Vf÷&Ræf–vF–ær÷"VF—F–ær7FWârÇG'VR“·&WGW&ã·Ğ¢6öç7BãÖ—"ææöFW2æf–æB‡ƒÓç‚æ–CÓÓÖ–Bbg‚æ¶–æBÓÒv&Ææ²r“¶–b‚â—&WGW&ã°¢6VÆV7FVCÖâæ–C²B‚w7FWVF—F÷"r’æ†–FFVã×G'VS°¢B‚v–ç7V7DæÖRr’çFW‡D6öçFVçCÒtÆ–æRr¶âæÆVäÆ–æR²r+rr¶FW67&–&R†â“²B‚v–ç7V7D6öFRr’çFW‡D6öçFVçCÖâæÆVã°¢B‚v–ç7V7E&VçBr’çFW‡D6öçFVçCÖâç&VçCòtæW7FVBVæFW"r¶âç&VçC¢uF÷ÖÆWfVÂ&ööb7FWs²B‚vVF—E7FWr’æF—6&ÆVCÖfÇ6S°¢Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FFÖæöFUÒr’æf÷$V6‚†#Óç¶"æ6Æ74Æ—7BçFövvÆR‚w6VÆV7FVBrÆ"æFF6WBææöFSÓÓÖ–B“¶"æ6Æ74Æ—7BçFövvÆR‚v7F—fRrÆ"æFF6WBææöFSÓÓÖ–B“·Ò“°¢–b†Æö6FRbfFö7VÖVçBæ&öG’æ6Æ74Æ—7Bæ6öçF–ç2‚vfö7W2×&VF–ærr’—&WGW&ã°¢–b†Æö6FR—¶6öç7B·7F'BÆVæEÓÖÆ–æU&ævR†ÆVâçfÇVRÆâæÆVäÆ–æR“¶ÆVâæfö7W2‚“¶ÆVâç6WE6VÆV7F–öå&ævR‡7F'BÆVæB“¶ÆVâç67&öÆÅF÷ÔÖF‚æÖ‚ƒÂ†âæÆVäÆ–æRÓ2’£#B“¶wWGFW"‚“·Ğ§Ğ¦gVæ7F–öâ&W6WE7FW–çWB‚—°¢6öç7BãÖ—"ææöFW2æf–æB‡ƒÓç‚æ–CÓÓ×6VÆV7FVB“¶–b‚â—&WGW&ã°¢6öç7BwV–FVCÒB‚w7FWÖöFRr’çfÇVSÓÓÒvwV–FVBs°¢B‚w7FW–çWBr’çfÇVSÖwV–FVC÷7FW6VçFVæ6R†â“¦âæÆVã°¢B‚w7FW†VÇr’çFW‡D6öçFVçCÖwV–FVCòuG'“¢–çG&öGV6R‡+rW7F&Æ—6‚‡¢£Ò‡‡+r6öæ6ÇVFRW6–ær‡"‡âW6RÆVâ7FWf÷"÷VRg&vÖVçG2âs¢tVF—BöæRÆVâ6÷W&6RÆ–æRâF†RF†V÷&VÒæB7W'&÷VæF–ærÆ–æW2&R&W6W'fVBâs°§Ğ¦gVæ7F–öâ7F'DVF—B‚—¶–b‚6VÆV7FVGÇÂ6ÆVâ‚’—¶æ÷F–6R‚u6VÆV7B7–æ6‡&öæ—¦VB&ööb7FWf—'7BârÇG'VR“·&WGW&ã·Ö6öç7BãÖ—"ææöFW2æf–æB‡ƒÓç‚æ–CÓÓ×6VÆV7FVB“·6WEf–Wr‚w&VF–ærr“²B‚w7FWÆ&VÂr’çFW‡D6öçFVçCÒtVF—BÆ–æRr¶âæÆVäÆ–æR²r+rr¶FW67&–&R†â“²B‚w7FWÖöFRr’çfÇVSÒvwV–FVBs·&W6WE7FW–çWB‚“²B‚w7FWVF—F÷"r’æ†–FFVãÖfÇ6S²B‚w7FW–çWBr’æfö7W2‚“·Ğ¦gVæ7F–öâ&VF–ær‚—°¢6öç7BF—FÆSÒõâƒó§F†V÷&V×ÆÆVÖÖ•Ç2²…Å2²’òæW†V2†—"æ†VFW"“òå³×ÇÂu&ööbs°¢B‚wF†V÷&VÔæÖRr’çFW‡D6öçFVçC×F—FÆRç&WÆ6TÆÂ‚uòrÂrr“²B‚vFö6æÖRr’çFW‡D6öçFVçCÖæÖS²B‚v6öFTf–ÆVæÖRr’çFW‡D6öçFVçC×F—FÆR²ræÆVâs²B‚wF†V÷&VÔÖWFr’çFW‡D6öçFVçCÖ—"ææöFW2æf–ÇFW"†ãÓæâæ¶–æBÓÒv&Ææ²r’æÆVæwF‚²r&ööb7FW2+rr²†—"ç&VÇVFRæf–ÇFW"‡ƒÓç‚ç7F'G5v—F‚‚v–×÷'Br’’æÆVæwF‚’²r–×÷'G2s°¢6öç7BƒÒB‚w7FFVÖVçBr“¶‚ç&WÆ6T6†–ÆG&Vâ‚“¶6öç7B7FFVÖVçCÖ—"æ†VFW"ç&WÆ6R‚õâƒó§F†V÷&V×ÆÆVÖÖ•Ç2µÅ2µÇ2¢òÂrr’ç&WÆ6R‚õÇ2££Ò'’BòÂrr“¶6öç7BWF†÷&VCÖWF†÷&VDæ'&F—fR‡&VæFW$ÆVâ†—"’ÂB‚wG—VDÆæwVvRr’çfÇVR“¶–b†WF†÷&VB–VæDæ'&F—fR†‚ÆWF†÷&VBç7FFVÖVçB“¶VÇ6Rf÷&×VÆ†‚Ç7FFVÖVçB“²B‚væ'&F—fU7FGW2r’çFW‡D6öçFVçCÖWF†÷&VCòtWF†÷&VBW†×ÆR+rÆ–væÖVçBæ÷Bf÷&ÖÆÇ’6W'F–f–VBs¢u7G'V7GW&Âf–Wr+ræ÷BÖF†VÖF–6Âæ'&F—fRs°¢6öç7B&÷ƒÒB‚w&VF–ærr’Æ÷WFÆ–æSÒB‚v÷WFÆ–æRr“¶&÷‚ç&WÆ6T6†–ÆG&Vâ‚“¶÷WFÆ–æRç&WÆ6T6†–ÆG&Vâ‚“²B‚w7FW6÷VçBr’çFW‡D6öçFVçCÖ—"ææöFW2æf–ÇFW"†ãÓæâæ¶–æBÓÒv&Ææ²r’æÆVæwFƒ°¢f÷"†6öç7Bâöb—"ææöFW2—¶–b†âæ¶–æCÓÓÒv&Ææ²r–6öçF–çVS¶6öç7B#ÖVÆVÖVçB‚v'WGFöârÇVæFVf–æVBÂw7FWr“¶"æFF6WBææöFSÖâæ–C¶"ç7G–ÆRæÖ&v–äÆVgCÔÖF‚æÖ–â†âæ–æFVçBÓ"Ã‚’£R²w‚s¶"ç7G–ÆRçv–GFƒÒv6Æ2ƒRÒr´ÖF‚æÖ–â†âæ–æFVçBÓ"Ã‚’£R²w‚’s¶"æVæB†VÆVÖVçB‚w7ârÅ7G&–ær†âæÆVäÆ–æR’ÂvÆ–æRr’“¶6öç7B6öçFVçCÖVÆVÖVçB‚w7ârÇVæFVf–æVBÂw7FWFW‡Br“¶–b†WF†÷&VCòç7FW5¶âæÆVäÆ–æUÒ–VæDæ'&F—fR†6öçFVçBÆWF†÷&VBç7FW5¶âæÆVäÆ–æUÒ“¶VÇ6W¶6öçFVçBæVæB†Fö7VÖVçBæ7&VFUFW‡DæöFR†FW67&–&R†â’²†âæ&wVÖVçCÓÓÖçVÆÃòrs¢rr’’“¶–b†âæ&wVÖVçBÓÖçVÆÂ–f÷&×VÆ†6öçFVçBÆâæ&wVÖVçB“·Ö"æVæB†6öçFVçB“¶"æöæ6Æ–6³Ò‚“Óç6VÆV7F–öâ†âæ–BÇG'VR“¶"æöæF&Æ6Æ–6³Ò‚“Óç·6VÆV7F–öâ†âæ–B“·7F'DVF—B‚“·Ó¶&÷‚æVæB†"“°¢6öç7B—FVÓÖVÆVÖVçB‚v'WGFöârÆâæÆVäÆ–æR²rr¶âæÆVâÂv÷WFÆ–æT—FVÒr“¶—FVÒæFF6WBææöFSÖâæ–C¶—FVÒç7G–ÆRçFF–ætÆVgCÒƒ´ÖF‚æÖ–â†âæ–æFVçBÓ"Ã‚’£B’²w‚s¶—FVÒæöæ6Æ–6³Ò‚“Óç·6WEf–Wr‚w&VF–ærr“·6VÆV7F–öâ†âæ–BÇG'VR“·Ó¶÷WFÆ–æRæVæB†—FVÒ“·Ğ¢6VÆV7FVCÖçVÆÃ²B‚w7FWVF—F÷"r’æ†–FFVã×G'VS²B‚vVF—E7FWr’æF—6&ÆVC×G'VS²B‚v–ç7V7DæÖRr’çFW‡D6öçFVçCÒtæò7FW6VÆV7FVBs²B‚v–ç7V7D6öFRr’çFW‡D6öçFVçCÒrs²B‚v–ç7V7E&VçBr’çFW‡D6öçFVçCÒ~(	Bs°¢&Vg&W6„WF†÷&VE&VF–ær‚“°§Ğ¦gVæ7F–öâ–ç7FÆÂ†æW‡BÇ·6fS×G'VWÓ×·Ò—¶6ÆV%F–ÖV÷WB‡F–ÖW"“¶—#ÖæW‡C¶6öç7BÃ×&VæFW$ÆVâ†—"’Ç×&VæFW%&÷6R†—"“¶–b†ÆVâçfÇVRÓÖÂ–ÆVâçfÇVSÖÃ¶–b‡&÷6RçfÇVRÓ×—&÷6RçfÇVS×¶&6S×¶ÆVã¦ÂÇ&÷6S§Ó¶–çfÆ–FFR‡·&WF–å&VF–æs¢B‚vÆ—fTæ'&F—fRr’æ6†V6¶VGÒ“¶F—'G’‚“·&VF–ær‚“¶æ÷F–6R‚u&W&W6VçFF–öç27–æ6‡&öæ—¦VBâÆVâfW&–f–6F–öâæBæ'&F—fR&Wf–Wr&R6W&FRâr“¶–b‡6fR—W'6—7B‚“·66†VGVÆUG—VE&VF–ær‚“·Ğ¦gVæ7F–öâ7–æ2‡6–FR—¶6ÆV%F–ÖV÷WB‡F–ÖW"“·G'—¶–ç7FÆÂ‡Æå7–æ2†&6RÆÆVâçfÇVRÇ&÷6RçfÇVRÇ6–FR’æ—"“·Ö6F6‚†R—¶æ÷F–6R†RæÖW76vRÇG'VR“·W'6—7B‚“·×Ğ¦f÷"†6öç7B¶VÂÇ6–FUÒöbµ¶ÆVâÂvÆVâuÒÅ·&÷6RÂw&÷6RuÕÒ–VÂæFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç¶–b†VÃÓÓÖÆVâ—¶ÖF„f÷&ÖÆ—¦F–öäVF—DæÖW3ÕµÓ¶ÖF„f÷&ÖÆ—¦F–öäVF—E6÷W&6SÒrs·Ö6ÆV%F–ÖV÷WB‡F–ÖW"“¶–çfÆ–FFR‡·&WF–å&VF–æs§G'VWÒ“²B‚w7FWVF—F÷"r’æ†–FFVã×G'VS²B‚vVF—E7FWr’æF—6&ÆVC×G'VS¶F—'G’‚“¶æ÷F–6R‚uVç7–æ6‡&öæ—¦VBVF—G2+r&÷F‚G&gG2&R&WF–æVBâr“·W'6—7E6ööâ‚“¶–b‚B‚vWFòr’æ6†V6¶VB—F–ÖW#×6WEF–ÖV÷WB‚‚“Óç7–æ2‡6–FR’ÃCS“·Ò“°¢B‚vÖF„Fö7VÖVçBr’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç¶–b‚WFF–ætÖF„f÷&×VÆ—¶ÖF„f÷&×VÆ6VÆV7F–öãÖçVÆÃ²B‚vÖF„f÷&×VÆVF—F÷"r’æ†–FFVã×G'VS²B‚vÖF„f÷&×VÆ6÷W&6Rr’çfÇVSÒrs·Ö6öç7BVæF–æsÒB‚vf÷&ÖÆ—¦TÖF„Fö7VÖVçBr’æF—6&ÆVC¶ÖF„f÷&ÖÆ—¦F–öävVæW&F–öâ²³²B‚vf÷&ÖÆ—¦TÖF„Fö7VÖVçBr’æF—6&ÆVCÖfÇ6S¶–b‡VæF–ær’B‚vÖF„f÷&ÖÆ—¦F–öå7FGW2r’çFW‡D6öçFVçCÒ~Xéşih~YÊ‹ÚÎhÚ.‹ø~zˆ¾KŠŞXùyIşK¨nKúîiKûÉ¾‹è>izŠû~k.y¨N{¹>iéÎ[nKŠ.[È>ûÈÎ[Ù>X˜ŞXéşih~K¸Ş[{.KùŞyY8"ò6÷W&6R6†ævVBGW&–ærf÷&ÖÆ—¦F–öã²F†R7FÆR&W7öç6Rv–ÆÂ&RF—66&FVBâs·6WDÖF„Fö7VÖVçE7FGW2‚“·Ò“°¢B‚vÖF„f÷&×VÆ6÷W&6Rr’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“ÓæVF—DÖF„f÷&×VÆ‚B‚vÖF„f÷&×VÆ6÷W&6Rr’çfÇVR’“°¢B‚vÖF„Fö7VÖVçBr’æFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆWfVçCÓç°¢6öç7Bf–VÆCÒB‚vÖF„Fö7VÖVçBr’Ç7F'CÖf–VÆBç6VÆV7F–öå7F'BÆVæCÖf–VÆBç6VÆV7F–öäVæC°¢–b‚†WfVçBæ7G&Ä¶W—ÇÆWfVçBæÖWF¶W’’bfWfVçBç6†–gD¶W’bfWfVçBæ¶W’çFôÆ÷vW$66R‚“ÓÓÒvÒr—¶WfVçBç&WfVçDFVfVÇB‚“¶6öç7B–ç6W'F–öãÒrBEÆåÆâBBs¶f–VÆBç6WE&ævUFW‡B†–ç6W'F–öâÇ7F'BÆVæBÂvVæBr“¶f–VÆBç6WE6VÆV7F–öå&ævR‡7F'B³2Ç7F'B³2“¶f–VÆBæF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·&WGW&ã·Ğ¢–b†WfVçBæ¶W“ÓÓÒuF"r—¶WfVçBç&WfVçDFVfVÇB‚“¶f–VÆBç6WE&ævUFW‡B‚rrÇ7F'BÆVæBÂvVæBr“¶f–VÆBæF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·&WGW&ã·Ğ¢–b†WfVçBæ¶W“ÓÓÒtVçFW"rbg7F'CÓÓÖVæB—¶6öç7BÆ–æSÖf–VÆBçfÇVRç6Æ–6RƒÇ7F'B’ç7Æ—B‚uÆâr’æB‚Ó’Æ–æFVçCÒõåÇ2¢òæW†V2†Æ–æR“òå³×ÇÂrs¶–b†–æFVçB—¶WfVçBç&WfVçDFVfVÇB‚“¶f–VÆBç6WE&ævUFW‡B‚uÆâr¶–æFVçBÇ7F'BÆVæBÂvVæBr“¶f–VÆBæF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·×Ğ§Ò“°¢B‚vFö7VÖVçE6÷W&6TÖöFRr’æöæ6Æ–6³Ò‚“Óç6WDÖF„Fö7VÖVçDÖöFR‚w6÷W&6Rr“²B‚vFö7VÖVçE7Æ—DÖöFRr’æöæ6Æ–6³Ò‚“Óç6WDÖF„Fö7VÖVçDÖöFR‚w7Æ—Br“²B‚vFö7VÖVçE&Wf–WtÖöFRr’æöæ6Æ–6³Ò‚“Óç6WDÖF„Fö7VÖVçDÖöFR‚w&Wf–Wrr“°¢B‚vf÷&ÖÆ—¦TÖF„Fö7VÖVçBr’æöæ6Æ–6³Öf÷&ÖÆ—¦TÖF„Fö7VÖVçC²B‚vÇ”ÖF„f÷&ÖÆ—¦F–öâr’æöæ6Æ–6³ÖÇ”ÖF„f÷&ÖÆ—¦F–öä6æF–FFS°¢B‚vF÷væÆöDÖF„Fö7VÖVçBr’æöæ6Æ–6³Ò‚“ÓæF÷væÆöB‚B‚vÖF„Fö7VÖVçBr’çfÇVRÂ†æÖRç&WÆ6R‚õÂåµâåÒ²BòÂrr—ÇÂw&ööbr’²ræÖBrÂwFW‡BöÖ&¶F÷vã¶6†'6WC×WFbÓ‚r“°¦æ÷FW2æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç¶æ÷FW5&Wb²³¶6æF–FFSÖçVÆÃ¶æ'&F—fSÖçVÆÃ²B‚v66WBr’æF—6&ÆVC×G'VS²B‚wW6Tæ'&F—fRr’æF—6&ÆVC×G'VS²B‚w&÷÷6Âr’çFW‡D6öçFVçCÒtæ÷FW26†ævVBâ&WVW7BæWr&÷÷6Ââs²B‚vW‡Æ÷&U7FGW2r’çFW‡D6öçFVçCÒtW‡Æ÷&F–öâVF—FVB–æFWVæFVçFÇ’öbF†R&ööbâs·&Vg&W6…7FvR‚“·W'6—7B‚“·Ò“°¦f÷"†6öç7BWgBöb²v6Æ–6²rÂv¶W—WrÂw67&öÆÂrÂw6VÆV7BuÒ–ÆVâæFDWfVçDÆ—7FVæW"†WgBÆwWGFW"“°¦gVæ7F–öâ7W'6÷$Æ–æ²‚—°¢–b‚6ÆVâ‚—ÇÆFö7VÖVçBæ7F—fTVÆVÖVçBÓÖÆVâ—&WGW&ã°¢6öç7BÆ–æSÖÆVâçfÇVRç6Æ–6RƒÆÆVâç6VÆV7F–öå7F'B’ç7Æ—B‚uÆâr’æÆVæwFƒ°¢6öç7BæöFSÖ—"ææöFW2æf–æB†ãÓæâæÆVäÆ–æSÓÓÖÆ–æRbfâæ¶–æBÓÒv&Ææ²r“°¢–b†æöFRbfæöFRæ–BÓ×6VÆV7FVB—6VÆV7F–öâ†æöFRæ–BÆfÇ6R“°§Ğ¦f÷"†6öç7BWgBöb²v6Æ–6²rÂv¶W—WuÒ–ÆVâæFDWfVçDÆ—7FVæW"†WgBÆ7W'6÷$Æ–æ²“°¢B‚vfö7W4ÖöFRr’æöæ6Æ–6³Ò‚“Óç¶6öç7B7F—fSÒB‚vfö7W4ÖöFRr’ævWDGG&–'WFR‚v&–×&W76VBr’ÓÒwG'VRs²B‚vfö7W4ÖöFRr’ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†7F—fR’“²B‚vfö7W4ÖöFRr’çFW‡D6öçFVçCÖ7F—fSòu6†÷rÆVâs¢tfö7W2&VF–ærs¶Fö7VÖVçBæ&öG’æ6Æ74Æ—7BçFövvÆR‚vfö7W2×&VF–ærrÆ7F—fR“·6WEf–Wr‚w&VF–ærr“·Ó°¢B‚væWtFö2r’æöæ6Æ–6³Ò‚“Óç¶–b‚Ö•&WÆ6R‚’—&WGW&ã¶æÖSÒuVçF—FÆVBÖF‚Fö7VÖVçBs¶æ÷FW2çfÇVSÒrs¶W‡Æ÷&F–öãÖV×G”W‡Æ÷&F–öâ‚“·v÷&F–æsÕµÓ²B‚vÖF„Fö7VÖVçBr’çfÇVSÒrs¶ÖF„f÷&×VÆ6VÆV7F–öãÖçVÆÃ²B‚vÖF„f÷&×VÆVF—F÷"r’æ†–FFVã×G'VS¶G&tW‡Æ÷&F–öâ‚“¶–ç7FÆÂ‡'6TÆVâ‚wF†V÷&VÒ×•÷F†V÷&VÒ¢G'VR£Ò'•ÆâõõÆâr’“·&Vg&W6„ÖF„Fö7VÖVçB‚“·6WEf–Wr‚vFö7VÖVçBr“²B‚vÖF„Fö7VÖVçBr’æfö7W2‚“·Ó°¢B‚w7FW–çWBr’æFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆSÓç¶–b†Ræ¶W“ÓÓÒtVçFW"r—¶Rç&WfVçDFVfVÇB‚“²B‚vÇ•7FWr’æ6Æ–6²‚“·Ö–b†Ræ¶W“ÓÓÒtW66Rr’B‚v6æ6VÅ7FWr’æ6Æ–6²‚“·Ò“°¢B‚vg&öÔÆVâr’æöæ6Æ–6³Ò‚“Óç7–æ2‚vÆVâr“²B‚vg&öÕ&÷6Rr’æöæ6Æ–6³Ò‚“Óç7–æ2‚w&÷6Rr“°¦Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FF×f–WuÒr’æf÷$V6‚†#Óæ"æöæ6Æ–6³Ò‚“Óç¶–b†"æFF6WBçf–WsÓÓÒw&ö¦V7Brbb&ö¦V7D7F—fR—²B‚w&ö¦V7DF—&V7F÷'’r’æ6Æ–6²‚“·&WGW&ã·×6WEf–Wr†"æFF6WBçf–Wr“·Ò“°¢B‚vVF—E7FWr’æöæ6Æ–6³×7F'DVF—C²B‚v6æ6VÅ7FWr’æöæ6Æ–6³Ò‚“Óç²B‚w7FWVF—F÷"r’æ†–FFVã×G'VS·Ó°¢B‚w7FWÖöFRr’æöæ6†ævS×&W6WE7FW–çWC°¢B‚vÇ•7FWr’æöæ6Æ–6³Ò‚“Óç¶–b‚6ÆVâ‚’—¶æ÷F–6R‚u7–æ6‡&öæ—¦R6†ævW2f—'7BârÇG'VR“·&WGW&ã·×G'—¶6öç7Bg&vÖVçCÒB‚w7FWÖöFRr’çfÇVSÓÓÒvwV–FVBs÷6VçFVæ6Tg&vÖVçB‚B‚w7FW–çWBr’çfÇVR“¢B‚w7FW–çWBr’çfÇVS¶6öç7B–C×6VÆV7FVC¶–ç7FÆÂ‡&WÆ6U7FW†ÆVâçfÇVRÆ–BÆg&vÖVçB’“·6VÆV7F–öâ†–B“·Ö6F6‚†R—¶æ÷F–6R†RæÖW76vRÇG'VR“·×Ó°¦f÷"†6öç7B¶–BÆVÂÆ¶W•Òöbµ²w&WfW'DÆVârÆÆVâÂvÆVâuÒÅ²w&WfW'E&÷6RrÇ&÷6RÂw&÷6RuÕÒ’B†–B’æöæ6Æ–6³Ò‚“Óç¶6ÆV%F–ÖV÷WB‡F–ÖW"“¶–b†VÂçfÇVRÓÖ&6U¶¶W•Òbb6öæf—&Ò‚tF—66&BVç7–æ6‡&öæ—¦VB6†ævW2öâF†—26–FSòr’—&WGW&ã¶VÂçfÇVSÖ&6U¶¶W•Ó¶–çfÆ–FFR‚“¶F—'G’‚“·W'6—7B‚“¶æ÷F–6R‚u&WfW'FVBF†—26–FRâr“·Ó°¢B‚vF÷Br’æöæ6Æ–6³Ò‚“Óç·G'—¶6öç7BæW‡C×'6TÆVâ†ÆVâçfÇVR“¶–b‚6öæf—&Ò‚tF÷BF†—2ÆVâ6÷W&6R2æWr&6VÆ–æSòF†—2&WÆ6W2F†R6öçG&öÆÆVB×FW‡BG&gBâW‡÷'B–÷W"v÷&·76Rf—'7B–bæVVFVBâr’—&WGW&ã¶–ç7FÆÂ†æW‡B“·Ö6F6‚†R—¶æ÷F–6R†RæÖW76vRÇG'VR“·×Ó°¦gVæ7F–öâÖ•&WÆ6R‚—¶6öç7B†4ÖF„G&gCÒB‚vÖF„Fö7VÖVçBr’çfÇVRçG&–Ò‚’bbB‚vÖF„Fö7VÖVçBr’çfÇVRÓÕ5D%DU%ôDô5TÔTåC¶6öç7B&Ææ´Fö7VÖVçCÖæÖSÓÓÒuVçF—FÆVBÖF‚Fö7VÖVçBrbb†4ÖF„G&gC·&WGW&â‚†4ÖF„G&gBbf6ÆVâ‚’bbæ÷FW2çfÇVRbbW‡Æ÷&F–öâæ—FV×2æÆVæwF‚bbv÷&F–æræÆVæwF‚bb†WF†÷&VDæ'&F—fR†&6RæÆVâ’ÓÖçVÆÇÇÆ&Ææ´Fö7VÖVçB’—ÇÆ6öæf—&Ò‚u&WÆ6R7W'&VçBv÷&·76SòW‡÷'B—Bf—'7BFò&W6W'fRF†RÖF‚Fö7VÖVçBæB&÷F‚ÆVâG&gG2âr“·Ğ¤U„ÕÄU2æf÷$V6‚‚†RÆ’“Óç¶6öç7B#ÖVÆVÖVçB‚v'WGFöârÆRææÖRÂvW†×ÆRr“¶"æöæ6Æ–6³Ò‚“Óç¶–b‚Ö•&WÆ6R‚’—&WGW&ã¶æÖSÖRææÖS¶æ÷FW2çfÇVSÒrs¶W‡Æ÷&F–öãÖV×G”W‡Æ÷&F–öâ‚“·v÷&F–æsÕµÓ¶G&tW‡Æ÷&F–öâ‚“¶W†×ÆT–æFWƒÖ“¶–ç7FÆÂ‡'6TÆVâ†Rç6÷W&6R’“¶Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚ræW†×ÆRr’æf÷$V6‚‚‡‚Æ¢“Óç‚æ6Æ74Æ—7BçFövvÆR‚v7F—fRrÆ£ÓÓÖ’’“·Ó²B‚vW†×ÆW2r’æVæB†"“·Ò“°¦gVæ7F–öâÆöEv÷&·76R†FF—¶6öç7B#×&W7F÷&R†FF“¶æÖS×"ææÖS¶æ÷FW2çfÇVS×"ææ÷FW3¶W‡Æ÷&F–öã×"æW‡Æ÷&F–öã·v÷&F–æs×"çv÷&F–æs²B‚vÖF„Fö7VÖVçBr’çfÇVS×"æÖF„Fö7VÖVçCóõ5D%DU%ôDô5TÔTåC¶ÖF„f÷&×VÆ6VÆV7F–öãÖçVÆÃ²B‚vÖF„f÷&×VÆVF—F÷"r’æ†–FFVã×G'VS¶G&tW‡Æ÷&F–öâ‚“¶–ç7FÆÂ‡"æ—"Ç·6fS¦fÇ6WÒ“¶ÆVâçfÇVS×"æG&gG2æÆVã·&÷6RçfÇVS×"æG&gG2ç&÷6S·&Vg&W6„ÖF„Fö7VÖVçB‚“¶F—'G’‚“¶–b‚6ÆVâ‚’–æ÷F–6R‚u&W7F÷&VBVç7–æ6‡&öæ—¦VBÆVâG&gG2âÖF†VÖF–6ÂFö7VÖVçBFW‡B—26W&FVÇ’&W6W'fVBâr“·W'6—7B‚“·Ğ¦gVæ7F–öâ&ö¦V7E&öÆTÆ&VÂ‡&÷r—·&WGW&â&÷rç&öÆSÓÓÒwF†V÷&VÒsò~Zé®ynh‰n[É^ybF†V÷&VÒ÷"ÆVÖÖs§&÷rç&öÆSÓÓÒv77V×F–öâsò~XZÎybòX~Šëâ†–öÒò77V×F–öâs¢~Zé®K˜’FVf–æ—F–öâs·Ğ¦gVæ7F–öâ&VæFW%&ö¦V7DÖWFFF‚—°¢6öç7BF&vWCÒB‚w&ö¦V7DÖWFFFr“·F&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢6öç7BFCÒ†Æ&VÂÇfÇVR“Óç¶6öç7B—FVÓÖVÆVÖVçB‚w7ârÇVæFVf–æVBÂw&ö¦V7DÖWF—FVÒr“¶—FVÒæVæB†VÆVÖVçB‚w7G&öærrÆÆ&VÂ’ÆFö7VÖVçBæ7&VFUFW‡DæöFR‡fÇVR’“·F&vWBæVæB†—FVÒ“·Ó°¢FB‚tÆVâ[z^X[~™;âÆVâFööÆ6†–ârÇ&ö¦V7D–æFW‚æÖWFFFçFööÆ6†–çÇÂvæ÷Bf÷VæBr“¶FB‚tÆ¶R˜XŞ{ÚâÆ¶R6öæf–rrÇ&ö¦V7D–æFW‚æÖWFFFæÆ¶Vf–ÆWÇÂvæ÷Bf÷VæBr“°¢FB‚tÆVâih~K»bÆVâf–ÆW2rÅ7G&–ær‡&ö¦V7D–æFW‚ç7VÖÖ'’æÆVäf–ÆW2’“¶FB‚~Z;iˆâFV6Æ&F–öç2rÅ7G&–ær‡&ö¦V7D–æFW‚ç7VÖÖ'’æFV6Æ&F–öç2’“°¢FB‚~XZÎybò[‹˜xò†–ö×2ò6öç7FçG2rÅ7G&–ær‡&ö¦V7D–æFW‚ç7VÖÖ'’æ77V×F–öç2’“¶FB‚~i‹î[Èò6÷''’öFÖ—Bf—6–&ÆR6÷''’öFÖ—BrÅ7G&–ær‡&ö¦V7D–æFW‚ç7VÖÖ'’çf—6–&ÆT–æ6ö×ÆWFR’“°¢–b‡&ö¦V7D–æFW‚æÖWFFFæFWVæFVæ6–W2æÆVæwF‚—¶6öç7BFW3×&ö¦V7D–æFW‚æÖWFFFæFWVæFVæ6–W2ç6Æ–6RƒÃb’æÖ†—FVÓÓæ—FVÒææÖR’æ¦ö–â‚rÂr“¶FB‚tÆ¶RKéŞ‹YbÆ¶RFWVæFVæ6–W2rÆFW2²‡&ö¦V7D–æFW‚æÖWFFFæFWVæFVæ6–W2æÆVæwFƒãcòr(
-bs¢rr’“·Ğ¢–b‡&ö¦V7D–æFW‚æÖWFFFæÖæ–fW7Ev&æ–ær—F&vWBæVæB†VÆVÖVçB‚w6ÖÆÂrÇ&ö¦V7D–æFW‚æÖWFFFæÖæ–fW7Ev&æ–ærÂw&ö¦V7Ev&æ–ærr’“°§Ğ¦gVæ7F–öâ&VæFW%&ö¦V7Dæf–vF–öâ‚—°¢–b‚&ö¦V7D–æFW‚—&WGW&ã¶6öç7BVW'“ÒB‚w&ö¦V7Df–ÇFW"r’çfÇVRçG&–Ò‚’çFôÆ÷vW$66R‚’Æf–ÆUF&vWCÒB‚w&ö¦V7Df–ÆW2r’ÆFV6ÅF&vWCÒB‚w&ö¦V7DFV6Æ&F–öç2r“¶f–ÆUF&vWBç&WÆ6T6†–ÆG&Vâ‚“¶FV6ÅF&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢6öç7BÖF6†–æuF‡3ÖæWr6WB‡&ö¦V7D–æFW‚çG&VRæf–ÇFW"†—FVÓÓæ—FVÒçG—SÓÓÒvf–ÆRrbb‚VW'—ÇÆ—FVÒçF‚çFôÆ÷vW$66R‚’æ–æ6ÇVFW2‡VW'’’’’æÖ†—FVÓÓæ—FVÒçF‚’“°¢f÷"†6öç7Bf–ÆUF‚öb²ââæÖF6†–æuF‡5Ò—¶ÆWB&Vf—ƒÒrs¶f÷"†6öç7B'Böbf–ÆUF‚ç7Æ—B‚ròr’ç6Æ–6RƒÂÓ’—·&Vf—ƒ×&Vf—ƒ÷&Vf—‚²ròr·'C§'C¶ÖF6†–æuF‡2æFB‡&Vf—‚“·×Ğ¢f÷"†6öç7B—FVÒöb&ö¦V7D–æFW‚çG&VR—¶6öç7B—4ÖF6ƒÖÖF6†–æuF‡2æ†2†—FVÒçF‚“¶–b‚—4ÖF6‚–6öçF–çVS¶6öç7B'WGFöãÖVÆVÖVçB‚v'WGFöârÆ—FVÒææÖRÆ—FVÒçG—SÓÓÒvf–ÆRsòw&ö¦V7Df–ÆRs¢w&ö¦V7DF—&V7F÷'•&÷rr“¶'WGFöâç7G–ÆRçFF–ætÆVgCÒƒ‚¶—FVÒæFWF‚£"’²w‚s¶'WGFöâçF—FÆSÖ—FVÒçFƒ¶–b†—FVÒçFƒÓÓ×&ö¦V7E6VÆV7F–öãòçF‚–'WGFöâæ6Æ74Æ—7BæFB‚w6VÆV7FVBr“¶–b†—FVÒçG—SÓÓÒvf–ÆRr–'WGFöâæöæ6Æ–6³Ò‚“Óç¶6ÆV%&ö¦V7DW‡G&7F–öâ‚“·&ö¦V7E6VÆV7F–öã×·Fƒ¦—FVÒçF‡Ó²B‚w&ö¦V7DFV6Æ&F–öäFWF–Âr’ç&WÆ6T6†–ÆG&Vâ‚“·&VæFW%&ö¦V7Dæf–vF–öâ‚“¶ÆöE&ö¦V7Df–ÆR†—FVÒçF‚“·Ó¶f–ÆUF&vWBæVæB†'WGFöâ“·Ğ¢6öç7B&÷w3×&ö¦V7D–æFW‚æFV6Æ&F–öç2æf–ÇFW"‡&÷sÓâVW'—ÇÆG·&÷rçVÆ–f–VDæÖWÒG·&÷rçF‡ÒG·&÷ræ¶–æGÖçFôÆ÷vW$66R‚’æ–æ6ÇVFW2‡VW'’’“°¢B‚w&ö¦V7DFV6Æ&F–öä6÷VçBr’çFW‡D6öçFVçCÖG·&÷w2æÆVæwF‡Òf÷VæBG·&÷w2æÆVæwFƒã#òr+rf—'7B#6†÷vâs¢rwÖ°¢f÷"†6öç7B&÷röb&÷w2ç6Æ–6RƒÃ#’—¶6öç7B'WGFöãÖVÆVÖVçB‚v'WGFöârÇVæFVf–æVBÂw&ö¦V7DFV6Æ&F–öâr“¶'WGFöâæVæB†VÆVÖVçB‚w7ârÇ&÷rçVÆ–f–VDæÖRÂw&ö¦V7DFV6Æ&F–öäæÖRr’ÆVÆVÖVçB‚w6ÖÆÂrÆG·&÷rçF‡Ó¢G·&÷ræÆ–æWÒ+rG·&ö¦V7E&öÆTÆ&VÂ‡&÷r—ÒG·&÷ræ–æ6ö×ÆWFSòr+r6÷''’öFÖ—Bs¢rwÖ’“¶–b‡&ö¦V7E6VÆV7F–öãòæFV6Æ&F–öãÓÓ×&÷r–'WGFöâæ6Æ74Æ—7BæFB‚w6VÆV7FVBr“¶'WGFöâæöæ6Æ–6³Ò‚“Óç·&ö¦V7E6VÆV7F–öã×·Fƒ§&÷rçF‚ÆFV6Æ&F–öã§&÷wÓ·&VæFW%&ö¦V7Dæf–vF–öâ‚“·6†÷u&ö¦V7DFV6Æ&F–öâ‡&÷r“¶ÆöE&ö¦V7Df–ÆR‡&÷rçF‚Ç&÷r“·Ó¶FV6ÅF&vWBæVæB†'WGFöâ“·Ğ¢–b‚&÷w2æÆVæwF‚–FV6ÅF&vWBæVæB†VÆVÖVçB‚wrÇVW'“ò~k*iÈXË˜XŞy¨NZ;iˆî8.Šû~‹>i[Ni	Î{J.ûÈÎh‰nh™>[ÈKˆKŠ®k©zih~K»n8"òæòÖF6†–ærFV6Æ&F–öç2âs¢~iÊ®{J.[É^X‹X[~YÒÆVâZ;iˆî8"òæòæÖVBÆVâFV6Æ&F–öç2vW&R–æFW†VBârÂv†–çBr’“°§Ğ¦gVæ7F–öâ6†÷u&ö¦V7DFV6Æ&F–öâ‡&÷r—°¢6ÆV%&ö¦V7DW‡G&7F–öâ‚“¶6öç7BF&vWCÒB‚w&ö¦V7DFV6Æ&F–öäFWF–Âr“·F&vWBç&WÆ6T6†–ÆG&Vâ‚“¶6öç7BF—FÆSÖVÆVÖVçB‚w7G&öærrÇ&÷rçVÆ–f–VDæÖRÂw&ö¦V7DFWF–ÄæÖRr“·F&vWBæVæB‡F—FÆRÆVÆVÖVçB‚w7ârÆG·&÷ræ¶–æGÒ+rG·&÷rçF‡Ó¢G·&÷ræÆ–æWÖÂw&ö¦V7DFWF–ÄÖWFr’“°¢ÆWBW‡ÆæF–öã¶–b‡&÷rç&öÆSÓÓÒv77V×F–öâr–W‡ÆæF–öãÒ~Šú^Z;iˆîKÛşyJ‚ÆVâX[>™JîZÙrr·&÷ræ¶–æB²~8.{J.[É^[nZè>j~ŠëK‹®X~ŠëîûÉ¾[	®iÊ®j8iú^Yî{ºŞZ;iˆîiŠşY
-nKéŞ‹YnZè>8"òFV6Æ&VBv—F‚r·&÷ræ¶–æB²s²—G2F÷vç7G&VÒFWVæFVæ6–W2vW&Ræ÷B6†V6¶VBâs¶VÇ6R–b‡&÷ræ–æ6ö×ÆWFR–W‡ÆæF–öãÒ~Šú^Z;iˆîk©zKŠŞY
-¾XúşŠxy¨B6÷''’öFÖ—Bj~ŠëûÈÎYºjÚN[Ù>X˜Şk©zZÙYÊiÊ®ZèÎh‰ŠøiˆîK˜Xª8"òf—6–&ÆR6÷''’öFÖ—BFö¶Vâö67W'2–âF†—2FV6Æ&F–öââs¶VÇ6R–b‡&÷rç&öÆSÓÓÒwF†V÷&VÒr–W‡ÆæF–öãÒ~k©zZ;iˆîK¨nZé®ynh‰n[É^yn8$ÆVäGVWB[	®iÊ¢VÆ&÷&F–öâŠú^šyºî8j8iú^KéŞ‹Yn™;îh‰n˜xŞ[»®KÊ{¹şKŠŞih~Šøiˆî8"òF†R&ö¦V7BÂFWVæFVæ7’6†–âÂæB6†–æW6R&ööbæ'&F—fR†fRæ÷B&VVâ6†V6¶VB÷"&V6öç7G'V7FVBâs¶VÇ6RW‡ÆæF–öãÒ~‹ùiŠşk©z[.™Ú.y¨NZé®K˜ûÉ¾X[nZé®K˜KÙ>8KéŞ‹YnKˆîXÚKØŞzÊn[	®iÊ®{¸ş‹ørVÆ&÷&F–öâh‰nj8iú^8"òF†RFVf–æ—F–öâ&öG’æBFWVæFVæ6–W2†fRæ÷B&VVâVÆ&÷&FVB÷"6†V6¶VBâs°¢F&vWBæVæB†VÆVÖVçB‚wrÆW‡ÆæF–öâÂw&ö¦V7DFWF–Å7FGW2r’“°¢–b‡&÷ræ–æ6ö×ÆWFR—F&vWBæVæB†VÆVÖVçB‚w7ârÂuVæf–æ—6†VB&ööbÖ&¶W"f÷VæB–âF†RFV6Æ&F–öâ6÷W&6RârÂw&ö¦V7Ev&æ–ærr’“°¢–b‡&÷rç&öÆSÓÓÒwF†V÷&VÒr—°¢6öç7BW‡G&7CÖVÆVÖVçB‚v'WGFöârÂ~hùXùbÆVâZéî™˜^Šøiˆî{¹>ièBW‡G&7BVÆ&÷&FVB&ööb7G'V7GW&RrÂw&–Ö'’r“¶W‡G&7BçG—SÒv'WGFöâs°¢–b‚Æö6Â–W‡G&7BçF—FÆSÒu'VâF†RÆö6Â6W'fW"v—F‚Ò×&ö¦V7B÷F‚÷Fò÷F†R÷6ÖR÷&ö¦V7Bs°¢W‡G&7Bæöæ6Æ–6³Ò‚“ÓæW‡G&7E&ö¦V7DFV6Æ&F–öâ‡&÷rÆW‡G&7B“·F&vWBæVæB†W‡G&7B“°¢6öç7BG&6SÖVÆVÖVçB‚v'WGFöârÂ~‹ûŞ‹Š®Xéşih~K»nŠøiˆîjÚ^šªBG&6R6÷W&6R&ööb7FW2r“·G&6RçG—SÒv'WGFöâs°¢–b‚Æö6Â—G&6RçF—FÆSÒu'VâF†RÆö6Â6W'fW"v—F‚Ò×&ö¦V7B÷F‚÷Fò÷F†R÷6ÖR÷&ö¦V7Bs°¢G&6Ræöæ6Æ–6³Ò‚“ÓçG&6U&ö¦V7DFV6Æ&F–öâ‡&÷rÇG&6R“·F&vWBæVæB‡G&6R“°¢6öç7BG&6UæVÃÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw&ö¦V7EG&6UæVÂr“·G&6UæVÂæ–CÒw&ö¦V7EG&6UæVÂs·G&6UæVÂæ†–FFVã×G'VS·F&vWBæVæB‡G&6UæVÂ“°¢–b‚Æö6Â—F&vWBæVæB†VÆVÖVçB‚w6ÖÆÂrÂ~™ÈiÊÎYËÆVâôÆ¶RYîzºşûÈÎ[›nyJ‚Ò×&ö¦V7BhÈ~Y	KˆîkXşŠxYšh˜˜yºî[Ù^y»YÎy¨Nšyºî8"ò&WV—&W2F†RÆö6ÂÆVâôÆ¶R&6¶VæB6öæf–wW&VBf÷"F†—26ÖRföÆFW"ârÂv†–çBr’“°¢Ğ§Ğ¦gVæ7F–öâ6ÆV%&ö¦V7DW‡G&7F–öâ‚—·&ö¦V7DW‡G&7FVCÖçVÆÃ·&ö¦V7E6÷W&6UG&6SÖçVÆÃ¶Fö7VÖVçBæ&öG’æ6Æ74Æ—7Bç&VÖ÷fR‚w&ö¦V7B×&ööbÖ÷Vâr“²B‚w&ö¦V7E&ööd&6²r’æ†–FFVã×G'VS¶–b‡f–WsÓÓÒwG—VBr—6WEf–Wr‚w&ö¦V7Br“·Ğ¦7–æ2gVæ7F–öâW‡G&7E&ö¦V7DFV6Æ&F–öâ‡&÷rÆ'WGFöâ—°¢–b‚Æö6Â—²B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÒu7F'B—F†öâ6W'fW"ç’Ò×&ö¦V7B÷F‚÷Fò÷F†R÷6ÖR÷&ö¦V7BÂF†Vâ&V÷VâF†—2föÆFW"âs·&WGW&ã·Ğ¢6öç7Bf–ÆS×&ö¦V7D–æFWƒòæf–ÆW4'•F‚ævWB‡&÷rçF‚“¶–b‚f–ÆR—²B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÒuF†R6VÆV7FVB6÷W&6Rf–ÆR—2æòÆöævW"f–Æ&ÆRâ&V÷VâF†R&ö¦V7BföÆFW"âs·&WGW&ã·Ğ¢–b‚7'—Fóòç7V'FÆR—²B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÒu6V7W&R4„Ó#Sb—2Væf–Æ&ÆR–âF†—2'&÷w6W#²F†R6÷W&6RÖF6‚6ææ÷B&RfW&–f–VBâs·&WGW&ã·Ğ¢6öç7BvVæW&F–öã×&ö¦V7DvVæW&F–öã¶'WGFöâæF—6&ÆVC×G'VS²B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÒtÆ¶R—2'V–ÆF–ærF†—2ÖöGVÆRæB—G2FWVæFVæ6–W3²ÆVâv–ÆÂF†VâW‡G&7BF†R–×÷'FVB&ööbFW&Ş(
-bs°¢G'—°¢6öç7BF–vW7CÖv—B7'—Fòç7V'FÆRæF–vW7B‚u4„Ó#SbrÆv—Bf–ÆRæ'&”'VffW"‚’“°¢6öç7B6†#ScÔ'&’æg&öÒ†æWrV–çC„'&’†F–vW7B’Æ'—FSÓæ'—FRçFõ7G&–ærƒb’çE7F'Bƒ"Âsr’’æ¦ö–â‚rr“°¢6öç7B&W7VÇCÖv—B’‚w&ö¦V7BÖW‡G&7BrÇ·Fƒ§&÷rçF‚ÆFV6Æ&F–öã§&÷rçVÆ–f–VDæÖRÇ6†#SgÒ“°¢–b†vVæW&F–öâÓ×&ö¦V7DvVæW&F–öçÇÇ&ö¦V7E6VÆV7F–öãòæFV6Æ&F–öâÓ×&÷r—&WGW&ã°¢–b‚&W7VÇBçG&VWÇÂ'&’æ—4'&’‡&W7VÇBæ†–ö×2’—F‡&÷rW'&÷"‚uF†R&6¶VæB&WGW&æVBæò&ööbG&VR÷"G&ç6—F—fR†–öÒVF—Bâr“°¢&ö¦V7DW‡G&7FVC×·&÷rÇ&W7VÇBÆæ'&F—fS¦çVÆÇÓ·G—VE&ö÷C×&W7VÇBçG&VS·&ööd–æFWƒÖ–æFW…&ööb‡G—VE&ö÷B“¶föÆFVEF‡2æ6ÆV"‚“·F6„æöFSÖçVÆÃ²B‚wG—VEG&VRr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wG—VDæ'&F—fRr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wF†V÷&VÔæÖRr’çFW‡D6öçFVçC×&÷rçVÆ–f–VDæÖS²B‚wF†V÷&VÔÖWFr’çFW‡D6öçFVçCÖG·&÷ræ¶–æGÒ+rG·&÷rçF‡Ó¢G·&÷ræÆ–æWÒ+r–×÷'FVBFV6Æ&F–öæ°¢Fö7VÖVçBæ&öG’æ6Æ74Æ—7BæFB‚w&ö¦V7B×&ööbÖ÷Vâr“²B‚w&ö¦V7E&ööd&6²r’æ†–FFVãÖfÇ6S°¢B‚w&ö¦V7E&ööd&6²r’æöæ6Æ–6³Ò‚“Óç6WEf–Wr‚w&ö¦V7Br“°¢6†÷uG—VDæ'&F—fR‚“·&VæFW%G—VB‡&W7VÇBçG&VRÂB‚wG—VEG&VRr’“°¢–b‡&ö¦V7E6÷W&6UG&6R—¶6öç7BG&6UæVÃÒB‚w&ö¦V7EG&6UæVÂr“¶–b‡G&6UæVÂ—&VæFW%&ö¦V7E6÷W&6UG&6R‡&÷rÇ&ö¦V7E6÷W&6UG&6RÇG&6UæVÂ“·Ğ¢6öç7B7FFS×&W7VÇBç&ööe7FGW3ÓÓÒv6öçF–ç5÷6÷''”‚sòuTäd”ä•4„TC¢G&ç6—F—fR6÷''”‚FWFV7FVBs¢tÆVâVÆ&÷&FVC²G&ç6—F—fR†–ö×2Æ—7FVB&VÆ÷rs°¢B‚wG—VE7FGW2r’çFW‡D6öçFVçCÖG·7FFWÒâF†RvVæW&FVB&VF–ær6öÖW2g&öÒF†R7GVÂ–×÷'FVBF†V÷&VÒfÇVS²—B—2æ÷BF†RWF†÷"w2F7F–2Ö'’×F7F–2æ'&F—fRæ°¢B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÖÆVâW‡G&7FVBG·&÷rçVÆ–f–VDæÖWÓ²G·&W7VÇBæ†–ö×2æÆVæwF‡ÒG&ç6—F—fR†–öÒ‡2’&W÷'FVBâ6÷W&6RÖ–ær—2BFV6Æ&F–öâÆWfVÂöæÇ’æ°¢6WEf–Wr‚wG—VBr“°¢Ö6F6‚†W'&÷"—¶–b†vVæW&F–öãÓÓ×&ö¦V7DvVæW&F–öâ’B‚w&ö¦V7E&öw&W72r’çFW‡D6öçFVçCÖW'&÷"æÖW76vS·Ğ¢f–æÆÇ—¶'WGFöâæF—6&ÆVCÖfÇ6S·Ğ§Ğ¦gVæ7F–öâWFc„'—FUFõWFcb‡6÷W&6RÇF&vWB—¶ÆWB'—FW3ÓÇVæ—G3Ó¶f÷"†6öç7Bö–çBöb6÷W&6R—¶–b†'—FW3ã×F&vWB—&WGW&âVæ—G3¶6öç7B6öFS×ö–çBæ6öFUö–çDBƒ’Çv–GFƒÖ6öFSÃÓƒvcó¦6öFSÃÓƒvfcó#§ö–çBæÆVæwFƒÓÓÓó3£C¶–b†'—FW2·v–GFƒçF&vWB—&WGW&âVæ—G3¶'—FW2³×v–GFƒ·Væ—G2³×ö–çBæÆVæwFƒ·×&WGW&âVæ—G3·Ğ¦gVæ7F–öâ6VÆV7E&ö¦V7EG&6U&ævR‡&ævR—¶–b‚&ævR—&WGW&ã¶6öç7B7F'C×WFc„'—FUFõWFcb†ÆVâçfÇVRÇ&ævRç7F'D'—FR’ÆVæC×WFc„'—FUFõWFcb†ÆVâçfÇVRÇ&ævRæVæD'—FR“¶ÆVâæfö7W2‚“¶ÆVâç6WE6VÆV7F–öå&ævR‡7F'BÆVæB“¶6öç7B&Vf÷&SÖÆVâçfÇVRç6Æ–6RƒÇ7F'B’ÆÆ–æSÖ&Vf÷&Rç7Æ—B‚uÆâr’æÆVæwFƒ¶ÆVâç67&öÆÅF÷ÔÖF‚æÖ‚ƒÂ†Æ–æRÓ2’£#2“¶wWGFW"‚“·Ğ¦gVæ7F–öâ&VæFW%&ö¦V7E6÷W&6UG&6R‡&÷rÇ&W7VÇBÇæVÂ—°¢æVÂç&WÆ6T6†–ÆG&Vâ‚“·æVÂæ†–FFVãÖfÇ6S°¢6öç7BÆ–væÖVçC×&ö¦V7DW‡G&7FVCöÆ–vå&ööeG&6R‡&ö¦V7DW‡G&7FVBç&W7VÇBçG&VRÇ&W7VÇBçF7F–72“¦çVÆÃ°¢6öç7B–æ6ö×ÆWFS×&W7VÇBç&ööe7FGW3ÓÓÒv6öçF–ç5÷6÷''”‚s°¢æVÂæVæB†VÆVÖVçB‚w7G&öærrÆ–æ6ö×ÆWFSò~Y
-¾iÊ®ZèÎh‰ŠøiˆîK˜Xª+r6÷''”‚FWFV7FVBs¢tÆVâ[{.˜xŞikVÆ&÷&F–öâh˜˜k©z+r6÷W&6R&RÖVÆ&÷&FVBrÆ–æ6ö×ÆWFSòw&ö¦V7Ev&æ–ærs¢rr’“°¢æVÂæVæB†VÆVÖVçB‚w6ÖÆÂrÆŠë[ÙRG·&W7VÇBçF7F–4ö'6W'fF–öä6÷VçCó÷&W7VÇBçF7F–72æÆVæwF‡ÒKŠ¢F7F–2Šx.ZùşûÉ¾KéŞ‹YnXZÎynûÉ¢G²‡&W7VÇBæ†–ö×7ÇÅµÒ’æ¦ö–â‚rÂr—ÇÂ~izwŞ8.‹ùK©¾Šë[Ù^iÚ^ˆz¢ÆVâ–æfõG&V^ûÈÎKˆŞzØYÎK¨îi[ZÚnXù‹û8&Âw&ö¦V7EG&6TÖWFr’“°¢–b†Æ–væÖVçB—°¢æVÂæVæB†VÆVÖVçB‚w6ÖÆÂrÆŠøiˆîšZû[©NX	˜ûÉ¢G¶Æ–væÖVçBç7VÖÖ'’çVæ—VWÒKŠ®YJşKˆX	˜8G¶Æ–væÖVçBç7VÖÖ'’æÖ&–wV÷W7ÒZHNiÈjÚ~K˜8G¶Æ–væÖVçBç7VÖÖ'’çv—F†÷WDWf–FVæ6WÒZHNizX[Kª¾ŠøhÚî8.X	˜K¸^yJK¨îZûÎˆŠ®ûÈÎKˆŞiŠş{¸ş‹ø~ŠêNŠøy¨Ni[ZÚnjÚ^šªNZû›Ù8&Âw&ö¦V7EG&6TÖWFr’“°¢ÖVÇ6W°¢æVÂæVæB†VÆVÖVçB‚w6ÖÆÂrÂ~XXhùXùnŠú^Zé®yny¨NZéî™˜^Šøiˆî{¹>ièNûÈÎh˜Şˆ;ŞjùN‹è>k©zŠx.ZùşKˆîŠøiˆîš8"òW‡G&7BF†RVÆ&÷&FVB&ööb7G'V7GW&RFò6†÷r6†&VB×&VfW&Væ6R6÷'&W7öæFVæ6R6æF–FFW2ârÂw&ö¦V7EG&6TÖWFr’“°¢Ğ¢–b‚&W7VÇBçF7F–72æÆVæwF‚—·æVÂæVæB†VÆVÖVçB‚wrÂtÆVâk*iÈK‹®jÚNZ;iˆîŠë[ÙRF7F–2ˆ¨.x+ûÉ¾Šú^ŠøiˆîXúşˆ;ŞKÛşyJš[ÈşXik9^8.XúşyJKˆ®iky¨BVÆ&÷&FVB&ööb7G'V7GW&R™ˆ^Šû¾Zéî™˜^Šøiˆîš8"rÂv†–çBr’“·&WGW&ã·Ğ¢6öç7BÆ—7CÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw&ö¦V7EG&6TÆ—7Br“°¢f÷"†6öç7B¶–æFW‚ÇF7F–5Òöb&W7VÇBçF7F–72æVçG&–W2‚’—°¢6öç7B&ævS×F7F–2ç6÷W&6U&ævRÇ÷6—F–öã×&ævSöG·&ævRç7F'BæÆ–æWÓ¢G·&ævRç7F'Bæ6öÇVÖâ³Ö¢væò6÷W&6R&ævRs°¢6öç7B—FVÓÖVÆVÖVçB‚vFWF–Ç2rÇVæFVf–æVBÂw&ö¦V7EG&6T—FVÒr“°¢6öç7B7VÖÖ'“ÖVÆVÖVçB‚w7VÖÖ'’rÇVæFVf–æVBÂw&ö¦V7EG&6U7VÖÖ'’r“·7VÖÖ'’æVæB†VÆVÖVçB‚w7ârÆG¶–æFW‚³ÒâG·÷6—F–öçÖ’ÆVÆVÖVçB‚v6öFRrÂ‡F7F–2ç7–çF‡ÇÂtÆVâF7F–2r’çG&–Ò‚’ç6Æ–6RƒÃƒ’’“¶—FVÒæVæB‡7VÖÖ'’“°¢6öç7B&öG“ÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw&ö¦V7EG&6T&öG’r“°¢f÷"†6öç7B¶Æ&VÂÆvöÇ5Òöbµ²t&Vf÷&RrÇF7F–2ævöÇ4&Vf÷&WÇÅµÕÒÅ²tgFW"rÇF7F–2ævöÇ4gFW'ÇÅµÕÕÒ—°¢–b‚vöÇ2æÆVæwF‚–6öçF–çVS¶6öç7B6V7F–öãÖVÆVÖVçB‚vF—brÇVæFVmtßÏm¢G§²ÚîÆ­yÖbFWF6†VB—¶6öç7BÖVÆVÖVçB‚wrÆçF‚²r+rr¶çFW‡B“¶6öç7B#ÖVÆVÖVçB‚v'WGFöârÂt6÷’FòW‡Æ÷&F–öâr“¶"æöæ6Æ–6³Ò‚“ÓæVæDæ÷FW2‚tFWF6†VBv÷&F–æs¢r¶çFW‡B“¶6öç7BGF6ƒÖVÆVÖVçB‚v'WGFöârÂu&VGF6‚Fò6VÆV7FVB7FWr“¶GF6‚çG—SÒv'WGFöâs°¢GF6‚æöæ6Æ–6³Ò‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÇ&ööd–æFWƒòæf–æB‡F6„æöFRçF‚’Ó×F6„æöFR—¶æ÷F–6R‚u6VÆV7B7W'&VçB&ööb7FW&Vf÷&R&VGF6†–ærv÷&F–ærârÇG'VR“·&WGW&ã·Ğ¢G'—°¢v÷&F–æs×&VGF6…v÷&F–ær‡v÷&F–ærÇG—VE&ö÷BÆææ6†÷"ÇF6„æöFR“°¢B‚wv÷&F–æt–çWBr’çfÇVS×v÷&F–ætf÷"‡G—VE&ö÷BÇF6„æöFRÇv÷&F–ær“°¢B‚wv÷&F–æu7FGW2r’çFW‡D6öçFVçCÒu&VGF6†VB'’WF†÷#²ÆVâVæ6†ævVBâs°¢6†÷uG—VDæ'&F—fR‚“·W'6—7B‚“¶æ÷F–6R‚tWF†÷"v÷&F–ær&VGF6†VBv—F†÷WB6†æv–ærÆVââr“°¢Ö6F6‚†R—¶æ÷F–6R†RæÖW76vRÇG'VR“·Ğ¢Ó°¢æVæB†"ÆGF6‚“¶FWF–Ç2æVæB‡“·×F&vWBæVæB†FWF–Ç2“·Ğ¢f÷"†6öç7B&÷röbæ'&FR‡G—VE&ö÷BÂB‚wG—VDÆæwVvRr’çfÇVRÇ¶6öÆÆ6VC¦föÆFVEF‡2Æ6÷VçG3§&ööd–æFW‚æ6÷VçG2Ç7G–ÆS¢B‚væ'&F—fU7G–ÆRr’çfÇVWÒ’—°¢6öç7BÆ–æSÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂvFW&—fVE7FWr“¶Æ–æRç7G–ÆRæÖ&v–äÆVgCÔÖF‚æÖ–â‡&÷ræFWF‚Ãb’£’²w‚s°¢6öç7BÆæsÒB‚wG—VDÆæwVvRr’çfÇVS°¢–b‡&÷ræföÆF&ÆR—°¢6öç7BFövvÆSÖVÆVÖVçB‚v'WGFöârÇ&÷ræföÆFVCò~)k‚s¢~)kârÂw&öödF—66Æ÷7W&Rr“°¢FövvÆRç6WDGG&–'WFR‚v&–ÖW‡æFVBrÅ7G&–ær‚&÷ræföÆFVB’“°¢FövvÆRç6WDGG&–'WFR‚v&–ÖÆ&VÂrÂ‡&÷ræföÆFVCòtW‡æBs¢t6öÆÆ6Rr’·&÷rçF‚“°¢FövvÆRæöæ6Æ–6³Ò‚“Óç¶–b‡&÷ræföÆFVB–föÆFVEF‡2æFVÆWFR‡&÷rçF‚“¶VÇ6RföÆFVEF‡2æFB‡&÷rçF‚“·6†÷uG—VDæ'&F—fR‚“·Ó°¢Æ–æRæVæB‡FövvÆR“°¢Ğ¢6öç7B÷væW#Öf–æEG—VDæöFR‡G—VE&ö÷BÇ&÷rçF‚“¶6öç7BWF†÷&VC×&ööd–æFW‚çv÷&F–ær†÷væW"Çv÷&F–æt'”¶W’“¶–b‡&÷rç7FWÆ&VÂ–Æ–æRæVæB†VÆVÖVçB‚w7ârÇ&÷rç7FWÆ&VÂ²rrÂv–æfW&Væ6TçVÖ&W"r’“¶–b†WF†÷&VB–Æ–æRæVæB†VÆVÖVçB‚w7ârÆWF†÷&VB²rrÂvWF†÷%v÷&F–ærr’“¶Æ–æRæVæB†Fö7VÖVçBæ7&VFUFW‡DæöFR‡&÷rç‡&6R²rr’“¶f÷&×VÆ†Æ–æRÇ&÷ræW‡"“°¢–b‡&÷ræ&–æF–æufÇVR—¶Æ–æRæVæB†Fö7VÖVçBæ7&VFUFW‡DæöFR‚r£Òr’“¶f÷&×VÆ†Æ–æRÇ&÷ræ&–æF–æufÇVR“·Ğ¢–b‡&÷rç&VÖ—6W3òæÆVæwF‚—¶6öç7B&VÖ—6W3ÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂvæ'&F—fU&VÖ—6W2r“·&VÖ—6W2æVæB†VÆVÖVçB‚w7ârÂ‡¶Vã¢u&VÖ—6W26†÷vã¢rÇ¦ƒ¢~h˜yJX˜ŞhùûÉ¢rÆ¦¢~ŠzK®8^8(Î8şX˜ŞhùûÉ¢wÒ•¶Ææu×ÇÂu&VÖ—6W26†÷vã¢r’“¶f÷"†6öç7Böb&÷rç&VÖ—6W2—¶6öç7BFWF–ÃÖVÆVÖVçB‚w7ârÇæÆ&VÇÇÇçFW&×ÇÇçG—RÂw&VÖ—6U&Vbr“¶FWF–ÂçF—FÆS×çG—S¶–b‡çF‚–FWF–ÂæFF6WBç&ööeFƒ×çFƒ·&VÖ—6W2æVæB†FWF–Â“·ÖÆ–æRæVæB‡&VÖ—6W2“·Ğ¢–b‡&÷ræföÆFVB–Æ–æRæVæB†VÆVÖVçB‚w7ârÂr+rr·&÷ræ†–FFVä6÷VçB²rr·‡&6R†ÆærÂv†–FFVâr’ÂvföÆD6÷VçBr’“°¢–b‡&÷rçG'Væ6FVGÇÇ&÷ræöÖ—GFVE&ööd&wVÖVçG2–Æ–æRæVæB†VÆVÖVçB‚w7ârÇ‡&6R†ÆærÂvÆ–Ö—FVBr’ÂvföÆD6÷VçBr’“°¢–b†Æö6Âbg&÷ræVF—F&ÆR—°¢6öç7BæöFSÖf–æEG—VDæöFR‡G—VE&ö÷BÇ&÷rçF‚“°¢–b†æöFR—°¢6öç7BÆæsÒB‚wG—VDÆæwVvRr’çfÇVS°¢6öç7BVF—CÖVÆVÖVçB‚v'WGFöârÇ‡&6R†ÆærÂvVF—Br’Âvæ'&F—fTVF—Br“°¢VF—BæFF6WBç&ööeFƒ×&÷rçFƒ°¢VF—Bæöæ6Æ–6³Ò‚“Óç¶–b†f–æEG—VDæöFR‡G—VE&ö÷BÇ&÷rçF‚“ÓÓÖæöFR–÷VåF6‚†æöFR“·Ó°¢Æ–æRæVæB†VF—B“°¢Ğ¢Ğ¢F&vWBæVæB†Æ–æR“°¢Ğ§Ğ¦gVæ7F–öâ6†÷u&ö¦V7EG—VDæ'&F—fR‚—°¢6öç7B·&÷rÇ&W7VÇGÓ×&ö¦V7DW‡G&7FVBÇF&vWCÒB‚wG—VDæ'&F—fRr’ÆÆæsÒB‚wG—VDÆæwVvRr’çfÇVS·F&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢F&vWBæVæB†VÆVÖVçB‚vF—brÂtÄTâÔTÄ$õ$DTB”Õõ%DTBDT4Ä$D”ôâ+r$TBÔôäÅ’rÂvW–V'&÷rr’“°¢F&vWBæVæB†VÆVÖVçB‚wrÆK¸âG·&W7VÇBç6÷W&6RæÖöGVÆWÒy¨BÆVâVÆ&÷&F–öâŠû¾XùbG·&÷rçVÆ–f–VDæÖWÒy¨NZéî™˜^Šøiˆîš8.Kˆ¾X‰~Xù‹ûhÈ{¾Yè¾KˆîŠøiˆîš{¹>ièNyIşh‰ûÉ·F7F–2Kº>z˜	®[‹[{.Š*²VÆ&÷&F÷"[^[Èh‰nXè¾{ÊûÈÎKˆŞˆ;ŞhÚîjÚNh.ZHŞKÙÎˆ^XéşiÚ^y¨N˜	jÚ^Šë®‹û8.k©zXú®Zé®KØŞX‹Zé®ynZ;iˆîûÈÎ[	®izXúş™Úy¨Një^‰Ş{ªròF7F–2{ª~iŠ[N8&Âv†–çBr’“°¢–b‡&W7VÇBç&ööe7FGW3ÓÓÒv6öçF–ç5÷6÷''”‚r—F&vWBæVæB†VÆVÖVçB‚wrÂ~iÊ®ZèÎh‰ŠøiˆîK˜XªûÉ®KÊ˜	.XZÎynX‰~ŠY
-²6÷''”8.Šú^Z;iˆîKˆŞˆ;ŞŠ‹ûK‹®[{.ZèÎh‰y¨NZéî‹JŠøiˆî8"rÂw&ö¦V7Ev&æ–ærr’“°¢6öç7B†–ö×3ÖVÆVÖVçB‚vFWF–Ç2rÇVæFVf–æVBÂw&ö¦V7D†–ö×2r“¶6öç7B7VÖÖ'“ÖVÆVÖVçB‚w7VÖÖ'’rÆÆVâhª^Y®y¨NKÊ˜	.XZÎyb‚G·&W7VÇBæ†–ö×2æÆVæwF‡Ò–“¶†–ö×2æVæB‡7VÖÖ'’“°¢†–ö×2æVæB†VÆVÖVçB‚v6öFRrÇ&W7VÇBæ†–ö×2æÆVæwFƒ÷&W7VÇBæ†–ö×2æ¦ö–â‚rÂr“¢uµÒr’“·F&vWBæVæB††–ö×2“°¢–b‡&ö¦V7DW‡G&7FVBææ'&F—fR—°¢6öç7BG&gC×&ö¦V7DW‡G&7FVBææ'&F—fRÇ6V7F–öãÖVÆVÖVçB‚w6V7F–öârÇVæFVf–æVBÂw&ö¦V7Dæ'&F—fTG&gBr“°¢6V7F–öâæVæB†VÆVÖVçB‚vF—brÂt’ˆØz‹ò+rÆVâŠøhÚî™;îhêR+ri[ZÚnXùK¨¾[úZéî[ªniÊ®š¨ÎŠørÂvW–V'&÷rr’“°¢6V7F–öâæVæB†VÆVÖVçB‚w7G&öærrÆG&gBçF—FÆWÇÆG·&÷rçVÆ–f–VDæÖWÒ+rKŠŞih~™ˆ^Šû¾ˆØz‹ö’“°¢6V7F–öâæVæB†VÆVÖVçB‚wrÂ~‹ùiŠşYû®K¨îh˜˜k©z8ÆVâŠøiˆîš8–æfõG&VRyºîj~Šx.ZùşY(ÎKÊ˜	.XZÎynyIşh‰y¨N[è^Zêz‹ş8.[É^ih~Xúş‹{>‹ÚÎX‹Zû[©NŠøhÚîûÉ¾[É^ih~ZÙYÊKˆŞzØK¨îKŠŞih~Šz>˜x®[{.Š*¾[Ú.[ÈşXÉnš¨ÎŠø8"rÂv†–çBr’“°¢f÷"†6öç7B&w&‚öbG&gBç&w&‡7ÇÅµÒ—°¢6öç7B—FVÓÖVÆVÖVçB‚wrÇ&w&‚çFW‡BÂw&ö¦V7Dæ'&F—fU&w&‚r“°¢—FVÒæFF6WBæw&÷VæF–æs×&w&‚æw&÷VæF–æs°¢f÷"†6öç7B–Böb&w&‚æWf–FVæ6WÇÅµÒ—°¢6öç7B&VcÒ†G&gBæWf–FVæ6T6FÆöwÇÅµÒ’æf–æB†VçG'“ÓæVçG'’æ–CÓÓÖ–B“¶–b‚&Vb–6öçF–çVS°¢6öç7B'WGFöãÖVÆVÖVçB‚v'WGFöârÆæ'&F—fTWf–FVæ6TÆ&VÂ‡&Vb’Âw&ö¦V7Dæ'&F—fTWf–FVæ6Rr“¶'WGFöâçG—SÒv'WGFöâs°¢'WGFöâæöæ6Æ–6³Ò‚“Óç6VÆV7E&ö¦V7Dæ'&F—fTWf–FVæ6R‡&Vb“¶—FVÒæVæB‚rrÆ'WGFöâ“°¢Ğ¢6V7F–öâæVæB†—FVÒ“°¢Ğ¢–b†G&gBæ6÷fW&vSòç'F–Â—6V7F–öâæVæB†VÆVÖVçB‚wrÂ~ŠøhÚî‹é>XZ^{¸ş‹ø~hŠ®ijŞh‰nyÈyZ^ûÉ¾[Ù>X˜ŞXh^ZëXú®iŠş™‹një^h
-~hù{«.8"rÂw&ö¦V7Ev&æ–ærr’“°¢f÷"†6öç7BÆ–Ö—FF–öâöbG&gBæÆ–Ö—FF–öç7ÇÅµÒ—6V7F–öâæVæB†VÆVÖVçB‚w6ÖÆÂrÆÆ–Ö—FF–öâÂw&ö¦V7Dæ'&F—fTÆ–Ö—FF–öâr’“°¢F&vWBæVæB‡6V7F–öâ“°¢Ğ¢f÷"†6öç7B7FWöbæ'&FR‡&W7VÇBçG&VRÆÆærÇ·7G–ÆS¢B‚væ'&F—fU7G–ÆRr’çfÇVWÒ’—°¢6öç7BÆ–æSÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂvFW&—fVE7FWr“¶Æ–æRç7G–ÆRæÖ&v–äÆVgCÔÖF‚æÖ–â‡7FWæFWF‚Ãb’£’²w‚s°¢Æ–æRæVæB†Fö7VÖVçBæ7&VFUFW‡DæöFR‡7FWç‡&6R²rr’“¶f÷&×VÆ†Æ–æRÇ7FWæW‡"“°¢6öç7B&VfW&Væ6VC×7FWç&VfW&Væ6Rbg&ö¦V7DFV6Æ&F–öç4'”æÖRævWB‡7FWç&VfW&Væ6R“°¢–b‡&VfW&Væ6VB—¶6öç7B§V×ÖVÆVÖVçB‚v'WGFöârÆk©zG·&VfW&Væ6VBçVÆ–f–VDæÖWÒ+rG·&VfW&Væ6VBçF‡Ó¢G·&VfW&Væ6VBæÆ–æWÖÂw&ö¦V7E&VfW&Væ6T§V×r“¶§V×çG—SÒv'WGFöâs¶§V×æFF6WBç&ö¦V7E&VfW&Væ6S×&VfW&Væ6VBçVÆ–f–VDæÖS¶§V×æöæ6Æ–6³Ò‚“Óç·&ö¦V7E6VÆV7F–öã×·Fƒ§&VfW&Væ6VBçF‚ÆFV6Æ&F–öã§&VfW&Væ6VGÓ¶6ÆV%&ö¦V7DW‡G&7F–öâ‚“·&VæFW%&ö¦V7Dæf–vF–öâ‚“·6†÷u&ö¦V7DFV6Æ&F–öâ‡&VfW&Væ6VB“¶ÆöE&ö¦V7Df–ÆR‡&VfW&Væ6VBçF‚Ç&VfW&Væ6VB“·6WEf–Wr‚w&ö¦V7Br“¶æ÷F–6R†[{.‹{>‹ÚÎˆ{2G·&VfW&Væ6VBçVÆ–f–VDæÖWÒy¨Nk©zZ;iˆî8&“·Ó¶Æ–æRæVæB†§V×“·Ğ¢–b‡7FWçG'Væ6FVGÇÇ7FWæöÖ—GFVE&ööd&wVÖVçG2–Æ–æRæVæB†VÆVÖVçB‚w7ârÇ‡&6R†ÆærÂvÆ–Ö—FVBr’ÂvföÆD6÷VçBr’“°¢F&vWBæVæB†Æ–æR“°¢Ğ§Ğ¦gVæ7F–öâæ'&F—fTWf–FVæ6TÆ&VÂ‡&Vb—°¢–b‡&Vbæ¶–æCÓÓÒw6VÆV7FVB×6÷W&6Rr—&WGW&âZé®ynk©zG·&VbçF‡ÇÂrwÖ°¢–b‡&Vbæ–Còç7F'G5v—F‚‚wFW&Ó¢r’—&WGW&âÆVâš’G·&VbçF‡ÇÇ&Vbæ–Bç6Æ–6RƒR—Ö°¢6öç7BÆ–æS×&Vbç6÷W&6U&ævSòç7F'CòæÆ–æS°¢&WGW&â–æfõG&VRk©zG¶Æ–æSöÂG¶Æ–æWÖ¢rwÖ°§Ğ¦gVæ7F–öâ6VÆV7E&ö¦V7Dæ'&F—fTWf–FVæ6R‡&Vb—°¢–b‡&Vbæ–Còç7F'G5v—F‚‚wFW&Ó¢r’—¶fö7W5&ö¦V7E&öödæöFR‡&VbçF‡ÇÇ&Vbæ–Bç6Æ–6RƒR’“·&WGW&ã·Ğ¢–b‡&Vbç6÷W&6U&ævR—·6VÆV7E&ö¦V7EG&6U&ævR‡&Vbç6÷W&6U&ævR“¶æ÷F–6R‚~[{.Zé®KØŞX‹Š*¾[É^yJy¨BÆVâk©zŠøhÚî8"r“·&WGW&ã·Ğ¢æ÷F–6R‚~Šú^ŠøhÚîk*iÈXúşiŠ[NX‹Xéşih~K»ny¨Nk©zˆÈ>Y»N8"rÇG'VR“°§Ğ¦7–æ2gVæ7F–öâG&gE&ö¦V7Dæ'&F—fR‚—°¢–b‚&ö¦V7DW‡G&7FVGÇÂÆö6Â—¶æ÷F–6R‚~Šû~XX˜	®‹ø~iÊÎYËšyºîYîzºşhùXùnKˆKŠ¢ÆVâZé®yn8"rÇG'VR“·&WGW&ã·Ğ¢6öç7B·&÷wÓ×&ö¦V7DW‡G&7FVC°¢–b‚6öæf—&Ò‚~[nXú®h¨®[Ù>X˜Şh˜˜Zé®yny¨Nk©zx˜~jë^8ÆVâŠøiˆîš8–æfõG&VRyºîj~Šx.ZùşY(ÎXZÎynkˆ^XÙ^Xù˜{¹iÊÎYË˜XŞ{Úîy¨B’iÈŞXª8.KˆŞKÉ®Xù˜šyºîX[nK¹nih~K»n8$’KŠŞih~XùK¨¾iÊ®{¸ş[Ú.[ÈşXÉnš¨ÎŠøûÈÎ{º~{ºŞY	~ûÉòr’—&WGW&ã°¢6öç7Bf–ÆS×&ö¦V7D–æFWƒòæf–ÆW4'•F‚ævWB‡&÷rçF‚“¶–b‚f–ÆR—¶æ÷F–6R‚~h˜˜šyºîk©z[{.KˆŞXúşyJûÈÎŠû~˜xŞikh™>[Èšyºî8"rÇG'VR“·&WGW&ã·Ğ¢6öç7B'WGFöãÒB‚vG&gE&ö¦V7Dæ'&F—fRr’ÆvVæW&F–öã×&ö¦V7DvVæW&F–öã¶'WGFöâæF—6&ÆVC×G'VS²B‚wG—VE7FGW2r’çFW‡D6öçFVçCÒ~jÚ>YÊ˜xŞikhùXùnh˜˜k©zKˆâÆVâŠøhÚîûÈÎ[›nŠû~k.KˆK»Ş[ŠnXúş‹{>‹ÚÎ[É^ih~y¨NKŠŞih~™ˆ^Šû¾ˆØz‹ş(
-bs°¢G'—°¢6öç7BF–vW7CÖv—B7'—Fòç7V'FÆRæF–vW7B‚u4„Ó#SbrÆv—Bf–ÆRæ'&”'VffW"‚’“°¢6öç7B6†#ScÔ'&’æg&öÒ†æWrV–çC„'&’†F–vW7B’Æ'—FSÓæ'—FRçFõ7G&–ærƒb’çE7F'Bƒ"Âsr’’æ¦ö–â‚rr“°¢6öç7BG&gCÖv—B’‚w&ö¦V7BÖæ'&F—fRrÇ·Fƒ§&÷rçF‚ÆFV6Æ&F–öã§&÷rçVÆ–f–VDæÖRÇ6†#SgÒ“°¢–b†vVæW&F–öâÓ×&ö¦V7DvVæW&F–öçÇÇ&ö¦V7DW‡G&7FVCòç&÷rÓ×&÷r—&WGW&ã°¢–b†G&gBç66†VÖÓÓÇÂ'&’æ—4'&’†G&gBç&w&‡2—ÇÂ'&’æ—4'&’†G&gBæWf–FVæ6T6FÆör’—F‡&÷rW'&÷"‚uF†R&6¶VæB&WGW&æVBâ–çfÆ–BWf–FVæ6RÖÆ–æ¶VBæ'&F—fRâr“°¢&ö¦V7DW‡G&7FVBææ'&F—fSÖG&gC·6†÷u&ö¦V7EG—VDæ'&F—fR‚“°¢B‚wG—VE7FGW2r’çFW‡D6öçFVçCÖ’yIşh‰y¨NKŠŞih~™ˆ^Šû¾X	˜[{.[É^yJ‚G¶G&gBæWf–FVæ6T6FÆöræÆVæwF‡ÒiÚŠøhÚîûÉ´ÆVâj8iú^y¨NiŠşXéşZx¾ŠøiˆîšûÈÎKˆŞiŠşKŠŞih~Xù‹ûy¨N[úZéî[ªn8"G¶G&gBç&ööe7FGW3ÓÓÒv6öçF–ç5÷6÷''”‚sòrj8kX¾X‹KÊ˜	"6÷''”ûÈÎZé®ynK¸ŞiÊ®ZèÎh‰8"s¢rwÖ°¢Ö6F6‚†W'&÷"—¶–b†vVæW&F–öãÓÓ×&ö¦V7DvVæW&F–öâ’B‚wG—VE7FGW2r’çFW‡D6öçFVçCÖW'&÷"æÖW76vS·Ğ¢f–æÆÇ—¶'WGFöâæF—6&ÆVCÖfÇ6S·Ğ§Ğ¦gVæ7F–öâ&Vg&W6„ÆæwVvT÷F–öç2‡6VÆV7FVB—°¢6öç7B6VÆV7CÒB‚wG—VDÆæwVvRr“·6VÆV7Bç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7BöbÆæwVvU6·2‚’—¶6öç7BóÖVÆVÖVçB‚v÷F–öârÇæÆ&VÂ“¶òçfÇVS×æ–C·6VÆV7BæVæB†ò“·Ğ¢6VÆV7BçfÇVSÖÆæwVvU6·2‚’ç6öÖR‡Óçæ–CÓÓ×6VÆV7FVB“÷6VÆV7FVC¢vVâs°¢B‚w'VÆT6öæ6WG2r’ç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7BÆ&VÂöb6öæ6WDÆ&VÇ2‚’—¶6öç7BóÖVÆVÖVçB‚v÷F–öâr“¶òçfÇVSÖÆ&VÃ²B‚w'VÆT6öæ6WG2r’æVæB†ò“·Ğ§Ğ§G'—¶f÷"†6öç7Böb¥4ôâç'6R†Æö6Å7F÷&vRævWD—FVÒ‚vÆVæGVWBæÆæwVvW2çcr—ÇÂuµÒr’—&Vv—7FW%6²‡“·Ö6F6‚†R—²B‚vÆæwVvU7FGW2r’çFW‡D6öçFVçCÒu7F÷&VBÆæwVvR6²&V¦V7FVC¢r¶RæÖW76vS·Ğ§&Vg&W6„ÆæwVvT÷F–öç2†Æö6Å7F÷&vRævWD—FVÒ‚vÆVæGVWBæÆæwVvRr—ÇÇV’æÆæwVvR‚’“°§G'—¶Æö6Å7F÷&vRç6WD—FVÒ‚vÆVæGVWBæÆæwVvRrÂB‚wG—VDÆæwVvRr’çfÇVR“·Ö6F6‡·Ğ¢B‚wG—VDÆæwVvRr’æöæ6†ævSÒ‚“Óç·G'—¶Æö6Å7F÷&vRç6WD—FVÒ‚vÆVæGVWBæÆæwVvRrÂB‚wG—VDÆæwVvRr’çfÇVR“·Ö6F6‡·×&Vg&W6„WF†÷&VE&VF–ær‚“·6†÷uG—VDæ'&F—fR‚“·Ó°¢B‚v–×÷'DÆæwVvRr’æöæ6Æ–6³Ò‚“ÓâB‚vÆæwVvTf–ÆRr’æ6Æ–6²‚“°¢B‚vÆæwVvTf–ÆRr’æöæ6†ævSÖ7–æ2‚“Óç°¢6öç7BcÒB‚vÆæwVvTf–ÆRr’æf–ÆW5³Ó¶–b‚b—&WGW&ã°¢G'—¶–b†bç6—¦Sã#c#CB—F‡&÷rW'&÷"‚tÆæwVvR6²W†6VVG2#Sb¶”"âr“°¢6öç7B×&Vv—7FW%6²„¥4ôâç'6R†v—BbçFW‡B‚’’“°¢Æö6Å7F÷&vRç6WD—FVÒ‚vÆVæGVWBæÆæwVvW2çcrÄ¥4ôâç7G&–æv–g’†7W7FöÕ6·2‚’’“°¢&Vg&W6„ÆæwVvT÷F–öç2‡æ–B“²B‚wG—VDÆæwVvRr’æöæ6†ævR‚“²B‚vÆæwVvU7FGW2r’çFW‡D6öçFVçCÒtÆöFVBr·æÆ&VÂ²r+rFFÖöæÇ’ÆæwVvR6²âs°¢Ö6F6‚†R—²B‚vÆæwVvU7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚vÆæwVvTf–ÆRr’çfÇVSÒrs·Ğ§Ó°¢B‚væ'&F—fU7G–ÆRr’æöæ6†ævS×6†÷uG—VDæ'&F—fS°¢B‚v6öÆÆ6U&ööbr’æöæ6Æ–6³Ò‚“Óç¶föÆFVEF‡3Ö÷WFÆ–æUF‡2‡G—VE&ö÷B“·6†÷uG—VDæ'&F—fR‚“·Ó°¢B‚vW‡æE&ööbr’æöæ6Æ–6³Ò‚“Óç¶föÆFVEF‡2æ6ÆV"‚“·6†÷uG—VDæ'&F—fR‚“·Ó°¢B‚vG&gE&ö¦V7Dæ'&F—fRr’æöæ6Æ–6³ÖG&gE&ö¦V7Dæ'&F—fS°¦gVæ7F–öâ÷VåF6‚†æöFR—°¢–b‚6ÆVâ‚—ÇÂG—VE&ö÷GÇÇ&ööd–æFWƒòæf–æB†æöFRçF‚’ÓÖæöFR—&WGW&ã°¢6ÆV$G&gD6†ö–6W2‚“¶G&gE6W76–öâç&W6WB‚“·F6„æöFSÖæöFS·F6„6æF–FFSÖçVÆÃ¶–çFW'&WEfW'6–öâ²³¶6ÆV%F–ÖV÷WB†–çFW'&WEF–ÖW"“²B‚v–çFW'&WEæVÂr’æ†–FFVãÖæöFRæ¶–æCÓÓÒwv—FæW72s²B‚v–çFW'&WEæVÂr’æ÷VãÖfÇ6S²B‚v–çFW'&WEFW‡Br’çfÇVSÒrs²B‚v”–çFW'&WEFW‡Br’çfÇVSÒrs²B‚v–æ6ÇVFT”–çFW'&WBr’æ6†V6¶VCÖfÇ6S²B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒrs²B‚v–çFW'&WD•æVÂr’æ÷VãÖfÇ6S²B‚v–çFW'&WE&W7VÇG2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒrs²B‚wG—VEF6‚r’æ†–FFVãÖfÇ6S²B‚vÇ•F6‚r’æF—6&ÆVC×G'VS°¢B‚v—$÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v—%7FGW2r’çFW‡D6öçFVçCÒrs²B‚v—$–ç7V7F÷"r’æ÷VãÖfÇ6S°¢B‚v'7G&7EæVÂr’æ†–FFVãÖæöFRæ¶–æCÓÓÒwv—FæW72s²B‚v'7G&7EæVÂr’æ÷VãÖfÇ6S²B‚v'7G&7D÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v'7G&7E7FGW2r’çFW‡D6öçFVçCÒrs²B‚vf7F÷%&ööbr’æF—6&ÆVC×G'VS°¢B‚wv÷&F–æt–çWBr’çfÇVS×v÷&F–ætf÷"‡G—VE&ö÷BÆæöFRÇv÷&F–ær“²B‚wv÷&F–æu7FGW2r’çFW‡D6öçFVçCÒtWF†÷"v÷&F–ærÂæ÷B6†V6¶VB76W'F–öââs²B‚wF6…F&vWBr’çFW‡D6öçFVçCÖæöFRçF‚²r+rr¶æöFRçG—S²B‚wF6…FW&Òr’çfÇVSÖæöFRçFW&×ÇÂrs°¢B‚v6†–äVF—F÷"r’æ†–FFVãÖæöFRæ¶–æCÓÓÒwv—FæW72s²B‚v6†–äVF—F÷"r’æ÷VãÖfÇ6S²B‚v6†–åFW‡Br’çfÇVSÒrs²B‚vG&gEG&ç6ÆF–öâr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚v6†–å7FGW2r’çFW‡D6öçFVçCÒrs²B‚v6†–ä&–æF–æw2r’ç&WÆ6T6†–ÆG&Vâ‚“°¢B‚w'VÆU6V&6‚r’æ†–FFVãÖæöFRæ¶–æCÓÓÒwv—FæW72s²B‚w'VÆU&W7VÇG2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚w'VÆT–çFVçBr’çfÇVSÒrs²B‚vf÷&×VÆvöÂr’çfÇVSÒrs²B‚vf÷&×VÆ&Wf–Wrr’çFW‡D6öçFVçCÒrs²B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÒtÆVfR&Ææ²f÷"vöÂ×G—R6V&6‚â–÷R6âÇ6ò7V6–g’'VÆRæB&WV—&VB&VÖ—6W2âs°¢6öç7Bv—FæW73Ò†æöFRæ6†–ÆG&VçÇÅµÒ’æf–æB‡ƒÓç‚æ¶–æCÓÓÒwv—FæW72r“°¢6öç7BWf–FVæ6SÒ†æöFRæ6†–ÆG&VçÇÅµÒ’æf–æB‡ƒÓç‚æ¶–æBÓÒwv—FæW72r“°¢6öç7B—&VCÖæöFRç&VfW&Væ6SÓÓÒtW†—7G2æ–çG&òrbgv—FæW72bfWf–FVæ6S°¢B‚wv—FæW75—"r’æ†–FFVãÒ—&VC°¢–b‡—&VB—²B‚wv—FæW75fÇVRr’çfÇVS×v—FæW72çFW&×ÇÂrs²B‚wv—FæW74Wf–FVæ6Rr’çfÇVSÖWf–FVæ6RçFW&×ÇÂrs·Ğ¢B‚wF6…66÷Rr’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wF6„6†ö–6W2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wW6VD6öçFW‡DöæÇ’r’æ6†V6¶VCÖfÇ6S°¢6öç7B66÷SÖæöFRç66÷WÇÅµÓ°¢f÷"†6öç7BBöb66÷R—°¢6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw66÷U&÷rr“°¢6öç7B–æfóÖVÆVÖVçB‚vF—br“¶–æfòæVæB†VÆVÖVçB‚v6öFRrÆBçG—R’“°¢&÷ræFF6WBææVVFVCÕ7G&–ær†BææVVFVDf÷$6öçFW‡CÓÓ×G'VR“°¢6öç7BFWVæFVæ6–W3Ò†BæFWVæG4öçÇÅµÒ’æÖ†–æFWƒÓç66÷Ræf–æB‡ƒÓç‚æ6öçFW‡D–æFWƒÓÓÖ–æFW‚’’æf–ÇFW"„&ööÆVâ“°¢–b†FWVæFVæ6–W2æÆVæwF‡ÇÆBæ†–FFVäFWVæFVæ6–W2––æfòæVæB†VÆVÖVçB‚w6ÖÆÂrÂt6öçFW‡BFWVæFVæ6–W3¢r¶FWVæFVæ6–W2æÖ‡ƒÓç‚ææÖR²r‚2r·‚æ6öçFW‡D–æFW‚²r’r’æ¦ö–â‚rÂr’²†Bæ†–FFVäFWVæFVæ6–W3òr+rr¶Bæ†–FFVäFWVæFVæ6–W2²r–çFW&æÂFV6Æ&F–öâ‡2’s¢rr’ÂvFWVæFVæ7•W6Rr’“°¢6öç7BW6vSÕ¶BçW6VD–åFW&ÓòwFW&Òs¦çVÆÂÆBçW6VD–åG—SòwG—Rs¦çVÆÅÒæf–ÇFW"„&ööÆVâ“°¢–b‡W6vRæÆVæwF‚––æfòæVæB†VÆVÖVçB‚w6ÖÆÂrÂtF—&V7Bö67W'&Væ6S¢r·W6vRæ¦ö–â‚r²r’ÂvFWVæFVæ7•W6Rr’“°¢VÇ6R–b†BææVVFVDf÷$6öçFW‡B––æfòæVæB†VÆVÖVçB‚w6ÖÆÂrÂt–æF—&V7B6öçFW‡BFWVæFVæ7’rÂvFWVæFVæ7•W6Rr’“°¢–b‡66÷Ræf–ÇFW"‡ƒÓç‚ææÖSÓÓÖBææÖR’æÆVæwFƒã—&÷ræFF6WBæ6öçFW‡D–æFWƒÕ7G&–ær†Bæ6öçFW‡D–æFW‚“°¢&÷ræVæB†VÆVÖVçB‚w7G&öærrÆBææÖR²‡&÷ræFF6WBæ6öçFW‡D–æFWƒòr‚2r¶Bæ6öçFW‡D–æFW‚²r’s¢rr’’Æ–æfò“²B‚wF6…66÷Rr’æVæB‡&÷r“°¢òòöæÇ’öffW"VæÖ&–wV÷W26–×ÆRæÖW3²F†R7GVÂFW&Ò×W7B7F–ÆÂ72ÆVâà¢–b†BæÖF6†W4vöÂbbõå´Õ¦×¥õÕ´Õ¦×£Ó•òuÒ¢BòçFW7B†BææÖR’bg66÷Ræf–ÇFW"‡ƒÓç‚ææÖSÓÓÖBææÖR’æÆVæwFƒÓÓÓ—°¢6öç7B'WGFöãÖVÆVÖVçB‚v'WGFöârÂ†æöFRæ¶–æCÓÓÒwv—FæW72sò‚B‚wG—VDÆæwVvRr’çfÇVSÓÓÒw¦‚sò~˜XùnZû‹s¢t6†ö÷6Rö&¦V7Br“¢‚B‚wG—VDÆæwVvRr’çfÇVSÓÓÒw¦‚sò~KÛşyJX~Šëâs¢uW6R‡—÷F†W6—2r’’¶BææÖRÂw7VvvW7F–öâr“°¢'WGFöâæöæ6Æ–6³Ò‚“Óç²B‚wF6…FW&Òr’çfÇVSÖBææÖS²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“²B‚wF6…FW&Òr’æfö7W2‚“·Ó°¢B‚wF6„6†ö–6W2r’æVæB†'WGFöâ“°¢Ğ¢Ğ¢f÷"†6öç7BöbæöFRæÆ–6F–öç7ÇÅµÒ—°¢6öç7B6fSÖãÓâõå´Õ¦×¥õÕ´Õ¦×£Ó•òuÒ¢BòçFW7B†â’bg66÷Ræf–ÇFW"‡ƒÓç‚ææÖSÓÓÖâ’æÆVæwFƒÓÓÓ°¢–b‚6fR†ægVæ7F–öâ—ÇÂ6fR†æ&wVÖVçB’–6öçF–çVS°¢6öç7BFW&ÓÖægVæ7F–öâ²rr¶æ&wVÖVçC°¢6öç7B'WGFöãÖVÆVÖVçB‚v'WGFöârÂ‚B‚wG—VDÆæwVvRr’çfÇVSÓÓÒw¦‚sò~[©NyJ‚s¢tÇ’r’¶ægVæ7F–öâ²‚B‚wG—VDÆæwVvRr’çfÇVSÓÓÒw¦‚sòrK¨âs¢rFòr’¶æ&wVÖVçBÂw7VvvW7F–öâr“°¢'WGFöâæöæ6Æ–6³Ò‚“Óç²B‚wF6…FW&Òr’çfÇVS×FW&Ó²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“²B‚wF6…FW&Òr’æfö7W2‚“·Ó°¢B‚wF6„6†ö–6W2r’æVæB†'WGFöâ“°¢Ğ¢B‚wF6…7VvvW7F–öç2r’æ†–FFVãÒB‚wF6„6†ö–6W2r’æ6†–ÆG&VâæÆVæwFƒ°¢B‚wF6…&Wf–Wrr’çFW‡D6öçFVçCÒrs²B‚wF6…7FGW2r’çFW‡D6öçFVçCÖæöFRæ¶–æCÓÓÒwv—FæW72sòt6†ö÷6RæWrv—FæW72âÆVâv–ÆÂ&V6†V6²ÆÂFWVæFVçB&ööbö&Æ–vF–öç3²F†RVæ6†ævVBWf–FVæ6RÖ’&V6öÖR–çfÆ–Bâs¢tVF—BF†RÆö6Â&ööbFW&ÒâÆVâv–ÆÂ6†V6²—G2G—RæBF†RVçF—&RW‡÷'FVBF†V÷&VÒâs°¢B‚wG—VEF6‚r’ç67&öÆÄ–çFõf–Wr‡¶&Æö6³¢væV&W7BwÒ“²B‚wF6…FW&Òr’æfö7W2‚“°§Ğ¢B‚v'7G&7E&ööbr’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÂÆö6ÇÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72r—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&Wc°¢B‚v'7G&7E&ööbr’æF—6&ÆVC×G'VS²B‚vf7F÷%&ööbr’æF—6&ÆVC×G'VS²B‚v'7G&7D÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v'7G&7E7FGW2r’çFW‡D6öçFVçCÒt'7G&7F–ærF†RFWVæFVæ7’Ö6Æ÷6VB&öön(
-bs°¢G'—°¢6öç7B#Öv—B’‚v'7G&7BrÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‡Ò“°¢–b‡&Wf—6–öâÓ×&WgÇÆæöFRÓ×F6„æöFR—&WGW&ã°¢B‚v'7G&7E7FGW2r’çFW‡D6öçFVçC×"æW‡÷'Dæ÷FR²r+rr·"ç&ÖWFW'2æÆVæwF‚²r6öçFW‡BFV6Æ&F–öç2âs²B‚vf7F÷%&ööbr’æF—6&ÆVCÒ"æW‡÷'E6†U&W6W'fVC°¢B‚v'7G&7D÷WGWBr’çFW‡D6öçFVçC×"ç6÷W&6WÇÂ‚t6Æ÷6VB§VFvÖVçB†æ÷B6W'F–f–VB27FæFÆöæR6÷W&6R“¥Æâr·"çG—R²uÆåÆâr·"çFW&Ò“°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFR’B‚v'7G&7E7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚v'7G&7E&ööbr’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¢B‚vf7F÷%&ööbr’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÂÆö6ÇÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72r—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&Wc°¢B‚vf7F÷%&ööbr’æF—6&ÆVC×G'VS²B‚v'7G&7D÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v'7G&7E7FGW2r’çFW‡D6öçFVçCÒt6†V6¶–ærF†Rf7F÷&VBGvò×F†V÷&VÒ6÷W&6^(
-bs°¢G'—°¢6öç7B#Öv—B’‚vf7F÷"rÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‡Ò“°¢–b‡&Wf—6–öâÓ×&WgÇÆæöFRÓ×F6„æöFR—&WGW&ã°¢B‚v'7G&7E7FGW2r’çFW‡D6öçFVçC×"ææ÷FR²r&Wf–WröæÇ“¢6÷’F†R6÷W&6R–çFò6W&FRÆVâFö7VÖVçBâs°¢B‚v'7G&7D÷WGWBr’çFW‡D6öçFVçC×"ç6÷W&6S°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFR’B‚v'7G&7E7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFR’B‚vf7F÷%&ööbr’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¢B‚v–ç7V7D•"r’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÂÆö6Â—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&WbÆ–çWCÒB‚vf÷&×VÆvöÂr’çfÇVS°¢B‚v–ç7V7D•"r’æF—6&ÆVC×G'VS²B‚v—$÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v—%7FGW2r’çFW‡D6öçFVçCÒu&VF–ær7G'V7GW&VBÆVâ§VFvÖVçN(
-bs°¢G'—°¢6öç7Bf÷&×VÆÖæöFRæ¶–æBÓÒwv—FæW72rbf–çWBçG&–Ò‚“ö6ö×–ÆTf÷&×VÆ†–çWB’æÆVã¢rs°¢6öç7B—#×fÆ–FFT§VFvÖVçB†v—B’‚v—"rÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‚Æf÷&×VÆÒ’“°¢–b‡&Wf—6–öâÓ×&WgÇÆæöFRÓ×F6„æöFWÇÆ–çWBÓÒB‚vf÷&×VÆvöÂr’çfÇVR—&WGW&ã°¢B‚v—$÷WGWBr’çFW‡D6öçFVçCÔ¥4ôâç7G&–æv–g’†—"ÆçVÆÂÃ"“°¢6öç7BÖF6ƒÖ—"æ§VFvÖVçBæf÷&×VÆ°¢B‚v—%7FGW2r’çFW‡D6öçFVçCÒ†—"æ§VFvÖVçBç&÷VæEG&—òæ6†V6¶VCòtÆVâ&÷VæBG&—6†V6¶VB+rg&W6‚6öçFW‡B+rs¢u66÷RæB7G'V7GW&RfÆ–FFVB+rr’¶—"æ§VFvÖVçBæ6öçFW‡BæÆVæwF‚²rÆö6ÂFV6Æ&F–öç2r²†ÖF6ƒò†ÖF6‚æÖF6†W4vöÃòr+rf÷&×VÆÖF6†W2vöÂs¢r+rf÷&×VÆFöW2æ÷BÖF6‚vöÂr“¢rr“°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFR’B‚v—%7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚v–ç7V7D•"r’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¢B‚wW6VD6öçFW‡DöæÇ’r’æöæ6†ævSÒ‚“Óç¶f÷"†6öç7B&÷röbB‚wF6…66÷Rr’æ6†–ÆG&Vâ—&÷ræ†–FFVãÒB‚wW6VD6öçFW‡DöæÇ’r’æ6†V6¶VBbg&÷ræFF6WBææVVFVBÓÒwG'VRs·Ó°¢B‚w'VÆT–çFVçBr’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç²B‚w'VÆU&W7VÇG2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÒuVW'’6†ævVBâ6V&6‚v–ââs·Ò“°¢B‚vf÷&×VÆvöÂr’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç°¢B‚v—$÷WGWBr’çFW‡D6öçFVçCÒrs²B‚v—%7FGW2r’çFW‡D6öçFVçCÒtf÷&×VÆ6†ævVBâ–ç7V7Bv–ââs°¢B‚w'VÆU&W7VÇG2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÒtf÷&×VÆ6†ævVBâ6V&6‚v–ââs°¢6öç7B3ÒB‚vf÷&×VÆvöÂr’çfÇVRçG&–Ò‚“°¢G'—²B‚vf÷&×VÆ&Wf–Wrr’çFW‡D6öçFVçC×3òtÆVâ6æF–FFS¢r¶6ö×–ÆTf÷&×VÆ‡2’æÆVã¢rs·Ğ¢6F6‚†R—²B‚vf÷&×VÆ&Wf–Wrr’çFW‡D6öçFVçCÖRæÖW76vS·Ğ§Ò“°¢B‚vf–æE'VÆW2r’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72r—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ6æ6†÷E&Wc×&WbÇVW'“ÒB‚w'VÆT–çFVçBr’çfÇVRÆf÷&×VÆ–çWCÒB‚vf÷&×VÆvöÂr’çfÇVS°¢6öç7BF&vWCÒB‚w'VÆU&W7VÇG2r“·F&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢B‚vf–æE'VÆW2r’æF—6&ÆVC×G'VS²B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÒu6V&6†–ær–âF†R6VÆV7FVBÆVâ6öçFW‡N(
-bs°¢G'—°¢6öç7B–çFVçC×'6U'VÆT–çFVçB‡VW'’“°¢6öç7Bf÷&×VÆÖf÷&×VÆ–çWBçG&–Ò‚“ö6ö×–ÆTf÷&×VÆ†f÷&×VÆ–çWB’æÆVã¢rs°¢6öç7B#Öv—B’‚w6V&6‚rÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‚Âââæ–çFVçBÆf÷&×VÆÒ“°¢–b‡6æ6†÷E&WbÓ×&WgÇÇF6„æöFRÓÖæöFWÇÂB‚w'VÆT–çFVçBr’çfÇVRÓ×VW'—ÇÂB‚vf÷&×VÆvöÂr’çfÇVRÓÖf÷&×VÆ–çWB—&WGW&ã°¢6öç7B6æF–FFW3×"æ6æF–FFW7ÇÅµÓ°¢B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÖ6æF–FFW2æÆVæwFƒö6æF–FFW2æÆVæwF‚²rÆö6ÆÇ’6Æ÷6VB6æF–FFR‡2’+r6VÆV7BöæRÂF†Vâ6†V6²&WÆ6VÖVçBâs¢tæò6Æ÷6VB6æF–FFRf÷VæB–âF†R&÷VæFVB6V&6‚âF†—2—2æ÷B&ööböb–×÷76–&–Æ—G’âs°¢f÷"†6öç7B2öb6æF–FFW2—°¢6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“·&÷ræVæB†VÆVÖVçB‚w7G&öærrÆ2ç'VÆR’ÆVÆVÖVçB‚v6öFRrÆ2çFW&Ò’“°¢6öç7BW6SÖVÆVÖVçB‚v'WGFöârÂuW6RF†—2&ööbr“·W6Ræöæ6Æ–6³Ò‚“Óç²B‚wF6…FW&Òr’çfÇVSÖ2çFW&Ó²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·Ó·&÷ræVæB‡W6R“·F&vWBæVæB‡&÷r“°¢Ğ¢Ö6F6‚†R—¶–b‡6æ6†÷E&WcÓÓ×&WbbgF6„æöFSÓÓÖæöFR’B‚w'VÆU7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚vf–æE'VÆW2r’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¢B‚wv÷&F–æt–çWBr’æöæ–çWCÒ‚“Óç¶–b‚F6„æöFWÇÂG—VE&ö÷GÇÂ6ÆVâ‚’—&WGW&ã·G'—·v÷&F–æs×WEv÷&F–ær‡v÷&F–ærÇG—VE&ö÷BÇF6„æöFRÂB‚wv÷&F–æt–çWBr’çfÇVR“·6†÷uG—VDæ'&F—fR‚“·W'6—7B‚“²B‚wv÷&F–æu7FGW2r’çFW‡D6öçFVçCÒtWF†÷"v÷&F–ær&V6÷&FVC²ÆVâVæ6†ævVBâs·Ö6F6‚†R—²B‚wv÷&F–æu7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·×Ó°¢B‚w6fT–çFW'&WDG&gBr’æöæ6Æ–6³Ò‚“Óç¶–b‚B‚v–çFW'&WEFW‡Br’çfÇVRçG&–Ò‚’–æWtö&¦V7B‡¶Æ&VÃ¢t–çFW'&WFF–öâG&gBrÆW‡&W76–öã¢B‚v–çFW'&WEFW‡Br’çfÇVRÆ6öÖÖVçC¢uVçfW&–f–VBÇFW&æF—fW2wÒ“·Ó°¦gVæ7F–öâG&t–çFW'&WFF–öç2‡ÆâÆ6†V6¶VCÖçVÆÂ—°¢6öç7BF&vWCÒB‚v–çFW'&WE&W7VÇG2r“·F&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7BöbÆâçVç&W6öÇfVB—¶6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“·&÷ræVæB†VÆVÖVçB‚w7G&öærrÂuVç&W6öÇfVB+r&WF–æVBr’ÆVÆVÖVçB‚v6öFRrÆç&r’ÆVÆVÖVçB‚w6ÖÆÂrÆç&V6öâ’“·F&vWBæVæB‡&÷r“·Ğ¢–b‚6†V6¶VB—¶f÷"†6öç7BöbÆâæÇFW&æF—fW2—¶6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“·&÷ræVæB†VÆVÖVçB‚w7G&öærrÆæ÷&–v–â²r+ræ÷B6†V6¶VBr’ÆVÆVÖVçB‚v6öFRrÆçFW&×ÇÅ¶æf÷&×VÆÆç'VÆRÂââæç&WV—&VEÒæf–ÇFW"„&ööÆVâ’æ¦ö–â‚r+rr’’“·F&vWBæVæB‡&÷r“·×&WGW&ã·Ğ¢f÷"†6öç7B&÷röb6†V6¶VBæ–çFW'&WFF–öç7ÇÅµÒ—¶–b‡&÷rç7FGW3ÓÓÒvÆö6ÆÇ’Ö6†V6¶VBr–6öçF–çVS¶6öç7B×ÆâæÇFW&æF—fW5·&÷ræ–æFW…Ó¶6öç7BCÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“¶BæVæB†VÆVÖVçB‚w7G&öærrÇ&÷rç7FGW2²r+r&WF–æVBr’ÆVÆVÖVçB‚v6öFRrÆç&r’“·F&vWBæVæB†B“·Ğ¢f÷"†6öç7B2öb&æ´–çFW'&WFF–öç2‡ÆâÆ6†V6¶VB’—°¢6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“·&÷ræVæB†VÆVÖVçB‚w7G&öærrÆ2ç'VÆR²r+rÆö6ÆÇ’6†V6¶VBr’ÆVÆVÖVçB‚v6öFRrÆ2çFW&Ò’ÆVÆVÖVçB‚w6ÖÆÂrÂtg&öÓ¢r¶2æ–çFW'&WFF–öâç&r’“°¢–b†2æ–çFW'&WFF–öâæÖöF–f–W'2æÆVæwF‚—&÷ræVæB†VÆVÖVçB‚w6ÖÆÂrÂtF—66÷W'6S¢r¶2æ–çFW'&WFF–öâæÖöF–f–W'2æ¦ö–â‚rr’’“°¢6öç7BW6SÖVÆVÖVçB‚v'WGFöârÂuW6R6æF–FFRr“·W6Ræöæ6Æ–6³Ò‚“Óç²B‚wF6…FW&Òr’çfÇVSÖ2çFW&Ó²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·Ó·&÷ræVæB‡W6R“·F&vWBæVæB‡&÷r“°¢Ğ§Ğ¦gVæ7F–öâÆä–çFW'&WFF–öâ‚—¶6öç7B66÷SÒ‡F6„æöFSòç66÷WÇÅµÒ’æÖ†CÓæBææÖR“¶6öç7Bf7G3Öf7G4g&öÕ66÷R‡F6„æöFSòç66÷R“¶6öç7B&–Ö'“Ö–çFW'&WFF–öç2‚B‚v–çFW'&WEFW‡Br’çfÇVRÇ66÷RÆf7G2“·&WGW&âB‚v–æ6ÇVFT”–çFW'&WBr’æ6†V6¶VCöÖW&vT–çFW'&WFF–öç2‡&–Ö'’Æ–çFW'&WFF–öç2‚B‚v”–çFW'&WEFW‡Br’çfÇVRÇ66÷RÆf7G2’“§&–Ö'“·Ğ¦7–æ2gVæ7F–öâ6†V6´–çFW'&WFF–öç2‚—°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÂÆö6ÇÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72wÇÆ–çFW'&WD'W7’—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&WbÇfW'6–öãÖ–çFW'&WEfW'6–öâÇ&sÒB‚v–çFW'&WEFW‡Br’çfÇVS°¢6öç7BÆã×Æä–çFW'&WFF–öâ‚“¶G&t–çFW'&WFF–öç2‡Æâ“°¢–b‚ÆâæÇFW&æF—fW2æÆVæwF‚—²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒtæò7W÷'FVB–çFW'&WFF–öâ–WBâ–÷W"FW‡B—2&WF–æVBâs·&WGW&ã·Ğ¢–çFW'&WD'W7“×G'VS²B‚v–çFW'&WE'Vâr’æF—6&ÆVC×G'VS²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒt6†V6¶–ær&÷VæFVBÇFW&æF—fW2–âÆVî(
-bs°¢G'—°¢6öç7B#Öv—B’‚v–çFW'&WBrÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‚ÆÇFW&æF—fW3§ÆâæÇFW&æF—fW7Ò“°¢–b‡&Wf—6–öâÓ×&WgÇÇfW'6–öâÓÖ–çFW'&WEfW'6–öçÇÆæöFRÓ×F6„æöFR—&WGW&ã°¢G&t–çFW'&WFF–öç2‡ÆâÇ"“²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçC×&æ´–çFW'&WFF–öç2‡ÆâÇ"’æÆVæwF‚²rÆö6ÆÇ’6†V6¶VB6æF–FFR‡2’â6VÆV7BÂF†Vâ6†V6²F†R&V'V–ÇB&ööbâs°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbgfW'6–öãÓÓÖ–çFW'&WEfW'6–öâbfæöFSÓÓ×F6„æöFR’B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—¶–çFW'&WD'W7“ÖfÇ6S²B‚v–çFW'&WE'Vâr’æF—6&ÆVCÖfÇ6S¶–b‡fW'6–öâÓÖ–çFW'&WEfW'6–öâbgF6„æöFRbf6ÆVâ‚’bbB‚vÆ—fT–çFW'&WBr’æ6†V6¶VB—66†VGVÆT–çFW'&WFF–öâ‚“·Ğ§Ğ¦gVæ7F–öâ66†VGVÆT–çFW'&WFF–öâ‚—¶6ÆV%F–ÖV÷WB†–çFW'&WEF–ÖW"“¶–b‚B‚vÆ—fT–çFW'&WBr’æ6†V6¶VBbfÆö6Â––çFW'&WEF–ÖW#×6WEF–ÖV÷WB†6†V6´–çFW'&WFF–öç2ÃsS“·Ğ¢B‚v–çFW'&WEFW‡Br’æöæ–çWCÒ‚“Óç¶–çFW'&WEfW'6–öâ²³²B‚v–æ6ÇVFT”–çFW'&WBr’æ6†V6¶VCÖfÇ6S¶–b‚B‚v”–çFW'&WEFW‡Br’çfÇVR’B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒt÷&–v–æÂv÷&F–ær6†ævVC²7VvvW7F–öç2&R&WF–æVB'WBæòÆöævW"–æ6ÇVFVBâs·G'—¶G&t–çFW'&WFF–öç2‡Æä–çFW'&WFF–öâ‚’“²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒtG&gB–çFW'&WFF–öç2+ræ÷B–WB6†V6¶VBs·66†VGVÆT–çFW'&WFF–öâ‚“·Ö6F6‚†R—²B‚v–çFW'&WE7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·×Ó°¢B‚vÆ—fT–çFW'&WBr’æöæ6†ævS×66†VGVÆT–çFW'&WFF–öã°¢B‚v”–çFW'&WEFW‡Br’æöæ–çWCÒ‚“Óç¶–çFW'&WEfW'6–öâ²³²B‚v–æ6ÇVFT”–çFW'&WBr’æ6†V6¶VCÖfÇ6S²B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒu&Wf–WrF†RÖöF–f–VBÇFW&æF—fW2&Vf÷&R–æ6ÇVF–ærF†VÒâs¶G&t–çFW'&WFF–öç2‡Æä–çFW'&WFF–öâ‚’“·Ó°¢B‚v–æ6ÇVFT”–çFW'&WBr’æöæ6†ævSÒ‚“Óç¶–çFW'&WEfW'6–öâ²³¶G&t–çFW'&WFF–öç2‡Æä–çFW'&WFF–öâ‚’“·66†VGVÆT–çFW'&WFF–öâ‚“·Ó°¢B‚v–çFW'&WE'Vâr’æöæ6Æ–6³Ö6†V6´–çFW'&WFF–öç3°¢B‚w7VvvW7D–çFW'&WFF–öç2r’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚Æö6ÇÇÂF6„æöFWÇÂ6ÆVâ‚—ÇÂB‚v–çFW'&WEFW‡Br’çfÇVRçG&–Ò‚’—&WGW&ã°¢–b‚6öæf—&Ò‚u6VæBF†—2ÖF†VÖF–6Âv÷&F–ærÂ7W'&VçBÆVâ&ööbæB6VÆV7FVB6öçFW‡BFò–÷W"6öæf–wW&VB’&÷f–FW#òr’—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&WbÇfW'6–öãÖ–çFW'&WEfW'6–öâÇ&sÒB‚v–çFW'&WEFW‡Br’çfÇVS°¢B‚w7VvvW7D–çFW'&WFF–öç2r’æF—6&ÆVC×G'VS²B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒu&WVW7F–ærVçfW&–f–VBÇFW&æF—fW>(
-bs°¢G'—°¢6öç7B#Öv—B’‚v–çFW'&WFF–öç2rÇ·6÷W&6S¦ÆVâçfÇVRÇ&÷6S¤¥4ôâç7G&–æv–g’‡·v÷&F–æs§&rÆvöÃ¦æöFRçG—RÇ66÷S¢†æöFRç66÷WÇÅµÒ’æÖ‡ƒÓâ‡¶æÖS§‚ææÖRÇG—S§‚çG—WÒ’—Ò—Ò“°¢–b‡&Wf—6–öâÓ×&WgÇÆæöFRÓ×F6„æöFWÇÇfW'6–öâÓÖ–çFW'&WEfW'6–öâ—&WGW&ã°¢–b‚'&’æ—4'&’‡"æÆ–æW2’—F‡&÷rW'&÷"‚u&÷f–FW"F–Bæ÷B&WGW&âÇFW&æF—fW2âr“°¢B‚v”–çFW'&WEFW‡Br’çfÇVS×"æÆ–æW2æ¦ö–â‚uÆâr“²B‚v–æ6ÇVFT”–çFW'&WBr’æ6†V6¶VCÖfÇ6S°¢B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÒu&Wf–Wr÷"VF—BF†W6RVçfW&–f–VB7VvvW7F–öç2â–æ6ÇVFRF†VÒW‡Æ–6—FÇ’Fò6†V6²âs°¢–çFW'&WEfW'6–öâ²³¶G&t–çFW'&WFF–öç2‡Æä–çFW'&WFF–öâ‚’“°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFRbgfW'6–öãÓÓÖ–çFW'&WEfW'6–öâ’B‚v”–çFW'&WE7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚w7VvvW7D–çFW'&WFF–öç2r’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¦gVæ7F–öâ'6T6†–ä–çWB‡FW‡BÇ66÷R—¶6öç7BÖöFSÒB‚v6†–äf÷&ÖBr’çfÇVS·&WGW&âÖöFSÓÓÒvf÷&×VÆsö6ö×–ÆTf÷&×VÆ6WVVæ6R‡FW‡BÇ66÷R“¦ÖöFSÓÓÒvæGW&ÂsöG&gE6W76–öâæ6ö×–ÆR‡FW‡BÇ66÷RÆf7G4g&öÕ66÷R‡F6„æöFSòç66÷R’Ç¶6†ö–6W3¦G&gD6†ö–6W2ÆvöÃ§F6„æöFSòçG—WÒ“¦6ö×–ÆT6†–â‡FW‡BÇ66÷R“·Ğ¢B‚v6†–äf÷&ÖBr’æöæ6†ævSÒ‚“Óç²B‚v6†–åFW‡Br’çÆ6V†öÆFW#ÒB‚v6†–äf÷&ÖBr’çfÇVSÓÓÒvf÷&×VÆsòrEEÆâE"Bs¢B‚v6†–äf÷&ÖBr’çfÇVSÓÓÒvæGW&Âsò~[»®z¸²‡¢ENûÈÎyKnûÈÎKÛşyJ‚ÆîYºjÚBE"NûÈÎyK~ûÈÎKÛşyJ‚‡ÆåÆîXˆnh8^Xk^ŠêŠë¢ûÈÎ[»®z¸²…"¢E"EÆâ[zniJò‡ÆâE"BÂb‡ÆâXû>iJò‡ÆâE"BÂr‡ÆâE"BÂ…"s¢tW7F&Æ—6‚‡ÂbW6–ærÆä6öæ6ÇVFRÂrW6–ær‡s²B‚v6†–åFW‡Br’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“·Ó°¢B‚v6†–åFW‡Br’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç¶G&gD6†ö–6UfW'6–öâ²³¶–b‚B‚v6†–äf÷&ÖBr’çfÇVRÓÒvæGW&Âr–6ÆV$G&gD6†ö–6W2‚“²B‚v6†–ä&–æF–æw2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wF6…FW&Òr’çfÇVSÒrs²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“²B‚v6†–å7FGW2r’çFW‡D6öçFVçCÒtæ'&F—fR6†ævVBâ7FvRF†RæWr6æF–FFRâs·&Wf–WtG&gB‡¶VF—FVC§G'VWÒ“·Ò“°¦gVæ7F–öâ&Wf–WtG&gB‡¶VF—FVCÖfÇ6RÆ6†ö–6W3ÖG&gD6†ö–6W7Ó×·Ò—°¢6öç7BF&vWCÒB‚vG&gEG&ç6ÆF–öâr“·F&vWBç&WÆ6T6†–ÆG&Vâ‚“°¢–b‚B‚v6†–äf÷&ÖBr’çfÇVRÓÒvæGW&ÂwÇÂF6„æöFR—&WGW&ã°¢G'—°¢6öç7B–çWCÒB‚v6†–åFW‡Br’çfÇVRÇ66÷SÒ‡F6„æöFRç66÷WÇÅµÒ’æÖ†CÓæBææÖR’Æf7G3Öf7G4g&öÕ66÷R‡F6„æöFRç66÷R“°¢–b†VF—FVBbf6†ö–6W2ç6—¦R—°¢òòV&Æ–W"&W7F÷&VB6†ö–6W26â&WfVÂÆFW"6æF–FFRFöÖ–ç2â&WÆ¢òòVçF–ÂF†R6†ö–6RÖ7F&–Æ—¦W3²&æFöâÖ–w&F–öâöâæöæ6öçfW&vVæ6Rà¢6öç7B÷&–v–æÃÖæWrÖ†6†ö–6W2“¶ÆWBÖ–w&FVCÖæWrÖ‚’Ç7F&ÆSÖfÇ6S°¢f÷"†ÆWB73Ó·73ÃÖ÷&–v–æÂç6—¦R³·72²²—°¢6öç7B&ö&SÖG&gE6W76–öâæWfÇVFR†–çWBÇ66÷RÆf7G2Ç¶vöÃ§F6„æöFRçG—RÆ6†ö–6W3¦Ö–w&FVGÒ“°¢6öç7B6÷'&W7öæFVæ6S×&V6öæ6–ÆTG&gD–FVçF—G’†G&gD–FVçF—G’Ç&ö&Ræw&‚“°¢6öç7BæW‡CÖÖ–w&FTG&gD6†ö–6W2†G&gD–FVçF—G’Æ6÷'&W7öæFVæ6RÆ÷&–v–æÂ“°¢–b„¥4ôâç7G&–æv–g’…²ââææW‡EÒ“ÓÓÔ¥4ôâç7G&–æv–g’…²ââæÖ–w&FVEÒ’—·7F&ÆS×G'VS¶'&V³·Ğ¢Ö–w&FVCÖæW‡C°¢Ğ¢6†ö–6W2æ6ÆV"‚“¶–b‡7F&ÆR–f÷"†6öç7B¶Æ–æRÇFW&ÕÒöbÖ–w&FVB–6†ö–6W2ç6WB†Æ–æRÇFW&Ò“°¢Ğ¢6öç7B#ÖG&gE6W76–öâæWfÇVFR†–çWBÇ66÷RÆf7G2Ç¶6†ö–6W2ÆvöÃ§F6„æöFRçG—WÒ“°¢G&gD–FVçF—G“×&V6öæ6–ÆTG&gD–FVçF—G’†G&gD–FVçF—G’Ç"æw&‚“°¢6öç7B6†÷väw&÷W3ÖæWr6WB‚“°¢gVæ7F–öâ&Vg&W6„6†ö–6R†Æ–æSÖçVÆÂÆ¶W“ÖçVÆÂ—¶G&gD6†ö–6UfW'6–öâ²³²B‚v6†–ä&–æF–æw2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚wF6…FW&Òr’çfÇVSÒrs²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“¶–b†Æ–æRÓÖçVÆÂ—¶–b†¶W“ÓÓÖçVÆÂ–G&gD6†ö–6W2æFVÆWFR†Æ–æR“¶VÇ6RG&gD6†ö–6W2ç6WB†Æ–æRÆ¶W’“·ÒB‚v6†–å7FGW2r’çFW‡D6öçFVçCÒt6æF–FFR6†ö–6R6†ævVBâ7FvRæB6†V6²v–ââs·&Wf–WtG&gB‡¶6†ö–6W3¦æWrÖ†G&gD6†ö–6W2—Ò“·Ğ¢f÷"†6öç7B‚öb"ç&÷w2—°¢6öç7BCÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“°¢BæFF6WBæö&¦V7D–CÖG&gD–FVçF—G’æ–G2ævWB‡‚æw&„–GÇÂvÆ–æS¢r·‚æÆ–æR—ÇÂrs°¢BæVæB†VÆVÖVçB‚w6ÖÆÂrÂtÆ–æRr·‚æÆ–æR²r+rr·‚ç7FGW2²‡‚ç&ööe7FGW3òr+rr·‚ç&ööe7FGW3¢rr’’ÆVÆVÖVçB‚w7ârÇ‚ç&r’“°¢VæE&W6öÇWF–öå7FGW2†BÇ‚“°¢–b‡‚ç7FW–BæVæB†VÆVÖVçB‚v6öFRrÅ²v–çG&öGV6RrÂv77VÖRuÒæ–æ6ÇVFW2‡‚ç7FWæ¶–æB“òv–çG&òr·‚ç7FWææÖS§‚ç7FWæ¶–æCÓÓÒvö'F–âsòvö'F–â)ú‚r·‚ç7FWææÖR²rÂr·‚ç7FWæWf–FVæ6TæÖR²~)ú’g&öÒr·‚ç7FWç6÷W&6R²r¢r·‚ç7FWçG—R²s²r·‚ç7FWæWf–FVæ6UG—S§‚ç7FWæ¶–æCÓÓÒvFVf–æRsòvÆWBr·‚ç7FWææÖR²r¢r·‚ç7FWçG—R²r£Òr·‚ç7FWçfÇVS§‚ç7FWæ¶–æCÓÓÒvW7F&Æ—6‚sòv†fRr·‚ç7FWææÖR²r¢r·‚ç7FWçG—R²r£Òr·‚ç7FWæÆ–6F–öã§‚ç7FWæ¶–æCÓÓÒvÆö6ÂÖÆVÖÖsòv†fRr·‚ç7FWææÖR²r¢r·‚ç7FWçG—R²r'’66÷VB7V'&ööbs§‚ç7FWæ¶–æCÓÓÒv66W2sòv66W2r·‚ç7FWç6÷W&6R²r–çFòr·‚ç7FWæ'&æ6†W2æÖ†#Óæ"æ6öç7G'V7F÷"²rr¶"ææÖR²s¢r¶"çG—R’æ¦ö–â‚ròr’²s²W7F&Æ—6‚r·‚ç7FWææÖR²r¢r·‚ç7FWçG—S§‚ç7FWæ¶–æCÓÓÒvæBÖ–æGV7F–öâsòv–æGV7F–öâöâr·‚ç7FWæ–æGV7F–öåf&–&ÆR²rv—F‚&6RæB7V66W76÷"66W2s§‚ç7FWæ¶–æCÓÓÒvæBÖ–çG&òsòw7Æ—B6öæ§Væ7F–öâ–çFòr·‚ç7FWç7V&vöÇ2æÖ†sÓæræ–B²s¢r¶rævöÂ’æ¦ö–â‚ræBr“§‚ç7FWæ¶–æCÓÓÒv–fbÖ–çG&òsòw&÷fR&÷F‚F—&V7F–öç2öbr·‚çG—S§‚ç7FWæ¶–æCÓÓÒvW†—7G2Ö–çG&òsòv6öç7G'V7Bv—FæW72r·‚ç7FWçv—FæW72²rf÷"r·‚çG—S§‚ç7FWæ¶–æCÓÓÒv6Æ76–6Â×&VGV7F–òsòv6Æ76–6Â&VGV7F–òf÷"r·‚çG—R²rv—F‚r·‚ç7FWæ77V×F–öäæÖR²s¢r·‚ç7FWæ77V×F–öåG—S¢w6†÷rr·‚ç7FWçG—R²s²r·‚ç7FWæÆ–6F–öâ’“°¢–b‚‡‚ç7FWòæ¶–æCÓÓÒv66W2wÇÇ‚æ¶–æCÓÓÒv66W2r’bg‚æ'&æ6†W3òæÆVæwF‚—°¢6öç7B'&æ6†W3ÖVÆVÖVçB‚vFWF–Ç2r“¶'&æ6†W2æVæB†VÆVÖVçB‚w7VÖÖ'’rÂt'&æ6‚ÖÆö6Â77V×F–öç2+r6öÖÖöâ&W7VÇBr²‡‚ç7FWòææÖWÇÇ‚ææÖR’²r¢r·‚çG—R’“°¢f÷"†6öç7B'&æ6‚öb‚æ'&æ6†W2–'&æ6†W2æVæB†VÆVÖVçB‚w6ÖÆÂrÆ'&æ6‚æ6öç7G'V7F÷"²rr¶'&æ6‚ææÖR²r¢r¶'&æ6‚çG—R²r(ª"r²†'&æ6‚ævöÇÇÇ‚çG—R’²r+rr²†'&æ6‚ç7FGW7ÇÂv÷Vâr’’“°¢BæVæB†'&æ6†W2“°¢Ğ¢–b‚…²væBÖ–çG&òrÂv–fbÖ–çG&òrÂvW†—7G2Ö–çG&òrÂv6Æ76–6Â×&VGV7F–òrÂvÆö6ÂÖÆVÖÖrÂvæBÖ–æGV7F–öâuÒæ–æ6ÇVFW2‡‚ç7FWòæ¶–æB—ÇÅ²væBÖ–çG&òrÂv–fbÖ–çG&òrÂvW†—7G2Ö–çG&òrÂv6Æ76–6Â×&VGV7F–òrÂvÆö6ÂÖÆVÖÖrÂvæBÖ–æGV7F–öâuÒæ–æ6ÇVFW2‡‚æ¶–æB’’bg‚ç7V&vöÇ3òæÆVæwF‚—°¢6öç7B7V&vöÇ3ÖVÆVÖVçB‚vFWF–Ç2r“·7V&vöÇ2æVæB†VÆVÖVçB‚w7VÖÖ'’rÂt6†–ÆBvöÇ2+rr·‚çG—R’“°¢f÷"†6öç7B7V&vöÂöb‚ç7V&vöÇ2—7V&vöÇ2æVæB†VÆVÖVçB‚w6ÖÆÂrÂ‡7V&vöÂæ¶W—ÇÇ7V&vöÂæ–B’²r+rr·7V&vöÂævöÂ²r+rr²‡7V&vöÂç7FGW7ÇÂv÷Vâr’’“°¢BæVæB‡7V&vöÇ2“°¢Ğ¢–b‡‚ç&V6öâ–BæVæB†VÆVÖVçB‚w6ÖÆÂrÇ‚ç&V6öâ’“°¢–b‡‚ç&V¦V7FVD6æF–FFW3òæÆVæwF‚—°¢6öç7B&V¦V7FVCÖVÆVÖVçB‚vFWF–Ç2r“·&V¦V7FVBæVæB†VÆVÖVçB‚w7VÖÖ'’rÂt÷F†W"÷W&F–öâ&VF–æw2'VÆVB÷WB'’F†RW‡Æ–6—BvöÂr’“°¢f÷"†6öç7B6æF–FFRöb‚ç&V¦V7FVD6æF–FFW2—°¢6öç7BÆ–æSÖ6æF–FFRç&V¦V7FVD'“òæÆ–æS°¢&V¦V7FVBæVæB†VÆVÖVçB‚w6ÖÆÂrÆ6æF–FFRçFW&Ò²r+rr¶6æF–FFRç66†VÖ²†Æ–æSòr+r6öæfÆ–7G2v—F‚Æ–æRr¶Æ–æR²rvöÂr¶6æF–FFRç&V¦V7FVD'’ævöÃ¢rr’’“°¢Ğ¢BæVæB‡&V¦V7FVB“°¢Ğ¢–b‡‚æ6öç7G&–çG3òæÆVæwF‚–BæVæB†VÆVÖVçB‚w6ÖÆÂrÂtÆFW"7G'V7GW&Â6öç7G&–çG3¢r·‚æ6öç7G&–çG2æÖ†3ÓâvÆ–æRr¶2æÆ–æR²r‚r¶2ç7FGW2²r’r’æ¦ö–â‚rÂr’’“°¢–b‡‚æ6öç7G&–çDw&÷Wòçf&–&ÆW2æÆVæwFƒã—°¢6öç7Bw&÷W×‚æ6öç7G&–çDw&÷W°¢–b‚6†÷väw&÷W2æ†2†w&÷Wæ–B’—°¢6†÷väw&÷W2æFB†w&÷Wæ–B“°¢6öç7BFWF–Ç3ÖVÆVÖVçB‚vFWF–Ç2r“°¢FWF–Ç2æVæB†VÆVÖVçB‚w7VÖÖ'’rÂt¦ö–çB6öç7G&–çG2+rr¶w&÷Wçf&–&ÆW2æÖ‡cÓçbææÖR’æ¦ö–â‚rÂr’²r+rr²†w&÷Wç7FGW3ÓÓÒv÷fW&fÆ÷rsòw6V&6‚–æ6ö×ÆWFRs¦w&÷Wæ76–væÖVçG2æÆVæwF‚²r6ö×F–&ÆR76–væÖVçG2r’’“°¢f÷"†6öç7B76–væÖVçBöbw&÷Wæ76–væÖVçG2ç6Æ–6RƒÃ‚’—°¢6öç7B—FVÓÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw'VÆU&W7VÇBr“°¢—FVÒæVæB†VÆVÖVçB‚v6öFRrÆ76–væÖVçBæÖ‚†¶W’Æ’“Óç¶6öç7BcÖw&÷Wçf&–&ÆW5¶•ÒÆ6æF–FFS×bæFöÖ–ãòæf–æB†3Óæ2æ¶W“ÓÓÖ¶W’“·&WGW&âbææÖR²r¢r²†6æF–FFSòçG—WÇÂsòr’²r£Òr²†6æF–FFSòçFW&×ÇÆ¶W’“·Ò’æ¦ö–â‚r+rr’’“°¢6öç7BW6SÖVÆVÖVçB‚v'WGFöârÂuW6RF†—276–væÖVçBr“·W6RçG—SÒv'WGFöâs°¢W6Ræöæ6Æ–6³Ò‚“Óç¶–b‚F6„æöFWÇÂ6ÆVâ‚’—&WGW&ã¶w&÷Wçf&–&ÆW2æf÷$V6‚‚‡bÆ’“ÓæG&gD6†ö–6W2ç6WB‡bæÆ–æRÆ76–væÖVçE¶•Ò’“·&Vg&W6„6†ö–6R‚“·Ó°¢—FVÒæVæB‡W6R“¶FWF–Ç2æVæB†—FVÒ“°¢Ğ¢–b†w&÷Wæ76–væÖVçG2æÆVæwFƒã‚–FWF–Ç2æVæB†VÆVÖVçB‚w6ÖÆÂrÂu6†÷v–ærF†Rf—'7B‚76–væÖVçG2â–æF—f–GVÂ6æF–FFR6†ö–6W26âæ'&÷rF†R&VÖ–æ–ær÷76–&–Æ—F–W2âr’“°¢–b†w&÷Wçf&–&ÆW2ç6öÖR‡cÓæG&gD6†ö–6W2æ†2‡bæÆ–æR’’—°¢6öç7B6ÆV#ÖVÆVÖVçB‚v'WGFöârÂt6ÆV"¦ö–çB6†ö–6W2r“¶6ÆV"çG—SÒv'WGFöâs°¢6ÆV"æöæ6Æ–6³Ò‚“Óç¶–b‚F6„æöFWÇÂ6ÆVâ‚’—&WGW&ã¶w&÷Wçf&–&ÆW2æf÷$V6‚‡cÓæG&gD6†ö–6W2æFVÆWFR‡bæÆ–æR’“·&Vg&W6„6†ö–6R‚“·Ó°¢FWF–Ç2æVæB†6ÆV"“°¢Ğ¢BæVæB†FWF–Ç2“°¢Ğ¢Ğ¢–b‡‚æFWVæFVæ6–W3òæÆVæwF‚–BæVæB†VÆVÖVçB‚w6ÖÆÂrÂtFWVæG2öâ÷Vâö&Æ–vF–öç3¢r·‚æFWVæFVæ6–W2æ¦ö–â‚rÂr’’“°¢f÷"†6öç7B2öb‚æ6æF–FFW7ÇÅµÒ—°¢BæVæB†VÆVÖVçB‚v6öFRrÂ†2çG—Sö2çG—R²r(is¢rr’¶2çFW&Ò²r+rr¶2ç66†VÖ’“°¢–b†2ç&WV—&VD6öæF—F–öâ–BæVæB†VÆVÖVçB‚w6ÖÆÂrÂtgFW"–çG&öGV7F–öâÂW7F&Æ—6‚r¶2ç&WV—&VD6öæF—F–öâ’“°¢–b†2æWf–FVæ6UG—R–BæVæB†VÆVÖVçB‚w6ÖÆÂrÆ2æWf–FVæ6TæÖR²r¢r¶2æWf–FVæ6UG—R’“°¢–b†2æ6öç7G&–çG3òæÆVæwF‚–BæVæB†VÆVÖVçB‚w6ÖÆÂrÂt6ö×F–&ÆRv—F‚F†R&VÖ–æ–ærvöÂBÆ–æRr¶2æ6öç7G&–çG2æB‚Ó’æÆ–æR’“°¢–b†2ç&VÖ—6Tf7G3òæÆVæwF‚–BæVæB†VÆVÖVçB‚w6ÖÆÂrÆ2ç&VÖ—6Tf7G2æÖ‡ÓççG—R²r²r·ææÖR²uÒr’æ¦ö–â‚r+rr’’“°¢6öç7B¶W“Ö2æ6†ö–6Sóö2çFW&ÒÇ6VÆV7FVCÖ6†ö–6W2ævWB‡‚æÆ–æR“ÓÓÖ¶W“°¢6öç7B#ÖVÆVÖVçB‚v'WGFöârÇ6VÆV7FVCòt6ÆV"6†ö–6Rs¢uW6RF†—26æF–FFRr“¶"çG—SÒv'WGFöâs°¢"æöæ6Æ–6³Ò‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚’—&WGW&ã°¢&Vg&W6„6†ö–6R‡‚æÆ–æRÇ6VÆV7FVCöçVÆÃ¦¶W’“°¢Ó°¢BæVæB†"“°¢Ğ¢F&vWBæVæB†B“°¢Ğ¢–b‡"çFW&Ò—F&vWBæVæB†VÆVÖVçB‚w&RrÇ"çFW&Ò’“°¢Ö6F6‚†R—·F&vWBæVæB†VÆVÖVçB‚wrÆRæÖW76vR’“·Ğ§Ğ¢B‚v6ö×–ÆT6†–âr’æöæ6Æ–6³Ò‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72r—&WGW&ã°¢G'—°¢6öç7B#×'6T6†–ä–çWB‚B‚v6†–åFW‡Br’çfÇVRÂ‡F6„æöFRç66÷WÇÅµÒ’æÖ†CÓæBææÖR’“°¢B‚wF6…FW&Òr’çfÇVS×"çFW&Ó²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“°¢B‚v6†–å7FGW2r’çFW‡D6öçFVçC×"ç7FW2æÆVæwF‚²r7FW26ö×–ÆVBFò6æF–FFRâ6†V6²&WÆ6VÖVçBFòfÆ–FFRv—F‚ÆVââs°¢Ö6F6‚†R—²B‚v6†–å7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ§Ó°¢B‚v–æfW$6†–âr’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚—ÇÇF6„æöFRæ¶–æCÓÓÒwv—FæW72r—&WGW&ã°¢6öç7BæöFS×F6„æöFRÇ&Wf—6–öã×&WbÇVW'“ÒB‚v6†–åFW‡Br’çfÇVRÆf÷&ÖCÒB‚v6†–äf÷&ÖBr’çfÇVRÆ6†ö–6UfW'6–öãÖG&gD6†ö–6UfW'6–öã°¢B‚v6†–ä&–æF–æw2r’ç&WÆ6T6†–ÆG&Vâ‚“²B‚v–æfW$6†–âr’æF—6&ÆVC×G'VS°¢B‚wF6…FW&Òr’çfÇVSÒrs²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“°¢B‚v6†–å7FGW2r’çFW‡D6öçFVçCÒt–æfW'&–ær–çFW&ÖVF–FR&÷÷6—F–öç2–âÆVî(
-bs°¢G'—°¢6öç7B·7FW7Ó×'6T6†–ä–çWB‡VW'’Â†æöFRç66÷WÇÅµÒ’æÖ†CÓæBææÖR’“°¢6öç7B#Öv—B’‚v6†–ârÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‚Ç7FW7Ò“°¢–b‡&Wf—6–öâÓ×&WgÇÆæöFRÓ×F6„æöFWÇÇVW'’ÓÒB‚v6†–åFW‡Br’çfÇVWÇÆf÷&ÖBÓÒB‚v6†–äf÷&ÖBr’çfÇVWÇÆ6†ö–6UfW'6–öâÓÖG&gD6†ö–6UfW'6–öâ—&WGW&ã°¢–b‡"ç7FGW2ÓÒv–æfW'&VBr—F‡&÷rW'&÷"‚tÆVâF–Bæ÷B6öæf—&Ò–æfW&Væ6Râr“°¢B‚wF6…FW&Òr’çfÇVS×"çFW&Ó²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“°¢f÷"†6öç7B"öb"æ&–æF–æw2—¶6öç7B&÷sÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw66÷U&÷rr“·&÷ræVæB†VÆVÖVçB‚w7G&öærrÆ"ææÖR’ÆVÆVÖVçB‚v6öFRrÆ"çG—R’“²B‚v6†–ä&–æF–æw2r’æVæB‡&÷r“·Ğ¢6öç7BvöÃÖVÆVÖVçB‚vF—brÇVæFVf–æVBÂw66÷U&÷rr“¶vöÂæVæB†VÆVÖVçB‚w7G&öærrÂt6öæ6ÇW6–öâr’ÆVÆVÖVçB‚v6öFRrÇ"ævöÂ’“²B‚v6†–ä&–æF–æw2r’æVæB†vöÂ“°¢B‚v6†–å7FGW2r’çFW‡D6öçFVçCÒt–çFW&ÖVF–FR&÷÷6—F–öç2–æfW'&VB'’ÆVââ6†V6²&WÆ6VÖVçB&Vf÷&RÇ––ærâs°¢Ö6F6‚†R—¶–b‡&Wf—6–öãÓÓ×&WbbfæöFSÓÓ×F6„æöFRbgVW'“ÓÓÒB‚v6†–åFW‡Br’çfÇVRbff÷&ÖCÓÓÒB‚v6†–äf÷&ÖBr’çfÇVRbf6†ö–6UfW'6–öãÓÓÖG&gD6†ö–6UfW'6–öâ’B‚v6†–å7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚v–æfW$6†–âr’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¦gVæ7F–öâ7FvUv—FæW72‚—°¢–b‚F6„æöFWÇÂB‚wv—FæW75—"r’æ†–FFVâ—&WGW&ã°¢G'—°¢B‚wF6…FW&Òr’çfÇVS×v—FæW75FW&Ò‚B‚wv—FæW75fÇVRr’çfÇVRÂB‚wv—FæW74Wf–FVæ6Rr’çfÇVR“°¢B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“°¢B‚wF6…7FGW2r’çFW‡D6öçFVçCÒuv—FæW72æBWf–FVæ6R7FvVBFövWF†W"â6†V6²F†RVçF—&R&WÆ6VÖVçBâs°¢Ö6F6‚†R—°¢B‚wF6…FW&Òr’çfÇVSÒrs²B‚wF6…FW&Òr’æF—7F6„WfVçB†æWrWfVçB‚v–çWBr’“²B‚wF6…7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS°¢Ğ§Ğ¢B‚v'V–ÆEv—FæW72r’æöæ6Æ–6³×7FvUv—FæW73°¦f÷"†6öç7B–Böb²wv—FæW75fÇVRrÂwv—FæW74Wf–FVæ6RuÒ’B†–B’æFDWfVçDÆ—7FVæW"‚v–çWBrÇ7FvUv—FæW72“°¢B‚v6æ6VÅF6‚r’æöæ6Æ–6³Ò‚“Óç·F6„æöFSÖçVÆÃ·F6„6æF–FFSÖçVÆÃ²B‚wG—VEF6‚r’æ†–FFVã×G'VS·Ó°¢B‚wF6…FW&Òr’æFDWfVçDÆ—7FVæW"‚v–çWBrÂ‚“Óç·F6„6æF–FFSÖçVÆÃ²B‚vÇ•F6‚r’æF—6&ÆVC×G'VS²B‚wF6…&Wf–Wrr’çFW‡D6öçFVçCÒrs²B‚wF6…7FGW2r’çFW‡D6öçFVçCÒu&WÆ6VÖVçB6†ævVBâ6†V6²—Bv–ââs·Ò“°¢B‚v6†V6µF6‚r’æöæ6Æ–6³Ö7–æ2‚“Óç°¢–b‚F6„æöFWÇÂ6ÆVâ‚’—&WGW&ã°¢6öç7B6æ6†÷E&Wc×&WbÆæöFS×F6„æöFRÇFW&ÓÒB‚wF6…FW&Òr’çfÇVS°¢F6„6æF–FFSÖçVÆÃ²B‚vÇ•F6‚r’æF—6&ÆVC×G'VS²B‚v6†V6µF6‚r’æF—6&ÆVC×G'VS²B‚wF6…7FGW2r’çFW‡D6öçFVçCÒt6†V6¶–ærÆö6ÂFW&ÒÂ&V'V–ÇB&ööbæBW‡÷'FVBFV6Æ&F–öî(
-bs°¢G'—¶6öç7B#Öv—B’‚wF6‚rÇ·6÷W&6S¦ÆVâçfÇVRÇFƒ¦æöFRçF‚Ç&WÆ6VÖVçC§FW&×Ò“°¢–b‡6æ6†÷E&WbÓ×&WgÇÇF6„æöFRÓÖæöFWÇÂB‚wF6…FW&Òr’çfÇVRÓ×FW&Ò—&WGW&ã°¢–b‡"ç7FGW2ÓÒv6†V6¶VBwÇÂ"ç7FFVÖVçDFVdWÇÂ"ç&ööe6†U&W6W'fVB—F‡&÷rW'&÷"‚uF†R6W'fW"F–Bæ÷B6öæf—&ÒG—R&W6W'fF–öââr“°¢–b‡"çVæ6†ævVB—²B‚wF6…7FGW2r’çFW‡D6öçFVçCÒtæò7G'V7GW&Â6†ævR+r÷&–v–æÂ6÷W&6R&W6W'fVBW†7FÇ’âs·&WGW&ã·Ğ¢F6„6æF–FFS×'6TÆVâ‡"ç6÷W&6R“²B‚wF6…&Wf–Wrr’çFW‡D6öçFVçC×"ç6÷W&6S°¢B‚wF6…7FGW2r’çFW‡D6öçFVçCÒt6†V6¶VB'’ÆVâ+r6ÖR7FFVÖVçBG—R+r&ööb7G'V7GW&R&W6W'fVBgFW"&RÖVÆ&÷&F–öââs°¢B‚vÇ•F6‚r’æF—6&ÆVCÖfÇ6S°¢Ö6F6‚†R—¶–b‡6æ6†÷E&WcÓÓ×&WbbgF6„æöFSÓÓÖæöFR’B‚wF6…7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—²B‚v6†V6µF6‚r’æF—6&ÆVCÖfÇ6S·Ğ§Ó°¢B‚vÇ•F6‚r’æöæ6Æ–6³Ò‚“Óç°¢–b‚F6„6æF–FFWÇÂ6ÆVâ‚’—&WGW&ã°¢–b‚6öæf—&Ò‚u&WÆ6RF†R7W'&VçB6÷W&6Rv—F‚F†R6†V6¶VBFW&Ò×7G–ÆRF†V÷&VÓòW‡÷'BF†R÷&–v–æÂv÷&·76Rf—'7B–b–÷RvçBFò&WF–âF†RF7F–2Æ–÷WBâr’—&WGW&ã°¢–ç7FÆÂ‡F6„6æF–FFR“·6WEf–Wr‚w&VF–ærr“¶æ÷F–6R‚t6†V6¶VBG—VBW‡÷'BÆ–VBâF†RÆö6Â6†V6¶W"6â&V6†V6²F†—2&Wf—6–öââr“°§Ó°¦gVæ7F–öâ66†VGVÆUG—VE&VF–ær‚—¶6ÆV%F–ÖV÷WB†Æ—fUF–ÖW"“¶–b‚B‚vÆ—fTæ'&F—fRr’æ6†V6¶VB–Æ—fUF–ÖW#×6WEF–ÖV÷WB‚‚“Óç¶–b†Æö6Âbf6ÆVâ‚’—G—VE&WVW7B‚w7G'V7GW&RrÂw&VF–ærr“·ÒÃC“·Ğ¢B‚vÆ—fTæ'&F—fRr’æöæ6†ævS×66†VGVÆUG—VE&VF–æs°¦7–æ2gVæ7F–öâG—VE&WVW7B†ÖöFRÇ&öf–ÆSÒvgVÆÂr—°¢–b‡G—VD'W7’—&WGW&ã°¢–b‚6ÆVâ‚’—¶æ÷F–6R‚u7–æ6‡&öæ—¦Rf—'7BârÇG'VR“·&WGW&ã·Ğ¢6öç7B6æ6†÷E&Wc×&Wc·G—VD'W7“×G'VS°¢B‚vW‡G&7EFW&Òr’æF—6&ÆVCÒB‚v–æf÷&ÖF‚r’æF—6&ÆVC×G'VS°¢B‚wG—VE7FGW2r’çFW‡D6öçFVçCÖÖöFSÓÓÒw7G'V7GW&RsòtVÆ&÷&F–ærG'W7FVB&ööbÆö6ÆÇ(
-bs¢u'Vææ–ær6W&FVÇ’–ç7FÆÆVB–æf÷&ÖF(
-bs°¢G'—¶6öç7B6÷W&6SÖÆVâçfÇVS°¢6öç7B&WW6&ÆSÖÖöFSÓÓÒw7G'V7GW&Rrbg&öf–ÆSÓÓÒw&VF–ærrbg6÷W&6SÓÓÖÆ7EG—VE6÷W&6RbfÆ7EG—VEG&VS°¢6öç7B#×&WW6&ÆS÷·G&VS¦Æ7EG—VEG&VWÓ¦v—B’†ÖöFRÇ·6÷W&6RÇ&öf–ÆWÒ“¶–b‡6æ6†÷E&WbÓ×&Wb—&WGW&ã°¢–b†ÖöFSÓÓÒw7G'V7GW&Rr—²B‚wG—VEG&VRr’ç&WÆ6T6†–ÆG&Vâ‚“·F6„æöFSÖçVÆÃ·F6„6æF–FFSÖçVÆÃ²B‚wG—VEF6‚r’æ†–FFVã×G'VS²B‚vÇ•F6‚r’æF—6&ÆVC×G'VS¶föÆFVEF‡2æ6ÆV"‚“·G—VE&ö÷C×"çG&VS·&ööd–æFWƒÖ–æFW…&ööb‡G—VE&ö÷B“¶–b‚&WW6&ÆR—¶Æ7EG—VE6÷W&6S×6÷W&6S¶Æ7EG—VE&öf–ÆS×&öf–ÆS¶Æ7EG—VEG&VS×"çG&VS·ÒB‚wG—VDæ'&F—fRr’æ6Æ74Æ—7Bç&VÖ÷fR‚w7FÆU&VF–ærr“²B‚wG—VEG&VRr’æ6Æ74Æ—7Bç&VÖ÷fR‚w7FÆU&VF–ærr“·6†÷uG—VDæ'&F—fR‚“·&VæFW%G—VB‡"çG&VRÂB‚wG—VEG&VRr’“²B‚wG—VE7FGW2r’çFW‡D6öçFVçCÒtW‡G&7FVBg&öÒÆVâVÆ&÷&F–öââG&VR—2FWF‚ÖÆ–Ö—FVC²–ç7V7BF†R÷&–v–æÂ&ööb6W&FVÇ’âr²‡&öf–ÆSÓÓÒw&VF–ærsòrÆ—fR&VF–æs¢ÇFW&æF—fR6V&6‚FVfW'&VBâs¢rr“·Ğ¢VÇ6W²B‚v–æf÷&ÖF„÷WGWBr’çFW‡D6öçFVçC×"ææ'&F—fS²B‚wG—VE7FGW2r’çFW‡D6öçFVçCÒt–æf÷&ÖF‚÷WGWB+rÆ–væÖVçBæ÷B6W'F–f–VBâs·Ğ¢Ö6F6‚†R—¶–b‡6æ6†÷E&WcÓÓ×&Wb’B‚wG—VE7FGW2r’çFW‡D6öçFVçCÖRæÖW76vS·Ğ¢f–æÆÇ—·G—VD'W7“ÖfÇ6S²B‚vW‡G&7EFW&Òr’æF—6&ÆVCÒB‚v–æf÷&ÖF‚r’æF—6&ÆVCÖfÇ6S¶–b‡6æ6†÷E&WbÓ×&WbbbB‚vÆ—fTæ'&F—fRr’æ6†V6¶VB—66†VGVÆUG—VE&VF–ær‚“·Ğ§Ğ¢B‚vW‡G&7EFW&Òr’æöæ6Æ–6³Ò‚“ÓçG—VE&WVW7B‚w7G'V7GW&Rr“²B‚v–æf÷&ÖF‚r’æöæ6Æ–6³Ò‚“ÓçG—VE&WVW7B‚v–æf÷&ÖF‚r“°¦7–æ2gVæ7F–öâ’†ÖöFR—¶–b‚6ÆVâ‚’—¶æ÷F–6R‚u7–æ6‡&öæ—¦Rf—'7BârÇG'VR“·&WGW&ã·Ö–b†ÖöFSÓÓÒw&÷÷6Rrbbæ÷FW2çfÇVRçG&–Ò‚’—¶æ÷F–6R‚tVçFW"ÖF†VÖF–6Â&wVÖVçBf—'7BârÇG'VR“·&WGW&ã·Ö–b‚6öæf—&Ò‚u6VæBF†R7W'&VçBÆVâ&ööbæBæ÷FW2Fò–÷W"6öæf–wW&VB’&÷f–FW#òr’—&WGW&ã¶6öç7B6æ6†÷E&Wc×&WbÇ6æ6†÷Dæ÷FW3Öæ÷FW5&Wc¶6æF–FFSÖçVÆÃ¶æ'&F—fSÖçVÆÃ²B‚v66WBr’æF—6&ÆVCÒB‚wW6Tæ'&F—fRr’æF—6&ÆVC×G'VS²B‚w&÷÷6Rr’æF—6&ÆVCÒB‚vW‡Æ–âr’æF—6&ÆVC×G'VS²B‚w&÷÷6Âr’çFW‡D6öçFVçCÒu&WVW7F–ærVçfW&–f–VB÷WGWN(
-bs·G'—¶6öç7B#Öv—B’†ÖöFRÇ·6÷W&6S¦ÆVâçfÇVRÇ&÷6S¦æ÷FW2çfÇVWÒ“¶–b‡6æ6†÷E&WbÓ×&WgÇÇ6æ6†÷Dæ÷FW2ÓÖæ÷FW5&Wb—&WGW&ã¶–b†ÖöFSÓÓÒvW‡Æ–âr—¶æ'&F—fS×"ææ'&F—fS²B‚w&÷÷6Âr’çFW‡D6öçFVçCÖæ'&F—fS²B‚wW6Tæ'&F—fRr’æF—6&ÆVCÖfÇ6S¶æ÷F–6R‚t’W‡ÆæF–öâ+rVçfW&–f–VBâr“·&WGW&ã·Ö6öç7BæW‡C×'6TÆVâ‡"ç6÷W&6R“¶–b‚6ÖU7FFVÖVçB†—"ÆæW‡B’—F‡&÷rW'&÷"‚uF†V÷&VÒ†VFW"÷"Vçf—&öæÖVçB6†ævVBâr“¶6æF–FFSÖæW‡C²B‚w&÷÷6Âr’çFW‡D6öçFVçC×"ç6÷W&6S²B‚v66WBr’æF—6&ÆVCÖfÇ6S¶æ÷F–6R‚uVçfW&–f–VB&÷÷6Â+r&Wf–Wr&Vf÷&RÇ––æræB6†V6¶–ærâr“·Ö6F6‚†R—¶–b‡6æ6†÷E&WcÓÓ×&Wbbg6æ6†÷Dæ÷FW3ÓÓÖæ÷FW5&Wb—²B‚w&÷÷6Âr’çFW‡D6öçFVçCÖRæÖW76vS¶æ÷F–6R‚t’Væf–Æ&ÆR÷"&V¦V7FVBârÇG'VR“·×Öf–æÆÇ—²B‚w&÷÷6Rr’æF—6&ÆVCÒB‚vW‡Æ–âr’æF—6&ÆVCÖfÇ6S·×Ğ¢B‚w&÷÷6Rr’æöæ6Æ–6³Ò‚“Óæ’‚w&÷÷6Rr“²B‚vW‡Æ–âr’æöæ6Æ–6³Ò‚“Óæ’‚vW‡Æ–âr“²B‚v66WBr’æöæ6Æ–6³Ò‚“Óç¶–b†6æF–FFRbf6ÆVâ‚’bf6öæf—&Ò‚tÇ’F†R&÷÷6VBÆVâ6÷W&6Sò&Wf–Wr&Vf÷&R'Vææ–ærÆVââr’––ç7FÆÂ†6æF–FFR“·Ó°¢B‚wW6Tæ'&F—fRr’æöæ6Æ–6³Ò‚“Óç¶–b†æ'&F—fR–VæDæ÷FW2‚r222’W‡ÆæF–öâ(	BVçfW&–f–VEÆåÆâr¶æ'&F—fR“·Ó°¦gVæ7F–öâF†VÖR‡B—¶Fö7VÖVçBæFö7VÖVçDVÆVÖVçBæFF6WBçF†VÖS×C²B‚wF†VÖRr’çFW‡D6öçFVçC×CÓÓÒvF&²sòtÆ–v‡BÖöFRs¢tF&²ÖöFRs·G'—¶Æö6Å7F÷&vRç6WD—FVÒ…D„TÔRÇB“·Ö6F6‡·×Ğ¢B‚wF†VÖRr’æöæ6Æ–6³Ò‚“ÓçF†VÖR†Fö7VÖVçBæFö7VÖVçDVÆVÖVçBæFF6WBçF†VÖSÓÓÒvF&²sòvÆ–v‡Bs¢vF&²r“°§G'—·F†VÖR†Æö6Å7F÷&vRævWD—FVÒ…D„TÔR—ÇÂvÆ–v‡Br“·Ö6F6‡·F†VÖR‚vÆ–v‡Br“·Ğ¦–æ—DÖF„Fö7VÖVçB‚“°§G'—¶6öç7B6fVCÖÆö6Å7F÷&vRævWD—FVÒ„´U’“¶–b‡6fVB–ÆöEv÷&·76R„¥4ôâç'6R‡6fVB’“¶VÇ6W¶æÖSÔU„ÕÄU5³ÒææÖS¶–ç7FÆÂ‡'6TÆVâ„U„ÕÄU5³Òç6÷W&6R’“·×Ö6F6‚†R—¶æÖSÔU„ÕÄU5³ÒææÖS¶–ç7FÆÂ‡'6TÆVâ„U„ÕÄU5³Òç6÷W&6R’Ç·6fS¦fÇ6WÒ“¶æ÷F–6R‚u6fVBv÷&·76R6÷VÆBæ÷B&R&W7F÷&VC¢r¶RæÖW76vR²râ÷&–v–æÂ7F÷&vR&WF–æVBVçF–ÂF†RæW‡BVF—BârÇG'VR“·Ğ ¢B‚vVçe7FFRr’çFW‡D6öçFVçCÖÆö6ÃòtÆö6Âv÷&·76Rs¢u7FF–2FVÖò+r6†V6¶W"æB’&WV—&RÆö6Â6W'fW"s°§V’ç&Vg&W6‚‚“°¦–b‚Æö6Â—²B‚v6öÆÆ6U&ööbr’æF—6&ÆVC×G'VS²B‚vW‡æE&ööbr’æF—6&ÆVC×G'VS²B‚væ'&F—fU7G–ÆRr’æF—6&ÆVC×G'VS·6†÷u7FF–4æ'&F—fR‚“²B‚vÆ—fTæ'&F—fRr’æF—6&ÆVC×G'VS²B‚vÆ—fT–çFW'&WBr’æF—6&ÆVC×G'VS¶f÷"†6öç7B–Böb²v6†V6²rÂw&÷÷6RrÂvW‡Æ–ârÂvW‡G&7EFW&ÒrÂv–æf÷&ÖF‚rÂv–æfW$6†–ârÂvf–æE'VÆW2rÂv6†V6µF6‚rÂv6ö×ÆWFTÆVârÂvf÷&ÖÆ—¦TÖF„Fö7VÖVçBuÒ—²B†–B’æF—6&ÆVC×G'VS²B†–B’çF—FÆSÒu7F'BF†RÆö6Â—F†öâ6W'fW"FòW6RF†—2fVGW&Râs·ÒB‚v÷WGWBr’çFW‡D6öçFVçCÒt'&÷w6W"ÖöæÇ’FVÖòâFòfW&–g’–âÆVâ÷"W6R’Â6ÆöæRF†R&W÷6—F÷'’æB'Vâ—F†öâ6W'fW"ç’âs·7FFR‚wfW&–g•7FFRrÂtÆö6Â6W'fW"&WV—&VBr“·Ğ¢òò6ÖRÖ÷&–v–âFFvVæW&FVB'’F†RvW2'V–ÆBâæòW6W"6÷W&6R—26VçBFò6W'fW"à¦–b‚Æö6Â–fWF6‚†æWrU$Â‚râöFVÖò×&ööb×G&VW2æ§6öârÆ–×÷'BæÖWFçW&Â’’çF†Vâ†7–æ2&W7öç6SÓç°¢–b‚&W7öç6Ræö²—&WGW&ã°¢6öç7BFFÖv—B&W7öç6Ræ§6öâ‚“°¢–b†FFç66†VÖÓÓÇÂ'&’æ—4'&’†FFæVçG&–W2—ÇÇG—VöbFFçFööÆ6†–âÓÒw7G&–ærr—&WGW&ã°¢7FF–5FööÆ6†–ãÖFFçFööÆ6†–ã°¢f÷"†6öç7BVçG'’öbFFæVçG&–W2––b„U„ÕÄU2ç6öÖR†SÓæRç6÷W&6SÓÓÖVçG'’ç6÷W&6R’bfVçG'’çG&VRbgG—VöbVçG'’çG&VRæ¶–æCÓÓÒw7G&–ærr—7FF–5&öög2ç6WB†VçG'’ç6÷W&6RÆVçG'’çG&VR“°¢6†÷u7FF–4æ'&F—fR‚“°§Ò’æ6F6‚‚‚“Óç²ò¢WF†÷&VBÂW‡Æ–6—FÇ’Væ6W'F–f–VBfÆÆ&6²&VÖ–ç2f–Æ&ÆRâ¢÷Ò“°¦Fö7VÖVçBæFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆSÓç¶–b‚†Ræ7G&Ä¶W—ÇÆRæÖWF¶W’’bfRæ¶W’çFôÆ÷vW$66R‚“ÓÓÒw2r—¶Rç&WfVçDFVfVÇB‚“·W'6—7B‚“¶æ÷F–6R‚uv÷&·76R6fVBÆö6ÆÇ’âW‡÷'Bf÷"÷'F&ÆR&6·Wâr“·×Ò“°
+import {parseLean,renderLean,renderProse,planSync,sameStatement,stepSentence,sentenceFragment,EXAMPLES} from './core.mjs';
+import {replaceStep,snapshot,restore,lineRange} from './workspace.mjs';
+import {emptyExploration,addObject,updateObject,referencedObjects,explorationMarkdown} from './exploration.mjs';
+import {authoredNarrative} from './narratives.mjs';
+import {narrate,outlinePaths} from './typed-narrative.mjs';
+import {witnessTerm} from './dependent-edit.mjs';
+import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
+import {validateJudgment} from './semantic-ir.mjs';
+import {compileFormula} from './math-formula.mjs';
+import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
+import {createDraftSession} from './natural-draft.mjs';
+import {reconcileDraftIdentity,migrateDraftChoices} from './draft-identity.mjs';
+import {factsFromScope} from './context-grammar.mjs';
+import {languagePacks,registerPack,customPacks,phrase} from './languages.mjs';
+import {positionAt,completionEdit} from './completion.mjs';
+import {interpretations,rankInterpretations,mergeInterpretations} from './interpretations.mjs';
+import {wordingFor,putWording,reattachWording} from './wording.mjs';
+import {indexProof} from './proof-index.mjs';
+import {mountEditor} from './editor.mjs';
+import {mountInterface} from './interface-language.mjs';
+import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
+import {analyzeMathDocument} from './math-discourse.mjs';
+import {alignProofTrace} from './proof-trace-alignment.mjs';
+import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
+const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
+const local=(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo');
+const staticProofs=new Map();let staticToolchain='';
+let lastTacticTrace=null;
+const ui=mountInterface(()=>{if(!local)showStaticNarrative();if(lastTacticTrace)renderTacticTrace(lastTacticTrace);});
+const refreshEditor=mountEditor();
+const KEY='leanduet.workspace.v1',THEME='leanduet.theme';
+let typedRoot=null, proofIndex=null, patchNode=null, patchCandidate=null;
+let lastTypedSource=null,lastTypedProfile=null,lastTypedTree=null,saveTimer;
+let liveTimer,interpretTimer,interpretVersion=0,interpretBusy=false,typedBusy=false;
+let checkGeneration=0,checkController=null;
+let exploration=emptyExploration(),wording=[];
+let foldedPaths=new Set();
+const draftChoices=new Map();let draftChoiceVersion=0,draftIdentity=null;
+const draftSession=createDraftSession(),offlineSession=createDraftSession();
+function clearDraftChoices(){draftChoices.clear();draftIdentity=null;draftChoiceVersion++;}
+let ir,base,rev=0,notesRev=0,candidate=null,narrative=null,timer,selected=null,name='proof',exampleIndex=null,view='reading';
+let mathFormulaSelection=null,updatingMathFormula=false,mathFormalizationGeneration=0,mathFormalizationSourceSnapshot='',mathFormalizationResult=null,mathFormalizationAuditNames=[],mathFormalizationAuditSource='';
+let projectIndex=null,projectDeclarationsByName=new Map(),projectOrigin=null,projectActive=false,projectSelection=null,projectGeneration=0,projectExtracted=null,projectSourceTrace=null;
+const clean=()=>lean.value===base.lean&&prose.value===base.prose;
+const state=(id,label,kind='')=>{$(id).textContent=label;$(id).dataset.state=kind;};
+function notice(s,error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
+function persist(){clearTimeout(saveTimer);try{localStorage.setItem(KEY,JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value)));state('saveState','Saved locally','pass');}catch{state('saveState','Not saved','dirty');}}
+function persistSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,160);}
+window.addEventListener('pagehide',()=>{if(base)persist();});
+function invalidate({retainReading=false}={}){rev++;if(checkController){checkGeneration++;checkController.abort();checkController=null;$('check').disabled=false;}clearTimeout(liveTimer);clearTimeout(interpretTimer);interpretVersion++;lastTacticTrace=null;$('tacticTrace').replaceChildren();$('traceStatus').textContent=ui.t('Run an explicit capture to inspect this revision.');typedRoot=null;proofIndex=null;foldedPaths.clear();patchNode=null;patchCandidate=null;$('typedPatch').hidden=true;$('applyPatch').disabled=true;$('patchPreview').textContent='';if(retainReading){$('typedNarrative').classList.add('staleReading');$('typedTree').classList.add('staleReading');}else{$('typedNarrative').replaceChildren();$('typedTree').replaceChildren();$('typedNarrative').classList.remove('staleReading');$('typedTree').classList.remove('staleReading');}$('informathOutput').textContent='';$('typedStatus').textContent='Proof changed or not inspected. Run extraction for this revision.';candidate=null;narrative=null;$('accept').disabled=true;$('useNarrative').disabled=true;$('proposal').textContent='No proposal yet.';$('output').textContent='Run the local checker to see diagnostics for this revision.';state('verifyState','Not checked');if(!local){state('verifyState','Local server required');$('output').textContent='Browser-only demo. Run python server.py locally for verification.';}}
+function dirty(){state('leanDirty',lean.value===base.lean?'Synced':'Edited',lean.value===base.lean?'':'dirty');state('proseDirty',prose.value===base.prose?'Synced':'Edited',prose.value===base.prose?'':'dirty');gutter();if(!local)showStaticNarrative();}
+function gutter(){refreshEditor();$('gutter').textContent=lean.value.split('\n').map((_,i)=>i+1).join('\n');$('gutter').scrollTop=lean.scrollTop;$('cursor').textContent='Ln '+(lean.value.slice(0,lean.selectionStart).split('\n').length);}
+function element(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+function renderMathDiscourse(analysis){
+  const list=$('mathDiscourseCandidates'),summary=$('mathDiscourseSummary');list.replaceChildren();
+  const {nodes}=analysis,limit=160;
+  summary.textContent=`è¯†åˆ« ${nodes.length} ä¸ªè®ºè¿°ç‰‡æ®µã€${analysis.summary.cueCount} ä¸ªè¡¨å±‚çº¿ç´¢ã€${analysis.summary.formulaCount} ä¸ªå…¬å¼å€™é€‰ï¼›${analysis.summary.unresolvedObligations} é¡¹æ•°å­¦ä¹‰åŠ¡æœªè§£å†³ã€‚Lean ä»£ç ç”Ÿæˆï¼š0 Â· éªŒè¯ï¼šæœªè¿è¡Œã€‚ / ${nodes.length} discourse spans, ${analysis.summary.cueCount} surface cues, ${analysis.summary.formulaCount} formula candidates; ${analysis.summary.unresolvedObligations} unresolved mathematical obligations. Lean generated: 0; verification: not run.`;
+  for(const node of nodes.slice(0,limit)){
+    const item=element('li',undefined,'mathDiscourseCandidate');
+    const jump=element('button',node.label,'mathDiscourseJump');jump.type='button';
+    jump.title=node.sourceRange.start+':'+node.sourceRange.end;
+    jump.onclick=()=>{const source=$('mathDocument');source.focus();source.setSelectionRange(node.sourceRange.start,node.sourceRange.end);};
+    item.append(jump,element('span',node.text,'mathDiscourseText'));
+    if(node.acts.length){
+      const cues=element('small',node.acts.map(act=>act.kind==='theorem_reference'||act.kind==='definition_reference'?`${act.marker} â†’ ${act.query||'æœªè§£æ'}`:act.marker).join(' Â· '),'mathDiscourseCues');item.append(cues);
+    }
+    for(const formula of node.formulas){
+      const status=formula.status==='expression_candidate'?'å…¬å¼è¯­æ³•å€™é€‰ï¼Œå°šæœªå®šå‹':formula.status==='presentation_only'?'ä»…æ”¯æŒå…¬å¼æ˜¾ç¤º':'å½“å‰å…¬å¼è§£æå™¨ä¸æ”¯æŒ';
+      item.append(element('small',`LaTeXï¼š${formula.latex} Â· ${status}`,'mathDiscourseFormula'));
+      if(formula.leanCandidate)item.append(element('small',`Lean è¡¨è¾¾å¼å€™é€‰ï¼ˆæœªå®šå‹ï¼Œä¸å†™å…¥å³ä¾§ä»£ç ï¼‰ï¼š${formula.leanCandidate} / untyped expression candidate; not inserted into Lean source`,'mathDiscourseLeanCandidate'));
+    }
+    if(node.obligations.length)item.append(element('small','å¾…è§£å†³ï¼š'+node.obligations.join('ï¼›'),'mathDiscourseObligation'));
+    list.append(item);
+  }
+  if(nodes.length>limit)list.append(element('li',`ä¸ºä¿æŒç¼–è¾‘æµç•…ï¼Œä»…æ˜¾ç¤ºå‰ ${limit} ä¸ªç‰‡æ®µï¼›å®Œæ•´æºæ–‡ä»ä¿ç•™ã€‚ / Showing the first ${limit} spans; the full document remains intact.`,'hint'));
+  if(!nodes.length)list.append(element('li','è¾“å…¥æ™®é€šä¸­æ–‡æ•°å­¦å™è¿°æˆ– Markdown è¯æ˜åï¼Œè¿™é‡Œä¼šæ˜¾ç¤ºå¯å®šä½çš„ç»“æ„å€™é€‰ã€‚ / Candidate structure will appear here as you type.','hint'));
+}
+function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula);const formulas=$('mathPreview').querySelectorAll('[data-formula]').length,analysis=analyzeMathDocument($('mathDocument').value);renderMathDiscourse(analysis);$('mathDocumentStatus').textContent='è¯†åˆ«åˆ° '+formulas+' ä¸ªå…¬å¼ / '+formulas+' formula'+(formulas===1?'':'s')+' identified Â· '+analysis.summary.cueCount+' ä¸ªè¡¨å±‚çº¿ç´¢ã€‚ç‚¹â€œç”Ÿæˆ Lean å€™é€‰â€è¿›è¡Œå¸¦åŸæ–‡æ˜ å°„çš„å½¢å¼åŒ–ï¼›è½¬æ¢éœ€è¦é…ç½® AIï¼ŒLean æ£€æŸ¥ä¸éªŒè¯ä¸­æ–‡å™äº‹å¿ å®åº¦ã€‚ / Click Formalize prose for a source-linked candidate.';if(mathFormalizationResult&&$('mathDocument').value!==mathFormalizationSourceSnapshot){$('mathFormalizationStatus').textContent='å·¦ä¾§åŸæ–‡å·²ä¿®æ”¹ï¼›ä¸‹æ–¹å€™é€‰å¯¹åº”è¾ƒæ—©ç‰ˆæœ¬ï¼Œæ¥æºæ˜ å°„å·²è¿‡æœŸã€‚è¯·é‡æ–°ç”Ÿæˆã€‚ / The document changed; regenerate before using these mappings.';$('applyMathFormalization').hidden=true;}}
+  catch(error){$('mathPreview').replaceChildren();$('mathDiscourseCandidates').replaceChildren();$('mathDiscourseSummary').textContent='ç»“æ„å€™é€‰ä¸å¯ç”¨ï¼š'+error.message;$('mathDocumentStatus').textContent='Document preview could not be refreshed: '+error.message;}}
+function selectMathFormula(range){mathFormulaSelection=range;$('mathFormulaEditor').hidden=false;$('mathFormulaSource').value=range.source;$('mathDocument').focus();$('mathDocument').setSelectionRange(range.start,range.end);$('mathFormulaSource').focus();}
+function editMathFormula(value){if(!mathFormulaSelection)return;const range=mathFormulaSelection,source=$('mathDocument').value,replacement=range.open+value+range.close;$('mathDocument').value=source.slice(0,range.start)+replacement+source.slice(range.end);mathFormulaSelection={...range,end:range.start+replacement.length,contentStart:range.start+range.open.length,contentEnd:range.start+range.open.length+value.length,source:value};updatingMathFormula=true;refreshMathDocument();updatingMathFormula=false;persistSoon();}
+function setMathDocumentMode(mode){$('mathDocumentWorkspace').dataset.mode=mode;for(const [id,value] of [['documentSourceMode','source'],['documentSplitMode','split'],['documentPreviewMode','preview']])$(id).setAttribute('aria-pressed',String(mode===value));}
+function setMathDocumentStatus(){refreshMathDocument();state('saveState','Edited','dirty');persistSoon();}
+function initMathDocument(){if(!$('mathDocument').value)$('mathDocument').value=STARTER_DOCUMENT;refreshMathDocument();setMathDocumentMode('split');}
+function compactMathDiscourse(analysis){return {format:analysis.format,version:analysis.version,nodes:analysis.nodes.map(node=>({kind:node.kind,text:node.text,sourceRange:node.sourceRange,acts:node.acts.map(act=>({kind:act.kind,marker:act.marker,query:act.query,interpretations:act.interpretations})),formulas:node.formulas.map(formula=>({latex:formula.latex,leanCandidate:formula.leanCandidate,status:formula.status}))}))};}
+function selectMathSourceSpan(span){if(!span)return;setView('document');setMathDocumentMode('split');const field=$('mathDocument');field.focus();field.setSelectionRange(span.start,span.end);}
+function applyMathFormalizationCandidate(){const result=mathFormalizationResult;if(!result?.readyToLoad)return;if($('mathDocument').value!==mathFormalizationSourceSnapshot){$('mathFormalizationStatus').textContent='æ–‡æ¡£å·²ä¿®æ”¹ï¼›æ­¤ Lean å€™é€‰å¯¹åº”è¾ƒæ—©ç‰ˆæœ¬ï¼Œè¯·é‡æ–°ç”Ÿæˆã€‚ / The document changed; regenerate before loading.';return;}lean.value=result.candidateSource;lean.dispatchEvent(new Event('input',{bubbles:true}));mathFormalizationAuditNames=(result.declarations||[]).map(item=>item.name);mathFormalizationAuditSource=lean.value;result.appliedToEditor=true;$('applyMathFormalization').hidden=true;state('verifyState','Not checked Â· AI candidate');$('output').textContent='AI-generated source loaded. Review it, then click Check in Lean; formalization generation did not execute this code.';notice('Unverified Lean candidate loaded. Review the source before running Lean.');renderMathFormalization(result);}
+function renderMathFormalization(result){
+  mathFormalizationResult=result;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  const verification=result.verification||{},screening=result.screening||{};
+  const statusLabels={not_checked:'Lean å°šæœªè¿è¡Œã€‚ç”Ÿæˆè¿‡ç¨‹æ²¡æœ‰æ‰§è¡Œå€™é€‰ä»£ç ã€‚',no_candidate:'å½“å‰æ— æ³•å¯é è½¬æ¢ä¸º Lean å€™é€‰ã€‚',rejected:`å€™é€‰è¢«é™æ€ç­›é™¤ï¼š${screening.reason||'åŒ…å«å ä½ç¬¦æˆ–è‡ªå£°æ˜å…¬ç†ã€‚'}`,passed:'Lean æ¥å—è¯¥å€™é€‰ã€‚ä¼ é€’å…¬ç†è§ Lean é¢æ¿è¯Šæ–­ï¼›ä¸­æ–‡å¿ å®åº¦ä»æœªéªŒè¯ã€‚',passed_with_axioms:'Lean æ¥å—è¯¥å€™é€‰ï¼Œä½†ä¾èµ–ä¼ é€’å…¬ç†ï¼›è¯¦è§ Lean é¢æ¿è¯Šæ–­ã€‚',passed_with_sorryAx:'Lean æ¥å—è¯¥ä»£ç ï¼Œä½†ä¼ é€’ä¾èµ–å« sorryAxï¼Œè¯æ˜ä»æœªå®Œæˆã€‚',failed:'Lean æœªèƒ½ç¼–è¯‘å€™é€‰ï¼›è¯Šæ–­ä¿ç•™åœ¨ Lean é¢æ¿ã€‚',audit_failed:'Lean ç¼–è¯‘ç»“æœå¯ç”¨ï¼Œä½†ä¼ é€’å…¬ç†å®¡è®¡æœªå®Œæˆã€‚'};
+  const lead=screening.status==='no_candidate'?statusLabels.no_candidate:screening.status==='rejected'?statusLabels.rejected:(statusLabels[verification.status]||verification.status||'æœªéªŒè¯');
+  let status=`${lead} `;
+  status+=result.completeSourceCoverage?'åŸæ–‡ç‰‡æ®µå‡æœ‰å¯¹åº”ç»“æ„å€™é€‰ã€‚':result.allSourceSpansAccounted?'æ‰€æœ‰æ•°å­¦åŸæ–‡ç‰‡æ®µå‡å·²å¯¹åº”åˆ°å€™é€‰æˆ–æ˜ç¡®æœªè§£å†³é¡¹ï¼Œä½†è½¬æ¢å°šä¸å®Œæ•´ã€‚':'æœ‰æœªè§£å†³æˆ–æœªè¦†ç›–çš„åŸæ–‡ç‰‡æ®µï¼Œè½¬æ¢ç»“æœä¸å®Œæ•´ã€‚';
+  if(screening.status==='no_candidate')status+=' æ•°å­¦å†…å®¹å·²é€æ®µåˆ—ä¸ºæœªè§£å†³é¡¹ï¼›å·¦ä¾§åŸæ–‡å’Œå³ä¾§ Lean å‡ä¿æŒåŸæ ·ã€‚';
+  else if(result.appliedToEditor){if(verification.status==='not_checked')status+=' å€™é€‰å·²è½½å…¥å³ä¾§ï¼Œä½†å°šæœªé€šè¿‡ Lean æ£€æŸ¥ï¼›ä¸­æ–‡ä¸ Lean çš„è¯­ä¹‰å¿ å®åº¦ä»éœ€æ•°å­¦å®¡é˜…ã€‚';else status+=' å€™é€‰å·²è½½å…¥å³ä¾§ï¼›è¯·ç»“åˆ Lean ç¼–è¯‘çŠ¶æ€å’Œä¼ é€’å…¬ç†æ¸…å•é˜…è¯»ã€‚ä¸­æ–‡è¯­ä¹‰å¿ å®åº¦ä»æœªéªŒè¯ã€‚';}
+  else if(result.readyToLoad)status+=' å³ä¾§åŸæœ‰ Lean å†…å®¹æœªæ”¹åŠ¨ï¼›å¤æ ¸åå¯æ˜¾å¼è½½å…¥å€™é€‰ï¼Œå†ç‚¹â€œCheck in Leanâ€ã€‚';
+  else status+=' å³ä¾§åŸæœ‰ Lean å†…å®¹æœªæ”¹åŠ¨ï¼›å€™é€‰å’Œé™æ€ç­›æŸ¥ç»“æœç•™åœ¨ä¸‹æ–¹ã€‚';
+  $('mathFormalizationStatus').textContent=status;$('mathFormalizationDiagnostics').textContent=screening.status==='no_candidate'?(screening.reason||'No Lean code was generated; the source remains unchanged.'):(verification.status!=='not_checked'?(verification.output||screening.reason||'(no Lean diagnostics)'):(screening.reason||'Lean was not run during generation. Use Check in Lean after reviewing and loading the candidate.'));$('mathFormalizationCandidate').textContent=screening.status==='no_candidate'?'ï¼ˆæ²¡æœ‰ç”Ÿæˆå¯åŠ è½½çš„ Lean ä»£ç ï¼›åŸæ–‡æœªä¿®æ”¹ã€‚ï¼‰':(result.candidateSource||'');
+  const sourceNodes=new Map((result.sourceNodes||[]).map(node=>[node.id,node]));
+  const steps=$('mathFormalizationSteps');steps.replaceChildren();
+  for(const [index,step] of (result.steps||[]).entries()){
+    const item=element('li',undefined,'mathFormalizationStep');item.append(element('strong',`${index+1}. ${step.role} Â· model interpretation; source fidelity not checked`));item.append(element('span',step.mathematicalExplanation));
+    const links=element('div',undefined,'mathFormalizationLinks');
+    for(const id of step.sourceNodeIds||[]){const node=sourceNodes.get(id);if(!node)continue;const excerpt=node.text.length>44?node.text.slice(0,44)+'â€¦':node.text;const jump=element('button',`åŸæ–‡ï¼š${excerpt}`);jump.type='button';jump.onclick=()=>selectMathSourceSpan(node.sourceRange);links.append(jump);}
+    const range=step.leanRange;if(range&&result.appliedToEditor){const codeJump=element('button','Lean å€™é€‰ä»£ç  Â· è·³è½¬');codeJump.type='button';codeJump.onclick=()=>selectProjectTraceRange(range);links.append(codeJump);}
+    item.append(links);steps.append(item);
+  }
+  if(!(result.steps||[]).length&&screening.status==='no_candidate')steps.append(element('li','æ²¡æœ‰å¯åŠ è½½çš„ Lean è¯æ˜æ­¥éª¤ã€‚åŸæ–‡ä¿ç•™åœ¨å·¦ä¾§ï¼Œæœªè§£å†³å†…å®¹è§ä¸‹æ–¹ã€‚','mathFormalizationWarning'));
+  const unresolved=$('mathFormalizationUnresolved');unresolved.replaceChildren();
+  for(const item of result.unresolved||[]){const node=sourceNodes.get(item.sourceNodeId);const row=element('div',undefined,'mathFormalizationStep mathFormalizationWarning');row.append(element('span',item.reason));if(node){const jump=element('button',`æŸ¥çœ‹æœªè§£å†³åŸæ–‡ï¼š${node.text.slice(0,52)}`);jump.type='button';jump.onclick=()=>selectMathSourceSpan(node.sourceRange);row.append(jump);}unresolved.append(row);}
+  $('applyMathFormalization').hidden=!(result.readyToLoad&&!result.appliedToEditor);
+}
+async function formalizeMathDocument(){
+  if(!local){notice('å¯åŠ¨æœ¬åœ° python server.pyï¼›Tychonoff ç­‰ Mathlib å®šç†è¿˜éœ€è¦ä»¥ Mathlib é¡¹ç›®ä½œä¸º Lean ç¯å¢ƒã€‚',true);return;}
+  const source=$('mathDocument').value;if(!source.trim()){notice('å…ˆåœ¨å·¦ä¾§è¾“å…¥æ™®é€šæ•°å­¦è¯æ˜åŸæ–‡ã€‚',true);$('mathDocument').focus();return;}
+  if(new TextEncoder().encode(source).length>32*1024){notice('å•æ¬¡è½¬æ¢æœ€å¤šæ”¯æŒ 32 KiB åŸæ–‡ï¼›è¯·åˆ†æˆè¾ƒå°æ–‡æ¡£ã€‚',true);return;}
+  if(!confirm('å°†æŠŠå½“å‰æ•´ç¯‡æ•°å­¦æ–‡æ¡£åŠå…¶è‡ªåŠ¨è¯†åˆ«çš„è®ºè¿°ç‰‡æ®µå‘é€ç»™æœ¬åœ°é…ç½®çš„ AI æœåŠ¡ã€‚ç»“æœä¼šæ ‡å‡ºåŸæ–‡èŒƒå›´ï¼Œä½†ç”Ÿæˆè¿‡ç¨‹ä¸ä¼šè¿è¡Œ Leanï¼›è¯·å…ˆå¤æ ¸ä»£ç ï¼Œå†å•ç‹¬é€‰æ‹©æ˜¯å¦æ‰§è¡Œ Lean æ£€æŸ¥ã€‚Lean ä¸ä¼šéªŒè¯ä¸­æ–‡è§£é‡Šå¿ å®åº¦ã€‚ç»§ç»­å—ï¼Ÿ'))return;
+  let analysis;try{analysis=analyzeMathDocument(source);}catch(error){notice(error.message,true);return;}
+  const generation=++mathFormalizationGeneration,button=$('formalizeMathDocument');button.disabled=true;$('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;$('mathFormalizationStatus').textContent='æ­£åœ¨åˆ†æå½“å‰åŸæ–‡å¹¶è¯·æ±‚å¸¦æ¥æºæ˜ å°„çš„ Lean å€™é€‰ï¼›æˆåŠŸéƒ¨åˆ†ä¸æœªè§£å†³é¡¹ä¼šåˆ†åˆ«æ˜¾ç¤ºâ€¦â€¦';
+  try{
+    const result=await api('math-formalize',{source,discourse:compactMathDiscourse(analysis)});
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    if(result.schema!==1||!Array.isArray(result.steps)||!Array.isArray(result.sourceNodes)||typeof result.allSourceSpansAccounted!=='boolean'||!result.verification||!result.screening)throw Error('Formalization backend returned an incomplete review record.');
+    mathFormalizationSourceSnapshot=source;renderMathFormalization(result);
+  }catch(error){if(generation===mathFormalizationGeneration){if(mathFormalizationResult&&mathFormalizationSourceSnapshot===$('mathDocument').value)renderMathFormalization(mathFormalizationResult);else $('applyMathFormalization').hidden=true;$('mathFormalizationStatus').textContent=`è½¬æ¢æš‚ä¸å¯ç”¨ï¼›å·¦ä¾§åŸæ–‡å’Œå³ä¾§ Lean å‡å·²ä¿ç•™ã€‚ / Formalization failed; both editors were preserved. ${error.message}`;}}
+  finally{if(generation===mathFormalizationGeneration)button.disabled=false;}
+}
+const resolutionLabels={
+ 'candidate-unverified':'Candidate generated Â· Lean not checked',
+ 'depends-on-open':'Depends on an open obligation',
+ 'open-obligation':'Open proof obligation',
+ 'needs-context':'Needs more context',
+ 'needs-type-annotation':'Needs an explicit element type',
+ 'incompatible-type':'Element type conflicts with the known carrier',
+ 'ambiguous-context':'A local object name is ambiguous',
+ 'needs-choice':'A candidate is available Â· choose how to proceed',
+ 'ambiguous':'Multiple supported interpretations remain',
+ 'budget-exhausted':'Candidate search budget exhausted',
+ 'incompatible-choice':'Current choice no longer fits',
+ 'incompatible-constraints':'Draft constraints conflict',
+ 'no-supported-match':'No match in the supported rule set',
+ 'unsupported':'Wording or rule is not supported',
+ 'incompatible-target':'Does not match the current goal'
+};
+function appendResolutionStatus(parent,row){
+ const status=row.resolutionStatus||'open-obligation';
+ parent.dataset.resolutionStatus=status;
+ parent.append(element('small',ui.t(resolutionLabels[status]||status),'resolutionStatus'));
+}
+function formula(parent,source){
+  // Conservative offline token rendering. Unknown syntax is kept as source.
+  if(!source||!/^[\p{L}\p{N}\s_=:â†’âˆ§âˆ¨Â¬â†”âˆ€âˆƒ()'+*â‰¤â‰¥<>âˆ˜âˆˆâˆ‰âŠ†âˆªâˆ©-]+$/u.test(source)){parent.append(element('code',source));return;}
+  const ns='http://www.w3.org/1998/Math/MathML',m=document.createElementNS(ns,'math');
+  m.setAttribute('aria-label',source);
+  let previousEnd=0,previousWasName=false;
+  for(const match of source.matchAll(/\p{L}[\p{L}\p{N}_]*|\p{N}+|[^\s]/gu)){
+    const token=match[0],start=match.index;
+    const isName=/^\p{L}/u.test(token);
+    if(previousWasName&&/[\p{L}\p{N}]/u.test(token)&&/\s/u.test(source.slice(previousEnd,start))){
+      const gap=document.createElementNS(ns,'mspace');gap.setAttribute('width','0.25em');m.append(gap);
+    }
+    const tag=isName?'mi':/^\p{N}/u.test(token)?'mn':'mo',child=document.createElementNS(ns,tag);
+    child.textContent=token;m.append(child);previousEnd=start+token.length;previousWasName=isName;
+  }parent.append(m);
+}
+function appendNarrative(parent,parts){for(const part of parts){if(typeof part==='string')parent.append(document.createTextNode(part));else formula(parent,part.math);}}
+function describe(n){
+  const labels={intro:'Introduce',exact:'Conclude using',have:'Establish',apply:'Apply',rw:'Rewrite using',simp:'Simplify',show:'Show',refine:'Refine using',change:'Change the goal to',cases:'Split into cases on',induction:'Proceed by induction on',opaque:'Formal step'};
+  return labels[n.kind]||n.label;
+}
+function setView(next){if(projectActive&&next!=='project'&&!(next==='typed'&&projectExtracted)){notice('Extract this imported declaration first, or close the project reader to return to the proof workspace.',true);return;}view=next;if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+function selection(id,locate=false){
+  if(!clean()){notice('Synchronize edits before navigating or editing a step.',true);return;}
+  const n=ir.nodes.find(x=>x.id===id&&x.kind!=='blank');if(!n)return;
+  selected=n.id;$('stepEditor').hidden=true;
+  $('inspectName').textContent='Line '+n.leanLine+' Â· '+describe(n);$('inspectCode').textContent=n.lean;
+  $('inspectParent').textContent=n.parent?'Nested under '+n.parent:'Top-level proof step';$('editStep').disabled=false;
+  document.querySelectorAll('[data-node]').forEach(b=>{b.classList.toggle('selected',b.dataset.node===id);b.classList.toggle('active',b.dataset.node===id);});
+  if(locate&&document.body.classList.contains('focus-reading'))return;
+  if(locate){const [start,end]=lineRange(lean.value,n.leanLine);lean.focus();lean.setSelectionRange(start,end);lean.scrollTop=Math.max(0,(n.leanLine-3)*24);gutter();}
+}
+function resetStepInput(){
+  const n=ir.nodes.find(x=>x.id===selected);if(!n)return;
+  const guided=$('stepMode').value==='guided';
+  $('stepInput').value=guided?stepSentence(n):n.lean;
+  $('stepHelp').textContent=guided?'Try: Introduce hp Â· Establish hq : Q := hpq hp Â· Conclude using hqr hq. Use Lean step for opaque fragments.':'Edit one Lean source line. The theorem and surrounding lines are preserved.';
+}
+function startEdit(){if(!selected||!clean()){notice('Select a synchronized proof step first.',true);return;}const n=ir.nodes.find(x=>x.id===selected);setView('reading');$('stepLabel').textContent='Edit line '+n.leanLine+' Â· '+describe(n);$('stepMode').value='guided';resetStepInput();$('stepEditor').hidden=false;$('stepInput').focus();}
+function reading(){
+  const title=/^(?:theorem|lemma)\s+(\S+)/.exec(ir.header)?.[1]||'Proof';
+  $('theoremName').textContent=title.replaceAll('_',' ');$('docname').textContent=name;$('codeFilename').textContent=title+'.lean';$('theoremMeta').textContent=ir.nodes.filter(n=>n.kind!=='blank').length+' proof steps Â· '+(ir.prelude.filter(x=>x.startsWith('import ')).length)+' imports';
+  const h=$('statement');h.replaceChildren();const statement=ir.header.replace(/^(?:theorem|lemma)\s+\S+\s*/,'').replace(/\s*:= by$/,'');const authored=authoredNarrative(renderLean(ir),$('typedLanguage').value);if(authored)appendNarrative(h,authored.statement);else formula(h,statement);$('narrativeStatus').textContent=authored?'Authored example Â· alignment not formally certified':'Structural view Â· not a mathematical narrative';
+  const box=$('reading'),outline=$('outline');box.replaceChildren();outline.replaceChildren();$('stepCount').textContent=ir.nodes.filter(n=>n.kind!=='blank').length;
+  for(const n of ir.nodes){if(n.kind==='blank')continue;const b=element('button',undefined,'step');b.dataset.node=n.id;b.style.marginLeft=Math.min(n.indent-2,8)*5+'px';b.style.width='calc(100% - '+Math.min(n.indent-2,8)*5+'px)';b.append(element('span',String(n.leanLine),'line'));const content=element('span',undefined,'steptext');if(authored?.steps[n.leanLine])appendNarrative(content,authored.steps[n.leanLine]);else{content.append(document.createTextNode(describe(n)+(n.argument===null?'':' ')));if(n.argument!==null)formula(content,n.argument);}b.append(content);b.onclick=()=>selection(n.id,true);b.ondblclick=()=>{selection(n.id);startEdit();};box.append(b);
+    const item=element('button',n.leanLine+'  '+n.lean,'outlineItem');item.dataset.node=n.id;item.style.paddingLeft=(10+Math.min(n.indent-2,8)*4)+'px';item.onclick=()=>{setView('reading');selection(n.id,true);};outline.append(item);}
+  selected=null;$('stepEditor').hidden=true;$('editStep').disabled=true;$('inspectName').textContent='No step selected';$('inspectCode').textContent='';$('inspectParent').textContent='â€”';
+  refreshAuthoredReading();
+}
+function install(next,{save=true}={}){clearTimeout(timer);ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
+function sync(side){clearTimeout(timer);try{install(planSync(base,lean.value,prose.value,side).ir);}catch(e){notice(e.message,true);persist();}}
+for(const [el,side] of [[lean,'lean'],[prose,'prose']])el.addEventListener('input',()=>{if(el===lean){mathFormalizationAuditNames=[];mathFormalizationAuditSource='';}clearTimeout(timer);invalidate({retainReading:true});$('stepEditor').hidden=true;$('editStep').disabled=true;dirty();notice('Unsynchronized edits Â· both drafts are retained.');persistSoon();if($('auto').checked)timer=setTimeout(()=>sync(side),450);});
+$('mathDocument').addEventListener('input',()=>{if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}const pending=$('formalizeMathDocument').disabled;mathFormalizationGeneration++;$('formalizeMathDocument').disabled=false;if(pending)$('mathFormalizationStatus').textContent='åŸæ–‡åœ¨è½¬æ¢è¿‡ç¨‹ä¸­å‘ç”Ÿäº†ä¿®æ”¹ï¼›è¾ƒæ—©è¯·æ±‚çš„ç»“æœå°†ä¸¢å¼ƒï¼Œå½“å‰åŸæ–‡ä»å·²ä¿ç•™ã€‚ / Source changed during formalization; the stale response will be discarded.';setMathDocumentStatus();});
+$('mathFormulaSource').addEventListener('input',()=>editMathFormula($('mathFormulaSource').value));
+$('mathDocument').addEventListener('keydown',event=>{
+  const field=$('mathDocument'),start=field.selectionStart,end=field.selectionEnd;
+  if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();const insertion='$$\n\n$$';field.setRangeText(insertion,start,end,'end');field.setSelectionRange(start+3,start+3);field.dispatchEvent(new Event('input'));return;}
+  if(event.key==='Tab'){event.preventDefault();field.setRangeText('  ',start,end,'end');field.dispatchEvent(new Event('input'));return;}
+  if(event.key==='Enter'&&start===end){const line=field.value.slice(0,start).split('\n').at(-1),indent=/^\s*/.exec(line)?.[0]||'';if(indent){event.preventDefault();field.setRangeText('\n'+indent,start,end,'end');field.dispatchEvent(new Event('input'));}}
+});
+$('documentSourceMode').onclick=()=>setMathDocumentMode('source');$('documentSplitMode').onclick=()=>setMathDocumentMode('split');$('documentPreviewMode').onclick=()=>setMathDocumentMode('preview');
+$('formalizeMathDocument').onclick=formalizeMathDocument;$('applyMathFormalization').onclick=applyMathFormalizationCandidate;
+$('downloadMathDocument').onclick=()=>download($('mathDocument').value,(name.replace(/\.[^.]+$/,'')||'proof')+'.md','text/markdown;charset=utf-8');
+notes.addEventListener('input',()=>{notesRev++;candidate=null;narrative=null;$('accept').disabled=true;$('useNarrative').disabled=true;$('proposal').textContent='Notes changed. Request a new proposal.';$('exploreStatus').textContent='Exploration edited independently of the proof.';refreshStage();persist();});
+for(const evt of ['click','keyup','scroll','select'])lean.addEventListener(evt,gutter);
+function cursorLink(){
+  if(!clean()||document.activeElement!==lean)return;
+  const line=lean.value.slice(0,lean.selectionStart).split('\n').length;
+  const node=ir.nodes.find(n=>n.leanLine===line&&n.kind!=='blank');
+  if(node&&node.id!==selected)selection(node.id,false);
+}
+for(const evt of ['click','keyup'])lean.addEventListener(evt,cursorLink);
+$('focusMode').onclick=()=>{const active=$('focusMode').getAttribute('aria-pressed')!=='true';$('focusMode').setAttribute('aria-pressed',String(active));$('focusMode').textContent=active?'Show Lean':'Focus reading';document.body.classList.toggle('focus-reading',active);setView('reading');};
+$('newDoc').onclick=()=>{if(!mayReplace())return;name='Untitled math document';notes.value='';exploration=emptyExploration();wording=[];$('mathDocument').value='';mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem my_theorem : True := by\n  ?_\n'));refreshMathDocument();setView('document');$('mathDocument').focus();};
+$('stepInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('applyStep').click();}if(e.key==='Escape')$('cancelStep').click();});
+$('fromLean').onclick=()=>sync('lean');$('fromProse').onclick=()=>sync('prose');
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='project'&&!projectActive){$('projectDirectory').click();return;}setView(b.dataset.view);});
+$('editStep').onclick=startEdit;$('cancelStep').onclick=()=>{$('stepEditor').hidden=true;};
+$('stepMode').onchange=resetStepInput;
+$('applyStep').onclick=()=>{if(!clean()){notice('Synchronize changes first.',true);return;}try{const fragment=$('stepMode').value==='guided'?sentenceFragment($('stepInput').value):$('stepInput').value;const id=selected;install(replaceStep(lean.value,id,fragment));selection(id);}catch(e){notice(e.message,true);}};
+for(const [id,el,key] of [['revertLean',lean,'lean'],['revertProse',prose,'prose']])$(id).onclick=()=>{clearTimeout(timer);if(el.value!==base[key]&&!confirm('Discard unsynchronized changes on this side?'))return;el.value=base[key];invalidate();dirty();persist();notice('Reverted this side.');};
+$('adopt').onclick=()=>{try{const next=parseLean(lean.value);if(!confirm('Adopt this Lean source as a new baseline? This replaces the controlled-text draft. Export your workspace first if needed.'))return;install(next);}catch(e){notice(e.message,true);}};
+function mayReplace(){const hasMathDraft=$('mathDocument').value.trim()&&$('mathDocument').value!==STARTER_DOCUMENT;const blankDocument=name==='Untitled math document'&&!hasMathDraft;return (!hasMathDraft&&clean()&&!notes.value&&!exploration.items.length&&!wording.length&&(authoredNarrative(base.lean)!==null||blankDocument))||confirm('Replace current workspace? Export it first to preserve the math document and both Lean drafts.');}
+EXAMPLES.forEach((e,i)=>{const b=element('button',e.name,'example');b.onclick=()=>{if(!mayReplace())return;name=e.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();exampleIndex=i;install(parseLean(e.source));document.querySelectorAll('.example').forEach((x,j)=>x.classList.toggle('active',j===i));};$('examples').append(b);});
+function loadWorkspace(data){const r=restore(data);name=r.name;notes.value=r.notes;exploration=r.exploration;wording=r.wording;$('mathDocument').value=r.mathDocument??STARTER_DOCUMENT;mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(r.ir,{save:false});lean.value=r.drafts.lean;prose.value=r.drafts.prose;refreshMathDocument();dirty();if(!clean())notice('Restored unsynchronized Lean drafts. Mathematical document text is separately preserved.');persist();}
+function projectRoleLabel(row){return row.role==='theorem'?'å®šç†æˆ–å¼•ç† Theorem or lemma':row.role==='assumption'?'å…¬ç† / å‡è®¾ Axiom / assumption':'å®šä¹‰ Definition';}
+function renderProjectMetadata(){
+  const target=$('projectMetadata');target.replaceChildren();
+  const add=(label,value)=>{const item=element('span',undefined,'projectMetaItem');item.append(element('strong',label),document.createTextNode(value));target.append(item);};
+  add('Lean å·¥å…·é“¾ Lean toolchain',projectIndex.metadata.toolchain||'not found');add('Lake é…ç½® Lake config',projectIndex.metadata.lakefile||'not found');
+  add('Lean æ–‡ä»¶ Lean files',String(projectIndex.summary.leanFiles));add('å£°æ˜ Declarations',String(projectIndex.summary.declarations));
+  add('å…¬ç† / å¸¸é‡ Axioms / constants',String(projectIndex.summary.assumptions));add('æ˜¾å¼ sorry/admit Visible sorry/admit',String(projectIndex.summary.visibleIncomplete));
+  if(projectIndex.metadata.dependencies.length){const deps=projectIndex.metadata.dependencies.slice(0,6).map(item=>item.name).join(', ');add('Lake ä¾èµ– Lake dependencies',deps+(projectIndex.metadata.dependencies.length>6?' â€¦':''));}
+  if(projectIndex.metadata.manifestWarning)target.append(element('small',projectIndex.metadata.manifestWarning,'projectWarning'));
+}
+function renderProjectNavigation(){
+  if(!projectIndex)return;const query=$('projectFilter').value.trim().toLowerCase(),fileTarget=$('projectFiles'),declTarget=$('projectDeclarations');fileTarget.replaceChildren();declTarget.replaceChildren();
+  const matchingPaths=new Set(projectIndex.tree.filter(item=>item.type==='file'&&(!query||item.path.toLowerCase().includes(query))).map(item=>item.path));
+  for(const filePath of [...matchingPaths]){let prefix='';for(const part of filePath.split('/').slice(0,-1)){prefix=prefix?prefix+'/'+part:part;matchingPaths.add(prefix);}}
+  for(const item of projectIndex.tree){const isMatch=matchingPaths.has(item.path);if(!isMatch)continue;const button=element('button',item.name,item.type==='file'?'projectFile':'projectDirectoryRow');button.style.paddingLeft=(8+item.depth*12)+'px';button.title=item.path;if(item.path===projectSelection?.path)button.classList.add('selected');if(item.type==='file')button.onclick=()=>{clearProjectExtraction();projectSelection={path:item.path};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(item.path);};fileTarget.append(button);}
+  const rows=projectIndex.declarations.filter(row=>!query||`${row.qualifiedName} ${row.path} ${row.kind}`.toLowerCase().includes(query));
+  $('projectDeclarationCount').textContent=`${rows.length} found${rows.length>200?' Â· first 200 shown':''}`;
+  for(const row of rows.slice(0,200)){const button=element('button',undefined,'projectDeclaration');button.append(element('span',row.qualifiedName,'projectDeclarationName'),element('small',`${row.path}:${row.line} Â· ${projectRoleLabel(row)}${row.incomplete?' Â· sorry/admit':''}`));if(projectSelection?.declaration===row)button.classList.add('selected');button.onclick=()=>{projectSelection={path:row.path,declaration:row};renderProjectNavigation();showProjectDeclaration(row);loadProjectFile(row.path,row);};declTarget.append(button);}
+  if(!rows.length)declTarget.append(element('p',query?'æ²¡æœ‰åŒ¹é…çš„å£°æ˜ã€‚è¯·è°ƒæ•´æœç´¢ï¼Œæˆ–æ‰“å¼€ä¸€ä¸ªæºç æ–‡ä»¶ã€‚ / No matching declarations.':'æœªç´¢å¼•åˆ°å…·å Lean å£°æ˜ã€‚ / No named Lean declarations were indexed.','hint'));
+}
+function showProjectDeclaration(row){
+  clearProjectExtraction();const target=$('projectDeclarationDetail');target.replaceChildren();const title=element('strong',row.qualifiedName,'projectDetailName');target.append(title,element('span',`${row.kind} Â· ${row.path}:${row.line}`,'projectDetailMeta'));
+  let explanation;if(row.role==='assumption')explanation='è¯¥å£°æ˜ä½¿ç”¨ Lean å…³é”®å­— '+row.kind+'ã€‚ç´¢å¼•å°†å®ƒæ ‡è®°ä¸ºå‡è®¾ï¼›å°šæœªæ£€æŸ¥åç»­å£°æ˜æ˜¯å¦ä¾èµ–å®ƒã€‚ / Declared with '+row.kind+'; its downstream dependencies were not checked.';else if(row.incomplete)explanation='è¯¥å£°æ˜æºç ä¸­å«å¯è§çš„ sorry/admit æ ‡è®°ï¼Œå› æ­¤å½“å‰æºç å­˜åœ¨æœªå®Œæˆè¯æ˜ä¹‰åŠ¡ã€‚ / A visible sorry/admit token occurs in this declaration.';else if(row.role==='theorem')explanation='æºç å£°æ˜äº†å®šç†æˆ–å¼•ç†ã€‚LeanDuet å°šæœª elaboration è¯¥é¡¹ç›®ã€æ£€æŸ¥ä¾èµ–é“¾æˆ–é‡å»ºä¼ ç»Ÿä¸­æ–‡è¯æ˜ã€‚ / The project, dependency chain, and Chinese proof narrative have not been checked or reconstructed.';else explanation='è¿™æ˜¯æºç å±‚é¢çš„å®šä¹‰ï¼›å…¶å®šä¹‰ä½“ã€ä¾èµ–ä¸å ä½ç¬¦å°šæœªç»è¿‡ elaboration æˆ–æ£€æŸ¥ã€‚ / The definition body and dependencies have not been elaborated or checked.';
+  target.append(element('p',explanation,'projectDetailStatus'));
+  if(row.incomplete)target.append(element('span','Unfinished proof marker found in the declaration source.','projectWarning'));
+  if(row.role==='theorem'){
+    const extract=element('button','æå– Lean å®é™…è¯æ˜ç»“æ„ Extract elaborated proof structure','primary');extract.type='button';
+    if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
+    extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
+    const trace=element('button','è¿½è¸ªåŸæ–‡ä»¶è¯æ˜æ­¥éª¤ Trace source proof steps');trace.type='button';
+    if(!local)trace.title='Run the local server with --project /path/to/the/same/project';
+    trace.onclick=()=>traceProjectDeclaration(row,trace);target.append(trace);
+    const tracePanel=element('div',undefined,'projectTracePanel');tracePanel.id='projectTracePanel';tracePanel.hidden=true;target.append(tracePanel);
+    if(!local)target.append(element('small','éœ€æœ¬åœ° Lean/Lake åç«¯ï¼Œå¹¶ç”¨ --project æŒ‡å‘ä¸æµè§ˆå™¨æ‰€é€‰ç›®å½•ç›¸åŒçš„é¡¹ç›®ã€‚ / Requires the local Lean/Lake backend configured for this same folder.','hint'));
+  }
+}
+function clearProjectExtraction(){projectExtracted=null;projectSourceTrace=null;document.body.classList.remove('project-proof-open');$('projectProofBack').hidden=true;if(view==='typed')setView('project');}
+async function extractProjectDeclaration(row,button){
+  if(!local){$('projectProgress').textContent='Start python server.py --project /path/to/the/same/project, then reopen this folder.';return;}
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){$('projectProgress').textContent='The selected source file is no longer available. Reopen the project folder.';return;}
+  if(!crypto?.subtle){$('projectProgress').textContent='Secure SHA-256 is unavailable in this browser; the source match cannot be verified.';return;}
+  const generation=projectGeneration;button.disabled=true;$('projectProgress').textContent='Lake is building this module and its dependencies; Lean will then extract the imported proof termâ€¦';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const result=await api('project-extract',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectSelection?.declaration!==row)return;
+    if(!result.tree||!Array.isArray(result.axioms))throw Error('The backend returned no proof tree or transitive axiom audit.');
+    projectExtracted={row,result,narrative:null};typedRoot=result.tree;proofIndex=indexProof(typedRoot);foldedPaths.clear();patchNode=null;$('typedTree').replaceChildren();$('typedNarrative').replaceChildren();$('theoremName').textContent=row.qualifiedName;$('theoremMeta').textContent=`${row.kind} Â· ${row.path}:${row.line} Â· imported declaration`;
+    document.body.classList.add('project-proof-open');$('projectProofBack').hidden=false;
+    $('projectProofBack').onclick=()=>setView('project');
+    showTypedNarrative();renderTyped(result.tree,$('typedTree'));
+    if(projectSourceTrace){const tracePanel=$('projectTracePanel');if(tracePanel)renderProjectSourceTrace(row,projectSourceTrace,tracePanel);}
+    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':'Lean elaborated; transitive axioms listed below';
+    $('typedStatus').textContent=`${state}. The generated reading comes from the actual imported theorem value; it is not the author's tactic-by-tactic narrative.`;
+    $('projectProgress').textContent=`Lean extracted ${row.qualifiedName}; ${result.axioms.length} transitive axiom(s) reported. Source mapping is at declaration level only.`;
+    setView('typed');
+  }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
+  finally{button.disabled=false;}
+}
+function utf8ByteToUtf16(source,target){let bytes=0,units=0;for(const point of source){if(bytes>=target)return units;const code=point.codePointAt(0),width=code<=0x7f?1:code<=0x7ff?2:point.length===1?3:4;if(bytes+width>target)return units;bytes+=width;units+=point.length;}return units;}
+function selectProjectTraceRange(range){if(!range)return;const start=utf8ByteToUtf16(lean.value,range.startByte),end=utf8ByteToUtf16(lean.value,range.endByte);lean.focus();lean.setSelectionRange(start,end);const before=lean.value.slice(0,start),line=before.split('\n').length;lean.scrollTop=Math.max(0,(line-3)*23);gutter();}
+function renderProjectSourceTrace(row,result,panel){
+  panel.replaceChildren();panel.hidden=false;
+  const alignment=projectExtracted?alignProofTrace(projectExtracted.result.tree,result.tactics):null;
+  const incomplete=result.proofStatus==='contains_sorryAx';
+  panel.append(element('strong',incomplete?'å«æœªå®Œæˆè¯æ˜ä¹‰åŠ¡ Â· sorryAx detected':'Lean å·²é‡æ–° elaboration æ‰€é€‰æºç  Â· source re-elaborated',incomplete?'projectWarning':''));
+  panel.append(element('small',`è®°å½• ${result.tacticObservationCount??result.tactics.length} ä¸ª tactic è§‚å¯Ÿï¼›ä¾èµ–å…¬ç†ï¼š${(result.axioms||[]).join(', ')||'æ— '}ã€‚è¿™äº›è®°å½•æ¥è‡ª Lean InfoTreeï¼Œä¸ç­‰åŒäºæ•°å­¦å™è¿°ã€‚`,'projectTraceMeta'));
+  if(alignment){
+    panel.append(element('small',`è¯æ˜é¡¹å¯¹åº”å€™é€‰ï¼š${alignment.summary.unique} ä¸ªå”¯ä¸€å€™é€‰ã€${alignment.summary.ambiguous} å¤„æœ‰æ­§ä¹‰ã€${alignment.summary.withoutEvidence} å¤„æ— å…±äº«è¯æ®ã€‚å€™é€‰ä»…ç”¨äºå¯¼èˆªï¼Œä¸æ˜¯ç»è¿‡è®¤è¯çš„æ•°å­¦æ­¥éª¤å¯¹é½ã€‚`,'projectTraceMeta'));
+  }else{
+    panel.append(element('small','å…ˆæå–è¯¥å®šç†çš„å®é™…è¯æ˜ç»“æ„ï¼Œæ‰èƒ½æ¯”è¾ƒæºç è§‚å¯Ÿä¸è¯æ˜é¡¹ã€‚ / Extract the elaborated proof structure to show shared-reference correspondence candidates.','projectTraceMeta'));
+  }
+  if(!result.tactics.length){panel.append(element('p','Lean æ²¡æœ‰ä¸ºæ­¤å£°æ˜è®°å½• tactic èŠ‚ç‚¹ï¼›è¯¥è¯æ˜å¯èƒ½ä½¿ç”¨é¡¹å¼å†™æ³•ã€‚å¯ç”¨ä¸Šæ–¹çš„ elaborated proof structure é˜…è¯»å®é™…è¯æ˜é¡¹ã€‚','hint'));return;}
+  const list=element('div',undefined,'projectTraceList');
+  for(const [index,tactic] of result.tactics.entries()){
+    const range=tactic.sourceRange,position=range?`${range.start.line}:${range.start.column+1}`:'no source range';
+    const item=element('details',undefined,'projectTraceItem');
+    const summary=element('summary',undefined,'projectTraceSummary');summary.append(element('span',`${index+1}. ${position}`),element('code',(tactic.syntax||'Lean tactic').trim().slice(0,180)));item.append(summary);
+    const body=element('div',undefined,'projectTraceBody');
+    for(const [label,goals] of [['Before',tactic.goalsBefore||[]],['After',tactic.goalsAfter||[]]]){
+      if(!goals.length)continue;const section=element('div',undefined,'projectTraceGoal');section.append(element('strong',label));
+      for(const goal of goals){section.append(element('code',goal.target||''));const context=(goal.localContext||[]).map(entry=>`${entry.name} : ${entry.type}`).join('\n');if(context)section.append(element('pre',context));}
+      body.append(section);
+    }
+    const refs=[...(tactic.referencedDeclarations||[]),...(tactic.referencedLocals||[]).map(local=>local.name)];if(refs.length)body.append(element('small','å¼•ç”¨ï¼š'+refs.join(', '),'projectTraceMeta'));
+    const correspondence=alignment?.alignments[index];
+    if(correspondence?.candidates.length){
+      const links=element('div',undefined,'projectTraceLinks');
+      for(const candidate of correspondence.candidates){
+        const button=element('button',`è¯æ˜é¡¹å€™é€‰ ${candidate.proofPath} Â· ${candidate.references.join(', ')}`,'projectTraceLink');
+        button.type='button';button.dataset.proofPath=candidate.proofPath;button.onclick=()=>focusProjectProofNode(candidate.proofPath);links.append(button);
+      }
+      body.append(links);
+    }else if(alignment){
+      body.append(element('small',correspondence?.status==='ambiguous_candidates'?'å­˜åœ¨å¤šä¸ªæ— æ³•åŒºåˆ†çš„è¯æ˜é¡¹å€™é€‰ã€‚':'æ²¡æœ‰è¶³å¤Ÿçš„å…±äº«å¼•ç”¨æ¥å»ºç«‹å¯¹åº”å€™é€‰ã€‚','projectTraceMeta'));
+    }
+    if(tactic.sourceMappingStatus==='synthetic_or_unmapped_range')body.append(element('small','æ­¤èŒƒå›´ç”±æ’å…¥çš„è¿½è¸ªå‘½ä»¤äº§ç”Ÿï¼Œä¸èƒ½å®šä½åˆ°åŸæ–‡ä»¶ã€‚','projectWarning'));
+    item.append(body);item.addEventListener('toggle',()=>{if(item.open&&range)selectProjectTraceRange(range);});list.append(item);
+  }
+  panel.append(list);
+}
+function focusProjectProofNode(path){
+  if(!projectExtracted)return;
+  setView('typed');
+  const block=Array.from($('typedTree').querySelectorAll('.typedNode')).find(node=>node.dataset.proofPath===path);
+  if(!block){notice('This proof-term path is outside the displayed depth limit.',true);return;}
+  for(let parent=block;parent&&parent!==$('typedTree');parent=parent.parentElement){if(parent instanceof HTMLDetailsElement)parent.open=true;}
+  block.scrollIntoView({block:'center',behavior:'smooth'});block.classList.add('alignmentTarget');
+  setTimeout(()=>block.classList.remove('alignmentTarget'),1800);
+}
+async function traceProjectDeclaration(row,button){
+  if(!local){$('projectProgress').textContent='Start python server.py --project /path/to/the/same/project, then reopen this folder.';return;}
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){$('projectProgress').textContent='The selected source file is no longer available. Reopen the project folder.';return;}
+  if(!crypto?.subtle){$('projectProgress').textContent='Secure SHA-256 is unavailable; source matching cannot be verified.';return;}
+  const generation=projectGeneration;button.disabled=true;$('projectProgress').textContent='Lake is building the selected module, then Lean is re-elaborating this source file to capture InfoTree rangesâ€¦';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const result=await api('project-trace',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectSelection?.declaration!==row)return;
+    if(!Array.isArray(result.tactics)||!Array.isArray(result.axioms))throw Error('The backend returned an incomplete source trace.');
+    projectSourceTrace=result;
+    const panel=$('projectTracePanel');if(!panel)throw Error('The selected declaration panel is no longer open.');
+    renderProjectSourceTrace(row,result,panel);
+    $('projectProgress').textContent=`Captured ${result.tacticObservationCount??result.tactics.length} InfoTree observations for ${row.qualifiedName}; source ranges map to ${row.path}.`;
+  }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
+  finally{button.disabled=false;}
+}
+async function loadProjectFile(path,declaration=null){
+  const file=projectIndex?.filesByPath.get(path);if(!file)return;const generation=++projectGeneration;
+  $('projectProgress').textContent='æ­£åœ¨æ‰“å¼€ '+path+'â€¦ / Opening '+path+'â€¦';
+  try{if(file.size>32*1024*1024)throw Error('Files larger than 32 MiB are indexed only by path and cannot be opened in this reader.');const source=await file.text();if(generation!==projectGeneration)return;
+    if(projectSelection?.path!==path||projectSelection?.declaration!==declaration)clearProjectExtraction();projectSelection={path,declaration};lean.value=source;lean.readOnly=true;$('codeFilename').textContent=path;$('codePaneTitle').textContent='é¡¹ç›®æºç  Â· åªè¯» Project source Â· read only';gutter();
+    if(declaration){const range=findDeclarationRange(source,declaration);lean.focus();lean.setSelectionRange(range.start,range.end);lean.scrollTop=Math.max(0,(declaration.startLine-3)*24);gutter();}
+    const rows=projectIndex.imports.filter(row=>row.path===path);$('projectImports').replaceChildren();$('projectImportCount').textContent=String(rows.length);
+    for(const row of rows){const button=element('button',row.resolved?`${row.module}  â†’  ${row.resolved}`:`${row.module}  Â· unresolved in selected folder`,'projectImport');if(row.resolved)button.onclick=()=>{projectSelection={path:row.resolved};$('projectDeclarationDetail').replaceChildren();renderProjectNavigation();loadProjectFile(row.resolved);};$('projectImports').append(button);}
+    $('projectProgress').textContent=`å·²æ‰“å¼€ ${path} Â· å®šä½ç¬¬ ${declaration?.line||1} è¡Œ Â· å°šæœªç¼–è¯‘ / Opened ${path} Â· line ${declaration?.line||1} selected Â· not compiled`;
+  }catch(error){$('projectProgress').textContent=error.message;}
+}
+function enterProjectReader(){
+  if(!projectOrigin)projectOrigin={lean:lean.value,readOnly:lean.readOnly,filename:$('codeFilename').textContent,title:$('codePaneTitle').textContent,view,docname:$('docname').textContent,theoremName:$('theoremName').textContent,theoremMeta:$('theoremMeta').textContent,verify:$('verifyState').textContent,verifyKind:$('verifyState').dataset.state,output:$('output').textContent,checkDisabled:$('check').disabled,typedRoot,proofIndex,lastTypedSource,lastTypedTree,lastTypedProfile,typedStatus:$('typedStatus').textContent,foldedPaths:new Set(foldedPaths)};
+  projectActive=true;projectExtracted=null;projectSourceTrace=null;projectProofBack.hidden=true;document.body.classList.remove('project-proof-open');document.body.classList.add('project-open');lean.readOnly=true;$('check').disabled=true;$('verifyState').textContent='é¡¹ç›®æœªæ£€æŸ¥ Project not checked';$('verifyState').dataset.state='';$('output').textContent='æµè§ˆå™¨é¡¹ç›®é˜…è¯»å™¨ä»…ç´¢å¼•æºç ï¼Œæ²¡æœ‰è¿è¡Œ Lake æˆ– Leanã€‚ / Source indexed only; Lake and Lean were not run.';$('docname').textContent=projectIndex.rootName;$('theoremName').textContent='Lean project: '+projectIndex.rootName;$('theoremMeta').textContent=$('projectSummary').textContent;setView('project');
+}
+function leaveProjectReader(){
+  if(!projectActive)return;projectGeneration++;projectActive=false;document.body.classList.remove('project-open','project-proof-open');const original=projectOrigin;projectOrigin=null;projectExtracted=null;projectSourceTrace=null;typedRoot=original?.typedRoot??null;proofIndex=original?.proofIndex??null;lastTypedSource=original?.lastTypedSource??null;lastTypedTree=original?.lastTypedTree??null;lastTypedProfile=original?.lastTypedProfile??null;foldedPaths=new Set(original?.foldedPaths||[]);projectProofBack.hidden=true;lean.value=original?.lean??lean.value;lean.readOnly=original?.readOnly??false;$('codeFilename').textContent=original?.filename||'proof.lean';$('codePaneTitle').textContent=original?.title||'Lean 4 source';$('docname').textContent=original?.docname||name;$('theoremName').textContent=original?.theoremName||'Proof';$('theoremMeta').textContent=original?.theoremMeta||'';$('check').disabled=original?.checkDisabled??false;$('verifyState').textContent=original?.verify||'Not checked';$('verifyState').dataset.state=original?.verifyKind||'';$('output').textContent=original?.output||'Run the local checker to see diagnostics for this revision.';projectIndex=null;projectDeclarationsByName=new Map();projectSelection=null;$('projectName').textContent='No project open';$('projectSummary').textContent='Choose a Lean project folder to index its source files, declarations and Lake metadata.';$('projectFilter').value='';$('projectFiles').replaceChildren();$('projectDeclarations').replaceChildren();$('projectImports').replaceChildren();gutter();dirty();setView(original?.view||'reading');if(original?.view==='typed'){ $('typedTree').replaceChildren();if(typedRoot)renderTyped(typedRoot,$('typedTree'));showTypedNarrative();$('typedStatus').textContent=original?.typedStatus||'Proof changed or not inspected.'; }notice('å·²è¿”å›æ­¤å‰çš„è¯æ˜å·¥ä½œåŒºã€‚ / Returned to the previous proof workspace.');
+}
+$('openProject').onclick=()=>$('projectDirectory').click();
+$('projectDirectory').onchange=async()=>{const files=Array.from($('projectDirectory').files||[]);if(!files.length)return;const generation=++projectGeneration;$('projectProgress').textContent='æ­£åœ¨è¯»å–é¡¹ç›®å…ƒæ•°æ®å¹¶ç´¢å¼• Lean å£°æ˜â€¦ / Reading project metadata and indexing Lean declarationsâ€¦';try{const next=await indexLeanProject(files,{onProgress:event=>{$('projectProgress').textContent=`ç´¢å¼• ${event.scanned}/${event.total} ä¸ª Lean æ–‡ä»¶ Â· ${event.path} / Indexing ${event.scanned}/${event.total} Lean files`;}});if(generation!==projectGeneration)return;projectIndex=next;projectDeclarationsByName=new Map(next.declarations.map(row=>[row.qualifiedName,row]));$('projectName').textContent=next.rootName;$('projectSummary').textContent=`å·²ç´¢å¼• ${next.summary.leanFiles} ä¸ª Lean æ–‡ä»¶ã€${next.summary.declarations} ä¸ªå£°æ˜ã€${Math.round(next.summary.sourceBytes/1048576)} MiB æºç ï¼›æœªè¿è¡Œé¡¹ç›®æ„å»ºã€‚ / Indexed ${next.summary.leanFiles} Lean files, ${next.summary.declarations} declarations, ${Math.round(next.summary.sourceBytes/1048576)} MiB; no build run.`;$('projectFilter').value='';renderProjectMetadata();renderProjectNavigation();enterProjectReader();const first=next.leanPaths[0];if(first)await loadProjectFile(first);else $('projectProgress').textContent='No .lean files were found.';notice('é¡¹ç›®æºç å·²åœ¨æµè§ˆå™¨æœ¬åœ°ç´¢å¼•ï¼›å£°æ˜ä¸è¯æ˜çŠ¶æ€æœªç» Lean æ£€æŸ¥ã€‚ / Project source indexed locally; declarations and proofs are not Lean-checked.');}catch(error){$('projectProgress').textContent=error.message;notice(error.message,true);}finally{$('projectDirectory').value='';}};
+$('projectFilter').addEventListener('input',renderProjectNavigation);$('closeProject').onclick=leaveProjectReader;
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f||!mayReplace())return;if(f.size>1024*1024)throw Error('File exceeds 1 MiB.');const s=await f.text();if(f.name.endsWith('.json'))loadWorkspace(JSON.parse(s));else if(/\.(?:md|markdown)$/i.test(f.name)){if(s.length>262144)throw Error('Math document exceeds 256 KiB.');name=f.name;$('mathDocument').value=s;notes.value='';exploration=emptyExploration();wording=[];mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem imported_document : True := by\n  ?_\n'));refreshMathDocument();setView('document');notice('Markdown opened as an editable mathematical document. Its prose has not been translated into Lean.');}else{const next=parseLean(s.replace(/\r\n/g,'\n'));name=f.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(next);setView('reading');}}catch(e){notice(e.message,true);}finally{$('file').value='';}};
+function download(content,filename,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('download').onclick=()=>download(lean.value,'proof.lean','text/plain');
+$('saveDoc').onclick=()=>download(JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value),null,2),'proof.leanduet.json','application/json');
+$('exportNotes').onclick=()=>download(notes.value+(exploration.items.length?'\n\n## Working objects (unverified)\n\n'+explorationMarkdown(exploration):''),'exploration.md','text/markdown;charset=utf-8');
+function drawExploration(){
+  const target=$('exploreObjects');target.replaceChildren();
+  for(const item of exploration.items){
+    const detail=document.createElement('details');detail.className='exploreObject';
+    const summary=document.createElement('summary');
+    const title=()=>{const current=exploration.items.find(x=>x.id===item.id);summary.textContent='#'+item.id+' '+(current.label||'(untitled)')+' Â· '+current.state+' Â· unverified';};
+    title();detail.append(summary);
+    const refs=element('p','','hint');
+    const showRefs=()=>{const current=exploration.items.find(x=>x.id===item.id);refs.textContent=referencedObjects(exploration,current).map(r=>'#'+r.id+(r.present?'':' (not recorded)')).join(', ');};
+    function edit(key,value){try{exploration=updateObject(exploration,item.id,{[key]:value});title();showRefs();persist();}catch(e){$('objectStatus').textContent=e.message;}}
+    function field(label,key,multi,max){
+      const wrapper=document.createElement('label');wrapper.className='objectField';wrapper.append(document.createTextNode(label));
+      const input=document.createElement(multi?'textarea':'input');input.value=item[key];input.maxLength=max;input.spellcheck=false;input.setAttribute('aria-label','#'+item.id+' '+label);input.oninput=()=>edit(key,input.value);wrapper.append(input);detail.append(wrapper);
+    }
+    field('Name or notation','label',false,256);
+    field('Expression / provisional definition','expression',true,12000);
+    field('Why it might work or fail','comment',true,12000);
+    field('Related objects (free text, e.g. #1, #3)','links',false,1000);
+    showRefs();detail.append(refs);
+    const label=element('label','Research status (your assessment)','objectField'),select=document.createElement('select');
+    for(const status of ['idea','working','doubtful','discarded']){const option=element('option',status);option.value=status;select.append(option);}
+    select.value=item.state;select.setAttribute('aria-label','#'+item.id+' Research status');select.onchange=()=>edit('state',select.value);label.append(select);detail.append(label);
+    const row=element('div',undefined,'panelactions exploreActions');
+    const copy=element('button','Append to notes');copy.onclick=()=>{const current=exploration.items.find(x=>x.id===item.id);appendNotes(explorationMarkdown({schema:1,next:exploration.next,items:[current]}));};
+    const alternative=element('button','Try an alternative');alternative.onclick=()=>{const current=exploration.items.find(x=>x.id===item.id);newObject({label:current.label,expression:current.expression,links:'#'+item.id,comment:'Alternative to #'+item.id});};
+    const stage=element('button','Try as goal');stage.onclick=()=>{
+      const current=exploration.items.find(x=>x.id===item.id);
+      stageExplorationFormula(current.expression,'objectStatus');
+    };
+    row.append(copy,alternative,stage);detail.append(row);target.append(detail);
+  }
+}
+function newObject(initial={}){
+  try{exploration=addObject(exploration,initial);drawExploration();const last=$('exploreObjects').lastElementChild;if(last){last.open=true;last.querySelector('input').focus();}persist();$('objectStatus').textContent='Working object recorded. No mathematical validity is implied.';}
+  catch(e){$('objectStatus').textContent=e.message;}
+}
+$('addObject').onclick=()=>newObject();
+$('captureObject').onclick=()=>newObject({expression:notes.value.slice(notes.selectionStart,notes.selectionEnd)});
+drawExploration();
+let offlineTerm=null;
+function refreshOffline(){
+ const out=$('offlineResult');out.replaceChildren();offlineTerm=null;$('saveDraftFragment').disabled=true;
+ try{
+   const scope=$('offlineScope').value.trim().split(/\s+/).filter(Boolean);
+   if(scope.length>128||scope.some(s=>!/^[A-Za-z_][A-Za-z0-9_']{0,63}$/.test(s)))throw Error('Enter up to 128 simple Lean context names.');
+   const r=offlineSession.evaluate($('offlineDraft').value,scope);
+   for(const row of r.rows){
+     const p=element('div',undefined,'ruleResult');p.append(element('small','Line '+row.line+' Â· '+row.status+(row.proofStatus?' Â· '+row.proofStatus:'')),element('span',row.raw));appendResolutionStatus(p,row);
+     if(row.reason)p.append(element('small',row.reason));out.append(p);
+   }
+   if(r.term){offlineTerm=r.term;out.append(element('p','Candidate fragment Â· not checked','hint'),element('pre',r.term));$('saveDraftFragment').disabled=false;}
+ }catch(e){out.append(element('p',e.message));}
+}
+$('offlineDraft').oninput=refreshOffline;$('offlineScope').oninput=refreshOffline;
+$('copyNotesToDraft').onclick=()=>{const selected=notes.value.slice(notes.selectionStart,notes.selectionEnd);$('offlineDraft').value=(selected||notes.value).slice(0,12000);refreshOffline();};
+$('saveDraftFragment').onclick=()=>{if(offlineTerm)download(offlineTerm+'\n','candidate-fragment.lean','text/plain;charset=utf-8');};
+function refreshStage(){
+  $('stageFormula').disabled=!(patchNode&&typedRoot&&clean()&&patchNode.kind!=='witness'&&notes.selectionStart!==notes.selectionEnd);
+}
+for(const evt of ['select','keyup','mouseup','focus'])notes.addEventListener(evt,refreshStage);
+function appendNotes(text){
+  const separator=notes.value&&!notes.value.endsWith('\n\n')?(notes.value.endsWith('\n')?'\n':'\n\n'):'';
+  notes.value+=separator+text;
+  notes.dispatchEvent(new Event('input'));
+}
+$('noteGoal').onclick=()=>{
+  if(!patchNode||!typedRoot||!clean())return;
+  const n=patchNode;
+  const context=(n.scope||[]).map(d=>d.name+' : '+d.type).join('\n');
+  appendNotes('### Goal snapshot â€” unverified notes\n\n'+
+    'Source: '+name+' Â· '+n.path+'\n\n'+(context?'Context:\n'+context+'\n\n':'')+
+    'Goal:\n'+n.type+'\n\nIdeas:\n');
+  setView('notes');notes.focus();notes.setSelectionRange(notes.value.length,notes.value.length);
+};
+$('stageFormula').onclick=()=>stageExplorationFormula(notes.value.slice(notes.selectionStart,notes.selectionEnd),'exploreStatus');
+function stageExplorationFormula(raw,statusId){
+  if(!patchNode||!typedRoot||!clean()||patchNode.kind==='witness'){
+    $(statusId).textContent='Select a typed proof goal first. Your working expression is retained.';return;
+  }
+  const selected=raw.trim();
+  try{
+    if(!((selected.startsWith('$')&&selected.endsWith('$'))||(selected.startsWith('\\(')&&selected.endsWith('\\)'))||(selected.startsWith('\\[')&&selected.endsWith('\\]'))))throw Error('Select one delimited LaTeX formula, not the entire argument.');
+    compileFormula(selected);
+    $('formulaGoal').value=selected;$('formulaGoal').dispatchEvent(new Event('input'));
+    $('ruleStatus').textContent='Staged from exploration. Find typed proofs to check the goal in Lean.';
+    $(statusId).textContent='Formula staged; working objects, notes and Lean source are unchanged.';
+    setView('typed');$('formulaGoal').focus();
+  }catch(e){$(statusId).textContent='Not staged: '+e.message+' Your exploration is unchanged.';}
+}
+let completionVersion=0;
+function hideCompletion(){completionVersion++;$('completionPanel').hidden=true;}
+$('closeCompletion').onclick=hideCompletion;
+lean.addEventListener('input',hideCompletion);
+lean.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.code==='Space'&&local){e.preventDefault();$('completeLean').click();}
+  if(e.key==='Escape')hideCompletion();
+});
+$('completeLean').onclick=async()=>{
+  if(!local)return;
+  if(lean.selectionStart!==lean.selectionEnd){notice('Place the cursor at a single completion position.',true);return;}
+  const source=lean.value,cursor=lean.selectionStart,version=++completionVersion;
+  $('completionPanel').hidden=false;$('completionItems').replaceChildren();$('completionStatus').textContent='Requesting native Lean language-server completionâ€¦';
+  try{
+    const r=await api('completion',{source,...positionAt(source,cursor)});
+    if(version!==completionVersion||source!==lean.value)return;
+    $('completionStatus').textContent=r.items.length?r.items.length+' suggestions from Lean LSP Â· select to insert.':'No completion suggestions at this position.';
+    for(const item of r.items){
+      const b=element('button',item.label,'completionItem');if(item.detail)b.title=item.detail;
+      b.onclick=()=>{
+        if(version!==completionVersion||source!==lean.value||lean.selectionStart!==cursor||lean.selectionEnd!==cursor){hideCompletion();notice('Source or cursor changed. Request completion again.',true);return;}
+        try{const e=completionEdit(source,cursor,item);lean.setRangeText(e.text,e.start,e.end,'end');lean.dispatchEvent(new Event('input'));lean.focus();}
+        catch(err){$('completionStatus').textContent=err.message;}
+      };
+      $('completionItems').append(b);
+    }
+  }catch(e){if(version===completionVersion)$('completionStatus').textContent=e.message;}
+};
+async function api(path,payload,{signal}={}){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),...(signal?{signal}:{})});if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Local backend not available. Start python server.py.');const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+$('check').onclick=async()=>{const auditCurrent=mathFormalizationAuditNames.length>0&&mathFormalizationAuditSource===lean.value;if(!clean()&&!auditCurrent){notice('Synchronize first.',true);return;}if(auditCurrent&&!confirm('This runs the AI-generated Lean source in the local Lean toolchain and prints its transitive axiom list. Review the code first; Lean elaborators and tactics are not sandboxed. Continue?'))return;const snapshotRev=rev,requestId=++checkGeneration,controller=new AbortController();checkController=controller;$('check').disabled=true;state('verifyState','Checkingâ€¦');$('output').textContent='Running Leanâ€¦';try{const payload={source:lean.value,...(auditCurrent?{auditDeclarations:mathFormalizationAuditNames}:{})};const r=await api('check',payload,{signal:controller.signal});if(snapshotRev!==rev||requestId!==checkGeneration)return;$('output').textContent=r.output+(r.axioms?.length?`\nTransitive axioms: ${r.axioms.join(', ')}`:'');const passed=['passed','passed_with_axioms'].includes(r.status);state('verifyState',r.status==='passed_with_sorryAx'?'Lean accepted Â· sorryAx dependency':passed?'Lean passed':r.status,passed?'pass':'dirty');notice('Lean check: '+r.status,!passed);if(auditCurrent&&mathFormalizationResult){mathFormalizationResult.verification={status:r.status,output:r.output,axioms:r.axioms||[],axiomsByDeclaration:r.axiomsByDeclaration||{}};renderMathFormalization(mathFormalizationResult);}}catch(e){if(snapshotRev===rev&&requestId===checkGeneration){state('verifyState','Unavailable','dirty');$('output').textContent=e.message;notice('Checker unavailable: '+e.message,true);}}finally{if(requestId===checkGeneration){if(checkController===controller)checkController=null;$('check').disabled=false;}}};
+
+function traceGoalText(goals){
+  if(!goals.length)return ui.t('No goals remain.');
+  return goals.map((goal,index)=>{
+    const context=(goal.localContext||[]).map(decl=>decl.name+' : '+decl.type).join('\n');
+    return 'Goal '+(index+1)+': '+goal.target+(context?'\n'+ui.t('Local context')+':\n'+context:'');
+  }).join('\n\n');
+}
+function renderTacticTrace(result){
+  const root=$('tacticTrace');root.replaceChildren();
+  const tactics=Array.isArray(result?.tactics)?result.tactics:[];
+  if(!tactics.length){root.append(element('li',ui.t('No tactic entries were recorded for this proof.')));return;}
+  for(const tactic of tactics){
+    const item=element('li',undefined,'traceStep');
+    const range=tactic.sourceRange;
+    if(range){
+      item.append(element('div',ui.t('Source range')+': '+ui.t('line')+' '+range.start.line+':'+range.start.column+'â€“'+range.end.line+':'+range.end.column+' Â· '+ui.t('UTF-8 byte range')+' ['+range.startByte+', '+range.endByte+')','traceRange'));
+    }
+    item.append(element('pre',tactic.syntax||'','traceSyntax'));
+    item.append(element('h4',ui.t('Goals before')));
+    item.append(element('pre',traceGoalText(tactic.goalsBefore||[]),'traceGoals'));
+    item.append(element('h4',ui.t('Goals after')));
+    item.append(element('pre',traceGoalText(tactic.goalsAfter||[]),'traceGoals'));
+    const locals=[...new Set((tactic.referencedLocals||[]).map(ref=>ref.name))];
+    const declarations=[...new Set(tactic.referencedDeclarations||[])];
+    const references=[...locals,...declarations];
+    if(references.length)item.append(element('p',ui.t('Recorded references')+': '+references.join(', '),'traceReferences'));
+    if(tactic.opaque)item.append(element('p',ui.t('No child TermInfo expression was recorded; this tactic maps to its whole source range.'),'hint'));
+    else if((tactic.termInfoCount||0)>0)item.append(element('p',ui.t('TermInfo was recorded; this is not necessarily a complete dependency list.'),'hint'));
+    root.append(item);
+  }
+}
+$('traceProof').onclick=async()=>{
+  if(!local){$('traceStatus').textContent=ui.t('Tactic tracing requires the local Lean backend.');return;}
+  const snapshotRev=rev,source=lean.value,button=$('traceProof');
+  button.disabled=true;$('traceStatus').textContent=ui.t('Tracing this revision in Leanâ€¦');
+  try{
+    const result=await api('trace',{source});
+    if(snapshotRev!==rev)return;
+    lastTacticTrace=result;renderTacticTrace(result);
+    $('traceStatus').textContent=ui.t(result.tactics?.length?"Captured tactic trace from Lean's elaboration.":"Lean returned no tactic information for this proof.");
+  }catch(error){
+    if(snapshotRev===rev){$('tacticTrace').replaceChildren();$('traceStatus').textContent=error.message;}
+  }finally{button.disabled=false;}
+};
+if(!local){$('traceProof').disabled=true;$('traceStatus').textContent=ui.t('Tactic tracing requires the local Lean backend.');}
+
+function renderTyped(node,container,depth=0){
+  if(!node||typeof node.kind!=='string'||depth>12)return;
+  const block=element('details',undefined,'typedNode');block.open=depth<3;
+  if(typeof node.path==='string')block.dataset.proofPath=node.path;
+  const title=element('summary');
+  const label={assume:'Assume',introduce:'Introduce',apply:'Apply',let:'Establish local binding',hypothesis:'Use hypothesis',reference:'Use declaration',opaque:'Opaque term',witness:'Choose witness'}[node.kind]||node.kind;
+  title.append(element('strong',label+(node.binder?' '+node.binder:node.reference?' '+node.reference:'')));
+  block.append(title);
+  if(node.editable&&node.path&&local&&!projectActive){const edit=element('button',node.kind==='witness'?'Replace witness':'Replace this proof','typedEdit');edit.onclick=()=>openPatch(node);block.append(edit);}
+  const typ=element('div',undefined,'typedType');typ.append(element('span','Type / conclusion','eyebrow'));typ.append(element('code',node.type||''));block.append(typ);
+  if(node.binderType)block.append(element('code','Binder: '+node.binderType));
+  if(node.referenceType)block.append(element('code','Reference type: '+node.referenceType));
+  const term=element('details');term.append(element('summary','Elaborated term'));term.append(element('pre',node.term||''));block.append(term);
+  for(const child of node.children||[])renderTyped(child,block,depth+1);
+  container.append(block);
+}
+function findTypedNode(root,path){
+  if(!root)return null;
+  if(root===typedRoot&&proofIndex)return proofIndex.find(path);
+  if(root.path===path)return root;
+  for(const child of root.children||[]){const found=findTypedNode(child,path);if(found)return found;}
+  return null;
+}
+// Only exact, synchronized built-in source gets an offline authored reading.
+function showStaticNarrative(){
+  const target=$('typedNarrative'), treeContainer=$('typedTree');target.replaceChildren();treeContainer.replaceChildren();
+  target.classList.remove('staleReading');treeContainer.classList.remove('staleReading');
+  const lang=$('typedLanguage').value;
+  const source=base&&clean()?lean.value:null;
+  const cached=staticProofs.get(source);
+  if(cached){
+    $('typedStatus').textContent='Build-time Lean extraction Â· exact built-in source Â· no live checking.';
+    target.append(element('div',ui.t('BUILD-TIME LEAN EXTRACTION Â· READ-ONLY'),'eyebrow'));
+    target.append(element('p',staticToolchain,'hint'));
+    for(const row of narrate(cached,lang,{style:'detail'})){
+      const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(row.depth,6)*9+'px';
+      line.append(document.createTextNode(row.phrase+' '));formula(line,row.expr);
+      if(row.truncated||row.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
+      target.append(line);
+    }
+    renderTyped(cached,treeContainer);
+    return;
+  }
+  const authored=source?authoredNarrative(source,lang):null;
+  $('typedStatus').textContent=authored?'Static example Â· authored reading, not an elaborated proof tree.':'Static demo: select a built-in example for multilingual reading; arbitrary proof extraction requires local Lean.';
+  if(!authored)return;
+  target.append(element('div',ui.t('AUTHORED EXAMPLE Â· NOT VERIFIED'),'eyebrow'));
+  const statement=element('p');appendNarrative(statement,authored.statement);target.append(statement);
+  for(const [line,parts] of Object.entries(authored.steps)){
+    const row=element('div',undefined,'derivedStep');
+    row.append(element('span',line+' ','inferenceNumber'));appendNarrative(row,parts);target.append(row);
+  }
+}
+function refreshAuthoredReading(){
+  if(!ir)return;
+  const lang=$('typedLanguage').value, authored=authoredNarrative(renderLean(ir),lang);
+  if(!authored)return;
+  const statement=$('statement');statement.replaceChildren();appendNarrative(statement,authored.statement);
+  for(const n of ir.nodes){
+    const content=document.querySelector('#reading [data-node="'+n.id+'"] .steptext');
+    if(content&&authored.steps[n.leanLine]){content.replaceChildren();appendNarrative(content,authored.steps[n.leanLine]);}
+  }
+  $('narrativeStatus').textContent=['en','zh','ja'].includes(lang)?'Authored example Â· alignment not formally certified':'Authored example Â· English fallback for this language pack.';
+}
+function showTypedNarrative(){
+  if(projectExtracted){showProjectTypedNarrative();return;}
+  if(!local){showStaticNarrative();return;}
+  const target=$('typedNarrative');target.replaceChildren();if(!typedRoot)return;
+  target.append(element('div','DERIVED READING Â· TYPE-DRIVEN','eyebrow'));
+  const wordingByKey=new Map(wording.map(a=>[a.anchor,a.text]));
+  const detached=wording.filter(a=>!proofIndex.unique(a.anchor));if(detached.length){const details=element('details');details.append(element('summary',detached.length+' detached author annotation(s)'));for(const a of detached){const p=element('p',a.path+' Â· '+a.text);const b=element('button','Copy to exploration');b.onclick=()=>appendNotes('Detached wording: '+a.text);const attach=element('button','Reattach to selected step');attach.type='button';
+    attach.onclick=()=>{
+     if(!patchNode||!clean()||proofIndex?.find(patchNode.path)!==patchNode){notice('Select a current proof step before reattaching wording.',true);return;}
+     try{
+      wording=reattachWording(wording,typedRoot,a.anchor,patchNode);
+      $('wordingInput').value=wordingFor(typedRoot,patchNode,wording);
+      $('wordingStatus').textContent='Reattached by author; Lean unchanged.';
+      showTypedNarrative();persist();notice('Author wording reattached without changing Lean.');
+     }catch(e){notice(e.message,true);}
+    };
+    p.append(b,attach);details.append(p);}target.append(details);}
+  for(const row of narrate(typedRoot,$('typedLanguage').value,{collapsed:foldedPaths,counts:proofIndex.counts,style:$('narrativeStyle').value})){
+    const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(row.depth,6)*9+'px';
+    const lang=$('typedLanguage').value;
+    if(row.foldable){
+      const toggle=element('button',row.folded?'â–¸':'â–¾','proofDisclosure');
+      toggle.setAttribute('aria-expanded',String(!row.folded));
+      toggle.setAttribute('aria-label',(row.folded?'Expand ':'Collapse ')+row.path);
+      toggle.onclick=()=>{if(row.folded)foldedPaths.delete(row.path);else foldedPaths.add(row.path);showTypedNarrative();};
+      line.append(toggle);
+    }
+    const owner=findTypedNode(typedRoot,row.path);const authored=proofIndex.wording(owner,wordingByKey);if(row.stepLabel)line.append(element('span',row.stepLabel+' ','inferenceNumber'));if(authored)line.append(element('span',authored+' ','authorWording'));line.append(document.createTextNode(row.phrase+' '));formula(line,row.expr);
+    if(row.bindingValue){line.append(document.createTextNode(' := '));formula(line,row.bindingValue);}
+    if(row.premises?.length){const premises=element('div',undefined,'narrativePremises');premises.append(element('span',({en:'Premises shown:',zh:'æ‰€ç”¨å‰æï¼š',ja:'è¡¨ç¤ºã•ã‚ŒãŸå‰æï¼š'})[lang]||'Premises shown:'));for(const p of row.premises){const detail=element('span',p.label||p.term||p.type,'premiseRef');detail.title=p.type;if(p.path)detail.dataset.proofPath=p.path;premises.append(detail);}line.append(premises);}
+    if(row.folded)line.append(element('span',' Â· '+row.hiddenCount+' '+phrase(lang,'hidden'),'foldCount'));
+    if(row.truncated||row.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
+    if(local&&row.editable){
+      const node=findTypedNode(typedRoot,row.path);
+      if(node){
+        const lang=$('typedLanguage').value;
+        const edit=element('button',phrase(lang,'edit'),'narrativeEdit');
+        edit.dataset.proofPath=row.path;
+        edit.onclick=()=>{if(findTypedNode(typedRoot,row.path)===node)openPatch(node);};
+        line.append(edit);
+      }
+    }
+    target.append(line);
+  }
+}
+function showProjectTypedNarrative(){
+  const {row,result}=projectExtracted,target=$('typedNarrative'),lang=$('typedLanguage').value;target.replaceChildren();
+  target.append(element('div','LEAN-ELABORATED IMPORTED DECLARATION Â· READ-ONLY','eyebrow'));
+  target.append(element('p',`ä» ${result.source.module} çš„ Lean elaboration è¯»å– ${row.qualifiedName} çš„å®é™…è¯æ˜é¡¹ã€‚ä¸‹åˆ—å™è¿°æŒ‰ç±»å‹ä¸è¯æ˜é¡¹ç»“æ„ç”Ÿæˆï¼›tactic ä»£ç é€šå¸¸å·²è¢« elaborator å±•å¼€æˆ–å‹ç¼©ï¼Œä¸èƒ½æ®æ­¤æ¢å¤ä½œè€…åŸæ¥çš„é€æ­¥è®ºè¿°ã€‚æºç åªå®šä½åˆ°å®šç†å£°æ˜ï¼Œå°šæ— å¯é çš„æ®µè½çº§ / tactic çº§æ˜ å°„ã€‚`,'hint'));
+  if(result.proofStatus==='contains_sorryAx')target.append(element('p','æœªå®Œæˆè¯æ˜ä¹‰åŠ¡ï¼šä¼ é€’å…¬ç†åˆ—è¡¨å« sorryAxã€‚è¯¥å£°æ˜ä¸èƒ½è¡¨è¿°ä¸ºå·²å®Œæˆçš„å®è´¨è¯æ˜ã€‚','projectWarning'));
+  const axioms=element('details',undefined,'projectAxioms');const summary=element('summary',`Lean æŠ¥å‘Šçš„ä¼ é€’å…¬ç† (${result.axioms.length})`);axioms.append(summary);
+  axioms.append(element('code',result.axioms.length?result.axioms.join(', '):'[]'));target.append(axioms);
+  if(projectExtracted.narrative){
+    const draft=projectExtracted.narrative,section=element('section',undefined,'projectNarrativeDraft');
+    section.append(element('div','AI è‰ç¨¿ Â· Lean è¯æ®é“¾æ¥ Â· æ•°å­¦å™äº‹å¿ å®åº¦æœªéªŒè¯','eyebrow'));
+    section.append(element('strong',draft.title||`${row.qualifiedName} Â· ä¸­æ–‡é˜…è¯»è‰ç¨¿`));
+    section.append(element('p','è¿™æ˜¯åŸºäºæ‰€é€‰æºç ã€Lean è¯æ˜é¡¹ã€InfoTree ç›®æ ‡è§‚å¯Ÿå’Œä¼ é€’å…¬ç†ç”Ÿæˆçš„å¾…å®¡ç¨¿ã€‚å¼•æ–‡å¯è·³è½¬åˆ°å¯¹åº”è¯æ®ï¼›å¼•æ–‡å­˜åœ¨ä¸ç­‰äºä¸­æ–‡è§£é‡Šå·²è¢«å½¢å¼åŒ–éªŒè¯ã€‚','hint'));
+    for(const paragraph of draft.paragraphs||[]){
+      const item=element('p',paragraph.text,'projectNarrativeParagraph');
+      item.dataset.grounding=paragraph.grounding;
+      for(const id of paragraph.evidence||[]){
+        const ref=(draft.evidenceCatalog||[]).find(entry=>entry.id===id);if(!ref)continue;
+        const button=element('button',narrativeEvidenceLabel(ref),'projectNarrativeEvidence');button.type='button';
+        button.onclick=()=>selectProjectNarrativeEvidence(ref);item.append(' ',button);
+      }
+      section.append(item);
+    }
+    if(draft.coverage?.partial)section.append(element('p','è¯æ®è¾“å…¥ç»è¿‡æˆªæ–­æˆ–çœç•¥ï¼›å½“å‰å†…å®¹åªæ˜¯é˜¶æ®µæ€§æçº²ã€‚','projectWarning'));
+    for(const limitation of draft.limitations||[])section.append(element('small',limitation,'projectNarrativeLimitation'));
+    target.append(section);
+  }
+  for(const step of narrate(result.tree,lang,{style:$('narrativeStyle').value})){
+    const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(step.depth,6)*9+'px';
+    line.append(document.createTextNode(step.phrase+' '));formula(line,step.expr);
+    const referenced=step.reference&&projectDeclarationsByName.get(step.reference);
+    if(referenced){const jump=element('button',`æºç  ${referenced.qualifiedName} Â· ${referenced.path}:${referenced.line}`,'projectReferenceJump');jump.type='button';jump.dataset.projectReference=referenced.qualifiedName;jump.onclick=()=>{projectSelection={path:referenced.path,declaration:referenced};clearProjectExtraction();renderProjectNavigation();showProjectDeclaration(referenced);loadProjectFile(referenced.path,referenced);setView('project');notice(`å·²è·³è½¬è‡³ ${referenced.qualifiedName} çš„æºç å£°æ˜ã€‚`);};line.append(jump);}
+    if(step.truncated||step.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
+    target.append(line);
+  }
+}
+function narrativeEvidenceLabel(ref){
+  if(ref.kind==='selected-source')return `å®šç†æºç  ${ref.path||''}`;
+  if(ref.id?.startsWith('term:'))return `Lean é¡¹ ${ref.path||ref.id.slice(5)}`;
+  const line=ref.sourceRange?.start?.line;
+  return `InfoTree æºç ${line?` L${line}`:''}`;
+}
+function selectProjectNarrativeEvidence(ref){
+  if(ref.id?.startsWith('term:')){focusProjectProofNode(ref.path||ref.id.slice(5));return;}
+  if(ref.sourceRange){selectProjectTraceRange(ref.sourceRange);notice('å·²å®šä½åˆ°è¢«å¼•ç”¨çš„ Lean æºç è¯æ®ã€‚');return;}
+  notice('è¯¥è¯æ®æ²¡æœ‰å¯æ˜ å°„åˆ°åŸæ–‡ä»¶çš„æºç èŒƒå›´ã€‚',true);
+}
+async function draftProjectNarrative(){
+  if(!projectExtracted||!local){notice('è¯·å…ˆé€šè¿‡æœ¬åœ°é¡¹ç›®åç«¯æå–ä¸€ä¸ª Lean å®šç†ã€‚',true);return;}
+  const {row}=projectExtracted;
+  if(!confirm('å°†åªæŠŠå½“å‰æ‰€é€‰å®šç†çš„æºç ç‰‡æ®µã€Lean è¯æ˜é¡¹ã€InfoTree ç›®æ ‡è§‚å¯Ÿå’Œå…¬ç†æ¸…å•å‘é€ç»™æœ¬åœ°é…ç½®çš„ AI æœåŠ¡ã€‚ä¸ä¼šå‘é€é¡¹ç›®å…¶ä»–æ–‡ä»¶ã€‚AI ä¸­æ–‡å™äº‹æœªç»å½¢å¼åŒ–éªŒè¯ï¼Œç»§ç»­å—ï¼Ÿ'))return;
+  const file=projectIndex?.filesByPath.get(row.path);if(!file){notice('æ‰€é€‰é¡¹ç›®æºç å·²ä¸å¯ç”¨ï¼Œè¯·é‡æ–°æ‰“å¼€é¡¹ç›®ã€‚',true);return;}
+  const button=$('draftProjectNarrative'),generation=projectGeneration;button.disabled=true;$('typedStatus').textContent='æ­£åœ¨é‡æ–°æå–æ‰€é€‰æºç ä¸ Lean è¯æ®ï¼Œå¹¶è¯·æ±‚ä¸€ä»½å¸¦å¯è·³è½¬å¼•æ–‡çš„ä¸­æ–‡é˜…è¯»è‰ç¨¿â€¦';
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const draft=await api('project-narrative',{path:row.path,declaration:row.qualifiedName,sha256});
+    if(generation!==projectGeneration||projectExtracted?.row!==row)return;
+    if(draft.schema!==1||!Array.isArray(draft.paragraphs)||!Array.isArray(draft.evidenceCatalog))throw Error('The backend returned an invalid evidence-linked narrative.');
+    projectExtracted.narrative=draft;showProjectTypedNarrative();
+    $('typedStatus').textContent=`AI ç”Ÿæˆçš„ä¸­æ–‡é˜…è¯»å€™é€‰å·²å¼•ç”¨ ${draft.evidenceCatalog.length} æ¡è¯æ®ï¼›Lean æ£€æŸ¥çš„æ˜¯åŸå§‹è¯æ˜é¡¹ï¼Œä¸æ˜¯ä¸­æ–‡å™è¿°çš„å¿ å®åº¦ã€‚${draft.proofStatus==='contains_sorryAx'?' æ£€æµ‹åˆ°ä¼ é€’ sorryAxï¼Œå®šç†ä»æœªå®Œæˆã€‚':''}`;
+  }catch(error){if(generation===projectGeneration)$('typedStatus').textContent=error.message;}
+  finally{button.disabled=false;}
+}
+function refreshLanguageOptions(selected){
+  const select=$('typedLanguage');select.replaceChildren();
+  for(const p of languagePacks()){const o=element('option',p.label);o.value=p.id;select.append(o);}
+  select.value=languagePacks().some(p=>p.id===selected)?selected:'en';
+  $('ruleConcepts').replaceChildren();
+  for(const label of conceptLabels()){const o=element('option');o.value=label;$('ruleConcepts').append(o);}
+}
+try{for(const p of JSON.parse(localStorage.getItem('leanduet.languages.v1')||'[]'))registerPack(p);}catch(e){$('languageStatus').textContent='Stored language pack rejected: '+e.message;}
+refreshLanguageOptions(localStorage.getItem('leanduet.language')||ui.language());
+try{localStorage.setItem('leanduet.language',$('typedLanguage').value);}catch{}
+$('typedLanguage').onchange=()=>{try{localStorage.setItem('leanduet.language',$('typedLanguage').value);}catch{}refreshAuthoredReading();showTypedNarrative();};
+$('importLanguage').onclick=()=>$('languageFile').click();
+$('languageFile').onchange=async()=>{
+  const f=$('languageFile').files[0];if(!f)return;
+  try{if(f.size>262144)throw Error('Language pack exceeds 256 KiB.');
+    const p=registerPack(JSON.parse(await f.text()));
+    localStorage.setItem('leanduet.languages.v1',JSON.stringify(customPacks()));
+    refreshLanguageOptions(p.id);$('typedLanguage').onchange();$('languageStatus').textContent='Loaded '+p.label+' Â· data-only language pack.';
+  }catch(e){$('languageStatus').textContent=e.message;}
+  finally{$('languageFile').value='';}
+};
+$('narrativeStyle').onchange=showTypedNarrative;
+$('collapseProof').onclick=()=>{foldedPaths=outlinePaths(typedRoot);showTypedNarrative();};
+$('expandProof').onclick=()=>{foldedPaths.clear();showTypedNarrative();};
+$('draftProjectNarrative').onclick=draftProjectNarrative;
+function openPatch(node){
+  if(!clean()||!typedRoot||proofIndex?.find(node.path)!==node)return;
+  clearDraftChoices();draftSession.reset();patchNode=node;patchCandidate=null;interpretVersion++;clearTimeout(interpretTimer);$('interpretPanel').hidden=node.kind==='witness';$('interpretPanel').open=false;$('interpretText').value='';$('aiInterpretText').value='';$('includeAiInterpret').checked=false;$('aiInterpretStatus').textContent='';$('interpretAiPanel').open=false;$('interpretResults').replaceChildren();$('interpretStatus').textContent='';$('typedPatch').hidden=false;$('applyPatch').disabled=true;
+  $('irOutput').textContent='';$('irStatus').textContent='';$('irInspector').open=false;
+  $('abstractPanel').hidden=node.kind==='witness';$('abstractPanel').open=false;$('abstractOutput').textContent='';$('abstractStatus').textContent='';$('factorProof').disabled=true;
+  $('wordingInput').value=wordingFor(typedRoot,node,wording);$('wordingStatus').textContent='Author wording, not a checked assertion.';$('patchTarget').textContent=node.path+' Â· '+node.type;$('patchTerm').value=node.term||'';
+  $('chainEditor').hidden=node.kind==='witness';$('chainEditor').open=false;$('chainText').value='';$('draftTranslation').replaceChildren();$('chainStatus').textContent='';$('chainBindings').replaceChildren();
+  $('ruleSearch').hidden=node.kind==='witness';$('ruleResults').replaceChildren();$('ruleIntent').value='';$('formulaGoal').value='';$('formulaPreview').textContent='';$('ruleStatus').textContent='Leave blank for goal-type search. You can also specify a rule and required premises.';
+  const witness=(node.children||[]).find(x=>x.kind==='witness');
+  const evidence=(node.children||[]).find(x=>x.kind!=='witness');
+  const paired=node.reference==='Exists.intro'&&witness&&evidence;
+  $('witnessPair').hidden=!paired;
+  if(paired){$('witnessValue').value=witness.term||'';$('witnessEvidence').value=evidence.term||'';}
+  $('patchScope').replaceChildren();$('patchChoices').replaceChildren();$('usedContextOnly').checked=false;
+  const scope=node.scope||[];
+  for(const d of scope){
+    const row=element('div',undefined,'scopeRow');
+    const info=element('div');info.append(element('code',d.type));
+    row.dataset.needed=String(d.neededForContext===true);
+    const dependencies=(d.dependsOn||[]).map(index=>scope.find(x=>x.contextIndex===index)).filter(Boolean);
+    if(dependencies.length||d.hiddenDependencies)info.append(element('small','Context dependencies: '+dependencies.map(x=>x.name+' (#'+x.contextIndex+')').join(', ')+(d.hiddenDependencies?' Â· '+d.hiddenDependencies+' internal declaration(s)':''),'dependencyUse'));
+    const usage=[d.usedInTerm?'term':null,d.usedInType?'type':null].filter(Boolean);
+    if(usage.length)info.append(element('small','Direct occurrence: '+usage.join(' + '),'dependencyUse'));
+    else if(d.neededForContext)info.append(element('small','Indirect context dependency','dependencyUse'));
+    if(scope.filter(x=>x.name===d.name).length>1)row.dataset.contextIndex=String(d.contextIndex);
+    row.append(element('strong',d.name+(row.dataset.contextIndex?' (#'+d.contextIndex+')':'')),info);$('patchScope').append(row);
+    // Only offer unambiguous simple names; the actual term must still pass Lean.
+    if(d.matchesGoal&&/^[A-Za-z_][A-Za-z0-9_']*$/.test(d.name)&&scope.filter(x=>x.name===d.name).length===1){
+      const button=element('button',(node.kind==='witness'?($('typedLanguage').value==='zh'?'é€‰å–å¯¹è±¡ ':'Choose object '):($('typedLanguage').value==='zh'?'ä½¿ç”¨å‡è®¾ ':'Use hypothesis '))+d.name,'suggestion');
+      button.onclick=()=>{$('patchTerm').value=d.name;$('patchTerm').dispatchEvent(new Event('input'));$('patchTerm').focus();};
+      $('patchChoices').append(button);
+    }
+  }
+  for(const a of node.applications||[]){
+    const safe=n=>/^[A-Za-z_][A-Za-z0-9_']*$/.test(n)&&scope.filter(x=>x.name===n).length===1;
+    if(!safe(a.function)||!safe(a.argument))continue;
+    const term=a.function+' '+a.argument;
+    const button=element('button',($('typedLanguage').value==='zh'?'åº”ç”¨ ':'Apply ')+a.function+($('typedLanguage').value==='zh'?' äº ':' to ')+a.argument,'suggestion');
+    button.onclick=()=>{$('patchTerm').value=term;$('patchTerm').dispatchEvent(new Event('input'));$('patchTerm').focus();};
+    $('patchChoices').append(button);
+  }
+  $('patchSuggestions').hidden=!$('patchChoices').children.length;
+  $('patchPreview').textContent='';$('patchStatus').textContent=node.kind==='witness'?'Choose a new witness. Lean will recheck all dependent proof obligations; the unchanged evidence may become invalid.':'Edit the local proof term. Lean will check its type and the entire exported theorem.';
+  $('typedPatch').scrollIntoView({block:'nearest'});$('patchTerm').focus();
+}
+$('abstractProof').onclick=async()=>{
+  if(!patchNode||!clean()||!local||patchNode.kind==='witness')return;
+  const node=patchNode,revision=rev;
+  $('abstractProof').disabled=true;$('factorProof').disabled=true;$('abstractOutput').textContent='';$('abstractStatus').textContent='Abstracting the dependency-closed proofâ€¦';
+  try{
+    const r=await api('abstract',{source:lean.value,path:node.path});
+    if(revision!==rev||node!==patchNode)return;
+    $('abstractStatus').textContent=r.exportNote+' Â· '+r.parameters.length+' context declarations.';$('factorProof').disabled=!r.exportShapePreserved;
+    $('abstractOutput').textContent=r.source||('Closed judgment (not certified as standalone source):\n'+r.type+'\n\n'+r.term);
+  }catch(e){if(revision===rev&&node===patchNode)$('abstractStatus').textContent=e.message;}
+  finally{$('abstractProof').disabled=false;}
+};
+$('factorProof').onclick=async()=>{
+  if(!patchNode||!clean()||!local||patchNode.kind==='witness')return;
+  const node=patchNode,revision=rev;
+  $('factorProof').disabled=true;$('abstractOutput').textContent='';$('abstractStatus').textContent='Checking the factored two-theorem sourceâ€¦';
+  try{
+    const r=await api('factor',{source:lean.value,path:node.path});
+    if(revision!==rev||node!==patchNode)return;
+    $('abstractStatus').textContent=r.note+' Preview only: copy the source into a separate Lean document.';
+    $('abstractOutput').textContent=r.source;
+  }catch(e){if(revision===rev&&node===patchNode)$('abstractStatus').textContent=e.message;}
+  finally{if(revision===rev&&node===patchNode)$('factorProof').disabled=false;}
+};
+$('inspectIR').onclick=async()=>{
+  if(!patchNode||!clean()||!local)return;
+  const node=patchNode,revision=rev,input=$('formulaGoal').value;
+  $('inspectIR').disabled=true;$('irOutput').textContent='';$('irStatus').textContent='Reading structured Lean judgmentâ€¦';
+  try{
+    const formula=node.kind!=='witness'&&input.trim()?compileFormula(input).lean:'';
+    const ir=validateJudgment(await api('ir',{source:lean.value,path:node.path,formula}));
+    if(revision!==rev||node!==patchNode||input!==$('formulaGoal').value)return;
+    $('irOutput').textContent=JSON.stringify(ir,null,2);
+    const match=ir.judgment.formula;
+    $('irStatus').textContent=(ir.judgment.roundTrip?.checked?'Lean round trip checked Â· fresh context Â· ':'Scope and structure validated Â· ')+ir.judgment.context.length+' local declarations'+(match?(match.matchesGoal?' Â· formula matches goal':' Â· formula does not match goal'):'');
+  }catch(e){if(revision===rev&&node===patchNode)$('irStatus').textContent=e.message;}
+  finally{$('inspectIR').disabled=false;}
+};
+$('usedContextOnly').onchange=()=>{for(const row of $('patchScope').children)row.hidden=$('usedContextOnly').checked&&row.dataset.needed!=='true';};
+$('ruleIntent').addEventListener('input',()=>{$('ruleResults').replaceChildren();$('ruleStatus').textContent='Query changed. Search again.';});
+$('formulaGoal').addEventListener('input',()=>{
+  $('irOutput').textContent='';$('irStatus').textContent='Formula changed. Inspect again.';
+  $('ruleResults').replaceChildren();$('ruleStatus').textContent='Formula changed. Search again.';
+  const s=$('formulaGoal').value.trim();
+  try{$('formulaPreview').textContent=s?'Lean candidate: '+compileFormula(s).lean:'';}
+  catch(e){$('formulaPreview').textContent=e.message;}
+});
+$('findRules').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness')return;
+  const node=patchNode,snapshotRev=rev,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value;
+  const target=$('ruleResults');target.replaceChildren();
+  $('findRules').disabled=true;$('ruleStatus').textContent='Searching in the selected Lean contextâ€¦';
+  try{
+    const intent=parseRuleIntent(query);
+    const formula=formulaInput.trim()?compileFormula(formulaInput).lean:'';
+    const r=await api('search',{source:lean.value,path:node.path,...intent,formula});
+    if(snapshotRev!==rev||patchNode!==node||$('ruleIntent').value!==query||$('formulaGoal').value!==formulaInput)return;
+    const candidates=r.candidates||[];
+    $('ruleStatus').textContent=candidates.length?candidates.length+' locally closed candidate(s) Â· select one, then check replacement.':'No closed candidate found in the bounded search. This is not a proof of impossibility.';
+    for(const c of candidates){
+      const row=element('div',undefined,'ruleResult');row.append(element('strong',c.rule),element('code',c.term));
+      const use=element('button','Use this proof');use.onclick=()=>{$('patchTerm').value=c.term;$('patchTerm').dispatchEvent(new Event('input'));};row.append(use);target.append(row);
+    }
+  }catch(e){if(snapshotRev===rev&&patchNode===node)$('ruleStatus').textContent=e.message;}
+  finally{$('findRules').disabled=false;}
+};
+$('wordingInput').oninput=()=>{if(!patchNode||!typedRoot||!clean())return;try{wording=putWording(wording,typedRoot,patchNode,$('wordingInput').value);showTypedNarrative();persist();$('wordingStatus').textContent='Author wording recorded; Lean unchanged.';}catch(e){$('wordingStatus').textContent=e.message;}};
+$('saveInterpretDraft').onclick=()=>{if($('interpretText').value.trim())newObject({label:'Interpretation draft',expression:$('interpretText').value,comment:'Unverified alternatives'});};
+function drawInterpretations(plan,checked=null){
+  const target=$('interpretResults');target.replaceChildren();
+  for(const a of plan.unresolved){const row=element('div',undefined,'ruleResult');row.append(element('strong','Unresolved Â· retained'),element('code',a.raw),element('small',a.reason));target.append(row);}
+  if(!checked){for(const a of plan.alternatives){const row=element('div',undefined,'ruleResult');row.append(element('strong',a.origin+' Â· not checked'),element('code',a.term||[a.formula,a.rule,...a.required].filter(Boolean).join(' Â· ')));target.append(row);}return;}
+  for(const row of checked.interpretations||[]){if(row.status==='locally-checked')continue;const a=plan.alternatives[row.index];const d=element('div',undefined,'ruleResult');d.append(element('strong',row.status+' Â· retained'),element('code',a.raw));target.append(d);}
+  for(const c of rankInterpretations(plan,checked)){
+    const row=element('div',undefined,'ruleResult');row.append(element('strong',c.rule+' Â· locally checked'),element('code',c.term),element('small','From: '+c.interpretation.raw));
+    if(c.interpretation.modifiers.length)row.append(element('small','Discourse: '+c.interpretation.modifiers.join(' ')));
+    const use=element('button','Use candidate');use.onclick=()=>{$('patchTerm').value=c.term;$('patchTerm').dispatchEvent(new Event('input'));};row.append(use);target.append(row);
+  }
+}
+function planInterpretation(){const scope=(patchNode?.scope||[]).map(d=>d.name);const facts=factsFromScope(patchNode?.scope);const primary=interpretations($('interpretText').value,scope,facts);return $('includeAiInterpret').checked?mergeInterpretations(primary,interpretations($('aiInterpretText').value,scope,facts)):primary;}
+async function checkInterpretations(){
+  if(!patchNode||!clean()||!local||patchNode.kind==='witness'||interpretBusy)return;
+  const node=patchNode,revision=rev,version=interpretVersion,raw=$('interpretText').value;
+  const plan=planInterpretation();drawInterpretations(plan);
+  if(!plan.alternatives.length){$('interpretStatus').textContent='No supported interpretation yet. Your text is retained.';return;}
+  interpretBusy=true;$('interpretRun').disabled=true;$('interpretStatus').textContent='Checking bounded alternatives in Leanâ€¦';
+  try{
+    const r=await api('interpret',{source:lean.value,path:node.path,alternatives:plan.alternatives});
+    if(revision!==rev||version!==interpretVersion||node!==patchNode)return;
+    drawInterpretations(plan,r);$('interpretStatus').textContent=rankInterpretations(plan,r).length+' locally checked candidate(s). Select, then check the rebuilt proof.';
+  }catch(e){if(revision===rev&&version===interpretVersion&&node===patchNode)$('interpretStatus').textContent=e.message;}
+  finally{interpretBusy=false;$('interpretRun').disabled=false;if(version!==interpretVersion&&patchNode&&clean()&&$('liveInterpret').checked)scheduleInterpretation();}
+}
+function scheduleInterpretation(){clearTimeout(interpretTimer);if($('liveInterpret').checked&&local)interpretTimer=setTimeout(checkInterpretations,750);}
+$('interpretText').oninput=()=>{interpretVersion++;$('includeAiInterpret').checked=false;if($('aiInterpretText').value)$('aiInterpretStatus').textContent='Original wording changed; suggestions are retained but no longer included.';try{drawInterpretations(planInterpretation());$('interpretStatus').textContent='Draft interpretations Â· not yet checked';scheduleInterpretation();}catch(e){$('interpretStatus').textContent=e.message;}};
+$('liveInterpret').onchange=scheduleInterpretation;
+$('aiInterpretText').oninput=()=>{interpretVersion++;$('includeAiInterpret').checked=false;$('aiInterpretStatus').textContent='Review the modified alternatives before including them.';drawInterpretations(planInterpretation());};
+$('includeAiInterpret').onchange=()=>{interpretVersion++;drawInterpretations(planInterpretation());scheduleInterpretation();};
+$('interpretRun').onclick=checkInterpretations;
+$('suggestInterpretations').onclick=async()=>{
+  if(!local||!patchNode||!clean()||!$('interpretText').value.trim())return;
+  if(!confirm('Send this mathematical wording, current Lean proof and selected context to your configured AI provider?'))return;
+  const node=patchNode,revision=rev,version=interpretVersion,raw=$('interpretText').value;
+  $('suggestInterpretations').disabled=true;$('aiInterpretStatus').textContent='Requesting unverified alternativesâ€¦';
+  try{
+    const r=await api('interpretations',{source:lean.value,prose:JSON.stringify({wording:raw,goal:node.type,scope:(node.scope||[]).map(x=>({name:x.name,type:x.type}))})});
+    if(revision!==rev||node!==patchNode||version!==interpretVersion)return;
+    if(!Array.isArray(r.lines))throw Error('Provider did not return alternatives.');
+    $('aiInterpretText').value=r.lines.join('\n');$('includeAiInterpret').checked=false;
+    $('aiInterpretStatus').textContent='Review or edit these unverified suggestions. Include them explicitly to check.';
+    interpretVersion++;drawInterpretations(planInterpretation());
+  }catch(e){if(revision===rev&&node===patchNode&&version===interpretVersion)$('aiInterpretStatus').textContent=e.message;}
+  finally{$('suggestInterpretations').disabled=false;}
+};
+function parseChainInput(text,scope){const mode=$('chainFormat').value;return mode==='formula'?compileFormulaSequence(text,scope):mode==='natural'?draftSession.compile(text,scope,factsFromScope(patchNode?.scope),{choices:draftChoices,goal:patchNode?.type}):compileChain(text,scope);}
+$('chainFormat').onchange=()=>{$('chainText').placeholder=$('chainFormat').value==='formula'?'$Q$\n$R$':$('chainFormat').value==='natural'?'å»ºç«‹ hq : $Q$ï¼Œç”± fï¼Œä½¿ç”¨ p\nå› æ­¤ $R$ï¼Œç”± gï¼Œä½¿ç”¨ hq\n\nåˆ†æƒ…å†µè®¨è®º hï¼Œå»ºç«‹ hR : $R$\n  å·¦æ”¯ hp\n    $R$ | f hp\n  å³æ”¯ hq\n    $R$ | g hq\n$R$ | hR':'Establish hq | f using p\nConclude | g using hq';$('chainText').dispatchEvent(new Event('input'));};
+$('chainText').addEventListener('input',()=>{draftChoiceVersion++;if($('chainFormat').value!=='natural')clearDraftChoices();$('chainBindings').replaceChildren();$('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));$('chainStatus').textContent='Narrative changed. Stage the new candidate.';previewDraft({edited:true});});
+function previewDraft({edited=false,choices=draftChoices}={}){
+ const target=$('draftTranslation');target.replaceChildren();
+ if($('chainFormat').value!=='natural'||!patchNode)return;
+ try{
+   const input=$('chainText').value,scope=(patchNode.scope||[]).map(d=>d.name),facts=factsFromScope(patchNode.scope);
+    if(edited&&choices.size){
+     // Earlier restored choices can reveal later candidate domains. Replay
+     // until the choice map stabilizes; abandon migration on nonconvergence.
+     const original=new Map(choices);let migrated=new Map(),stable=false;
+     for(let pass=0;pass<=original.size+1;pass++){
+      const probe=draftSession.evaluate(input,scope,facts,{goal:patchNode.type,choices:migrated});
+      const correspondence=reconcileDraftIdentity(draftIdentity,probe.graph);
+      const next=migrateDraftChoices(draftIdentity,correspondence,original);
+      if(JSON.stringify([...next])===JSON.stringify([...migrated])){stable=true;break;}
+      migrated=next;
+     }
+     choices.clear();if(stable)for(const [line,term] of migrated)choices.set(line,term);
+    }
+    const r=draftSession.evaluate(input,scope,facts,{choices,goal:patchNode.type});
+    draftIdentity=reconcileDraftIdentity(draftIdentity,r.graph);
+   const shownGroups=new Set();
+   function refreshChoice(line=null,key=null){draftChoiceVersion++;$('chainBindings').replaceChildren();$('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));if(line!==null){if(key===null)draftChoices.delete(line);else draftChoices.set(line,key);} $('chainStatus').textContent='Candidate choice changed. Stage and check again.';previewDraft({choices:new Map(draftChoices)});}
+   for(const x of r.rows){
+     const d=element('div',undefined,'ruleResult');
+     d.dataset.objectId=draftIdentity.ids.get(x.graphId||'line:'+x.line)||'';
+     d.append(element('small','Line '+x.line+' Â· '+x.status+(x.proofStatus?' Â· '+x.proofStatus:'')),element('span',x.raw));
+     appendResolutionStatus(d,x);
+     if(x.step)d.append(element('code',['introduce','assume'].includes(x.step.kind)?'intro '+x.step.name:x.step.kind==='obtain'?'obtain âŸ¨'+x.step.name+', '+x.step.evidenceName+'âŸ© from '+x.step.source+' : '+x.step.type+'; '+x.step.evidenceType:x.step.kind==='define'?'let '+x.step.name+' : '+x.step.type+' := '+x.step.value:x.step.kind==='establish'?'have '+x.step.name+' : '+x.step.type+' := '+x.step.application:x.step.kind==='local-lemma'?'have '+x.step.name+' : '+x.step.type+' by a scoped subproof':x.step.kind==='cases'?'cases '+x.step.source+' into '+x.step.branches.map(b=>b.constructor+' '+b.name+': '+b.type).join(' / ')+'; establish '+x.step.name+' : '+x.step.type:x.step.kind==='nat-induction'?'induction on '+x.step.inductionVariable+' with base and successor cases':x.step.kind==='and-intro'?'split conjunction into '+x.step.subgoals.map(g=>g.id+': '+g.goal).join(' and '):x.step.kind==='iff-intro'?'prove both directions of '+x.type:x.step.kind==='exists-intro'?'construct witness '+x.step.witness+' for '+x.type:x.step.kind==='classical-reductio'?'classical reductio for '+x.type+' with '+x.step.assumptionName+': '+x.step.assumptionType:'show '+x.step.type+'; '+x.step.application));
+     if((x.step?.kind==='cases'||x.kind==='cases')&&x.branches?.length){
+      const branches=element('details');branches.append(element('summary','Branch-local assumptions Â· common result '+(x.step?.name||x.name)+' : '+x.type));
+      for(const branch of x.branches)branches.append(element('small',branch.constructor+' '+branch.name+' : '+branch.type+' âŠ¢ '+(branch.goal||x.type)+' Â· '+(branch.status||'open')));
+      d.append(branches);
+     }
+     if((['and-intro','iff-intro','exists-intro','classical-reductio','local-lemma','nat-induction'].includes(x.step?.kind)||['and-intro','iff-intro','exists-intro','classical-reductio','local-lemma','nat-induction'].includes(x.kind))&&x.subgoals?.length){
+      const subgoals=element('details');subgoals.append(element('summary','Child goals Â· '+x.type));
+      for(const subgoal of x.subgoals)subgoals.append(element('small',(subgoal.key||subgoal.id)+' Â· '+subgoal.goal+' Â· '+(subgoal.status||'open')));
+      d.append(subgoals);
+     }
+     if(x.reason)d.append(element('small',x.reason));
+     if(x.rejectedCandidates?.length){
+      const rejected=element('details');rejected.append(element('summary','Other operation readings ruled out by the explicit goal'));
+      for(const candidate of x.rejectedCandidates){
+       const line=candidate.rejectedBy?.line;
+       rejected.append(element('small',candidate.term+' Â· '+candidate.schema+(line?' Â· conflicts with line '+line+' goal '+candidate.rejectedBy.goal:'')));
+      }
+      d.append(rejected);
+     }
+     if(x.constraints?.length)d.append(element('small','Later structural constraints: '+x.constraints.map(c=>'line '+c.line+' ('+c.status+')').join(', ')));
+     if(x.constraintGroup?.variables.length>1){
+      const group=x.constraintGroup;
+      if(!shownGroups.has(group.id)){
+       shownGroups.add(group.id);
+       const details=element('details');
+       details.append(element('summary','Joint constraints Â· '+group.variables.map(v=>v.name).join(', ')+' Â· '+(group.status==='overflow'?'search incomplete':group.assignments.length+' compatible assignments')));
+       for(const assignment of group.assignments.slice(0,8)){
+        const item=element('div',undefined,'ruleResult');
+        item.append(element('code',assignment.map((key,i)=>{const v=group.variables[i],candidate=v.domain?.find(c=>c.key===key);return v.name+' : '+(candidate?.type||'?')+' := '+(candidate?.term||key);}).join(' Â· ')));
+        const use=element('button','Use this assignment');use.type='button';
+        use.onclick=()=>{if(!patchNode||!clean())return;group.variables.forEach((v,i)=>draftChoices.set(v.line,assignment[i]));refreshChoice();};
+        item.append(use);details.append(item);
+       }
+       if(group.assignments.length>8)details.append(element('small','Showing the first 8 assignments. Individual candidate choices can narrow the remaining possibilities.'));
+       if(group.variables.some(v=>draftChoices.has(v.line))){
+        const clear=element('button','Clear joint choices');clear.type='button';
+        clear.onclick=()=>{if(!patchNode||!clean())return;group.variables.forEach(v=>draftChoices.delete(v.line));refreshChoice();};
+        details.append(clear);
+       }
+       d.append(details);
+      }
+     }
+     if(x.dependencies?.length)d.append(element('small','Depends on open obligations: '+x.dependencies.join(', ')));
+     for(const c of x.candidates||[]){
+      d.append(element('code',(c.type?c.type+' â† ':'')+c.term+' Â· '+c.schema));
+      if(c.requiredCondition)d.append(element('small','After introduction, establish '+c.requiredCondition));
+      if(c.evidenceType)d.append(element('small',c.evidenceName+' : '+c.evidenceType));
+      if(c.constraints?.length)d.append(element('small','Compatible with the remaining goal at line '+c.constraints.at(-1).line));
+      if(c.premiseFacts?.length)d.append(element('small',c.premiseFacts.map(p=>p.type+' ['+p.name+']').join(' Â· ')));
+      const key=c.choice??c.term,selected=choices.get(x.line)===key;
+      const b=element('button',selected?'Clear choice':'Use this candidate');b.type='button';
+      b.onclick=()=>{
+       if(!patchNode||!clean())return;
+       refreshChoice(x.line,selected?null:key);
+      };
+      d.append(b);
+     }
+     target.append(d);
+   }
+   if(r.term)target.append(element('pre',r.term));
+ }catch(e){target.append(element('p',e.message));}
+}
+$('compileChain').onclick=()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness')return;
+  try{
+    const r=parseChainInput($('chainText').value,(patchNode.scope||[]).map(d=>d.name));
+    $('patchTerm').value=r.term;$('patchTerm').dispatchEvent(new Event('input'));
+    $('chainStatus').textContent=r.steps.length+' steps compiled to a candidate. Check replacement to validate with Lean.';
+  }catch(e){$('chainStatus').textContent=e.message;}
+};
+$('inferChain').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness')return;
+  const node=patchNode,revision=rev,query=$('chainText').value,format=$('chainFormat').value,choiceVersion=draftChoiceVersion;
+  $('chainBindings').replaceChildren();$('inferChain').disabled=true;
+  $('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));
+  $('chainStatus').textContent='Inferring intermediate propositions in Leanâ€¦';
+  try{
+    const {steps}=parseChainInput(query,(node.scope||[]).map(d=>d.name));
+    const r=await api('chain',{source:lean.value,path:node.path,steps});
+    if(revision!==rev||node!==patchNode||query!==$('chainText').value||format!==$('chainFormat').value||choiceVersion!==draftChoiceVersion)return;
+    if(r.status!=='inferred')throw Error('Lean did not confirm inference.');
+    $('patchTerm').value=r.term;$('patchTerm').dispatchEvent(new Event('input'));
+    for(const b of r.bindings){const row=element('div',undefined,'scopeRow');row.append(element('strong',b.name),element('code',b.type));$('chainBindings').append(row);}
+    const goal=element('div',undefined,'scopeRow');goal.append(element('strong','Conclusion'),element('code',r.goal));$('chainBindings').append(goal);
+    $('chainStatus').textContent='Intermediate propositions inferred by Lean. Check replacement before applying.';
+  }catch(e){if(revision===rev&&node===patchNode&&query===$('chainText').value&&format===$('chainFormat').value&&choiceVersion===draftChoiceVersion)$('chainStatus').textContent=e.message;}
+  finally{$('inferChain').disabled=false;}
+};
+function stageWitness(){
+  if(!patchNode||$('witnessPair').hidden)return;
+  try{
+    $('patchTerm').value=witnessTerm($('witnessValue').value,$('witnessEvidence').value);
+    $('patchTerm').dispatchEvent(new Event('input'));
+    $('patchStatus').textContent='Witness and evidence staged together. Check the entire replacement.';
+  }catch(e){
+    $('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));$('patchStatus').textContent=e.message;
+  }
+}
+$('buildWitness').onclick=stageWitness;
+for(const id of ['witnessValue','witnessEvidence'])$(id).addEventListener('input',stageWitness);
+$('cancelPatch').onclick=()=>{patchNode=null;patchCandidate=null;$('typedPatch').hidden=true;};
+$('patchTerm').addEventListener('input',()=>{patchCandidate=null;$('applyPatch').disabled=true;$('patchPreview').textContent='';$('patchStatus').textContent='Replacement changed. Check it again.';});
+$('checkPatch').onclick=async()=>{
+  if(!patchNode||!clean())return;
+  const snapshotRev=rev,node=patchNode,term=$('patchTerm').value;
+  patchCandidate=null;$('applyPatch').disabled=true;$('checkPatch').disabled=true;$('patchStatus').textContent='Checking local term, rebuilt proof and exported declarationâ€¦';
+  try{const r=await api('patch',{source:lean.value,path:node.path,replacement:term});
+    if(snapshotRev!==rev||patchNode!==node||$('patchTerm').value!==term)return;
+    if(r.status!=='checked'||!r.statementDefEq||!r.proofShapePreserved)throw Error('The server did not confirm type preservation.');
+    if(r.unchanged){$('patchStatus').textContent='No structural change Â· original source preserved exactly.';return;}
+    patchCandidate=parseLean(r.source);$('patchPreview').textContent=r.source;
+    $('patchStatus').textContent='Checked by Lean Â· same statement type Â· proof structure preserved after re-elaboration.';
+    $('applyPatch').disabled=false;
+  }catch(e){if(snapshotRev===rev&&patchNode===node)$('patchStatus').textContent=e.message;}
+  finally{$('checkPatch').disabled=false;}
+};
+$('applyPatch').onclick=()=>{
+  if(!patchCandidate||!clean())return;
+  if(!confirm('Replace the current source with the checked term-style theorem? Export the original workspace first if you want to retain the tactic layout.'))return;
+  install(patchCandidate);setView('reading');notice('Checked typed export applied. The local checker can recheck this revision.');
+};
+function scheduleTypedReading(){clearTimeout(liveTimer);if($('liveNarrative').checked)liveTimer=setTimeout(()=>{if(local&&clean())typedRequest('structure','reading');},400);}
+$('liveNarrative').onchange=scheduleTypedReading;
+async function typedRequest(mode,profile='full'){
+  if(typedBusy)return;
+  if(!clean()){notice('Synchronize first.',true);return;}
+  const snapshotRev=rev;typedBusy=true;
+  $('extractTerm').disabled=$('informath').disabled=true;
+  $('typedStatus').textContent=mode==='structure'?'Elaborating trusted proof locallyâ€¦':'Running separately installed Informathâ€¦';
+  try{const source=lean.value;
+    const reusable=mode==='structure'&&profile==='reading'&&source===lastTypedSource&&lastTypedTree;
+    const r=reusable?{tree:lastTypedTree}:await api(mode,{source,profile});if(snapshotRev!==rev)return;
+    if(mode==='structure'){$('typedTree').replaceChildren();patchNode=null;patchCandidate=null;$('typedPatch').hidden=true;$('applyPatch').disabled=true;foldedPaths.clear();typedRoot=r.tree;proofIndex=indexProof(typedRoot);if(!reusable){lastTypedSource=source;lastTypedProfile=profile;lastTypedTree=r.tree;}$('typedNarrative').classList.remove('staleReading');$('typedTree').classList.remove('staleReading');showTypedNarrative();renderTyped(r.tree,$('typedTree'));$('typedStatus').textContent='Extracted from Lean elaboration. Tree is depth-limited; inspect the original proof separately.'+(profile==='reading'?' Live reading: alternative search deferred.':'');}
+    else{$('informathOutput').textContent=r.narrative;$('typedStatus').textContent='Informath output Â· alignment not certified.';}
+  }catch(e){if(snapshotRev===rev)$('typedStatus').textContent=e.message;}
+  finally{typedBusy=false;$('extractTerm').disabled=$('informath').disabled=false;if(snapshotRev!==rev&&$('liveNarrative').checked)scheduleTypedReading();}
+}
+$('extractTerm').onclick=()=>typedRequest('structure');$('informath').onclick=()=>typedRequest('informath');
+async function ai(mode){if(!clean()){notice('Synchronize first.',true);return;}if(mode==='propose'&&!notes.value.trim()){notice('Enter a mathematical argument first.',true);return;}if(!confirm('Send the current Lean proof and notes to your configured AI provider?'))return;const snapshotRev=rev,snapshotNotes=notesRev;candidate=null;narrative=null;$('accept').disabled=$('useNarrative').disabled=true;$('propose').disabled=$('explain').disabled=true;$('proposal').textContent='Requesting unverified outputâ€¦';try{const r=await api(mode,{source:lean.value,prose:notes.value});if(snapshotRev!==rev||snapshotNotes!==notesRev)return;if(mode==='explain'){narrative=r.narrative;$('proposal').textContent=narrative;$('useNarrative').disabled=false;notice('AI explanation Â· unverified.');return;}const next=parseLean(r.source);if(!sameStatement(ir,next))throw Error('Theorem header or environment changed.');candidate=next;$('proposal').textContent=r.source;$('accept').disabled=false;notice('Unverified proposal Â· review before applying and checking.');}catch(e){if(snapshotRev===rev&&snapshotNotes===notesRev){$('proposal').textContent=e.message;notice('AI unavailable or rejected.',true);}}finally{$('propose').disabled=$('explain').disabled=false;}}
+$('propose').onclick=()=>ai('propose');$('explain').onclick=()=>ai('explain');$('accept').onclick=()=>{if(candidate&&clean()&&confirm('Apply the proposed Lean source? Review before running Lean.'))install(candidate);};
+$('useNarrative').onclick=()=>{if(narrative)appendNotes('### AI explanation â€” unverified\n\n'+narrative);};
+function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem(THEME,t);}catch{}}
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+try{theme(localStorage.getItem(THEME)||'light');}catch{theme('light');}
+initMathDocument();
+try{const saved=localStorage.getItem(KEY);if(saved)loadWorkspace(JSON.parse(saved));else{name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source));}}catch(e){name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source),{save:false});notice('Saved workspace could not be restored: '+e.message+'. Original storage retained until the next edit.',true);}
+
+$('envState').textContent=local?'Local workspace':'Static demo Â· checker and AI require local server';
+ui.refresh();
+if(!local){$('collapseProof').disabled=true;$('expandProof').disabled=true;$('narrativeStyle').disabled=true;showStaticNarrative();$('liveNarrative').disabled=true;$('liveInterpret').disabled=true;for(const id of ['check','propose','explain','extractTerm','informath','inferChain','findRules','checkPatch','completeLean','formalizeMathDocument']){$(id).disabled=true;$(id).title='Start the local Python server to use this feature.';}$('output').textContent='Browser-only demo. To verify in Lean or use AI, clone the repository and run python server.py.';state('verifyState','Local server required');}
+// Same-origin data generated by the Pages build. No user source is sent to a server.
+if(!local)fetch(new URL('./demo-proof-trees.json',import.meta.url)).then(async response=>{
+  if(!response.ok)return;
+  const data=await response.json();
+  if(data.schema!==1||!Array.isArray(data.entries)||typeof data.toolchain!=='string')return;
+  staticToolchain=data.toolchain;
+  for(const entry of data.entries)if(EXAMPLES.some(e=>e.source===entry.source)&&entry.tree&&typeof entry.tree.kind==='string')staticProofs.set(entry.source,entry.tree);
+  showStaticNarrative();
+}).catch(()=>{/* Authored, explicitly uncertified fallback remains available. */});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();persist();notice('Workspace saved locally. Export for a portable backup.');}});
