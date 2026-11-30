@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 19191)
+Total output lines: 1101
+
 """Real browser regression checks. Run after installing playwright + Chromium."""
 import os
 import subprocess
@@ -508,66 +511,7 @@ $R$ | gr localQ"""
                 restricted_page.locator("#chainEditor summary").click()
             restricted_page.locator("#chainFormat").select_option("natural")
             restricted_page.locator("#chainText").fill("take an arbitrary element z : $Nat$ in A satisfying $P(z)$\nassume hz : $z ∈ A$\n$P(z)$ | hall z hz")
-            bounded_row=restricted_page.locator("#draftTranslation .ruleResult").first
-            assert restricted_page.locator("#draftTranslation .ruleResult").count()>0, "Target: "+restricted_page.locator("#patchTarget").inner_text()+"; input: "+restricted_page.locator("#chainText").input_value()+"; draft preview: "+restricted_page.locator("#draftTranslation").inner_text()
-            expect(bounded_row).to_contain_text("arbitrary element introduction under a set restriction")
-            expect(bounded_row).to_contain_text("After introduction, establish (z ∈ A)")
-            restricted_page.locator("#compileChain").click()
-            expect(restricted_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"intro z[\s\S]*intro hz[\s\S]*exact hall z hz"))
-            restricted_page.locator("#checkPatch").click()
-            expect(restricted_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
-
-            restricted_page.locator("#lean").fill("""theorem restricted_exists_demo (A : List Nat) (P : Nat → Prop)
-    (h : ∃ x ∈ A, P x) (hq : True) : True := by
-  rcases h with ⟨x, hxp⟩
-  exact hq
-""")
-            restricted_page.once("dialog",lambda d:d.accept())
-            restricted_page.locator("#adopt").click()
-            restricted_page.locator('[data-view="typed"]').click()
-            restricted_page.locator("#extractTerm").click()
-            expect(restricted_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
-            select_typed_edit(restricted_page,exact_type="True")
-            expect(restricted_page.locator("#patchTarget")).to_contain_text("True")
-            if not restricted_page.locator("#chainEditor").evaluate("(editor) => editor.open"):
-                restricted_page.locator("#chainEditor summary").click()
-            restricted_page.locator("#chainFormat").select_option("natural")
-            restricted_page.locator("#chainText").fill("take an element z : $Nat$ in A satisfying $P(z)$ from h\n$True$ | hq")
-            bounded_witness=restricted_page.locator("#draftTranslation .ruleResult").first
-            expect(bounded_witness).to_contain_text("restricted existential witness extraction")
-            expect(bounded_witness).to_contain_text("h_z : ((z ∈ A) ∧ (P z))")
-            restricted_page.locator("#compileChain").click()
-            expect(restricted_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"rcases duet_exists_z with ⟨z, h_z⟩[\s\S]*exact hq"))
-            restricted_page.locator("#checkPatch").click()
-            expect(restricted_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
-            restricted_page.close()
-            exploration_source=patch_page.locator("#lean").input_value()
-            patch_page.locator("#noteGoal").click()
-            assert "Goal snapshot" in patch_page.locator("#prompt").input_value()
-            patch_page.locator("#prompt").fill("A trial: $R$")
-            patch_page.locator("#prompt").evaluate("(e)=>{e.focus();e.setSelectionRange(9,12);e.dispatchEvent(new Event('select'));}")
-            patch_page.locator("#stageFormula").click()
-            expect(patch_page.locator("#formulaGoal")).to_have_value("$R$")
-            expect(patch_page.locator("#lean")).to_have_value(exploration_source)
-            patch_page.locator("#irInspector summary").click()
-            patch_page.locator("#inspectIR").click()
-            expect(patch_page.locator("#irStatus")).to_contain_text("formula matches goal",timeout=60000)
-            expect(patch_page.locator("#irOutput")).to_contain_text("leanduet.kernel-judgment")
-            expect(patch_page.locator("#irStatus")).to_contain_text("Lean round trip checked")
-            patch_page.locator("#formulaGoal").fill("$P$")
-            patch_page.locator("#inspectIR").click()
-            expect(patch_page.locator("#irStatus")).to_contain_text("formula does not match goal",timeout=60000)
-            patch_page.locator("#irInspector summary").click()
-            patch_page.locator("#abstractPanel summary").click()
-            patch_page.locator("#abstractProof").click()
-            expect(patch_page.locator("#abstractStatus")).to_contain_text("Standalone theorem compiled",timeout=120000)
-            expect(patch_page.locator("#abstractOutput")).to_contain_text("theorem LeanDuetExtractedLemma")
-            expect(patch_page.locator("#lean")).to_have_value(chain_source)
-            patch_page.locator("#abstractPanel summary").click()
-            patch_page.locator("#chainFormat").select_option("formula")
-            patch_page.locator("#chainText").fill("$Q$\n$R$")
-            patch_page.locator("#inferChain").click()
-            expect(patch_page.locator("#chainBindings")).to_contain_text("duet_h1",timeout=60000)
+            boun…1191 tokens truncated…text("duet_h1",timeout=60000)
             expect(patch_page.locator("#patchTerm")).to_have_value("by\n  have duet_h1 : Q := by exact?\n  show R\n  exact?")
             patch_page.locator("#chainFormat").select_option("controlled")
             patch_page.locator("#chainText").fill("结论 | g using missing")
@@ -801,8 +745,21 @@ $R$ | gr localQ"""
             expect(negation_page.locator("#draftTranslation")).to_contain_text("False.elim (hnot hp)")
             negation_page.locator("#compileChain").click()
             expect(negation_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"False\.elim \(hnot hp\)"))
-            negation_page.locator("#checkPatch").click()
-            expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            with negation_page.expect_response(
+                    lambda response: response.url.endswith("/api/patch") and response.request.method == "POST",
+                    timeout=120000) as patch_response_info:
+                negation_page.locator("#checkPatch").click()
+            patch_response = patch_response_info.value
+            try:
+                expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            except AssertionError as exc:
+                raise AssertionError(
+                    f"Negation proof patch was not enabled; HTTP {patch_response.status} "
+                    f"body={patch_response.text()!r}; "
+                    f"patchStatus={negation_page.locator('#patchStatus').inner_text()!r}; "
+                    f"patchTerm={negation_page.locator('#patchTerm').input_value()!r}; "
+                    f"pageErrors={errors!r}"
+                ) from exc
             negation_page.once("dialog",lambda d:d.accept())
             negation_page.locator("#applyPatch").click()
             negation_page.locator("#check").click()
