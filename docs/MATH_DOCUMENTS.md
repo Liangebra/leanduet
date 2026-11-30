@@ -45,11 +45,33 @@ unsupported macro remains visible as its original formula source. This is not
 a complete LaTeX renderer; the document records source offsets for formulas,
 not a full Markdown or TeX syntax tree.
 
-Editing the left document currently updates only its source and preview. It
-does **not** generate Lean code or change the proof editor. The right-hand Lean
-pane continues to show the current proof draft, so the interface explicitly
-states that the document has not been translated or checked. The reverse
-Lean-to-document route also does not overwrite author prose. A future semantic
-document model must add candidate interpretations, local source-to-proof
-contracts, unresolved obligations, and conflict-preserving updates before
-claiming bidirectional synchronization.
+Editing the left document always updates its source and preview. With a local
+AI provider configured, **生成 Lean 候选 / Formalize prose** sends the current
+document and its source-ranged discourse graph after confirmation. The model
+may return a Lean candidate plus semantic steps that cite exact document
+spans; unsupported or ambiguous spans must be listed as unresolved. If no
+sentence can be justified as Lean code, it may return no candidate and mark
+every mathematical span unresolved instead of fabricating a placeholder.
+LeanDuet validates the IDs and source/code ranges, retains the original text,
+and keeps the right editor unchanged until a candidate is explicitly loaded.
+A single request currently supports documents up to 32 KiB and 128 discourse
+spans.
+
+Generation does not execute Lean code. Review the candidate, load it into the
+right editor, then use **Check in Lean**. For a generated candidate, this is a
+separate confirmation because Lean elaborators and tactics are not sandboxed.
+The explicit check compiles the current code and runs `#print axioms` for the
+listed declarations. `sorryAx` is reported as unfinished; other transitive
+axioms are shown. A successful Lean check validates the code term, not whether
+the AI interpretation faithfully formalizes every sentence. On provider or
+range-validation failure, both editors remain intact; compile errors leave the
+candidate and diagnostics in the review panel rather than replacing the right
+editor.
+
+This is an opt-in prototype, not unrestricted natural-language automation.
+It requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
+Mathlib results also require starting the server in a Mathlib-enabled Lake
+project. The independent Alexander-route Tychonoff document remains a
+reference case, not a model-generated translation. It is independently
+written and is not a quotation from Zhang Dexue. Free-Chinese translation
+quality and fidelity have not yet passed that end-to-end acceptance test.

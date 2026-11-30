@@ -52,6 +52,7 @@ jobs:
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
+      - run: python tests/math_authoring_browser.py
       - uses: actions/checkout@v4
         with:
           repository: leanprover-community/riemann-hypothesis

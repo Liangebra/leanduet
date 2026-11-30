@@ -31,8 +31,8 @@ class CheckerTests(unittest.TestCase):
 
 
 class TraceApiTests(unittest.TestCase):
-    def post(self, source):
-        payload=json.dumps({'source':source},ensure_ascii=False).encode('utf-8')
+    def post(self, source, route='/api/trace', extra=None):
+        payload=json.dumps({'source':source,**(extra or {})},ensure_ascii=False).encode('utf-8')
         with patch.object(Handler,'project',None):
             with ThreadingHTTPServer(('127.0.0.1',0),Handler) as httpd:
                 thread=threading.Thread(target=httpd.serve_forever,daemon=True)
@@ -40,7 +40,7 @@ class TraceApiTests(unittest.TestCase):
                 try:
                     host=f'127.0.0.1:{httpd.server_port}'
                     request=urllib.request.Request(
-                        f'http://{host}/api/trace',
+                        f'http://{host}{route}',
                         data=payload,
                         headers={
                             'Content-Type':'application/json',
@@ -77,3 +77,26 @@ class TraceApiTests(unittest.TestCase):
         self.assertEqual(status,400)
         self.assertIn('12 KiB',body['error'])
         trace.assert_not_called()
+
+    @patch('server.ai_formalize_math_document')
+    def test_math_formalization_route_passes_source_graph_and_project(self, formalize):
+        source='## 命题\n\n普通中文证明。'
+        graph={'format':'leanduet.math-discourse-candidates','version':1,'nodes':[]}
+        expected={'schema':1,'verification':{'status':'not_checked'}}
+        formalize.return_value=expected
+        with patch.object(Handler,'project',None):
+            status,body=self.post(source,'/api/math-formalize',{'discourse':graph})
+        self.assertEqual(status,200)
+        self.assertEqual(body,expected)
+        formalize.assert_called_once_with(source,graph,None)
+
+    @patch('server.check_source_with_axioms')
+    def test_check_route_runs_requested_axiom_audit_only_for_named_declarations(self, audit):
+        source='theorem candidate : True := by trivial'
+        expected={'status':'passed','axioms':[]}
+        audit.return_value=expected
+        with patch.object(Handler,'project',None):
+            status,body=self.post(source,'/api/check',{'auditDeclarations':['candidate']})
+        self.assertEqual(status,200)
+        self.assertEqual(body,expected)
+        audit.assert_called_once_with(source,['candidate'],None)
