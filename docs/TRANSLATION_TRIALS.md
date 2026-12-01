@@ -1,0 +1,71 @@
+# Real-provider translation trials
+
+These trials are distinct from CI's mocked-provider integration checks. They
+are opt-in local experiments, not a benchmark score or a proof of semantic
+fidelity. Configure a trusted OpenAI-compatible provider through
+`LEANDUET_AI_URL`, `LEANDUET_AI_MODEL` and optionally `LEANDUET_AI_KEY`.
+Do not commit credentials, private documents or trial reports. Install Node,
+Python and the intended Lean/Lake toolchain. Build the selected project's
+dependencies before starting a trial.
+
+## A. Lean to traditional mathematical prose
+
+Select a real declaration in an unmodified checkout and run:
+
+```sh
+python scripts/translation_trial.py read --project /path/to/project \
+  --path relative/path.lean --declaration Namespace.theorem \
+  --send-to-provider --output rh-reading.json
+```
+
+The report records the exact selected source digest, bounded evidence packet,
+coverage, model identity as configured, durations and cited draft. The
+configured provider receives selected source and Lean-produced evidence.
+
+## B. Ordinary Chinese and LaTeX to Lean
+
+Start with the independent Alexander-route document, not a quotation from
+Zhang Dexue. Subsequently substitute a legitimately obtained textbook proof
+to test the intended user case. Do not give the provider the existing Lean
+sample as an answer key.
+
+```sh
+python scripts/translation_trial.py author research/tychonoff/TychonoffAlexander.md \
+  --project /path/to/mathlib4 --send-to-provider --output tychonoff-draft.json
+```
+
+Inspect the returned JSON and the raw candidate code, including imports and
+declarations. Do not run untrusted generated Lean: Lean elaborators and
+tactics are not sandboxed. After reviewing the exact candidate:
+
+```sh
+python scripts/translation_trial.py verify tychonoff-draft.json \
+  --project /path/to/mathlib4 --allow-lean-execution --output tychonoff-check.json
+```
+
+Generation and verification write different reports. The verifier checks the
+source and candidate digests and declaration names; it does not repair the
+candidate or silently substitute a known proof. A provider's failure to
+produce a candidate is a valid experimental outcome.
+
+## Acceptance before claiming the two user scenarios are supported
+
+- Record exact upstream/project and Lean toolchain revisions, model, input
+  and candidate digests, coverage and elapsed times. Do not equate a fake
+  provider response with a real translation.
+- Lean-to-prose: a mathematical reader checks the theorem statement,
+  hypotheses, important intermediate results, inference order, proof
+  references and visible gaps. Every material claim should have adequate
+  evidence, not just an existing citation ID. Readable Chinese is necessary.
+- Prose-to-Lean: the original candidate must compile and have no unfinished
+  proof obligations or unexpected axioms. Inspect its actual theorem type
+  against the intended theorem; check that the proof follows the supplied
+  argument rather than importing the final result as a shortcut. Review all
+  unresolved source spans and verify that mappings are meaningful.
+- Repeat on a small theorem first, then a medium proof and the target proof.
+  Preserve failures, distinguish exact original output from repaired output,
+  and record whether edits to either pane invalidate old mappings correctly.
+
+The runner records an unreviewed status even when Lean accepts the candidate.
+It cannot certify that two mathematical expositions are faithful to one
+another. The manual-review fields are intentionally left unset.
