@@ -232,7 +232,20 @@ with subprocess.Popen(
             helper_theorem_detail = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )
-            helper_theorem_detail.click()
+            read_chinese = page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="阅读中文证明 Read Chinese proof"
+            )
+            expect(read_chinese).to_be_visible()
+            page.once("dialog", lambda dialog: dialog.dismiss())
+            read_chinese.click()
+            expect(page.locator("#projectView")).to_be_visible()
+            assert len(NarrativeProvider.requests) == 1
+            page.once("dialog", lambda dialog: dialog.accept())
+            read_chinese.click()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "Fixture Chinese reading", timeout=240000
+            )
+            assert len(NarrativeProvider.requests) == 2
             expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=240000)
             page.locator("#typedNarrative .projectReferenceJump").click()
             expect(page.locator("#projectView")).to_be_visible()

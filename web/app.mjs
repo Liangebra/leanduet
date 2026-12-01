@@ -265,6 +265,20 @@ function showProjectDeclaration(row){
     const extract=element('button','提取 Lean 实际证明结构 Extract elaborated proof structure','primary');extract.type='button';
     if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
     extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
+    const readChinese=element('button','阅读中文证明 Read Chinese proof','primary');readChinese.type='button';
+    if(!local)readChinese.title='Run the local server with the same trusted Lean project and a configured AI provider';
+    readChinese.onclick=async()=>{
+      if(!local){$('projectProgress').textContent='Start the local LeanDuet server with this project and an AI provider.';return;}
+      if(!confirm('将只把当前所选定理的源码片段、Lean 证明项、InfoTree 目标观察和公理清单发送给本地配置的 AI 服务。不会发送项目其他文件。AI 中文叙事未经形式化验证，继续吗？'))return;
+      const generation=projectGeneration;readChinese.disabled=true;
+      try{
+        if(projectExtracted?.row!==row)await extractProjectDeclaration(row,extract);
+        if(generation!==projectGeneration||projectSelection?.declaration!==row||projectExtracted?.row!==row)return;
+        setView('typed');
+        $('typedLanguage').value='zh';showProjectTypedNarrative();
+        await draftProjectNarrative({consented:true});
+      }finally{readChinese.disabled=false;}
+    };target.append(readChinese);
     const trace=element('button','追踪原文件证明步骤 Trace source proof steps');trace.type='button';
     if(!local)trace.title='Run the local server with --project /path/to/the/same/project';
     trace.onclick=()=>traceProjectDeclaration(row,trace);target.append(trace);
@@ -724,10 +738,10 @@ function selectProjectNarrativeEvidence(ref){
   if(ref.sourceRange){selectProjectTraceRange(ref.sourceRange);notice('已定位到被引用的 Lean 源码证据。');return;}
   notice('该证据没有可映射到原文件的源码范围。',true);
 }
-async function draftProjectNarrative(){
+async function draftProjectNarrative({consented=false}={}){
   if(!projectExtracted||!local){notice('请先通过本地项目后端提取一个 Lean 定理。',true);return;}
   const {row}=projectExtracted;
-  if(!confirm('将只把当前所选定理的源码片段、Lean 证明项、InfoTree 目标观察和公理清单发送给本地配置的 AI 服务。不会发送项目其他文件。AI 中文叙事未经形式化验证，继续吗？'))return;
+  if(!consented&&!confirm('将只把当前所选定理的源码片段、Lean 证明项、InfoTree 目标观察和公理清单发送给本地配置的 AI 服务。不会发送项目其他文件。AI 中文叙事未经形式化验证，继续吗？'))return;
   const file=projectIndex?.filesByPath.get(row.path);if(!file){notice('所选项目源码已不可用，请重新打开项目。',true);return;}
   const button=$('draftProjectNarrative'),generation=projectGeneration;button.disabled=true;$('typedStatus').textContent='正在重新提取所选源码与 Lean 证据，并请求一份带可跳转引文的中文阅读草稿…';
   try{
