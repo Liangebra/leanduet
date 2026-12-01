@@ -92,6 +92,18 @@ test('display LaTeX blocks participate in the same source-ranged formula candida
  assert.equal(node.formalizationStatus,'not_generated');
 });
 
+test('standalone inline display math and fenced code retain evidence spans',()=>{
+ const source='$$P \\to Q$$\n\n```lean\nhave h : P := hp\n```\n\n因此 $Q$。';
+ const result=analyzeMathDocument(source);
+ assert.equal(result.nodes[0].formulas[0].latex,'P \\to Q');
+ const code=result.nodes.find(node=>node.kind==='code');
+ assert.ok(code);
+ assert.equal(code.text,source.slice(code.sourceRange.start,code.sourceRange.end));
+ assert.match(code.text,/have h : P/);
+ assert.equal(code.formulas.length,0);
+ assert.ok(code.obligations.length);
+ assert.ok(result.nodes.at(-1).text.includes('因此'));
+});
 test('surface cues do not invent roles for unmarked mathematics prose',()=>{
  const source='这个闭集族的总交非空。';
  const result=analyzeMathDocument(source);

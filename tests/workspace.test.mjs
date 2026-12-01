@@ -7,6 +7,16 @@ test('step editing preserves theorem and neighboring lines',()=>{const ir=replac
 test('step editing rejects injection of extra lines',()=>assert.throws(()=>replaceStep(lean,'line-4','exact hqr hq\n  rfl')));
 test('step editing rejects missing nodes',()=>assert.throws(()=>replaceStep(lean,'line-99','rfl')));
 test('workspace preserves both unsynced drafts and notes',()=>{const d=snapshot({lean,prose},{lean:lean+'  rfl\n',prose:prose+'draft'},'my argument','proof');const r=restore(JSON.parse(JSON.stringify(d)));assert.equal(r.drafts.lean,d.drafts.lean);assert.equal(r.drafts.prose,d.drafts.prose);assert.equal(r.notes,'my argument');});
+test('workspace preserves independent Lean editing without storing a verification result',()=>{
+ const current='theorem changed : True := by trivial\n';
+ const data=snapshot({lean,prose},{lean:current,prose},'','proof',undefined,undefined,'中文证明',true);
+ const restored=restore(JSON.parse(JSON.stringify(data)));
+ assert.equal(restored.independentLean,true);
+ assert.equal(restored.drafts.lean,current);
+ assert.equal(restored.verification,undefined);
+ assert.throws(()=>restore({...data,independentLean:'true'}));
+ assert.equal(restore(snapshot({lean,prose},{lean,prose},'','old')).independentLean,undefined);
+});
 test('workspace rejects mismatched base',()=>assert.throws(()=>restore(snapshot({lean,prose:'wrong'},{lean,prose},'','proof'))));
 test('workspace rejects unknown version',()=>assert.throws(()=>restore({format:'leanduet-workspace',version:2})));
 test('line range matches nested source',()=>{const s=EXAMPLES[2].source;const [a,b]=lineRange(s,3);assert.equal(s.slice(a,b),'    exact h');});

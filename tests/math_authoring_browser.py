@@ -1,0 +1,216 @@
+"""Exercise the authoring UI, configured-provider route, and real Lean check."""
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import urllib.request
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+TYCHONOFF_DOCUMENT = (ROOT / "research/tychonoff/TychonoffAlexander.md").read_text(encoding="utf-8")
+DOCUMENT = (
+    "## 命题\n\n"
+    "**定理** 对任意命题 $P$，$P\\to P$。\n\n"
+    "**证明** 假设 $P$，则 $P$，从而 $P\\to P$。"
+)
+LEAN_OK = "theorem identity_implication (P : Prop) : P -> P := by\n  intro h\n  exact h\n"
+LEAN_BAD = "theorem identity_implication (P : Prop) : P -> P := by\n  exact unknownName\n"
+
+
+class ProviderHandler(BaseHTTPRequestHandler):
+    request_count = 0
+
+    def do_POST(self):
+        ProviderHandler.request_count += 1
+        request_number = ProviderHandler.request_count
+        size = int(self.headers.get("Content-Length", "0"))
+        request = json.loads(self.rfile.read(size).decode("utf-8"))
+        context = json.loads(request["messages"][1]["content"])
+        nodes = context["sourceNodes"]
+        cited = [node["id"] for node in nodes if node["kind"] != "heading"]
+        if request_number == 3:
+            # Exercise the honest failure path on the independent Alexander proof.
+            # The fake provider responds by request order, never by theorem name.
+            draft = {
+                "schema": 1, "title": "Tychonoff 证明：保留原文",
+                "leanSource": "", "declarations": [], "steps": [],
+                "unresolved": [{"sourceNodeId": node_id,
+                                "reason": "这段依赖尚未展开的拓扑论证，当前不能据此生成可验证 Lean 项。"}
+                               for node_id in cited],
+            }
+        else:
+            code = LEAN_BAD if request_number == 2 else LEAN_OK
+            draft = {
+                "schema": 1,
+                "title": "命题恒等蕴含",
+                "leanSource": code,
+                "declarations": [{"name": "identity_implication", "sourceNodeIds": cited}],
+                "steps": [{
+                    "id": "implication",
+                    "sourceNodeIds": cited,
+                    "role": "proof",
+                    "mathematicalExplanation": "任取命题 P；在假设 P 下，直接取该假设即可得到 P。",
+                    "leanExcerpt": code,
+                }],
+                "unresolved": [],
+            }
+        body = json.dumps({"choices": [{"message": {"content": json.dumps(draft, ensure_ascii=False)}}]},
+                          ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        return
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+provider = ThreadingHTTPServer(("127.0.0.1", 0), ProviderHandler)
+threading.Thread(target=provider.serve_forever, daemon=True).start()
+app_port = free_port()
+app_env = os.environ.copy()
+app_env.update({
+    "LEANDUET_AI_URL": f"http://127.0.0.1:{provider.server_port}/v1/chat/completions",
+    "LEANDUET_AI_MODEL": "browser-fixture",
+    "LEANDUET_AI_KEY": "",
+})
+with tempfile.TemporaryFile(mode="w+t") as server_log:
+    process = subprocess.Popen([sys.executable, str(ROOT / "server.py"), "--port", str(app_port)],
+                               cwd=ROOT, env=app_env, stdout=server_log, stderr=server_log)
+    try:
+        url = f"http://127.0.0.1:{app_port}/"
+        for _ in range(100):
+            if process.poll() is not None:
+                server_log.seek(0)
+                raise RuntimeError("LeanDuet server exited: " + server_log.read())
+            try:
+                with urllib.request.urlopen(url, timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("LeanDuet server did not start.")
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("LEANDUET_CHROMIUM_PATH"))
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            errors = []
+            console_errors = []
+            failed_requests = []
+            page.on("pageerror", lambda error: errors.append({"message": str(error), "stack": error.stack}))
+            page.on("console", lambda message: console_errors.append({"text": message.text, "location": message.location}) if message.type == "error" else None)
+            page.on("requestfailed", lambda request: failed_requests.append({"url": request.url, "failure": request.failure}))
+            page.on("dialog", lambda dialog: dialog.accept())
+            page.goto(url)
+            assert not errors, (f"Page errors before interaction: {errors}; "
+                                f"console_errors={console_errors}; failed_requests={failed_requests}")
+            page.locator('[data-view="document"]').click()
+            math_view = page.locator("#mathDocumentView")
+            view_state = math_view.evaluate("el => ({hidden: el.hidden, display: getComputedStyle(el).display})")
+            tab_state = page.locator('[data-view="document"]').get_attribute("aria-pressed")
+            if not page.locator("#mathDocument").is_visible():
+                raise AssertionError(
+                    f"Document tab did not reveal the Markdown editor; view={view_state}, "
+                    f"aria-pressed={tab_state}, page_errors={errors}, console_errors={console_errors}, "
+                    f"failed_requests={failed_requests}"
+                )
+            assert not errors, (f"Page errors opening document view: {errors}; "
+                                f"console_errors={console_errors}; failed_requests={failed_requests}")
+            expect(page.locator("#mathDocument")).to_be_visible()
+            page.locator("#newDoc").click()
+            page.locator("#mathDocument").fill(DOCUMENT)
+            formalize = page.locator("#formalizeMathDocument")
+            expect(formalize).to_be_visible()
+            formalize.click()
+            expect(page.locator("#mathFormalizationStatus")).to_contain_text("Lean 尚未运行", timeout=30000)
+            original_lean = page.locator("#lean").input_value()
+            expect(page.locator("#lean")).to_have_value(original_lean)
+            expect(page.locator("#mathFormalizationSteps")).to_contain_text("source fidelity not checked")
+            page.locator("#applyMathFormalization").click()
+            expect(page.locator("#verifyState")).to_contain_text("Not checked · AI candidate")
+            expect(page.locator("#lean")).to_have_value(LEAN_OK)
+            page.locator("#check").click()
+            expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=30000)
+            expect(page.locator("#output")).to_contain_text("Transitive axioms")
+            expect(page.locator("#output")).to_contain_text("Transitive axioms: none")
+            expect(page.locator("#output")).not_to_contain_text("LEANDUET_FORMALIZATION_AXIOM_AUDIT")
+            page.locator(".mathFormalizationStep button").first.click()
+            selected_source = page.locator("#mathDocument").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+            assert "证明" in selected_source or "定理" in selected_source, selected_source
+            page.locator(".mathFormalizationStep button").last.click()
+            selected_lean = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+            assert "theorem identity_implication" in selected_lean, selected_lean
+
+            # A hand edit must not be forced through the restricted controlled
+            # parser, even with automatic synchronization enabled. Its old
+            # source-to-code offsets are no longer valid.
+            edited = LEAN_OK.replace("identity_implication", "edited_identity")
+            page.locator("#lean").fill(edited)
+            expect(page.locator("#mathFormalizationStatus")).to_contain_text("右侧 Lean 已人工修改")
+            expect(page.locator("#mathFormalizationSteps").get_by_role("button", name="Lean 候选代码 · 跳转")).to_have_count(0)
+            with page.expect_response("**/api/check", timeout=120000) as edited_check:
+                page.locator("#check").click()
+            checked = edited_check.value.json()
+            assert checked["status"] == "passed", checked
+            assert set(checked["axiomsByDeclaration"]) == {"edited_identity"}, checked
+            expect(page.locator("#verifyState")).to_have_text("Lean passed")
+            expect(page.locator("#lean")).to_have_value(edited)
+
+            previous_lean = page.locator("#lean").input_value()
+            page.locator("#mathDocument").fill(DOCUMENT + "\n\nfail-check")
+            formalize.click()
+            expect(page.locator("#mathFormalizationStatus")).to_contain_text("Lean 尚未运行", timeout=30000)
+            expect(page.locator("#lean")).to_have_value(previous_lean)
+            expect(page.locator("#mathFormalizationCandidate")).to_contain_text("unknownName")
+            assert "fail-check" in page.locator("#mathDocument").input_value()
+            page.locator("#applyMathFormalization").click()
+            expect(page.locator("#lean")).to_have_value(LEAN_BAD)
+            page.locator("#check").click()
+            expect(page.locator("#verifyState")).to_contain_text("failed", timeout=30000)
+            expect(page.locator("#output")).to_contain_text("unknownName")
+            expect(page.locator("#lean")).to_have_value(LEAN_BAD)
+
+            page.locator("#mathDocument").fill(TYCHONOFF_DOCUMENT)
+            lean_before_unresolved = page.locator("#lean").input_value()
+            with page.expect_response(lambda response: response.url.endswith("/api/math-formalize") and
+                                      response.request.method == "POST") as response_info:
+                formalize.click()
+            unresolved_result = response_info.value.json()
+            assert unresolved_result["allSourceSpansAccounted"] is True
+            assert unresolved_result["completeSourceCoverage"] is False
+            assert unresolved_result["steps"] == [] and unresolved_result["declarations"] == []
+            assert unresolved_result["candidateSource"] == "" and unresolved_result["readyToLoad"] is False
+            assert unresolved_result["unresolved"]
+            expect(page.locator("#mathFormalizationStatus")).to_contain_text("无法可靠转换", timeout=30000)
+            expect(page.locator("#mathFormalizationCandidate")).to_contain_text("没有生成可加载的 Lean 代码")
+            expect(page.locator("#mathFormalizationUnresolved .mathFormalizationStep").first).to_be_visible()
+            assert page.locator("#mathFormalizationUnresolved .mathFormalizationStep").count() > 0
+            expect(page.locator("#applyMathFormalization")).to_be_hidden()
+            expect(page.locator("#mathDocument")).to_have_value(TYCHONOFF_DOCUMENT)
+            expect(page.locator("#lean")).to_have_value(lean_before_unresolved)
+            assert not errors, (f"page_errors={errors}; console_errors={console_errors}; "
+                                f"failed_requests={failed_requests}")
+            browser.close()
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+        provider.shutdown()
+        provider.server_close()

@@ -1,42 +1,58 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
-PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open dependency stack is
-#118 → #119 → #120 → #121 → #122 → #123. Merge only after exact-head checks
-pass in dependency order.
+PRs #116 and #117 are merged into `main`; #118 was merged as
+`9c2a71fcefb5d11e90344f827622ed22d92699b5` after all exact-head checks passed.
+The remaining dependency stack is #119 → #120 → #121 → #122 → #123. Merge only
+after exact-head checks pass in dependency order.
 
-- #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests `46386554634`,
-  Mathlib `46386554794`, and pinned RH extraction `46386554671` passed.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
-  Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
-  progress.
-- #120 current head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: exact-head
-  Tests `46423494381`, Mathlib `46423493979`, and pinned RH extraction
-  `46423494151` are running. It fixes the extracted-have outline and changes
-  the browser selector to the actual “Establish local binding localQ” node.
-- #121 current head `ac6dd95d7d8b3479a1776cbce723ffcb76c84aee` is restacked on
-  #120. Exact-head CI has not appeared yet. Local #121 tree: 388 Node and 47
-  Python tests passed; browser smoke compilation passed.
-- #122 previous head `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Mathlib
-  `46421601062` passed; Tests `46421601925` and pinned RH extraction
-  `46421600859` belong to the old stack. This branch is now being restacked on
-  #121 `ac6dd95`.
-- #123 previous head `b97222ef873973f6e6fadde49ee378eddbb177ba` includes the
-  complete verified 121,166-byte app.mjs blob
-  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Tests `46423054211` and pinned
-  RH extraction `46423054255` are on the prior #120 selector and must be
-  rerun after #122 is updated.
+  Mathlib `46408603501` passed; its base has been retargeted to `main` after
+  #118 merged. Pinned RH extraction `46408603502` was cancelled before
+  proof-term extraction; attempt 2 is rebuilding the dependency cache.
+- #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
+  `46423494381` and pinned RH extraction `46423494151` are in progress;
+  Mathlib `46423493979` passed. The browser regression now selects the actual
+  proposition-valued local binding node after verifying the outline behavior.
+- #121 head `ac6dd95d7d8b3479a1776cbce723ffcb76c84aee`: Tests
+  `46423759461` is in progress on the new restack; local checks passed 388 Node
+  and 47 Python tests.
+- #122 head `ab33964380aa76babb7d43c3b8ec3ce2325fc4d9`: Tests
+-  `46423956453` and pinned RH extraction `46423956459` are in progress;
+  Mathlib `46423956434` passed. Local checks passed 388 Node and 56 Python
+  tests.
+- #123 source follow-up `919b5d0ecacd358274ade780834a01913beb115d` updates the
+  independent Tychonoff prose and checkpoint on top of prior head
+  `d49c158bdaa0c32b82decc530786ca7a6d808118`. Its exact-head Tests
+  `46425564875`, RH extraction `46425564885`, and Alexander Lean proof
+  `46425564893` were started; Alexander proof passed. A metadata-only
+  checkpoint commit follows that source commit and has triggered another
+  exact-head CI cycle, so query the current branch head before merging. The
+  source follow-up contains the complete verified 121,166-byte web/app.mjs blob
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Earlier tests
+  `46423054211` and `46423054255` used a superseded browser assertion; runs
+  `46424193392` and `46424193432` on the parent head are superseded too.
 
-The local #122 tree has 388 passing Node tests and 56 passing Python tests.
-The prior complete #123 integration tree has 389 passing Node and 70 Python
-tests, all web-module syntax checks, Python compilation, and `git diff --check`.
+The published #123 integration source passed 389 Node tests and 70 Python
+tests, Python compilation, all web-module syntax checks, and `git diff --check`.
 Local Lean/Lake and Chromium are unavailable. No AI provider is configured,
-so no reviewed RH Chinese narrative or successful Chinese-to-Lean Tychonoff
-conversion exists. The Tychonoff browser fixture checks honest no-candidate
-handling with independently written prose, not Zhang Dexue's textbook text.
+so no actual RH narrative has been generated and reviewed for fidelity. The
+Tychonoff browser fixture still checks honest no-candidate handling using
+independently written prose; it neither formalizes Zhang Dexue's text nor
+claims successful Chinese-to-Lean translation. The prose sample now states
+the empty-index case separately and derives factor nonemptiness from the
+assumed absence of a finite subcover before using the empty finite intersection
+in the FIP argument. Source coverage, proof-term
+extraction, Lean checking, and prose fidelity remain separate results.
 
-Next: publish and validate the #122 restack, then refresh #123. Keep proof
-extraction, Lean checking, and prose fidelity as separate acceptance results.
+The current #123 exact-head Tests and RH extraction are from the checkpoint
+refresh immediately before this record; any checkpoint-only commit on the PR
+branch starts a fresh exact-head run. Always query CI by the live head SHA
+before merging. Local test results apply to the source tree and are unchanged
+by checkpoint-only commits.
+
+Next: finish #119 attempt 2 and exact-head CI from #120 onward in dependency
+order, review and merge only fully validated heads, then continue both
+real-use scenarios.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.
@@ -493,3 +509,99 @@ See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
   cold evaluation. Preserve conservative identity matching and require
   incremental/cold structural equality before claiming a latency gain. Issue
   #2 still needs independent human review for proof-narrative fidelity.
+
+## LeanDuet two-way conversion recovery (2026-12-01)
+
+The recovery was performed from GitHub branches, not a prior Work session.
+PRs #119–#123 remain open drafts; no PR was merged because the required exact
+head checks have not all completed. Their dependency refs now match the latest
+remote heads:
+
+- #119 `c94eb0042bc201d514116e194a28fad61c58918c` targets `main` at
+  `9c2a71fcefb5d11e90344f827622ed22d92699b5`.
+- #120 `ff6ee997c18e84a3ea83c2d2d1323a226733206e` targets #119 at `c94eb00`.
+- #121 `7c54fa547d2a2dd3a4e854b7f00d8e27868339ce` targets #120 at `ff6ee99`.
+- #122 `7ed8f679087afb656df4d1402efb1199eb64ae5c` targets #121 at `7c54fa5`.
+- #123 `36f5f0feb7d38eda1909fe1795e0d64ac633889a` targets #122 at `7ed8f67`.
+
+All five GitHub PR records currently report `mergeable: true`. At this
+checkpoint, #119 Tests and pinned RH reading are in progress; #120 Tests,
+pinned RH reading and Mathlib integration are in progress; #121 Tests are in
+progress; #122 Tests, pinned RH reading and Mathlib integration are in
+progress; #123 Tests, pinned RH reading and the Alexander-route Tychonoff job
+are in progress. The #119 Mathlib integration passed, as did the #123
+Alexander-route job on the previous head. Integrated local validation on the
+same source tree before the final ref-only restack passed 389 Node tests, 71
+Python tests, Python byte-compilation, and `git diff --check`. PR #123's Lean
+topology job passed on its previous head.
+
+The source-trace adapter now marks both InfoTree traversal helpers `meta` for
+Lean 4.37 and inserts its command before an attached Lean doc comment. The
+regression fixture includes that doc comment; an isolated Lean 4.37 Lake
+project produced source-mapped observations. The discourse browser selector
+now clicks the candidate row rather than its nested jump button. A local
+typed replacement reproduction for intuitionistic contradiction compiles.
+
+Browser inspection of the deployed static editor confirmed direct Chinese and
+LaTeX editing and live formula rendering/editing. It did not exercise the
+unpublished PR stack, project-backed Lean verification, or successful prose
+formalization. The current environment has no `LEANDUET_AI_URL`, model, or key;
+therefore no real RH Chinese narrative or unrestricted Tychonoff conversion
+was generated. The Tychonoff browser fixture deliberately exercises an
+explicit no-candidate result. No claim of successful free-prose conversion is
+made. Playwright Chromium could not be installed from its CDN in this
+environment (HTTP 403), so final branch browser acceptance remains pending.
+
+Next: wait once for the current exact-head runs, repair only concrete failures,
+then merge in dependency order only if all required checks pass. To complete
+the two real conversion scenarios, first make an OpenAI-compatible provider
+available through the documented server environment settings; then generate
+and manually review source-linked prose and a Tychonoff candidate, check each
+candidate with Lean, and repeat browser acceptance on the resulting exact
+head. If CI remains in progress, leave this branch chain intact and record the
+check state rather than polling indefinitely.
+
+## CI repair follow-up (2026-12-01)
+
+Two failures on the previous exact heads were reproduced from GitHub Actions logs
+and fixed in the current branch trees:
+
+- The RH InfoTree trace adapter marked `traceTacticJson` and
+  `collectTacticTrace` as `meta`, but omitted their called helper
+  `referencesFromAssignedGoals`. The Lean 4.37 re-elaboration then failed and
+  the trace command appeared unimplemented. The toolchain-specific adapter and
+  unit assertions now include that helper.
+- The imported-project browser test expected one source-to-proof candidate even
+  when the re-elaborated local-context index differed from the imported proof
+  tree. Navigation now uses an exact binding match when available; if indices
+  differ, a name-based candidate is shown only for a referenced local name,
+  and repeated/shadowed names remain ambiguous. Unit tests cover both cases.
+
+A transient malformed upload of `semantic.py` and an over-broad copy of later
+narrative tests into #119 were caught by CI. The source file was re-published as
+UTF-8 and each PR tree was rebuilt from that stage's prior branch content, so
+#119 no longer carries #122's server tests. The current remote files decode as
+UTF-8; all branches remain mergeable.
+
+Current dependency heads and checks at this checkpoint:
+
+- #119 `33ffc399d4d09e8b5b4b6e23f6d7902b6836d21a`: Tests
+  `142401684391`, pinned RH extraction `142401684497`, and Mathlib
+  `142401684369` are in progress.
+- #120 `c010b861954002725858436a546974987abdc796`: Tests
+  `142401750348`, pinned RH extraction `142401750358`, and Mathlib
+  `142401750179` are in progress.
+- #121 `5b91d4adf7804e74032a6bcb8610f60a760a26b6`: Tests
+  `142401800817` are in progress.
+- #122 `21b011e7c0ba7ecf926ecda4090af659f0ebb8ce`: Tests
+  `142401953185`, pinned RH extraction `142401854059`, and Mathlib
+  `142401854102` are in progress.
+- #123 `b96c6cee6293386faeccb6ca7afbb58b57e0d2cb`: Tests
+  `142402021466` and pinned RH extraction `142401920780` are in progress;
+  the independent Alexander-route Tychonoff check `142401925029` passed.
+
+The local integrated tree passes 391 Node tests, 71 Python tests, Python
+byte-compilation, and `git diff --check`. These local results do not replace
+the pending exact-head CI. Do not merge while any required exact-head check is
+pending or failed. Next, inspect the current runs once; repair only a concrete
+new failure, then merge in dependency order if all exact-head checks pass.

@@ -13,6 +13,24 @@ test('Markdown and LaTeX document parser preserves the complete source and block
  assert.equal(doc.blocks[3].items.length,2);
 });
 
+test('inline display math at the start of a line is not dropped',()=>{
+ const source='$$P \\to Q$$\n\n\\[R\\]\n\nText.';
+ const doc=parseMathDocument(source);
+ assert.equal(doc.blocks[0].text,'$$P \\to Q$$');
+ assert.equal(doc.blocks[1].text,'\\[R\\]');
+ assert.equal(doc.blocks[2].text,'Text.');
+});
+test('multiline display blocks retain their exact original delimiters and indentation',()=>{
+ const source='  \\[\nP \\to Q\n  \\]  ';
+ const block=parseMathDocument(source).blocks[0];
+ assert.equal(block.kind,'display-math');
+ assert.equal(block.open+block.text+block.close,source);
+ assert.equal(block.open+'R'+block.close,'  \\[\nR\n  \\]  ');
+});
+test('an unclosed display delimiter remains visible as prose',()=>{
+ const source='\\[\nP \\to Q';
+ assert.equal(parseMathDocument(source).blocks[0].text,source);
+});
 test('Markdown parser keeps unsupported TeX as source instead of rejecting the document',()=>{
  const source='Let $\\mathcal{F}$ be a filter and $X_i$ a family.\n';
  const doc=parseMathDocument(source);
@@ -38,7 +56,7 @@ test('presentation parser renders common topology notation without changing its 
 
 test('workspace round trip retains the authored math document independently of Lean drafts',()=>{
  const lean=EXAMPLES[0].source,prose=renderProse(parseLean(lean));
- const math='# A draft\n\n**Proof.** $P \\to Q$.\n';
+ const math='# A draft\n\n**Proof.** $$P \\to Q$$.\n';
  const data=snapshot({lean,prose},{lean,prose},'notes','draft',undefined,undefined,math);
  assert.equal(restore(JSON.parse(JSON.stringify(data))).mathDocument,math);
  assert.equal(restore({format:'leanduet-workspace',version:1,name:'old',base:{lean,prose},drafts:{lean,prose},notes:''}).mathDocument,undefined);

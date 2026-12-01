@@ -36,6 +36,7 @@ jobs:
           printf 'import Lean\n' > "$RUNNER_TEMP/LeanDuetAdapter.lean"
           cat lean/Extract.lean lean/InfoTreeTrace.lean tests/ir_decoder_cases.lean >> "$RUNNER_TEMP/LeanDuetAdapter.lean"
           lean "$RUNNER_TEMP/LeanDuetAdapter.lean"
+      - run: python tests/fidelity_integration.py
       - run: python tests/semantic_integration.py
       - run: python tests/search_integration.py
       - run: python tests/lsp_integration.py
@@ -52,6 +53,7 @@ jobs:
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
+      - run: python tests/math_authoring_browser.py
       - uses: actions/checkout@v4
         with:
           repository: leanprover-community/riemann-hypothesis

@@ -12,8 +12,8 @@ function replaceStep(source,id,fragment){
   return next;
 }
 
-function snapshot(base,drafts,notes,name,exploration,wording,mathDocument){
-  return {format:"leanduet-workspace",version:1,name,base:{lean:base.lean,prose:base.prose},drafts:{lean:drafts.lean,prose:drafts.prose},notes,...(exploration===undefined?{}:{exploration:validateExploration(exploration)}),...(wording===undefined?{}:{wording:validateWording(wording)}),...(mathDocument===undefined?{}:{mathDocument})};
+function snapshot(base,drafts,notes,name,exploration,wording,mathDocument,independentLean=false){
+  return {format:"leanduet-workspace",version:1,name,base:{lean:base.lean,prose:base.prose},drafts:{lean:drafts.lean,prose:drafts.prose},notes,...(exploration===undefined?{}:{exploration:validateExploration(exploration)}),...(wording===undefined?{}:{wording:validateWording(wording)}),...(mathDocument===undefined?{}:{mathDocument}),...(independentLean===true?{independentLean:true}:{})};
 }
 
 function restore(data){
@@ -22,6 +22,7 @@ function restore(data){
   const ir=parseLean(data.base.lean);
   if(renderProse(ir)!==data.base.prose)throw Error("Workspace base representations do not match.");
   if(data.mathDocument!==undefined&&(typeof data.mathDocument!=="string"||data.mathDocument.length>262144))throw Error("Invalid or oversized mathematical document.");
+  if(data.independentLean!==undefined&&typeof data.independentLean!=="boolean")throw Error("Invalid independent Lean editing mode.");
   return {...data,ir,exploration:validateExploration(data.exploration),wording:validateWording(data.wording)};
 }
 
