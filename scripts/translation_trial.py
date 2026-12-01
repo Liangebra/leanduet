@@ -4,6 +4,7 @@ Generation never executes returned Lean. Verification is a separate command
 after review; this tool is not a sandbox. Results stay on the local machine.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -58,19 +59,65 @@ def trial_base(kind, provider):
             }}
 
 
+def capture_provider(report):
+    def record(raw):
+        # Capture the exact bounded HTTP response, including malformed JSON.
+        # This is local trial data, never added to a browser API response.
+        report["providerResponse"] = {
+            "encoding": "base64",
+            "data": base64.b64encode(raw).decode("ascii"),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "limitExceeded": len(raw) > 512 * 1024,
+        }
+    return record
+
+
+def revision_info(project):
+    root = project or ROOT
+    info = {"environment": server._formalization_environment(project), "gitCommit": None,
+            "trackedChanges": None, "manifestSha256": None}
+    try:
+        info["gitCommit"] = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL, timeout=10
+        ).strip()
+        info["trackedChanges"] = bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=root, text=True,
+            stderr=subprocess.DEVNULL, timeout=10
+        ).strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        manifest = root / "lake-manifest.json"
+        with manifest.open("rb") as handle:
+            raw = handle.read(512 * 1024 + 1)
+        if len(raw) <= 512 * 1024:
+            info["manifestSha256"] = hashlib.sha256(raw).hexdigest()
+    except OSError:
+        pass
+    return info
+
+
 def author_trial(document, project, output):
     provider = provider_info()
     # Decode bytes explicitly: do not normalize CRLF before computing offsets.
     source = document.read_bytes().decode("utf-8")
     analysis = discourse(source)
-    started = time.monotonic()
-    result = server.ai_formalize_math_document(source, analysis, project)
-    candidate = result["candidateSource"]
     report = {**trial_base("prose-to-lean", provider), "source": source,
-              "sourceSha256": digest(source), "candidateSha256": digest(candidate),
-              "project": str(project) if project else None,
-              "generationSeconds": round(time.monotonic() - started, 3),
-              "result": result}
+              "sourceSha256": digest(source), "project": str(project) if project else None,
+              "environment": revision_info(project)}
+    started = time.monotonic()
+    try:
+        result = server.ai_formalize_math_document(source, analysis, project,
+                                                     capture_response=capture_provider(report))
+        report.update({"candidateSha256": digest(result["candidateSource"]), "result": result,
+                       "generationStatus": "returned"})
+    except Exception as exc:
+        report.update({"generationStatus": "failed", "errorType": type(exc).__name__})
+        # Do not record arbitrary exception text which may contain credentials.
+        report["generationSeconds"] = round(time.monotonic() - started, 3)
+        write_new(output, report)
+        raise
+    report["generationSeconds"] = round(time.monotonic() - started, 3)
     write_new(output, report)
     return report
 
@@ -82,12 +129,18 @@ def reading_trial(project, path, declaration, output):
     started = time.monotonic()
     context = semantic.project_narrative_context(project, path, declaration, source_hash)
     extraction_seconds = time.monotonic() - started
-    started = time.monotonic()
-    result = server.ai_project_narrative(context)
     report = {**trial_base("lean-to-prose", provider), "context": context,
-              "extractionSeconds": round(extraction_seconds, 3),
-              "generationSeconds": round(time.monotonic() - started, 3),
-              "result": result}
+              "environment": revision_info(project), "extractionSeconds": round(extraction_seconds, 3)}
+    started = time.monotonic()
+    try:
+        result = server.ai_project_narrative(context, capture_response=capture_provider(report))
+        report.update({"result": result, "generationStatus": "returned"})
+    except Exception as exc:
+        report.update({"generationStatus": "failed", "errorType": type(exc).__name__})
+        report["generationSeconds"] = round(time.monotonic() - started, 3)
+        write_new(output, report)
+        raise
+    report["generationSeconds"] = round(time.monotonic() - started, 3)
     write_new(output, report)
     return report
 
@@ -96,6 +149,8 @@ def verify_trial(report_path, output, project):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if report.get("schema") != 1 or report.get("kind") != "prose-to-lean":
         raise ValueError("Expected an original prose-to-Lean trial report.")
+    if report.get("generationStatus") == "failed":
+        raise ValueError("A failed generation report has no candidate to verify.")
     result = report["result"]
     candidate = result["candidateSource"]
     if digest(report["source"]) != report["sourceSha256"] or digest(candidate) != report["candidateSha256"]:
@@ -105,11 +160,14 @@ def verify_trial(report_path, output, project):
     names = semantic._project_declaration_names(candidate)
     if names != [item["name"] for item in result["declarations"]]:
         raise ValueError("The current candidate declaration list disagrees with its original audit list.")
+    environment = revision_info(project)
+    if report.get("environment") is not None and report["environment"] != environment:
+        raise ValueError("The recorded Lean environment changed; start a new trial rather than mixing results.")
     started = time.monotonic()
     verification = server.check_source_with_axioms(candidate, names, project)
     checked = {"schema": 1, "kind": "lean-verification",
                "sourceSha256": report["sourceSha256"], "candidateSha256": report["candidateSha256"],
-               "project": str(project) if project else None,
+               "project": str(project) if project else None, "environment": environment,
                "verificationSeconds": round(time.monotonic() - started, 3),
                "verification": verification, "fidelityStatus": "unreviewed",
                "manualReview": report["manualReview"]}

@@ -48,7 +48,12 @@ python scripts/translation_trial.py verify tychonoff-draft.json \
 Generation and verification write different reports. The verifier checks the
 source and candidate digests and declaration names; it does not repair the
 candidate or silently substitute a known proof. A provider's failure to
-produce a candidate is a valid experimental outcome.
+produce a candidate is a valid experimental outcome. Reports retain the bounded
+raw provider response in base64, including malformed JSON, and record the
+configured environment, available Git revision, tracked-change flag and manifest
+hash. Verification refuses a changed recorded environment. A failed provider
+request is saved as a failed trial (without arbitrary exception text). A dirty or
+non-Git project is not a fully reproducible environment; use a clean checkout.
 
 ## Acceptance before claiming the two user scenarios are supported
 

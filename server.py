@@ -91,7 +91,12 @@ def ai_request(source, prose, mode):
         headers['Authorization']='Bearer '+os.environ['LEANDUET_AI_KEY']
     req=urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers=headers)
     with urllib.request.urlopen(req,timeout=60) as response:
-        result=json.loads(response.read(512*1024))
+        raw=response.read(512*1024+1)
+    if capture_response is not None:
+        capture_response(raw)
+    if len(raw)>512*1024:
+        raise ValueError('AI narrative response exceeds the size limit.')
+    result=json.loads(raw)
     value=result['choices'][0]['message']['content'].strip()
     if not value or len(value.encode())>MAX_BODY: raise ValueError('Empty or oversized response.')
     if mode=='interpretations':
@@ -102,7 +107,7 @@ def ai_request(source, prose, mode):
         return {'lines':lines,'verified':False}
     return {'source':value+'\n'} if mode=='propose' else {'narrative':value}
 
-def ai_project_narrative(context):
+def ai_project_narrative(context, *, capture_response=None):
     """Ask the configured provider for a cited draft over Lean-produced evidence."""
     endpoint,model = os.getenv('LEANDUET_AI_URL'),os.getenv('LEANDUET_AI_MODEL')
     if not endpoint or not model:
@@ -428,7 +433,7 @@ def _formalization_environment(project):
     return result
 
 
-def ai_formalize_math_document(source, discourse, project=None):
+def ai_formalize_math_document(source, discourse, project=None, *, capture_response=None):
     """Generate a source-linked, unverified Lean candidate without running Lean."""
     endpoint, model = os.getenv('LEANDUET_AI_URL'), os.getenv('LEANDUET_AI_MODEL')
     if not endpoint or not model:
@@ -459,8 +464,13 @@ def ai_formalize_math_document(source, discourse, project=None):
         headers['Authorization'] = 'Bearer ' + os.environ['LEANDUET_AI_KEY']
     request = urllib.request.Request(endpoint, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'), headers=headers)
     with urllib.request.urlopen(request, timeout=90) as response:
-        provider_result = json.loads(response.read(512 * 1024))
+        raw = response.read(512 * 1024 + 1)
+    if capture_response is not None:
+        capture_response(raw)
+    if len(raw) > 512 * 1024:
+        raise ValueError('AI formalization response exceeds the size limit.')
     try:
+        provider_result = json.loads(raw)
         draft = json.loads(provider_result['choices'][0]['message']['content'])
     except (KeyError, TypeError, IndexError, json.JSONDecodeError) as exc:
         raise ValueError('AI did not return the required source-linked formalization JSON.') from exc

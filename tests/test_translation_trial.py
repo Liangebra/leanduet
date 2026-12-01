@@ -1,4 +1,5 @@
 """Trial reporting keeps provider output and Lean verification separate."""
+import base64
 import json
 from pathlib import Path
 import tempfile
@@ -32,6 +33,29 @@ class TranslationTrialTests(unittest.TestCase):
                 checked = trial.verify_trial(output, root / "verification.json", None)
             check.assert_called_once_with(candidate, ["example_id"], None)
             self.assertEqual(checked["fidelityStatus"], "unreviewed")
+
+    def test_invalid_provider_response_is_preserved_without_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "proof.md"
+            source.write_text("证明。", encoding="utf-8")
+            output = root / "failed.json"
+            raw = b"{not valid JSON}"
+            def fail(*args, capture_response=None, **kwargs):
+                capture_response(raw)
+                raise ValueError("malformed result")
+            with patch.object(trial, "provider_info", return_value={"model": "fixture"}), \
+                 patch.object(trial, "discourse", return_value={}), \
+                 patch.object(trial.server, "ai_formalize_math_document", side_effect=fail), \
+                 patch.object(trial.server, "check_source_with_axioms") as check:
+                with self.assertRaises(ValueError):
+                    trial.author_trial(source, None, output)
+            check.assert_not_called()
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["generationStatus"], "failed")
+            self.assertEqual(base64.b64decode(report["providerResponse"]["data"]), raw)
+            self.assertEqual(report["fidelityStatus"], "unreviewed")
+            self.assertNotIn("candidateSha256", report)
 
     def test_changed_candidate_is_not_accepted_as_original_trial(self):
         with tempfile.TemporaryDirectory() as directory:
