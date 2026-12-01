@@ -810,12 +810,18 @@ def Derivation.route {n : Nat} {Γ : List (Formula n)} {p : Formula n} :
 
 example (p : Formula 0) :
     (HypSlot.here : HypSlot [p, p] p).position ≠
-    (HypSlot.there HypSlot.here : HypSlot [p, p] p).position := by decide
+    (HypSlot.there HypSlot.here : HypSlot [p, p] p).position := by
+  change (0 : Nat) ≠ 1
+  decide
 
 example (p : Formula 0) :
     (Derivation.andLeft (Derivation.hyp HypSlot.here) :
       Derivation [Formula.and p p] p).route ≠
     (Derivation.andRight (Derivation.hyp HypSlot.here) :
-      Derivation [Formula.and p p] p).route := by decide
+      Derivation [Formula.and p p] p).route := by
+  intro h
+  have headEq := congrArg List.head? h
+  change some "And.left" = some "And.right" at headEq
+  exact (by decide : some "And.left" ≠ some "And.right") headEq
 
 end LeanDuet.ScopedSemantics
