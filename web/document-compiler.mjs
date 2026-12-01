@@ -87,13 +87,22 @@ export function compileMathDocument(source){
   const name='duet_document_theorem';
   const statement='theorem '+name+' ('+variables.join(' ')+' : Prop) '+assumptions.map(h=>'('+h.name+' : '+h.lean+')').join(' ')+' : '+goal.lean+' := ';
   const candidate=statement+compiled.term+'\n';
-  const boundary=found[0].lastIndexOf('证明');
-  const statementNodes=nodes.filter(n=>n.kind!=='heading'&&n.sourceRange.start<boundary);
-  const proofNodes=nodes.filter(n=>n.kind!=='heading'&&!statementNodes.includes(n));
-  if(!statementNodes.length||!proofNodes.length)throw Error('原文陈述与证明边界未能可靠分离。');
+  // The accepted grammar consumes the whole document. Use its own exact
+  // statement/proof boundary, not the independent heuristic discourse index
+  // (Markdown may group both parts into one paragraph).
+  const marker=found[0].lastIndexOf('证明');
+  const boundary=found[0].slice(marker-2,marker)==='**'?marker-2:marker;
+  const span=(start,end,label)=>{
+    while(start<end&&/\s/u.test(source[start]))start++;
+    while(end>start&&/\s/u.test(source[end-1]))end--;
+    if(start>=end)throw Error('原文陈述与证明边界未能可靠分离。');
+    return {id:'source:'+start+':'+end,kind:'prose',label,text:source.slice(start,end),sourceRange:{start,end}};
+  };
+  const statementNodes=[span(0,boundary,'定理陈述')];
+  const proofNodes=[span(boundary,source.length,'证明')];
   const linked=(id,role,group,excerpt,start)=>({id,role,sourceNodeIds:group.map(n=>n.id),leanExcerpt:excerpt,
    leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:role==='statement'?'由显式对象、假设和目标构成定理类型。':'由已有作用域证明图及其确定性渲染生成；此映射仅到证明块。'});
-  return {...base,candidateSource:candidate,steps:[linked('statement','statement',statementNodes,statement,0),
+  return {...base,sourceNodes:[...statementNodes,...proofNodes],candidateSource:candidate,steps:[linked('statement','statement',statementNodes,statement,0),
    linked('proof','proof',proofNodes,compiled.term,utf8(statement))],
    declarations:[{name,sourceNodeIds:[...statementNodes,...proofNodes].map(n=>n.id)}],
    semanticGraph:compiled.graph,readyToLoad:true,completeSourceCoverage:true,
