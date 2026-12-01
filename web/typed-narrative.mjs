@@ -1,4 +1,5 @@
 import {phrase,rulePhrase} from './languages.mjs';
+import {citationFromOccurrence} from './shared-rule-citation.mjs';
 export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='detail'}={}){
   const result=[],labels=new Map();let serial=0;
   const argument=style==='argument';
@@ -54,7 +55,7 @@ export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='d
       })):[];
       const stepLabel=argument?'('+String(++serial)+')':null;
       if(stepLabel)labels.set(n,stepLabel);
-      add(n,n.kind,phrase+say('obtain'),n.type,d,{foldable,folded,hiddenCount,premises,stepLabel});
+      add(n,n.kind,phrase+say('obtain'),n.type,d,{foldable,folded,hiddenCount,premises,stepLabel,reversibleCitation:folded?null:citationFromOccurrence(n,lang)});
     }else if(n.kind==='hypothesis'||n.kind==='reference'){
       add(n,n.kind,say('use',n.reference||n.term),n.type,d);
     }else{

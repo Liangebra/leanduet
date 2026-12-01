@@ -1,6 +1,7 @@
 // A small relational semantic parser: explicit premise identities and a
 // goal constrain inference schemas. This is a candidate generator, not Lean.
 import {compileFormula} from './math-formula.mjs';
+import {matchInferenceSchema} from './inference-schemas.mjs';
 const simple=/^[A-Za-z_][A-Za-z0-9_']{0,63}$/;
 const binary=(a,op)=>a?.kind==='binary'&&a.op===op;
 const equal=(a,b)=>!!a&&!!b&&JSON.stringify(a)===JSON.stringify(b);
@@ -65,11 +66,10 @@ export function contextCandidates(goal,names,facts){
  if(entries.length===1){
   const {name,type:t}=entries[0];
   if(equal(t,target))add('exact premise',name,[]);
-  if(binary(t,'∧')){
-   if(equal(t.left,target))add('left conjunction elimination','And.left',[name]);
-   if(equal(t.right,target))add('right conjunction elimination','And.right',[name]);
+  for(const rule of ['And.left','And.right','Eq.symm']){
+   const matched=matchInferenceSchema(rule,[t],target);
+   if(matched)add(matched.label,matched.rule,[name]);
   }
-  if(binary(t,'=')&&binary(target,'=')&&equal(t.left,target.right)&&equal(t.right,target.left))add('equality symmetry','Eq.symm',[name]);
   if(equal(t,parse('False')))add('false elimination','False.elim',[name]);
  }
  if(entries.length===2){
@@ -86,8 +86,11 @@ export function contextCandidates(goal,names,facts){
     if(equal(a.type.left,b.type)&&equal(a.type.right,target))add('equivalence forward','Iff.mp',[''+a.name,b.name]);
     if(equal(a.type.right,b.type)&&equal(a.type.left,target))add('equivalence backward','Iff.mpr',[a.name,b.name]);
    }
-   if(binary(target,'∧')&&equal(a.type,target.left)&&equal(b.type,target.right))add('conjunction introduction','And.intro',[a.name,b.name]);
-   for(const [op,rule] of [['=','Eq.trans'],['≤','le_trans'],['<','lt_trans']]){
+   for(const rule of ['And.intro','Eq.trans']){
+    const matched=matchInferenceSchema(rule,[a.type,b.type],target);
+    if(matched)add(matched.label,matched.rule,[a.name,b.name]);
+   }
+   for(const [op,rule] of [['≤','le_trans'],['<','lt_trans']]){
     if(binary(a.type,op)&&binary(b.type,op)&&binary(target,op)&&equal(a.type.right,b.type.left)&&equal(a.type.left,target.left)&&equal(b.type.right,target.right))add('transitivity '+op,rule,[a.name,b.name]);
    }
   }

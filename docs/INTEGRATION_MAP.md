@@ -54,3 +54,21 @@ evidence of fluent Chinese output.
 
 Do not mark a previously completed task incomplete simply because a broader
 research problem remains. New contributions extend those foundations.
+
+## Initial shared rule family
+
+The five community Urdu declaration entries supply a useful multilingual
+regression fragment. `inference-schemas.mjs` declares the scoped surface
+patterns for equality symmetry/transitivity and conjunction introduction/
+elimination. The existing contextual candidate engine uses these patterns;
+`shared-rule-citation.mjs` uses the same matcher in both concrete directions
+and accepts only reviewed aliases with ordered premise identities. It rejects
+wrong goals/order and does not merge distinct equal-typed proofs. Lean checks
+actual generated candidates in CI. This is an initial controlled citation
+contract, not the complete typed Core IR, a general grammar, or fluent prose.
+
+The reading adapter additionally recovers reversible citations from supported
+actual Lean application nodes with explicit local-hypothesis arguments and
+matching context indices. It leaves all other occurrences on the existing
+reading path. The integration test begins from native Lean extraction, not
+only synthetic formula trees; the result is a bounded structural round trip.
