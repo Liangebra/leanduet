@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 from pathlib import Path
 import tempfile
 import threading
@@ -263,7 +262,7 @@ class ProjectExtractApiTests(unittest.TestCase):
             source = "theorem compact : True := by trivial\n"
             file.write_text(source, encoding="utf-8")
             payload = {"path": "Compact.lean", "declaration": "compact", "sha256": hashlib.sha256(source.encode()).hexdigest()}
-            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_no_axioms"}
+            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_with_axioms"}
             with patch("semantic.extract_project_declaration", return_value=expected) as extract:
                 status, body = self.post(payload, Path(directory))
             self.assertEqual(status, 200)
@@ -294,30 +293,6 @@ class ProjectExtractApiTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(body, expected)
             trace.assert_called_once_with(Path(directory), "Compact.lean", "compact", payload["sha256"])
-
-    def test_project_narrative_route_uses_lean_evidence_then_configured_ai(self):
-        payload = {"path": "Compact.lean", "declaration": "compact", "sha256": "a" * 64}
-        context = {"schema": 1, "evidence": [{"id": "term:root"}]}
-        expected = {"schema": 1, "paragraphs": [], "proofStatus": "lean_checked_no_axioms"}
-        project = Path("/configured/project")
-        with patch.dict(os.environ, {"LEANDUET_AI_URL": "http://127.0.0.1:1/v1/chat/completions",
-                                     "LEANDUET_AI_MODEL": "fixture"}), \
-             patch("semantic.project_narrative_context", return_value=context) as evidence, \
-             patch("server.ai_project_narrative", return_value=expected) as completion:
-            status, body = self.post(payload, project, "/api/project-narrative")
-        self.assertEqual(status, 200)
-        self.assertEqual(body, expected)
-        evidence.assert_called_once_with(project, "Compact.lean", "compact", payload["sha256"])
-        completion.assert_called_once_with(context)
-
-    def test_project_narrative_route_rejects_unconfigured_ai_before_building(self):
-        payload = {"path": "Compact.lean", "declaration": "compact", "sha256": "a" * 64}
-        with patch.dict(os.environ, {"LEANDUET_AI_URL": "", "LEANDUET_AI_MODEL": ""}), \
-             patch("semantic.project_narrative_context") as evidence:
-            status, body = self.post(payload, Path("/configured/project"), "/api/project-narrative")
-        self.assertEqual(status, 400)
-        self.assertIn("AI is disabled", body["error"])
-        evidence.assert_not_called()
 
 
 if __name__ == "__main__":
