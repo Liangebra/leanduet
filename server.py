@@ -19,6 +19,17 @@ MAX_TRACE_SOURCE = 12 * 1024
 MAX_MATH_DOCUMENT_SOURCE = 32 * 1024
 MAX_MATH_DOCUMENT_NODES = 128
 
+def _translation_timeout():
+    """Allow bounded, slower local inference for explicit research trials."""
+    try:
+        seconds = int(os.getenv("LEANDUET_AI_TIMEOUT_SECONDS", "90"))
+    except ValueError as exc:
+        raise ValueError("LEANDUET_AI_TIMEOUT_SECONDS must be an integer from 10 to 600.") from exc
+    if not 10 <= seconds <= 600:
+        raise ValueError("LEANDUET_AI_TIMEOUT_SECONDS must be an integer from 10 to 600.")
+    return seconds
+
+
 def check_source(source, project=None, timeout_seconds=30):
     if re.search(r'\b(?:sorry|admit|sorryAx)\b', source):
         return {'status':'rejected','output':'Explicit sorry/admit/sorryAx is not allowed.'}
@@ -139,7 +150,7 @@ def ai_project_narrative(context, *, capture_response=None):
     if os.getenv('LEANDUET_AI_KEY'):
         headers['Authorization']='Bearer '+os.environ['LEANDUET_AI_KEY']
     req=urllib.request.Request(endpoint,data=json.dumps(payload,ensure_ascii=False).encode(),headers=headers)
-    with urllib.request.urlopen(req,timeout=90) as response:
+    with urllib.request.urlopen(req,timeout=_translation_timeout()) as response:
         result=json.loads(response.read(512*1024))
     value=result['choices'][0]['message']['content'].strip()
     if not value or len(value.encode('utf-8'))>MAX_BODY:
@@ -464,7 +475,7 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
     if os.getenv('LEANDUET_AI_KEY'):
         headers['Authorization'] = 'Bearer ' + os.environ['LEANDUET_AI_KEY']
     request = urllib.request.Request(endpoint, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'), headers=headers)
-    with urllib.request.urlopen(request, timeout=90) as response:
+    with urllib.request.urlopen(request, timeout=_translation_timeout()) as response:
         raw = response.read(512 * 1024 + 1)
     if capture_response is not None:
         capture_response(raw)
