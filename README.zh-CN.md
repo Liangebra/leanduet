@@ -3,7 +3,7 @@
 <p align="center"><a href="https://github.com/Liangebra/leanduet/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Liangebra/leanduet/ci.yml?branch=main&style=flat-square"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a></p>
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center">面向数学证明的开源工作台。</p>
+<p align="center">面向 Lean 的双向数学语言编译器与证明编辑器。</p>
 <p align="center"><a href="https://liangebra.github.io/leanduet/">在线体验</a> · <a href="docs/RESEARCH.md">研究文档</a> · <a href="https://liangebra.github.io/leanduet/community.html#zh">参与社区</a> · <a href="https://github.com/Liangebra/leanduet/discussions">讨论</a></p>
 
 ---
@@ -32,7 +32,7 @@ python server.py --project /path/to/project
 
 ### 工作台
 
-- 在左侧创建或打开 Markdown + LaTeX 数学文档，可切换源码、源码与预览并排、阅读视图；点击公式可直接修改其 LaTeX 源。可展开“证明结构候选”面板，查看带原文定位的论述线索与公式候选，但它们尚未形式化或经 Lean 验证。无法渲染的公式仍保留原文；自由中文文档尚不会自动转换为 Lean。
+- 在左侧创建或打开 Markdown + LaTeX 数学文档，可切换源码、源码与预览并排、阅读视图；点击公式可直接修改其 LaTeX 源。可展开“证明结构候选”面板，查看带原文定位的论述线索与公式候选，但它们尚未形式化或经 Lean 验证。无法渲染的公式仍保留原文；确定性转译目前限于受控片段；另有可选 AI 候选生成原型，带原文定位但不代表语义忠实度已验证。
 - 打开已有 Lean 项目目录，搜索文件、读取 Lake 元数据、浏览定理与定义并跳转 import。本地后端可按需构建所选模块及其依赖，读取已导入定理的真实 elaborated proof term，并列出传递公理；中文阅读目前是受限的类型驱动叙述，尚未达到教材式证明质量，也没有 tactic 到段落的源码对齐。
 - 并排阅读受支持的数学证明和 Lean 源码，或切换为 Notebook 布局。
 - 查看 elaboration 后的证明项、局部假设及其类型。
@@ -46,6 +46,10 @@ python server.py --project /path/to/project
 - 本地保存，导出 Lean 文件或工作区；数学叙事支持中、英、日三语。
 
 - 在自由探索区书写猜想、反例与未完成的思路，不必遵循形式语法；按需选取公式进入类型检查。
+
+LeanDuet 希望通过共享的类型化数学表示，在传统数学证明语言与 Lean 之间进行双向转译。核心编译机制不依赖大语言模型；AI 仅为可选扩展。目前仅实现有限数学结构的转换，尚不能完整转译任意教材证明。
+
+[整体架构与研究方向](docs/ARCHITECTURE.md) · [核心研究任务](https://github.com/Liangebra/leanduet/issues/127)
 
 ### 为什么做 LeanDuet？
 

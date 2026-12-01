@@ -1,5 +1,7 @@
 # Roadmap
 
+The current target architecture and priority order are in [ARCHITECTURE.md](ARCHITECTURE.md). The milestones below retain earlier research history; they do not supersede the model-independent compiler direction.
+
 ## Stable prototype
 
 - Single-theorem workbench, controlled syntax and source-linked reading.

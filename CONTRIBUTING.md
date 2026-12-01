@@ -6,13 +6,13 @@ A mathematical proof is more than the fact that its conclusion is true. LeanDuet
 
 | Interest | First contribution |
 | --- | --- |
-| Mathematics / teaching | [Supply an aligned proof example](https://github.com/Liangebra/leanduet/issues/2) or a [refactoring counterexample](https://github.com/Liangebra/leanduet/issues/9). |
-| Languages | [Write a community language pack](https://github.com/Liangebra/leanduet/issues/8); see [schema](docs/LANGUAGE_PACKS.md). |
-| Type theory / PL | Discuss [proof preservation](https://github.com/Liangebra/leanduet/issues/7) or [substitution and semantic interpretation](https://github.com/Liangebra/leanduet/issues/10). |
-| Lean metaprogramming | [Native InfoTree and source alignment](https://github.com/Liangebra/leanduet/issues/1). |
+| Mathematics / teaching | [Supply an aligned proof example](https://github.com/Liangebra/leanduet/issues/2) or a [proof abstraction example](https://github.com/Liangebra/leanduet/issues/129). |
+| Languages | [Contribute paired expressions](https://github.com/Liangebra/leanduet/issues/130) or work on the [shared grammar](https://github.com/Liangebra/leanduet/issues/128). |
+| Type theory / PL | Discuss [proof preservation](https://github.com/Liangebra/leanduet/issues/7) or [typed core / proof IR](https://github.com/Liangebra/leanduet/issues/127). |
+| Lean metaprogramming | [Proof abstraction from Lean evidence](https://github.com/Liangebra/leanduet/issues/129); previous InfoTree work: [#1 (completed)](https://github.com/Liangebra/leanduet/issues/1).. |
 | Engineering / usability | [Installation and workflow testing](https://github.com/Liangebra/leanduet/issues/6), [math rendering](https://github.com/Liangebra/leanduet/issues/3). |
 
-Use [GitHub Discussions](https://github.com/Liangebra/leanduet/discussions) for exploratory conversations; use issues for reproducible bugs, focused research questions and actionable work. Read the [research agenda](docs/COMMUNITY.md) before starting a substantial redesign.
+Use [GitHub Discussions](https://github.com/Liangebra/leanduet/discussions) for exploratory conversations; use issues for reproducible bugs, focused research questions and actionable work. Read the [architecture](docs/ARCHITECTURE.md) and [research agenda](docs/COMMUNITY.md) before starting a substantial redesign.
 
 ## A mathematical contribution without code
 
