@@ -770,9 +770,19 @@ def _trace_adapter(*, meta_helpers=False):
     adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
     if meta_helpers:
         replacements = (
+            ("private def mergeTermReferences", "private meta def mergeTermReferences"),
+            ("private partial def expressionDeclarations", "private meta partial def expressionDeclarations"),
+            ("private def referencesFromTerm", "private meta def referencesFromTerm"),
+            ("private partial def collectTermReferences", "private meta partial def collectTermReferences"),
+            ("private def traceLocalContext", "private meta def traceLocalContext"),
+            ("private def traceGoalJson", "private meta def traceGoalJson"),
+            ("private def traceGoalsJson", "private meta def traceGoalsJson"),
+            ("private def tracePositionJson", "private meta def tracePositionJson"),
+            ("private def traceRangeJson", "private meta def traceRangeJson"),
+            ("private partial def countTacticNodes", "private meta partial def countTacticNodes"),
             ("private def traceTacticJson", "private meta def traceTacticJson"),
             ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
-            ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace"),
+            ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace")
         )
         for marker, replacement in replacements:
             if adapter.count(marker) != 1:
