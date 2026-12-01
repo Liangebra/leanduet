@@ -27,3 +27,18 @@ Rule availability is checked by Lean, not by the language pack. All rendering us
 Built-in exact-source examples have authored readings in all three interface languages. The Pages build also extracts their proof trees with the pinned Lean toolchain; those trees are read-only, shown only for byte-identical synchronized source, and do not constitute live verification. If the build-time data is absent, the static editor offers explicitly labelled authored readings instead.
 
 Keep grammar small; arbitrary prose, inflection and ambiguous notation need future grammar backends. See Ranta, *Grammatical Framework* (JFP 2004) for the separation of abstract and concrete syntax. Contribute a JSON pack plus parser and rendering regression tests. A small, reviewed pack is more useful than a large unreviewed dictionary.
+
+
+## Compatibility with the shared mathematical grammar
+
+Schema-1 packs remain supported. The contributor-authored Urdu pack from
+[dharamdan01's PR #44](https://github.com/Liangebra/leanduet/pull/44) is a
+migration regression fixture, not disposable legacy data. The shared lexical
+projection records language, exact Lean declaration, text, and parse/render
+role. Existing aliases and render wording remain unchanged. A render-only
+phrase can be inspected as a candidate but must not silently become an
+accepted parse rule; type and argument-role checks are future work under
+[#128](https://github.com/Liangebra/leanduet/issues/128).
+
+See [integration map](INTEGRATION_MAP.md) for the migration plan. Do not
+require contributors to rewrite existing packs when the typed grammar changes.
