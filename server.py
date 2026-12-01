@@ -219,7 +219,7 @@ def _math_source_catalog(source, discourse):
         if len(quoted) > 6000:
             raise ValueError('One mathematical discourse span exceeds 6,000 characters.')
         kind = node.get('kind')
-        if not isinstance(kind, str) or kind not in {'heading', 'prose', 'list-item', 'display-math'}:
+        if not isinstance(kind, str) or kind not in {'heading', 'prose', 'list-item', 'display-math', 'code'}:
             raise ValueError('Mathematical discourse node has an unsupported kind.')
         acts = node.get('acts', [])
         formulas = node.get('formulas', [])

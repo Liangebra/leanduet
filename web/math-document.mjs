@@ -84,11 +84,22 @@ export function parseMathDocument(source){
     if(heading){blocks.push({kind:'heading',level:heading[1].length,text:heading[2],start:line.start,contentStart:line.start+line.text.indexOf(heading[2]),end:line.end});i++;continue;}
     const fence=/^```([^`]*)$/.exec(trim);
     if(fence){const start=line.start,body=[];i++;while(i<lines.length&&!/^\s*```\s*$/.test(lines[i].text)){body.push(lines[i].text);i++;}const end=i<lines.length?lines[i].end:(lines.at(-1)?.end??start);if(i<lines.length)i++;blocks.push({kind:'code',language:fence[1].trim(),text:body.join('\n'),start,end});continue;}
-    if(trim==='$$'||trim==='\\['){const close=trim==='$$'?'$$':'\\]';const start=line.start;const body=[];i++;while(i<lines.length&&lines[i].text.trim()!==close){body.push(lines[i].text);i++;}const end=i<lines.length?lines[i].end:(lines.at(-1)?.end??start);if(i<lines.length)i++;blocks.push({kind:'display-math',text:body.join('\n'),start,end,contentStart:line.end+1});continue;}
+    if(trim==='$'||trim==='\\['){
+      const close=trim==='$'?'$':'\\]',start=line.start,contentStart=line.end+1;
+      let closing=i+1;while(closing<lines.length&&lines[closing].text.trim()!==close)closing++;
+      if(closing<lines.length){
+        const end=lines[closing].end,body=lines.slice(i+1,closing).map(item=>item.text).join('\n');
+        const contentEnd=contentStart+body.length;
+        blocks.push({kind:'display-math',text:body,start,end,contentStart,contentEnd,
+          open:source.slice(start,contentStart),close:source.slice(contentEnd,end)});
+        i=closing+1;continue;
+      }
+      // Preserve an unclosed delimiter as ordinary source, not a dropped block.
+    }
     if(/^(?:---+|\*\*\*+|___+)$/.test(trim)){blocks.push({kind:'rule',start:line.start,end:line.end});i++;continue;}
     if(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(line.text)){const ordered=/^\s*\d+[.)]\s+/.test(line.text),items=[];const start=line.start;while(i<lines.length&&/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)){const m=/^\s*(?:[-*+]\s+|\d+[.)]\s+)(.*)$/.exec(lines[i].text);items.push({text:m[1],start:lines[i].start+lines[i].text.indexOf(m[1]),end:lines[i].end});i++;}blocks.push({kind:ordered?'ordered-list':'list',items,start,end:lines[i-1].end});continue;}
-    const start=i;while(i<lines.length&&lines[i].text.trim()&&!/^\s*(?:#{1,6}\s|```|\$\$|\\\[|[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)){i++;}
-    if(start===i){i++;continue;}
+    const start=i++;while(i<lines.length&&lines[i].text.trim()&&!/^\s*(?:#{1,6}\s|```|[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)&&!['$','\\['].includes(lines[i].text.trim())){i++;}
+    // Every nonempty line that is not a recognized block belongs to prose.
     const picked=lines.slice(start,i);blocks.push({kind:'paragraph',text:picked.map(x=>x.text).join('\n'),start:picked[0].start,end:picked.at(-1).end});
   }
   return {format:'leanduet.math-document',version:1,source,blocks};
@@ -140,7 +151,31 @@ function renderInline(parent,text,sourceOffset,onSelect){
   const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
   let cursor=0,match;
   while((match=pattern.exec(text))){if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));const raw=match[0],group=match.findIndex((x,index)=>index>0&&x!==undefined),content=match[group];
-    if(group>=1&&group<=4){const before=raw.slice(0,raw.indexOf(content)),range={start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
+    if(group>=1&&group<=4){const before=group===4?'{start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
+    else if(group===5){const code=document.createElement('code');code.textContent=content;parent.append(code);}
+    else{const strong=group===6,em=document.createElement(strong?'strong':'em');em.textContent=content;parent.append(em);}
+    cursor=match.index+raw.length;
+  }
+  if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
+}
+
+export function renderMathDocument(target,documentModel,onSelect){
+  const parsed=typeof documentModel==='string'?parseMathDocument(documentModel):documentModel;target.replaceChildren();
+  for(const block of parsed.blocks){let element;
+    if(block.kind==='heading'){element=document.createElement('h'+block.level);renderInline(element,block.text,block.contentStart,onSelect);}
+    else if(block.kind==='paragraph'){element=document.createElement('p');renderInline(element,block.text,block.start,onSelect);}
+    else if(block.kind==='display-math'){element=document.createElement('div');renderFormula(element,block.text,{start:block.start,end:block.end,contentStart:block.contentStart,contentEnd:block.contentStart+block.text.length,open:block.open,close:block.close},onSelect,true);}
+    else if(block.kind==='code'){element=document.createElement('pre');const code=document.createElement('code');code.textContent=block.text;element.append(code);}
+    else if(block.kind==='rule')element=document.createElement('hr');
+    else{element=document.createElement(block.kind==='ordered-list'?'ol':'ul');for(const item of block.items){const li=document.createElement('li');renderInline(li,item.text,item.start,onSelect);element.append(li);}}
+    if(element)target.append(element);
+  }
+  if(!parsed.blocks.length){const empty=document.createElement('p');empty.className='documentEmpty';empty.textContent='Your mathematical document will appear here.';target.append(empty);}
+  return parsed;
+}
+
+export const STARTER_DOCUMENT=`# Composition of implications\n\n**Theorem.** Let $P$, $Q$, and $R$ be propositions, with $hPQ$ of type $P \\to Q$ and $hQR$ of type $Q \\to R$. Then $P \\to R$.\n\n**Proof.** Take an arbitrary $p$ of type $P$. Set $q = hPQ(p)$. Then $hQR(q)$ is a proof of $R$, as required.\n`;
+:raw.slice(0,2),range={start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
     else if(group===5){const code=document.createElement('code');code.textContent=content;parent.append(code);}
     else{const strong=group===6,em=document.createElement(strong?'strong':'em');em.textContent=content;parent.append(em);}
     cursor=match.index+raw.length;

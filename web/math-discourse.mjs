@@ -225,7 +225,14 @@ export function analyzeMathDocument(source){
     }else if(block.kind==='paragraph'){
       for(const range of sentenceRanges(source,block.start,block.end))nodes.push(makeNode(source,range.start,range.end));
     }else if(block.kind==='display-math'){
-      nodes.push(makeNode(source,block.contentStart,block.contentStart+block.text.length,'display-math'));
+      if(block.text.trim())nodes.push(makeNode(source,block.contentStart,block.contentStart+block.text.length,'display-math'));
+    }else if(block.kind==='code'){
+      // Code may contain a meaningful mathematical premise or a prior Lean
+      // fragment. Preserve the entire fenced span as opaque source evidence.
+      const range={start:block.start,end:block.end};
+      nodes.push({kind:'code',label:'代码或原始记号（语义待确认）',text:source.slice(range.start,range.end),sourceRange:range,
+        acts:[],formulas:[],obligations:['确认这段代码或原始记号在证明中的数学作用'],
+        formalizationStatus:'not_generated',verificationStatus:'not_checked'});
     }else if(block.kind==='list'||block.kind==='ordered-list'){
       for(const item of block.items)for(const range of sentenceRanges(source,item.start,item.end))nodes.push(makeNode(source,range.start,range.end,'list-item'));
     }
