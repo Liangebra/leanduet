@@ -2,15 +2,24 @@
 
 LeanDuet asks how an informal mathematical argument can be treated as a structured, editable view of a formal proof. We are interested in what can be established rigorously and what must remain a matter of mathematical exposition.
 
-## Open questions
+## Current architecture and open tasks
+
+LeanDuet is a model-independent mathematical language compiler with an editor as its application. See [the target architecture](ARCHITECTURE.md). The core should work without a model provider. AI can be offered separately as an editor extension.
+
+- [#127: Typed core and proof IR](https://github.com/Liangebra/leanduet/issues/127)
+- [#128: Shared compositional grammar](https://github.com/Liangebra/leanduet/issues/128)
+- [#129: High-level argument recovery](https://github.com/Liangebra/leanduet/issues/129)
+- [#130: Reviewed paired mathematical expressions](https://github.com/Liangebra/leanduet/issues/130) (newcomers welcome)
+
+## Foundational questions and completed first steps
 
 **Preserving mathematical reasoning.** What is the right equivalence relation on proof presentations? Which differences are harmless, and which change the argument? [Discussion prompt #7](https://github.com/Liangebra/leanduet/issues/7).
 
-**Abstraction and refactoring.** A local proof has an ordered dependent context. Can we identify its useful abstraction, preserve local definitions, and retain the surrounding proof? Please contribute small examples where pretty-printing, proof irrelevance, or type inference obscures this. [Corpus #9](https://github.com/Liangebra/leanduet/issues/9).
+**Abstraction and refactoring.** A local proof has an ordered dependent context. Can we identify its useful abstraction, preserve local definitions, and retain the surrounding proof? Please contribute small examples where pretty-printing, proof irrelevance, or type inference obscures this. [Completed corpus #9](https://github.com/Liangebra/leanduet/issues/9).
 
-**Composition and interpretation.** We have a scope-indexed syntax with substitution laws and a separate native Lean judgment codec with checked instance-by-instance round trips. A general typed interpretation compatible with substitution remains a research goal. [Formalization #10](https://github.com/Liangebra/leanduet/issues/10).
+**Composition and interpretation.** We have a scope-indexed syntax with substitution laws and a separate native Lean judgment codec with checked instance-by-instance round trips. A general typed interpretation compatible with substitution remains a research goal. [Completed initial fragment #10](https://github.com/Liangebra/leanduet/issues/10).
 
-**Concrete mathematical languages.** The surface grammar and language packs should represent the same mathematical structures, not force every language into literal English syntax. [Language packs #8](https://github.com/Liangebra/leanduet/issues/8).
+**Concrete mathematical languages.** The surface grammar and language packs should represent the same mathematical structures, not force every language into literal English syntax. [Completed language-pack task #8](https://github.com/Liangebra/leanduet/issues/8).
 
 ## What counts as useful feedback?
 

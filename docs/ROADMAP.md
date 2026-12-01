@@ -1,5 +1,7 @@
 # Roadmap
 
+The current target architecture and priority order are in [ARCHITECTURE.md](ARCHITECTURE.md). The milestones below retain earlier research history; they do not supersede the model-independent compiler direction.
+
 ## Stable prototype
 
 - Single-theorem workbench, controlled syntax and source-linked reading.
@@ -27,3 +29,18 @@
 No fixed release dates. Non-goals: claims of arbitrary natural-language equivalence, hard-theorem solving as the primary product, or public unsandboxed Lean execution.
 
 See [community agenda](COMMUNITY.md) and [semantic IR design](SEMANTIC_IR.md).
+
+## Core architecture decision: model independence
+
+The primary research object is a partial bidirectional translation via a
+versioned, typed, scope-indexed mathematical IR. Concrete grammars and Lean
+elaboration map into this representation. Deterministic rendering and typed
+local inference are core; unknowns remain explicit obligations. The core must
+run without a provider, including regression tests. AI suggestions are an
+optional, replaceable adapter with no authority to change assumptions or
+certify fidelity, never a silent fallback. The present IR is still fragmented;
+the first document bridge reuses the existing scope graph, not a new full IR.
+Prioritize widening typed concrete syntax, elaboration and inverse rendering
+before evaluating large model-assisted translations. Measure deterministic
+coverage separately from optional model assistance. Authentication belongs to
+the provider adapter, not the mathematical core.

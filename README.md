@@ -3,7 +3,7 @@
 <p align="center"><a href="https://github.com/Liangebra/leanduet/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Liangebra/leanduet/ci.yml?branch=main&style=flat-square"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a></p>
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center">An open-source workbench for mathematical proofs.</p>
+<p align="center">A bidirectional mathematical language compiler and proof editor for Lean.</p>
 <p align="center"><a href="https://liangebra.github.io/leanduet/">Try the editor</a> · <a href="docs/RESEARCH.md">Research</a> · <a href="https://liangebra.github.io/leanduet/community.html#en">Community</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
 
 ---
@@ -32,7 +32,7 @@ The [online editor](https://liangebra.github.io/leanduet/) is a static demo. **O
 
 ### Workbench
 
-- Create or open a Markdown + LaTeX mathematical document in the left pane. Switch among source, split preview and reading views; click a rendered formula to edit its LaTeX source. The optional proof-structure panel marks source-ranged discourse and formula candidates without claiming they are formalized. Unsupported formulas remain visible as source. Free prose is not yet translated into Lean.
+- Create or open a Markdown + LaTeX mathematical document in the left pane. Switch among source, split preview and reading views; click a rendered formula to edit its LaTeX source. The optional proof-structure panel marks source-ranged discourse and formula candidates without claiming they are formalized. Unsupported formulas remain visible as source. The deterministic controlled-language route is limited; a separate opt-in AI prototype can propose Lean candidates with source links, not verified translations.
 - Open an existing Lean project folder for searchable files, Lake metadata, declaration lists and import navigation. With the local project backend, a selected theorem can build its module dependency closure and expose a depth-bounded reading of the actual elaborated term, with transitive axioms listed. This is not yet a polished traditional proof or tactic-to-paragraph source alignment.
 - Read a mathematical proof next to its Lean source, with native Lean completion (Ctrl+Space), or switch to a notebook layout.
 - Inspect elaborated proof terms, local hypotheses and their types.
@@ -49,9 +49,13 @@ The [online editor](https://liangebra.github.io/leanduet/) is a static demo. **O
 
 - Explore freely in a locally saved, exportable mathematical notebook. Stage a selected formula only when you choose to formalize it. See [exploration design](docs/EXPLORATION.md).
 
+LeanDuet aims to translate traditional mathematical proofs and Lean through a shared, typed representation. The compiler is intended to work without an LLM; AI assistance is an optional extension, not a required translation stage. The current implementation supports bounded structural fragments, not arbitrary textbook proofs.
+
+[Architecture and research direction](docs/ARCHITECTURE.md) · [Core research tasks](https://github.com/Liangebra/leanduet/issues/127)
+
 ### Why LeanDuet?
 
-Lean verifies a proof term rather than its exposition. LeanDuet explores how mathematical exposition can be treated as an editable view of that structure, without discarding the author's choice of inference. Its core uses Lean's elaborator, type-directed library search and explicit structural checks, not an LLM as a verifier.
+Lean verifies a proof term rather than its exposition. LeanDuet explores how mathematical exposition can be treated as an editable view of that structure, without discarding the author's choice of inference. Its core uses Lean's elaborator, type-directed library search and explicit structural checks, not an LLM as a verifier or required compiler. See the [shared grammar task](https://github.com/Liangebra/leanduet/issues/128) and [proof abstraction task](https://github.com/Liangebra/leanduet/issues/129).
 
 For the formal models and current experiments, see [research notes](docs/RESEARCH.md), [TMN](lean/TMN.lean) and [dependent contexts](lean/Dependent.lean).
 

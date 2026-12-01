@@ -1,0 +1,74 @@
+# Integration map: preserve and extend previous contributions
+
+This document distinguishes reusable implementations from future integration
+contracts. The new compiler direction does not invalidate earlier work.
+
+## Community language contribution
+
+The Urdu pack, contributed by **dharamdan01** in
+[PR #44](https://github.com/Liangebra/leanduet/pull/44) (completed issue #8),
+contains five exact Lean declaration mappings, localized proof phrases,
+grammar tokens and regression tests. Keep its original JSON and authorship
+intact. French and other schema-1 packs follow the same migration path.
+
+The compatibility projection in `web/languages.mjs` exposes each existing
+phrase with language, declaration identity and parse/render role. Both existing
+lookup directions consume this lexical projection. These are lexical candidates,
+not typed inference schemas. Preserve ambiguity; a rendering phrase is not
+automatically an accepted inverse parse. When the shared grammar acquires
+typed argument roles, attach them to the exact declaration identity and use
+the original wording as reviewed concrete realizations. Retain import,
+persistence, rendering and parsing tests as acceptance gates. Test new
+realizations with the original community packs, not only built-in languages.
+
+## Existing architecture assets
+
+| Existing asset | Target role | Integration criterion |
+| --- | --- | --- |
+| `lean/Scoped.lean`, `Dependent.lean`, `TMN.lean` | Typed core IR specification | Preserve scoped substitution and context laws; connect only supported fragments to runtime judgments |
+| `lean/Extract.lean`, `web/semantic-ir.mjs` | Lean adapter and kernel-judgment codec | Retain universe/identity/context information and actual Lean round trips |
+| `web/proof-scope.mjs`, `draft-graph.mjs`, `context-extension.mjs`, `natural-draft.mjs` | Proof IR and lowering | Preserve branch boundaries, witnesses, open obligations and dependency identities |
+| `math-formula.mjs`, `context-grammar.mjs`, `interpretations.mjs` | Concrete syntax and candidate constraints | Reuse formula parsing and contextual candidate retrieval; do not mistake surface shape for definitional equality |
+| `languages.mjs`, `rule-intent.mjs`, `typed-narrative.mjs` | Shared lexical/grammar adapters | Preserve all reviewed wording; replace duplicated semantic rules incrementally; require typed inverse checks |
+| `lean/InfoTreeTrace.lean`, `proof-trace-alignment.mjs` | Proof recovery and source provenance | Preserve real tactic evidence, distinguish opaque steps from recovered argument |
+| `draft-identity.mjs`, `workspace.mjs` | Incremental editing | Preserve unambiguous IDs and conflicts, retain author wording and source complements |
+| `math-document.mjs`, `math-discourse.mjs`, project reader | Application and concrete-language entry | Keep original Markdown/LaTeX and trusted project source; unresolved material remains editable |
+| `lean/FidelityAudit.lean`, existing Mathlib and RH tests | Acceptance / verification | Test statement, route, scope and correspondence separately; no LLM required for the core |
+| Existing AI provider prototypes | Optional extension | Separate from core and never silently called by deterministic conversion |
+
+The Mathlib topology, submodule, linear map, real analysis and dependent
+witness corpus, and independently written Alexander-route Tychonoff proof,
+remain regression evidence. They are not proof of unrestricted textbook
+translation. The existing RH extraction tests are real project checks, not
+evidence of fluent Chinese output.
+
+## Migration order
+
+1. Keep existing data, tests and public interfaces operational.
+2. Connect typed core and proof IR in a bounded fragment (#127).
+3. Build shared compositional rules on exact declaration identities (#128),
+   consuming existing lexical entries and newly reviewed examples (#130).
+4. Reuse existing proof evidence and abstraction work (#129).
+5. Extend incremental synchronization (#4) and preservation laws (#7).
+6. Move optional AI assistance outside the default compilation path.
+
+Do not mark a previously completed task incomplete simply because a broader
+research problem remains. New contributions extend those foundations.
+
+## Initial shared rule family
+
+The five community Urdu declaration entries supply a useful multilingual
+regression fragment. `inference-schemas.mjs` declares the scoped surface
+patterns for equality symmetry/transitivity and conjunction introduction/
+elimination. The existing contextual candidate engine uses these patterns;
+`shared-rule-citation.mjs` uses the same matcher in both concrete directions
+and accepts only reviewed aliases with ordered premise identities. It rejects
+wrong goals/order and does not merge distinct equal-typed proofs. Lean checks
+actual generated candidates in CI. This is an initial controlled citation
+contract, not the complete typed Core IR, a general grammar, or fluent prose.
+
+The reading adapter additionally recovers reversible citations from supported
+actual Lean application nodes with explicit local-hypothesis arguments and
+matching context indices. It leaves all other occurrences on the existing
+reading path. The integration test begins from native Lean extraction, not
+only synthetic formula trees; the result is a bounded structural round trip.
