@@ -76,6 +76,10 @@ class MathFormalizationTests(unittest.TestCase):
         self.assertEqual(info["toolchain"], "leanprover/lean4:v4.19.0")
         self.assertEqual(info["dependencies"], [{"name": "mathlib", "revision": "a" * 40}, {"name": "local"}])
         self.assertNotIn("private", json.dumps(info))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lean-toolchain").write_text("/private/local/lean", encoding="utf-8")
+            self.assertIsNone(server._formalization_environment(root)["toolchain"])
 
     def test_candidate_is_source_linked_and_generation_does_not_execute_lean(self):
         source, discourse, source_id, draft = self.setup_document()

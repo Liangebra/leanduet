@@ -403,7 +403,7 @@ def _formalization_environment(project):
     try:
         with (root / "lean-toolchain").open("rb") as handle:
             version = handle.read(257).decode("utf-8").strip()
-        if len(version) <= 128 and re.fullmatch(r"[A-Za-z0-9_./:+-]+", version):
+        if len(version) <= 128 and re.fullmatch(r"(?:leanprover/lean4:)?(?:v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?|nightly(?:-\d{4}-\d{2}-\d{2})?|stable)", version):
             result["toolchain"] = version
     except (OSError, UnicodeError):
         pass
