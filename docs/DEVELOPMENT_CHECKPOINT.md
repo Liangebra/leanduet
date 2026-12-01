@@ -560,3 +560,48 @@ and manually review source-linked prose and a Tychonoff candidate, check each
 candidate with Lean, and repeat browser acceptance on the resulting exact
 head. If CI remains in progress, leave this branch chain intact and record the
 check state rather than polling indefinitely.
+
+## CI repair follow-up (2026-12-01)
+
+Two failures on the previous exact heads were reproduced from GitHub Actions logs
+and fixed in the current branch trees:
+
+- The RH InfoTree trace adapter marked `traceTacticJson` and
+  `collectTacticTrace` as `meta`, but omitted their called helper
+  `referencesFromAssignedGoals`. The Lean 4.37 re-elaboration then failed and
+  the trace command appeared unimplemented. The toolchain-specific adapter and
+  unit assertions now include that helper.
+- The imported-project browser test expected one source-to-proof candidate even
+  when the re-elaborated local-context index differed from the imported proof
+  tree. Navigation now uses an exact binding match when available; if indices
+  differ, a name-based candidate is shown only for a referenced local name,
+  and repeated/shadowed names remain ambiguous. Unit tests cover both cases.
+
+A transient malformed upload of `semantic.py` and an over-broad copy of later
+narrative tests into #119 were caught by CI. The source file was re-published as
+UTF-8 and each PR tree was rebuilt from that stage's prior branch content, so
+#119 no longer carries #122's server tests. The current remote files decode as
+UTF-8; all branches remain mergeable.
+
+Current dependency heads and checks at this checkpoint:
+
+- #119 `33ffc399d4d09e8b5b4b6e23f6d7902b6836d21a`: Tests
+  `142401684391`, pinned RH extraction `142401684497`, and Mathlib
+  `142401684369` are in progress.
+- #120 `c010b861954002725858436a546974987abdc796`: Tests
+  `142401750348`, pinned RH extraction `142401750358`, and Mathlib
+  `142401750179` are in progress.
+- #121 `5b91d4adf7804e74032a6bcb8610f60a760a26b6`: Tests
+  `142401800817` are in progress.
+- #122 `21b011e7c0ba7ecf926ecda4090af659f0ebb8ce`: Tests
+  `142401953185`, pinned RH extraction `142401854059`, and Mathlib
+  `142401854102` are in progress.
+- #123 `b96c6cee6293386faeccb6ca7afbb58b57e0d2cb`: Tests
+  `142402021466` and pinned RH extraction `142401920780` are in progress;
+  the independent Alexander-route Tychonoff check `142401925029` passed.
+
+The local integrated tree passes 391 Node tests, 71 Python tests, Python
+byte-compilation, and `git diff --check`. These local results do not replace
+the pending exact-head CI. Do not merge while any required exact-head check is
+pending or failed. Next, inspect the current runs once; repair only a concrete
+new failure, then merge in dependency order if all exact-head checks pass.
