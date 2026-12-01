@@ -495,6 +495,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/completion': return self.send_json(200,lean_lsp.complete(source,data.get('line'),data.get('character'),self.project))
             if self.path=='/api/check':
                 audit_names=data.get('auditDeclarations')
+                if data.get('auditCurrentSource') is True:
+                    if audit_names is not None:
+                        raise ValueError('Choose either current-source discovery or an explicit axiom-audit list.')
+                    audit_names=semantic._project_declaration_names(source)
+                    if not audit_names:
+                        raise ValueError('No supported named public theorem or lemma was found in this Lean revision for axiom audit.')
                 if audit_names is not None:
                     return self.send_json(200,check_source_with_axioms(source,audit_names,self.project))
                 return self.send_json(200,check_source(source,self.project))
