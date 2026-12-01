@@ -155,6 +155,21 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             selected_lean = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
             assert "theorem identity_implication" in selected_lean, selected_lean
 
+            # A hand edit must not be forced through the restricted controlled
+            # parser, even with automatic synchronization enabled. Its old
+            # source-to-code offsets are no longer valid.
+            edited = LEAN_OK.replace("identity_implication", "edited_identity")
+            page.locator("#lean").fill(edited)
+            expect(page.locator("#mathFormalizationStatus")).to_contain_text("右侧 Lean 已人工修改")
+            expect(page.locator("#mathFormalizationSteps").get_by_role("button", name="Lean 候选代码 · 跳转")).to_have_count(0)
+            with page.expect_response("**/api/check", timeout=120000) as edited_check:
+                page.locator("#check").click()
+            checked = edited_check.value.json()
+            assert checked["status"] == "passed", checked
+            assert set(checked["axiomsByDeclaration"]) == {"edited_identity"}, checked
+            expect(page.locator("#verifyState")).to_have_text("Lean passed")
+            expect(page.locator("#lean")).to_have_value(edited)
+
             previous_lean = page.locator("#lean").input_value()
             page.locator("#mathDocument").fill(DOCUMENT + "\n\nfail-check")
             formalize.click()
