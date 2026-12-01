@@ -1023,7 +1023,7 @@ def declarationSignature (n : Name) : MetaM Json := do
     if xs.size > 128 then throwError "Declaration telescope exceeds 128 binders"
     let mut roles := #[]
     for i in [:xs.size] do
-      let d ← getLocalDecl xs[i]!.fvarId!
+      let d ← xs[i]!.fvarId!.getDecl
       let role ← if d.binderInfo == .instImplicit then pure "instance"
         else if ← isProp d.type then pure "proof"
         else if (← whnf d.type).isSort then pure "type"
