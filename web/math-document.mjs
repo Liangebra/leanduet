@@ -151,7 +151,7 @@ function renderInline(parent,text,sourceOffset,onSelect){
   const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
   let cursor=0,match;
   while((match=pattern.exec(text))){if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));const raw=match[0],group=match.findIndex((x,index)=>index>0&&x!==undefined),content=match[group];
-    if(group>=1&&group<=4){const before=group===4?'{start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
+    if(group>=1&&group<=4){const before=group===4?'$':raw.slice(0,2),range={start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
     else if(group===5){const code=document.createElement('code');code.textContent=content;parent.append(code);}
     else{const strong=group===6,em=document.createElement(strong?'strong':'em');em.textContent=content;parent.append(em);}
     cursor=match.index+raw.length;
