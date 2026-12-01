@@ -132,11 +132,18 @@ with subprocess.Popen(
             expect(page.locator("#projectProofBack")).to_be_visible()
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
-            expect(page.locator("#projectTracePanel")).to_contain_text("1 个唯一候选")
-            correspondence = page.locator("#projectTracePanel .projectTraceLink").first
+            # InfoTree can also emit a separate `by` observation with the same
+            # reference. Assert the actual leaf tactic and its target, not the
+            # number of wrapper observations emitted by this Lean version.
+            leaf = page.locator("#projectTracePanel .projectTraceItem").filter(
+                has=page.locator(".projectTraceSummary code").filter(has_text=__import__("re").compile(r"^exact h$"))
+            )
+            expect(leaf).to_have_count(1)
+            correspondence = leaf.locator(".projectTraceLink")
+            expect(correspondence).to_have_count(1)
             expect(correspondence).to_be_visible()
             proof_path = correspondence.get_attribute("data-proof-path")
-            assert proof_path
+            assert proof_path == "root/body/body", proof_path
             correspondence.click()
             expect(page.locator("#typedView")).to_be_visible()
             target_node = page.locator("#typedTree .alignmentTarget")
