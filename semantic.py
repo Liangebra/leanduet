@@ -11,6 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 NAME = re.compile(r"(?m)^(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_'.]*)\s")
 MAX_OUTPUT = 512 * 1024
+MAX_NARRATIVE_CONTEXT_BYTES = 96 * 1024
 PROJECT_DECLARATION = re.compile(
     r"(?m)^[\t ]*((?:(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*)"
     r"(?:theorem|lemma)\s+([\w'.]+)", re.UNICODE
@@ -171,6 +172,12 @@ def _project_declaration_records(source):
         if not re.search(r"(?:^|\s)private(?:\s|$)", modifiers):
             declarations.append((offset, ".".join([*scopes, name])))
     return declarations
+
+
+def _preceding_doc_comment(source, declaration_start):
+    """Return an immediately preceding Lean doc comment without parsing strings as comments."""
+    comment_range = _preceding_doc_comment_range(source, declaration_start)
+    return source[comment_range[0]:comment_range[1]] if comment_range else ""
 
 
 def _preceding_doc_comment_range(source, declaration_start):
@@ -395,6 +402,21 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
             return None
         return index - inserted_bytes - wrapper_bytes
 
+    # The wrapped command itself has a parser-provided range. Unlike a
+    # lexical search for the next theorem, this excludes later definitions,
+    # namespace commands, and unrelated comments from provider requests.
+    command_range = trace_result.get("declarationRange")
+    if isinstance(command_range, dict):
+        start = remap(command_range.get("startByte", -1))
+        end = remap(command_range.get("endByte", -1))
+        if start is None or end is None or not (0 <= start < end <= len(original)):
+            trace_result["declarationRange"] = None
+        else:
+            trace_result["declarationRange"] = {
+                "startByte": start, "endByte": end,
+                "start": _source_position(original, start),
+                "end": _source_position(original, end),
+            }
     for tactic in trace_result.get("tactics", []):
         status = "mapped_to_original_source"
         for range_key in ("sourceRange", "opaqueRange"):
@@ -446,7 +468,7 @@ def _run_project_source(project, parent, source, marker, timeout_seconds=300, ma
         raise ValueError("Lean returned malformed project source trace data.") from exc
 
 
-def trace_project_declaration(project, relative_path, declaration, expected_sha256):
+def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False):
     """Re-elaborate one declaration in its original file context and map InfoTree ranges.
 
     Unlike imported proof-term extraction, this path runs a temporary copy of the
@@ -512,9 +534,275 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         result["traceStatus"] = "source_reelaborated"
         result["proofStatus"] = imported["proofStatus"]
         result["axioms"] = imported["axioms"]
+        if include_proof_tree:
+            result["proofTree"] = imported["tree"]
         result["proofSourceMapping"] = "Lean InfoTree tactic ranges re-elaborated from the selected source file and mapped back to its original UTF-8 offsets"
         return result
     raise ValueError("Could not build selected project module. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
+
+
+def _bounded_text(value, limit):
+    text = value if isinstance(value, str) else ""
+    if len(text) <= limit:
+        return text
+    return text[:limit] + " …[truncated]"
+
+
+def _narrative_term_nodes(root, limit=192):
+    nodes = []
+    stack = [root]
+    while stack and len(nodes) < limit:
+        node = stack.pop()
+        if not isinstance(node, dict):
+            continue
+        path = node.get("path")
+        if isinstance(path, str):
+            scope = [local for local in node.get("scope", []) if isinstance(local, dict)]
+            # Prioritize the dependency closure but preserve local telescope order.
+            selected = sorted(range(len(scope)), key=lambda i: (not scope[i].get("neededForContext", False), i))[:16]
+            selected.sort()
+            scoped = []
+            for i in selected:
+                local = scope[i]
+                scoped.append({
+                    "name": _bounded_text(local.get("name"), 128),
+                    "contextIndex": local.get("contextIndex"),
+                    "type": _bounded_text(local.get("type"), 400),
+                    "dependsOnType": local.get("dependsOnType", [])[:16],
+                    "dependsOnValue": local.get("dependsOnValue", [])[:16],
+                    "hiddenDependencies": local.get("hiddenDependencies", 0),
+                    "usedInTerm": bool(local.get("usedInTerm")),
+                    "usedInType": bool(local.get("usedInType")),
+                    "neededForContext": bool(local.get("neededForContext")),
+                })
+            scope_partial = len(scope) > len(scoped) or any(
+                local.get("hiddenDependencies", 0) or len(local.get("dependsOnType", [])) > 16
+                or len(local.get("dependsOnValue", [])) > 16 for local in scope
+            )
+            nodes.append({
+                "id": "term:" + path,
+                "path": path,
+                "kind": _bounded_text(node.get("kind"), 80),
+                "reference": _bounded_text(node.get("reference"), 256) or None,
+                "referenceType": _bounded_text(node.get("referenceType"), 1000) or None,
+                "binderInfo": node.get("binderInfo"),
+                "scope": scoped,
+                "scopePartial": bool(scope_partial),
+                "binder": _bounded_text(node.get("binder"), 128) or None,
+                "binderType": _bounded_text(node.get("binderType"), 600) or None,
+                "term": _bounded_text(node.get("term"), 800),
+                "type": _bounded_text(node.get("type"), 800),
+                "truncated": bool(node.get("truncated")),
+                "omittedProofArguments": int(node.get("omittedProofArguments", 0) or 0),
+            })
+        children = node.get("children", [])
+        if isinstance(children, list):
+            stack.extend(reversed(children))
+    return nodes, bool(stack)
+
+
+def _narrative_tactic_nodes(tactics, limit=192):
+    nodes = []
+    for index, tactic in enumerate(tactics[:limit]):
+        if not isinstance(tactic, dict):
+            continue
+        goals = {}
+        for key in ("goalsBefore", "goalsAfter"):
+            values = tactic.get(key, [])
+            goals[key] = [
+                {
+                    "target": _bounded_text(item.get("target"), 400),
+                    "context": [
+                        {"name": _bounded_text(local.get("name"), 128),
+                         "contextIndex": local.get("contextIndex"),
+                         "type": _bounded_text(local.get("type"), 240)}
+                        for local in item.get("localContext", [])[:12]
+                        if isinstance(local, dict)
+                    ],
+                }
+                for item in values[:2] if isinstance(item, dict)
+            ] if isinstance(values, list) else []
+        source_range = tactic.get("sourceRange")
+        nodes.append({
+            "id": f"source:{index}",
+            "syntax": _bounded_text(tactic.get("syntax"), 500),
+            "sourceRange": source_range,
+            "sourceMappingStatus": tactic.get("sourceMappingStatus"),
+            "goals": goals,
+            "referencedDeclarations": [
+                _bounded_text(name, 256) for name in tactic.get("referencedDeclarations", [])[:16]
+                if isinstance(name, str)
+            ],
+            "referencedLocals": [
+                {"name": _bounded_text(local.get("name"), 128), "contextIndex": local.get("contextIndex")}
+                for local in tactic.get("referencedLocals", [])[:16]
+                if isinstance(local, dict)
+            ],
+            "opaque": bool(tactic.get("opaque")),
+        })
+    return nodes, max(0, len(tactics) - len(nodes))
+
+
+def _bound_narrative_context(context):
+    """Keep the cited Lean evidence packet within a predictable model budget."""
+    evidence = context["evidence"]
+    removed_terms = 0
+    removed_observations = 0
+    source_was_truncated = bool(context["coverage"]["selectedSourceTruncated"])
+    context["coverage"]["contextBytes"] = 0
+
+    def encoded_size():
+        return len(json.dumps(context, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    while encoded_size() + 32 > MAX_NARRATIVE_CONTEXT_BYTES:
+        observation_index = next(
+            (index for index in range(len(evidence) - 1, 0, -1)
+             if str(evidence[index].get("id", "")).startswith("source:")),
+            None,
+        )
+        if observation_index is not None:
+            evidence.pop(observation_index)
+            removed_observations += 1
+            continue
+
+        term_indexes = [
+            index for index, item in enumerate(evidence[1:], start=1)
+            if str(item.get("id", "")).startswith("term:")
+        ]
+        if len(term_indexes) > 1:
+            evidence.pop(term_indexes[-1])
+            removed_terms += 1
+            continue
+
+        declaration = evidence[0] if evidence and evidence[0].get("id") == "declaration" else None
+        source_text = declaration.get("source") if declaration else None
+        if isinstance(source_text, str) and len(source_text) > 1024:
+            keep = max(1024, len(source_text) // 2)
+            half = keep // 2
+            declaration["source"] = (
+                source_text[:half] + "\n-- [selected source excerpt shortened for context budget] --\n"
+                + source_text[-half:]
+            )
+            source_was_truncated = True
+            continue
+        raise ValueError("Lean evidence exceeds the bounded Chinese-reading context limit.")
+
+    term_count = sum(str(item.get("id", "")).startswith("term:") for item in evidence)
+    observation_count = sum(str(item.get("id", "")).startswith("source:") for item in evidence)
+    context["coverage"].update({
+        "proofTermNodesIncluded": term_count,
+        "proofTermNodesTruncated": bool(context["coverage"]["proofTermNodesTruncated"] or removed_terms),
+        "sourceObservationsIncluded": observation_count,
+        "sourceObservationsOmitted": context["coverage"]["sourceObservationsOmitted"] + removed_observations,
+        "selectedSourceTruncated": source_was_truncated,
+        "partial": bool(
+            context["coverage"]["partial"] or removed_terms or removed_observations or source_was_truncated
+        ),
+    })
+    context_bytes = encoded_size()
+    for _ in range(4):
+        context["coverage"]["contextBytes"] = context_bytes
+        next_size = encoded_size()
+        if next_size == context_bytes:
+            break
+        context_bytes = next_size
+    context["coverage"]["contextBytes"] = context_bytes
+    return context
+
+
+def project_narrative_context(project, relative_path, declaration, expected_sha256):
+    """Return bounded evidence from Lean's imported term and source InfoTree.
+
+    This is evidence for a human-reviewed language-model draft, not a proof of
+    the generated prose. The source snippet is the selected declaration only.
+    """
+    traced = trace_project_declaration(
+        project, relative_path, declaration, expected_sha256, include_proof_tree=True
+    )
+    tree = traced.pop("proofTree", None)
+    if not isinstance(tree, dict):
+        raise ValueError("Lean did not return the selected declaration's proof term.")
+    target, source_bytes, _ = _read_project_declaration(
+        project, relative_path, declaration, expected_sha256
+    )
+    source = source_bytes.decode("utf-8", errors="strict")
+    records = _project_declaration_records(source)
+    declaration_start = next((offset for offset, name in records if name == declaration), None)
+    if declaration_start is None:
+        raise ValueError("The selected theorem has no source range for a narrative draft.")
+    source_range = traced.get("declarationRange")
+    if not isinstance(source_range, dict):
+        raise ValueError("Lean did not provide a mapped command range; no source will be sent to the narrative provider.")
+    start_byte, end_byte = source_range.get("startByte"), source_range.get("endByte")
+    if not isinstance(start_byte, int) or not isinstance(end_byte, int) or not (0 <= start_byte < end_byte <= len(source_bytes)):
+        raise ValueError("Lean returned an invalid selected command range.")
+    declaration_byte = len(source[:declaration_start].encode("utf-8"))
+    # The parser may start at the first non-whitespace token.
+    if start_byte > declaration_byte and source_bytes[declaration_byte:start_byte].strip():
+        raise ValueError("The mapped command range does not contain the selected theorem header.")
+    if end_byte <= declaration_byte:
+        raise ValueError("The mapped command range ends before the selected theorem header.")
+    snippet = source_bytes[start_byte:end_byte].decode("utf-8", errors="strict")
+    source_truncated = len(snippet) > 32000
+    if source_truncated:
+        snippet = snippet[:16000] + "\n-- [middle of selected declaration omitted] --\n" + snippet[-16000:]
+    source_range = {
+        "startByte": start_byte,
+        "endByte": end_byte,
+        "start": _source_position(source_bytes, start_byte),
+        "end": _source_position(source_bytes, end_byte),
+    }
+    terms, terms_truncated = _narrative_term_nodes(tree)
+    raw_tactics = traced.get("tactics", [])
+    tactics, tactics_omitted = _narrative_tactic_nodes(raw_tactics)
+    # A bounded traversal can be incomplete even when its node count fits.
+    # Record hidden proof arguments and clipped fields/context explicitly.
+    def clipped(value):
+        if isinstance(value, str):
+            return value.endswith(" …[truncated]")
+        if isinstance(value, dict):
+            return any(clipped(item) for item in value.values())
+        if isinstance(value, list):
+            return any(clipped(item) for item in value)
+        return False
+    term_details_partial = any(node.get("truncated") or node.get("omittedProofArguments") or node.get("scopePartial") or clipped(node) for node in terms)
+    tactic_details_partial = any(clipped(node) for node in tactics) or any(
+        len(t.get("referencedDeclarations", [])) > 16 or len(t.get("referencedLocals", [])) > 16 or
+        any(len(t.get(key, [])) > 2 or any(len(goal.get("localContext", [])) > 12 for goal in t.get(key, []))
+            for key in ("goalsBefore", "goalsAfter"))
+        for t in raw_tactics if isinstance(t, dict)
+    )
+    evidence = [{
+        "id": "declaration",
+        "kind": "selected-source",
+        "path": relative_path,
+        "sourceRange": source_range,
+        "startByte": start_byte,
+        "endByte": end_byte,
+        "source": snippet,
+    }, *terms, *tactics]
+    context = {
+        "schema": 1,
+        "declaration": declaration,
+        "source": {"path": relative_path, "module": traced.get("source", {}).get("module"),
+                   "sha256": expected_sha256.lower(), "range": source_range},
+        "proofStatus": traced.get("proofStatus"),
+        "axioms": traced.get("axioms", []),
+        "evidence": evidence,
+        "coverage": {
+            "proofTermNodesIncluded": len(terms),
+            "proofTermNodesTruncated": terms_truncated,
+            "proofTermDetailsPartial": term_details_partial,
+            "sourceObservationDetailsPartial": tactic_details_partial,
+            "sourceObservationsIncluded": len(tactics),
+            "sourceObservationsOmitted": tactics_omitted,
+            "selectedSourceTruncated": source_truncated,
+            "partial": bool(terms_truncated or tactics_omitted or source_truncated or term_details_partial or tactic_details_partial),
+        },
+        "sourceTraceStatus": traced.get("traceStatus"),
+        "proofSourceMapping": traced.get("proofSourceMapping"),
+    }
+    return _bound_narrative_context(context)
 
 def _project_supports_meta_definitions(project):
     """Whether the project's Lean parser supports `meta` declaration modifiers.

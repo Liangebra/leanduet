@@ -131,6 +131,45 @@ extraction workflow is pinned to the current upstream snapshot. These cases do
 not yet meet the polished A2/A3 narrative and prose-to-source alignment
 acceptance criteria.
 
+## Evidence-cited Chinese reading draft (experimental)
+
+For a selected theorem, **Read Chinese proof** combines local structural
+extraction and the optional Chinese narrative in one action. Alternatively,
+after extracting a selected declaration, **Draft Chinese reading** can ask
+the configured AI provider for a paragraph-based Chinese draft. The request
+requires a separate browser confirmation. It contains only the selected
+declaration's source excerpt (including its doc comment when part of the parsed command),
+the imported Lean proof-term nodes, that declaration's InfoTree observations,
+and its transitive axiom list. It does not send other project files. The
+source digest is checked again while the evidence packet is built. The exact
+command extent is obtained from Lean's syntax range and mapped back to the
+original UTF-8 source; if no range is available, the provider request is refused.
+
+The packet is capped at 96 KiB. If the selected source, term or trace exceeds
+that budget, the backend drops lower-priority trace/term nodes or shortens
+the source excerpt, marks coverage as partial, and requires the draft to
+disclose the omitted evidence. Individual clipped text fields, omitted proof
+arguments, and shortened goal contexts also mark coverage as partial, even
+if the packet remains within budget. Term evidence includes binder visibility,
+reference types and bounded, node-local context records with type/value
+dependencies. Local indices are not global object identities; identical names
+or indices in different branches must not be identified automatically.
+Omitted local context or hidden dependencies are also flagged as partial.
+Citations must name an evidence ID produced by
+LeanDuet; the UI can jump to the cited source range or proof-term node. Unknown
+evidence IDs are rejected. If the axiom audit reports `sorryAx`, the backend
+also rejects a draft that does not explicitly disclose the unfinished proof.
+
+This draft is not a theorem checker or a proof of prose fidelity. Lean
+elaboration validates the original declaration value; it does not validate
+that each Chinese sentence faithfully expresses the intended mathematical
+argument. The structural Lean reading and axiom panel remain visible if no AI
+provider is configured or a request fails. Set
+`LEANDUET_AI_URL`, `LEANDUET_AI_MODEL`, and optionally
+`LEANDUET_AI_KEY` as described in [Configuration](CONFIGURATION.md).
+This remains an opt-in manual reading step; opening a project does not
+automatically send its source to an AI provider.
+
 ## Unadapted Riemann-hypothesis repository sample
 
 The real repository was indexed without changing or adding annotations to its

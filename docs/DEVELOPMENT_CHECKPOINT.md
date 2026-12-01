@@ -1,43 +1,42 @@
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main` at
-`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The dependency stack is
-#118 → #119 → #120 → #121 → #122 → #123. Merge only after each exact-head
-check passes in dependency order.
+`7a1203d3dc17cc0a556ad59199db5b54314ef161`. The open dependency stack is
+#118 → #119 → #120 → #121 → #122 → #123. Merge only after exact-head checks
+pass in dependency order.
 
 - #118 `576fe57b1b3309cb69c795ef23a1fd35bfc42349`: Tests `46386554634`,
   Mathlib `46386554794`, and pinned RH extraction `46386554671` passed.
 - #119 `fb1bb6ebf3e759b04b728af1040b2763671f3fab`: Tests `46408603552` and
   Mathlib `46408603501` passed; pinned RH extraction `46408603502` remains in
   progress.
-- #120 head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: Tests
-  `46423494381`, Mathlib `46423493979`, and pinned RH extraction `46423494151`
-  are in progress. The previous test run failed first on outline folding, then
-  on a stale selector expecting “Apply letFun”; the browser test now selects
-  the actual “Establish local binding localQ” node.
-- #121 previous head `97e483e7bca43ab5810edb1230d57ea448255e23` is being
-  restacked on the #120 browser assertion fix; its current exact-head run
-  `46421256825` still belongs to the old branch tip.
-- #122 previous head `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3` has Mathlib
+- #120 current head `8ebcf6058ce464540e88d4ddae0234966a1d9c11`: exact-head
+  Tests `46423494381`, Mathlib `46423493979`, and pinned RH extraction
+  `46423494151` are running. It fixes the extracted-have outline and changes
+  the browser selector to the actual “Establish local binding localQ” node.
+- #121 current head `ac6dd95d7d8b3479a1776cbce723ffcb76c84aee` is restacked on
+  #120. Exact-head CI has not appeared yet. Local #121 tree: 388 Node and 47
+  Python tests passed; browser smoke compilation passed.
+- #122 previous head `f7ea7c323a5d5749d0b48dcf02350782aee7d3d3`: Mathlib
   `46421601062` passed; Tests `46421601925` and pinned RH extraction
-  `46421600859` are on the old stack and will be superseded.
-- #123 previous head `b97222ef873973f6e6fadde49ee378eddbb177ba` contains the
-  verified full app.mjs blob `b8a4eb0e70840f9abbe677265f0e0389a41dff26`.
-  Tests `46423054211` and pinned RH extraction `46423054255` run on the old
-  #120 browser selector; restack it after #122 is updated.
+  `46421600859` belong to the old stack. This branch is now being restacked on
+  #121 `ac6dd95`.
+- #123 previous head `b97222ef873973f6e6fadde49ee378eddbb177ba` includes the
+  complete verified 121,166-byte app.mjs blob
+  `b8a4eb0e70840f9abbe677265f0e0389a41dff26`. Tests `46423054211` and pinned
+  RH extraction `46423054255` are on the prior #120 selector and must be
+  rerun after #122 is updated.
 
-Local #121 checks: 388 Node tests and 47 Python tests passed; browser_smoke.py
-compilation and `git diff --check` passed. The final #123 integration tree also
-passed 389 Node tests, 70 Python tests, Python compilation, and all web-module
-syntax checks. Local Lean/Lake and Chromium are unavailable. No AI provider is
-configured, so there is no reviewed RH Chinese narrative or successful
-Chinese-to-Lean Tychonoff conversion. The current Tychonoff browser fixture
-checks honest no-candidate handling and uses independently written prose, not
-Zhang Dexue's textbook text.
+The local #122 tree has 388 passing Node tests and 56 passing Python tests.
+The prior complete #123 integration tree has 389 passing Node and 70 Python
+tests, all web-module syntax checks, Python compilation, and `git diff --check`.
+Local Lean/Lake and Chromium are unavailable. No AI provider is configured,
+so no reviewed RH Chinese narrative or successful Chinese-to-Lean Tychonoff
+conversion exists. The Tychonoff browser fixture checks honest no-candidate
+handling with independently written prose, not Zhang Dexue's textbook text.
 
-Next: publish and validate the #121 restack, then refresh #122 and #123 in
-order. Keep proof extraction, Lean checking, and Chinese prose fidelity as
-separate acceptance results.
+Next: publish and validate the #122 restack, then refresh #123. Keep proof
+extraction, Lean checking, and prose fidelity as separate acceptance results.
 
 Updated 2026-11-30 (UTC). Historical notes below may contain older heads; this
 section is the authoritative resume point.

@@ -1,10 +1,14 @@
 """End-to-end: selected project source -> Lake import -> Lean term -> reading pane."""
 import hashlib
+import json
+import os
 import shutil
 import subprocess
 import sys
 import time
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
@@ -25,6 +29,34 @@ from semantic import extract_project_declaration
 PORT = 18766
 URL = f"http://127.0.0.1:{PORT}"
 
+
+class NarrativeProvider(BaseHTTPRequestHandler):
+    requests = []
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+        self.requests.append(request)
+        context = json.loads(request["messages"][1]["content"])
+        draft = {
+            "title": "Fixture Chinese reading",
+            "paragraphs": [{
+                "text": "Lean 的实际证明项与选中声明源码支持这一段阅读草稿。",
+                "evidence": ["declaration"],
+                "grounding": "direct",
+            }],
+            "limitations": ["这是 AI 草稿；数学叙事忠实度仍需人工审阅。"] + (
+                ["部分 Lean 证据存在截断或省略。"] if context["coverage"]["partial"] else []),
+        }
+        body = json.dumps({"choices": [{"message": {"content": json.dumps(draft, ensure_ascii=False)}}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
 if not shutil.which("lake"):
     raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
 
@@ -44,6 +76,11 @@ direct_trace = trace_project_declaration(
 )
 assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
 assert direct_trace["tactics"], direct_trace
+command_range = direct_trace["declarationRange"]
+selected_command = source_bytes[command_range["startByte"]:command_range["endByte"]].decode("utf-8")
+assert "theorem importedIdentity " in selected_command, selected_command
+assert "exact h" in selected_command, selected_command
+assert "theorem importedIdentityViaHelper" not in selected_command, selected_command
 assert any("exact h" in tactic.get("syntax", "") for tactic in direct_trace["tactics"]), direct_trace
 print(
     "Direct source trace succeeded; "
@@ -51,9 +88,16 @@ print(
     f"tactics={[t.get('syntax') for t in direct_trace['tactics']]}",
     flush=True,
 )
+ai_server = ThreadingHTTPServer(("127.0.0.1", 0), NarrativeProvider)
+ai_thread = Thread(target=ai_server.serve_forever, daemon=True)
+ai_thread.start()
+child_env = os.environ.copy()
+child_env["LEANDUET_AI_URL"] = f"http://127.0.0.1:{ai_server.server_port}/v1/chat/completions"
+child_env["LEANDUET_AI_MODEL"] = "fixture-narrative-test"
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
+    env=child_env,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
 ) as server:
@@ -130,6 +174,32 @@ with subprocess.Popen(
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)
             expect(page.locator("#projectProofBack")).to_be_visible()
+            narrative_button = page.locator("#draftProjectNarrative")
+            expect(narrative_button).to_be_visible()
+            page.once("dialog", lambda dialog: dialog.accept())
+            narrative_button.click()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "Fixture Chinese reading", timeout=240000
+            )
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "数学叙事忠实度仍需人工审阅"
+            )
+            expect(page.locator("#typedStatus")).to_contain_text("证据")
+            expect(page.locator("#typedNarrative .projectNarrativeEvidence")).to_have_count(1)
+            page.locator("#typedNarrative .projectNarrativeEvidence").click()
+            selected_source = page.locator("#lean").evaluate(
+                "el => el.value.slice(el.selectionStart, el.selectionEnd)"
+            )
+            assert "theorem importedIdentity" in selected_source, selected_source
+            assert len(NarrativeProvider.requests) == 1
+            provider_context = json.loads(NarrativeProvider.requests[0]["messages"][1]["content"])
+            assert provider_context["source"]["path"] == "src/Sample/Core.lean"
+            selected_source_context = next(
+                item["source"] for item in provider_context["evidence"]
+                if item["id"] == "declaration"
+            )
+            assert "theorem importedIdentity" in selected_source_context
+            assert "theorem importedIdentityViaHelper" not in selected_source_context
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
             # InfoTree can also emit a separate `by` observation with the same
@@ -162,7 +232,26 @@ with subprocess.Popen(
             helper_theorem_detail = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )
-            helper_theorem_detail.click()
+            read_chinese = page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="阅读中文证明 Read Chinese proof"
+            )
+            expect(read_chinese).to_be_visible()
+            page.once("dialog", lambda dialog: dialog.dismiss())
+            read_chinese.click()
+            expect(page.locator("#projectView")).to_be_visible()
+            assert len(NarrativeProvider.requests) == 1
+            page.once("dialog", lambda dialog: dialog.accept())
+            with page.expect_response("**/api/project-narrative", timeout=240000) as second_response:
+                read_chinese.click()
+            assert second_response.value.ok, second_response.value.text()
+            expect(page.locator("#typedView")).to_be_visible()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_be_visible()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
+                "Fixture Chinese reading", timeout=30000
+            )
+            assert len(NarrativeProvider.requests) == 2, len(NarrativeProvider.requests)
+            second_context = json.loads(NarrativeProvider.requests[-1]["messages"][1]["content"])
+            assert second_context["declaration"] == "Sample.importedIdentityViaHelper", second_context["declaration"]
             expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=240000)
             page.locator("#typedNarrative .projectReferenceJump").click()
             expect(page.locator("#projectView")).to_be_visible()
@@ -249,3 +338,6 @@ with subprocess.Popen(
             server.wait(timeout=5)
         except subprocess.TimeoutExpired:
             server.kill()
+        ai_server.shutdown()
+        ai_thread.join(timeout=5)
+        ai_server.server_close()
