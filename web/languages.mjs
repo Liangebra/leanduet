@@ -39,6 +39,32 @@ export const languagePacks=()=>[...packs.values()];
 export const languagePack=id=>packs.get(id)||packs.get('en');
 export const customPacks=()=>languagePacks().filter(p=>!BUILTIN_PACKS.some(x=>x.id===p.id));
 export function phrase(id,key,name=''){return (languagePack(id).words[key]??languagePack('en').words[key]).replaceAll('{name}',()=>String(name));}
-export function rulePhrase(id,rule){const p=languagePack(id);return Object.hasOwn(p.rules,rule)?p.rules[rule]:null;}
+// Compatibility projection: keep contributor-authored wording and exact Lean
+// declaration names. A render-only phrase is not automatically a parser rule.
+// This is lexical evidence, not a typed rule or a certificate of meaning.
+export function packRealizations(pack){
+  const result=[];
+  for(const [rule,label] of Object.entries(pack.rules))
+    result.push({language:pack.id,rule,label,role:'render'});
+  for(const [rule,labels] of Object.entries(pack.aliases))
+    for(const label of labels)result.push({language:pack.id,rule,label,role:'parse'});
+  return result;
+}
+export function ruleRealizations({language=null,rule=null}={}){
+  return languagePacks().filter(pack=>language===null||pack.id===language)
+    .flatMap(packRealizations).filter(entry=>rule===null||entry.rule===rule);
+}
+// Candidate retrieval deliberately retains all declaration identities and
+// directions. Context/type checks are a separate phase.
+export function matchRuleRealizations(text,{language=null,includeRender=false}={}){
+  if(typeof text!=='string'||text.length>240)return [];
+  const normalized=text.trim().toLowerCase();
+  if(!normalized)return [];
+  return ruleRealizations({language}).filter(entry=>
+    (includeRender||entry.role==='parse')&&entry.label.trim().toLowerCase()===normalized);
+}
+export function rulePhrase(id,rule){
+  return packRealizations(languagePack(id)).find(entry=>entry.rule===rule&&entry.role==='render')?.label??null;
+}
 export function grammarWords(key){return [...new Set(languagePacks().flatMap(p=>p.grammar[key]))].sort((a,b)=>b.length-a.length);}
-export function allAliases(){return languagePacks().flatMap(p=>Object.entries(p.aliases).flatMap(([rule,labels])=>labels.map(label=>({rule,label}))));}
+export function allAliases(){return ruleRealizations().filter(entry=>entry.role==='parse').map(({rule,label})=>({rule,label}));}
