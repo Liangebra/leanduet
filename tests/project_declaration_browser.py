@@ -20,6 +20,8 @@ def walk_nodes(node):
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
+sys.path.insert(0, str(ROOT))
+from semantic import extract_project_declaration
 PORT = 18766
 URL = f"http://127.0.0.1:{PORT}"
 
@@ -35,6 +37,7 @@ direct = extract_project_declaration(
 )
 assert direct["declaration"] == "Sample.importedIdentity", direct
 assert direct["axioms"] == [], direct["axioms"]
+print(f"Direct imported-proof extraction succeeded; axioms={direct['axioms']}", flush=True)
 direct_trace = trace_project_declaration(
     PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
     source_digest,
@@ -127,6 +130,29 @@ with subprocess.Popen(
             expect(page.locator("#typedTree .typedNode")).to_have_count(3)
             expect(page.locator("#typedTree .typedEdit")).to_have_count(0)
             expect(page.locator("#projectProofBack")).to_be_visible()
+            page.locator("#projectProofBack").click()
+            expect(page.locator("#projectView")).to_be_visible()
+            # InfoTree can also emit a separate `by` observation with the same
+            # reference. Assert the actual leaf tactic and its target, not the
+            # number of wrapper observations emitted by this Lean version.
+            leaf = page.locator("#projectTracePanel .projectTraceItem").filter(
+                has=page.locator(".projectTraceSummary code").filter(has_text=__import__("re").compile(r"^exact h$"))
+            )
+            expect(leaf).to_have_count(1)
+            # The trace panel is rebuilt after proof extraction; reopen the
+            # leaf observation before testing the visible navigation button.
+            if leaf.get_attribute("open") is None:
+                leaf.locator(".projectTraceSummary").click()
+            correspondence = leaf.locator(".projectTraceLink")
+            expect(correspondence).to_have_count(1)
+            expect(correspondence).to_be_visible()
+            proof_path = correspondence.get_attribute("data-proof-path")
+            assert proof_path == "root/body/body", proof_path
+            correspondence.click()
+            expect(page.locator("#typedView")).to_be_visible()
+            target_node = page.locator("#typedTree .alignmentTarget")
+            expect(target_node).to_be_visible()
+            assert target_node.get_attribute("data-proof-path") == proof_path
             page.locator("#projectProofBack").click()
             expect(page.locator("#projectView")).to_be_visible()
             expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))

@@ -272,7 +272,7 @@ class ProjectExtractApiTests(unittest.TestCase):
             source = "theorem compact : True := by trivial\n"
             file.write_text(source, encoding="utf-8")
             payload = {"path": "Compact.lean", "declaration": "compact", "sha256": hashlib.sha256(source.encode()).hexdigest()}
-            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_with_axioms"}
+            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_no_axioms"}
             with patch("semantic.extract_project_declaration", return_value=expected) as extract:
                 status, body = self.post(payload, Path(directory))
             self.assertEqual(status, 200)
