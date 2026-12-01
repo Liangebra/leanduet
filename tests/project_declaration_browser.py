@@ -139,6 +139,10 @@ with subprocess.Popen(
                 has=page.locator(".projectTraceSummary code").filter(has_text=__import__("re").compile(r"^exact h$"))
             )
             expect(leaf).to_have_count(1)
+            # The trace panel is rebuilt after proof extraction; reopen the
+            # leaf observation before testing the visible navigation button.
+            if leaf.get_attribute("open") is None:
+                leaf.locator(".projectTraceSummary").click()
             correspondence = leaf.locator(".projectTraceLink")
             expect(correspondence).to_have_count(1)
             expect(correspondence).to_be_visible()
