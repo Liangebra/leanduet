@@ -57,7 +57,7 @@ class ProviderHandler(BaseHTTPRequestHandler):
                     "sourceNodeIds": cited,
                     "role": "proof",
                     "mathematicalExplanation": "任取命题 P；在假设 P 下，直接取该假设即可得到 P。",
-                    "leanRange": {"startByte": 0, "endByte": len(code.encode("utf-8"))},
+                    "leanExcerpt": code,
                 }],
                 "unresolved": [],
             }
