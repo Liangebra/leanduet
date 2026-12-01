@@ -2,15 +2,15 @@ import {natObjectContextFromJudgment} from './semantic-ir.mjs';
 
 // A deliberately small presentation-math grammar. Tokens -> AST -> Lean
 // candidate. TeX is not executed; unknown macros and ambiguous adjacency fail.
-const commands={land:'∧',wedge:'∧',lor:'∨',vee:'∨',neg:'¬',lnot:'¬',to:'→',implies:'→',Rightarrow:'→',iff:'↔',Leftrightarrow:'↔',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',in:'∈',subseteq:'⊆',cap:'∩',inter:'∩',cup:'∪',union:'∪',setminus:'\\',cdot:'*',times:'*',forall:'∀',exists:'∃',alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',phi:'φ',psi:'ψ',omega:'ω',top:'True',bot:'False'};
+const commands={land:'∧',wedge:'∧',lor:'∨',vee:'∨',neg:'¬',lnot:'¬',to:'→',implies:'→',Rightarrow:'→',iff:'↔',Leftrightarrow:'↔',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',in:'∈',subseteq:'⊆',cap:'∩',inter:'∩',preimage:"⁻¹'",cup:'∪',union:'∪',setminus:'\\',cdot:'*',times:'*',forall:'∀',exists:'∃',alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',phi:'φ',psi:'ψ',omega:'ω',top:'True',bot:'False'};
 // Match Lean's arithmetic and set-operator precedences: + and ∪ at 65;
 // *, ∩ at 70; function composition follows Lean's infixr:90 notation.
 // The bounded `''` image operator follows Mathlib v4.19.0's
 // `Mathlib/Data/Set/Operations.lean` declaration `infixl:80 " '' " => image`.
-const bin={'↔':[10,11],'→':[20,20],'∨':[30,31],'∧':[40,41],'=':[50,51],'≠':[50,51],'<':[50,51],'>':[50,51],'≤':[50,51],'≥':[50,51],'∈':[50,51],'⊆':[50,51],'∪':[65,66],'+':[65,66],'-':[65,66],'∩':[70,71],'\\':[70,71],'*':[70,71],'/':[70,71],'∘':[90,90],"''":[80,81],'^':[80,80]};
+const bin={'↔':[10,11],'→':[20,20],'∨':[30,31],'∧':[40,41],'=':[50,51],'≠':[50,51],'<':[50,51],'>':[50,51],'≤':[50,51],'≥':[50,51],'∈':[50,51],'⊆':[50,51],'∪':[65,66],'+':[65,66],'-':[65,66],'∩':[70,71],'\\':[70,71],'*':[70,71],'/':[70,71],'∘':[90,90],"''":[80,81],"⁻¹'":[80,81],'^':[80,80]};
 const relation=new Set(['=','≠','<','>','≤','≥','∈','⊆','↔']);
 const reserved=new Set('by fun match let in if then else do have show from where theorem lemma def import namespace end section set_option sorry admit sorryAx true false Type Prop'.split(' '));
-function tokenize(s,{syntax='math'}={}){
+function tokenize(s,{syntax='math',preimageNotation=false}={}){
  if(typeof s!=='string'||s.length>3000)throw Error('Formula exceeds 3000 characters.');
  s=s.trim();
  if(s.startsWith('$')&&s.endsWith('$')&&!s.startsWith('$$'))s=s.slice(1,-1);
@@ -21,6 +21,14 @@ function tokenize(s,{syntax='math'}={}){
  while(i<s.length){
   if(/\s/.test(s[i])){i++;continue;}
   const pos=i,c=s[i];
+  if(s.startsWith("⁻¹'",i)){push('op',"⁻¹'",pos);i+=3;continue;}
+  if(syntax==='math'){
+   const inverse=/^\^\s*\{\s*-\s*1\s*\}(?=\s*\()/u.exec(s.slice(i));
+   if(inverse){
+    if(!preimageNotation)throw Error('Ambiguous inverse notation; select set-preimage notation or use explicit \\preimage.');
+    push('preimage',"⁻¹'",pos);i+=inverse[0].length;continue;
+   }
+  }
   if(s.startsWith("''",i)){push('op',"''",pos);i+=2;continue;}
   // In Lean source syntax, spaced `\\` is the Set difference operator;
   // a TeX `\\setminus` command is handled by the command table below.
@@ -58,9 +66,9 @@ function tokenize(s,{syntax='math'}={}){
  push('end','',s.length);return t;
 }
 function hasFreeName(ast,name){return ast?.kind==='free'&&ast.name===name||Object.values(ast||{}).some(x=>Array.isArray(x)?x.some(v=>v&&typeof v==='object'&&hasFreeName(v,name)):x&&typeof x==='object'&&hasFreeName(x,name));}
-export function parseFormula(input,{syntax='math'}={}){
+export function parseFormula(input,{syntax='math',preimageNotation=false}={}){
  if(!['math','lean'].includes(syntax))throw Error('Unknown formula syntax.');
- const tokens=tokenize(input,{syntax});let i=0;
+ const tokens=tokenize(input,{syntax,preimageNotation});let i=0;
  const peek=()=>tokens[i];
  function take(k,v){const t=peek();if(t.kind!==k||(v!==undefined&&t.value!==v))throw Error('Expected '+(v??k)+' at '+t.pos);i++;return t;}
  function group(open,close,depth){take(open);const x=expr(0,depth+1);take(close);return x;}
@@ -118,6 +126,10 @@ export function parseFormula(input,{syntax='math'}={}){
   }else throw Error('Expected a formula at '+t.pos);
   while(true){
    t=peek();
+   if(t.kind==='preimage'&&90>=min){
+    i++;const right=group('(',')',depth);
+    left={kind:'binary',op:"⁻¹'",left,right};continue;
+   }
    // Lean adjacency denotes application, unlike presentation math.
    if(syntax==='lean'&&90>=min&&['id','number','('].includes(t.kind)){
     const arg=expr(91,depth+1);
