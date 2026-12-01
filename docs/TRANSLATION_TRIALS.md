@@ -76,3 +76,18 @@ non-Git project is not a fully reproducible environment; use a clean checkout.
 The runner records an unreviewed status even when Lean accepts the candidate.
 It cannot certify that two mathematical expositions are faithful to one
 another. The manual-review fields are intentionally left unset.
+
+## Independent kernel fidelity evidence
+
+After a successful Lean check and axiom audit, the trial verifier separately
+asks Lean for the actual elaborated theorem statement and universe parameters,
+and collects direct constant occurrences in the statement and proof value
+separately. A trivial proof of a weakened theorem is therefore distinguishable
+from a proof of the intended type. Reviewers can use `fidelity.route_observations`
+with independently chosen exact names to identify a direct shortcut or a
+missing expected lemma in the audited proof terms. The reference collector does
+not unfold constants; a helper definition or imported result can hide a
+transitive dependency. Missing direct evidence is not proof of absence from
+all dependencies. A capped traversal explicitly marks truncation. Neither a
+reference match nor a printed type establishes semantic equivalence or
+faithfulness to the mathematical prose. Every trial remains unreviewed.

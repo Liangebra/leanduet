@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import semantic
 import server
+import fidelity
 
 
 def digest(text):
@@ -165,11 +166,17 @@ def verify_trial(report_path, output, project):
         raise ValueError("The recorded Lean environment changed; start a new trial rather than mixing results.")
     started = time.monotonic()
     verification = server.check_source_with_axioms(candidate, names, project)
+    evidence = {"status": "not_available"}
+    if verification["status"] in {"passed", "passed_with_axioms"}:
+        try:
+            evidence = fidelity.audit_source(candidate, names, project)
+        except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+            evidence = {"status": "failed", "errorType": type(exc).__name__}
     checked = {"schema": 1, "kind": "lean-verification",
                "sourceSha256": report["sourceSha256"], "candidateSha256": report["candidateSha256"],
                "project": str(project) if project else None, "environment": environment,
                "verificationSeconds": round(time.monotonic() - started, 3),
-               "verification": verification, "fidelityStatus": "unreviewed",
+               "verification": verification, "kernelFidelityEvidence": evidence, "fidelityStatus": "unreviewed",
                "manualReview": report["manualReview"]}
     write_new(output, checked)
     return checked

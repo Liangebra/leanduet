@@ -29,10 +29,13 @@ class TranslationTrialTests(unittest.TestCase):
             self.assertEqual(result["fidelityStatus"], "unreviewed")
             self.assertIsNone(result["manualReview"]["proofRoute"])
             with patch.object(trial.server, "check_source_with_axioms",
-                              return_value={"status": "passed"}) as check:
+                              return_value={"status": "passed"}) as check, \
+                 patch.object(trial.fidelity, "audit_source", return_value={"status": "observed"}) as audit:
                 checked = trial.verify_trial(output, root / "verification.json", None)
             check.assert_called_once_with(candidate, ["example_id"], None)
             self.assertEqual(checked["fidelityStatus"], "unreviewed")
+            audit.assert_called_once_with(candidate, ["example_id"], None)
+            self.assertEqual(checked["kernelFidelityEvidence"]["status"], "observed")
 
     def test_invalid_provider_response_is_preserved_without_execution(self):
         with tempfile.TemporaryDirectory() as directory:
