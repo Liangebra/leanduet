@@ -112,8 +112,8 @@ def ai_project_narrative(context):
     limitations=draft.get('limitations',[])
     if not isinstance(title,str) or len(title)>240:
         raise ValueError('AI narrative title is invalid or too long.')
-    if not isinstance(paragraphs,list) or len(paragraphs)>24:
-        raise ValueError('AI narrative must contain at most 24 paragraphs.')
+    if not isinstance(paragraphs,list) or not 1 <= len(paragraphs) <= 24:
+        raise ValueError('AI narrative must contain 1–24 paragraphs.')
     if not isinstance(limitations,list) or len(limitations)>16 or any(not isinstance(x,str) or len(x)>500 for x in limitations):
         raise ValueError('AI narrative limitations are invalid.')
     cleaned=[]
@@ -123,9 +123,9 @@ def ai_project_narrative(context):
         text=paragraph.get('text'); refs=paragraph.get('evidence'); grounding=paragraph.get('grounding')
         if not isinstance(text,str) or not text.strip() or len(text)>1200:
             raise ValueError('AI narrative paragraph text is empty or too long.')
-        if not isinstance(refs,list) or not refs or len(refs)>12 or any(ref not in allowed for ref in refs):
+        if not isinstance(refs,list) or not refs or len(refs)>12 or any(not isinstance(ref,str) or ref not in allowed for ref in refs):
             raise ValueError('AI narrative cites missing or invalid evidence IDs.')
-        if grounding not in {'direct','interpretive','uncertain'}:
+        if not isinstance(grounding,str) or grounding not in {'direct','interpretive','uncertain'}:
             raise ValueError('AI narrative grounding label is invalid.')
         cleaned.append({'text':text.strip(),'evidence':refs,'grounding':grounding})
     if context.get('proofStatus')=='contains_sorryAx':
