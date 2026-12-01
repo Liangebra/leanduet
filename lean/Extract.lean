@@ -1012,4 +1012,46 @@ elab "#duet_interpret " n:ident path:str payload:str : command => do
       return Json.mkObj [("goal",toJson (← ppExpr goal).pretty),("interpretations",Json.arr output)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+-- A signature inventory is a view of the loaded mathematical environment,
+-- not a table of hand-authored formula patterns or a theorem search.
+def declarationSignature (n : Name) : MetaM Json := do
+  let some ci := (← getEnv).find? n |
+    return Json.mkObj [("name", toJson n.toString), ("status", toJson "missing")]
+  let term := mkConst n (ci.levelParams.map Level.param)
+  let (judgment, _) ← (encodeJudgment term ci.type none).run 12000
+  let (roles, resultDisplay, resultIsProp) ← forallTelescope ci.type fun xs result => do
+    if xs.size > 128 then throwError "Declaration telescope exceeds 128 binders"
+    let mut roles := #[]
+    for i in [:xs.size] do
+      let d ← getLocalDecl xs[i]!.fvarId!
+      let role ← if d.binderInfo == .instImplicit then pure "instance"
+        else if ← isProp d.type then pure "proof"
+        else if (← whnf d.type).isSort then pure "type"
+        else pure "object"
+      roles := roles.push (Json.mkObj [
+        ("index", toJson i), ("name", encodeName d.userName),
+        ("binder", toJson (binderTag d.binderInfo)), ("role", toJson role),
+        ("typeDisplay", toJson (← ppExpr d.type).pretty)])
+    return (roles, (← ppExpr result).pretty, ← isProp result)
+  let signature := Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("format", toJson "leanduet.kernel-judgment"),
+    ("declaration", encodeName n), ("path", toJson "signature"),
+    ("universes", Json.arr (ci.levelParams.toArray.map encodeName)), ("judgment", judgment)]
+  return Json.mkObj [
+    ("name", toJson n.toString), ("status", toJson "checked-signature"),
+    ("signature", signature), ("binders", Json.arr roles),
+    ("resultDisplay", toJson resultDisplay), ("resultIsProp", toJson resultIsProp)]
+
+elab "#duet_signatures " names:str : command => do
+  liftTermElabM do
+    let requested := names.getString.splitOn ","
+    unless !requested.isEmpty && requested.length ≤ 16 do
+      throwError "Request one to sixteen exact declaration names"
+    let mut entries := #[]
+    for name in requested do
+      entries := entries.push (← declarationSignature name.toName)
+    let output := Json.mkObj [("schema", toJson (1 : Nat)),
+      ("format", toJson "leanduet.declaration-signatures"), ("entries", Json.arr entries)]
+    logInfo m!"LEANDUET_JSON:{output.compress}"
+
 end LeanDuetExtract
