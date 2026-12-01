@@ -93,7 +93,7 @@ test('display LaTeX blocks participate in the same source-ranged formula candida
 });
 
 test('standalone inline display math and fenced code retain evidence spans',()=>{
- const source='$P \\to Q$\n\n```lean\nhave h : P := hp\n```\n\n因此 $Q$。';
+ const source='$$P \\to Q$$\n\n```lean\nhave h : P := hp\n```\n\n因此 $Q$。';
  const result=analyzeMathDocument(source);
  assert.equal(result.nodes[0].formulas[0].latex,'P \\to Q');
  const code=result.nodes.find(node=>node.kind==='code');

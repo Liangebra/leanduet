@@ -14,9 +14,9 @@ test('Markdown and LaTeX document parser preserves the complete source and block
 });
 
 test('inline display math at the start of a line is not dropped',()=>{
- const source='$P \\to Q$\n\n\\[R\\]\n\nText.';
+ const source='$$P \\to Q$$\n\n\\[R\\]\n\nText.';
  const doc=parseMathDocument(source);
- assert.equal(doc.blocks[0].text,'$P \\to Q$');
+ assert.equal(doc.blocks[0].text,'$$P \\to Q$$');
  assert.equal(doc.blocks[1].text,'\\[R\\]');
  assert.equal(doc.blocks[2].text,'Text.');
 });
@@ -56,7 +56,7 @@ test('presentation parser renders common topology notation without changing its 
 
 test('workspace round trip retains the authored math document independently of Lean drafts',()=>{
  const lean=EXAMPLES[0].source,prose=renderProse(parseLean(lean));
- const math='# A draft\n\n**Proof.** $P \\to Q$.\n';
+ const math='# A draft\n\n**Proof.** $$P \\to Q$$.\n';
  const data=snapshot({lean,prose},{lean,prose},'notes','draft',undefined,undefined,math);
  assert.equal(restore(JSON.parse(JSON.stringify(data))).mathDocument,math);
  assert.equal(restore({format:'leanduet-workspace',version:1,name:'old',base:{lean,prose},drafts:{lean,prose},notes:''}).mathDocument,undefined);

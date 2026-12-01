@@ -175,27 +175,3 @@ export function renderMathDocument(target,documentModel,onSelect){
 }
 
 export const STARTER_DOCUMENT=`# Composition of implications\n\n**Theorem.** Let $P$, $Q$, and $R$ be propositions, with $hPQ$ of type $P \\to Q$ and $hQR$ of type $Q \\to R$. Then $P \\to R$.\n\n**Proof.** Take an arbitrary $p$ of type $P$. Set $q = hPQ(p)$. Then $hQR(q)$ is a proof of $R$, as required.\n`;
-:raw.slice(0,2),range={start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
-    else if(group===5){const code=document.createElement('code');code.textContent=content;parent.append(code);}
-    else{const strong=group===6,em=document.createElement(strong?'strong':'em');em.textContent=content;parent.append(em);}
-    cursor=match.index+raw.length;
-  }
-  if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
-}
-
-export function renderMathDocument(target,documentModel,onSelect){
-  const parsed=typeof documentModel==='string'?parseMathDocument(documentModel):documentModel;target.replaceChildren();
-  for(const block of parsed.blocks){let element;
-    if(block.kind==='heading'){element=document.createElement('h'+block.level);renderInline(element,block.text,block.contentStart,onSelect);}
-    else if(block.kind==='paragraph'){element=document.createElement('p');renderInline(element,block.text,block.start,onSelect);}
-    else if(block.kind==='display-math'){element=document.createElement('div');renderFormula(element,block.text,{start:block.start,end:block.end,contentStart:block.contentStart,contentEnd:block.contentStart+block.text.length,open:'$$\n',close:'\n$$'},onSelect,true);}
-    else if(block.kind==='code'){element=document.createElement('pre');const code=document.createElement('code');code.textContent=block.text;element.append(code);}
-    else if(block.kind==='rule')element=document.createElement('hr');
-    else{element=document.createElement(block.kind==='ordered-list'?'ol':'ul');for(const item of block.items){const li=document.createElement('li');renderInline(li,item.text,item.start,onSelect);element.append(li);}}
-    if(element)target.append(element);
-  }
-  if(!parsed.blocks.length){const empty=document.createElement('p');empty.className='documentEmpty';empty.textContent='Your mathematical document will appear here.';target.append(empty);}
-  return parsed;
-}
-
-export const STARTER_DOCUMENT=`# Composition of implications\n\n**Theorem.** Let $P$, $Q$, and $R$ be propositions, with $hPQ$ of type $P \\to Q$ and $hQR$ of type $Q \\to R$. Then $P \\to R$.\n\n**Proof.** Take an arbitrary $p$ of type $P$. Set $q = hPQ(p)$. Then $hQR(q)$ is a proof of $R$, as required.\n`;
