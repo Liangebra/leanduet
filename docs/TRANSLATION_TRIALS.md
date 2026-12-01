@@ -130,3 +130,18 @@ imports; a missing reference produces a failed comparison, not a silent
 change to the candidate. An independently chosen statement reference outside
 the generated theorem list is required. Direct-reference checks are specific
 to a route and may require reviewing alternative equivalent formulations.
+
+### Local step alignment
+
+Add `--inspect-step-alignment` to the verification command to re-elaborate up
+to four audited declarations in their original candidate source context. The
+report compares each exact model-quoted Lean span with the most specific
+mapped InfoTree tactic observations. It distinguishes a contained observation,
+a partial overlap, no mapped tactic, and no observed declaration. A broad
+wrapper such as `by` is not counted as independent evidence for every line
+inside it. Local goals, hypotheses and actual referenced constants accompany
+the observations. A term proof or untraceable command can legitimately have no
+mapped tactic; this is not a claim that its proof is invalid. At most 128
+minimal observations per traced declaration are retained; omitted and unmapped
+observations are disclosed. These are local evidence links for a reviewer, not
+semantic validation of the prose, nor proof that every inference was observed.

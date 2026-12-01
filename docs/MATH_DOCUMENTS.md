@@ -77,10 +77,24 @@ a complete inventory of arbitrary Lean metaprogramming or private declarations.
 Local save and workspace export preserve the independent editing mode, but
 do not restore stale evidence links or prior verification after reopening.
 
-This is an opt-in prototype, not unrestricted natural-language automation.
-It requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
+The AI-assisted route is an opt-in prototype, not unrestricted natural-language automation.
+Only that optional route requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
 Mathlib results also require starting the server in a Mathlib-enabled Lake
 project. The independent Alexander-route Tychonoff document remains a
 reference case, not a model-generated translation. It is independently
 written and is not a quotation from Zhang Dexue. Free-Chinese translation
 quality and fidelity have not yet passed that end-to-end acceptance test.
+
+## Model-independent document compiler (initial fragment)
+
+The primary Compile locally action works even in the browser-only demo. It
+recognizes a deliberately bounded concrete grammar for explicit propositional
+statements and a direct two-premise inference or two-arm disjunction argument.
+It invokes the existing formula parser and scoped proof-graph compiler, rather
+than searching for proofs or requesting an AI completion. Ambiguous duplicate
+hypotheses, inconsistent goals, unsupported prose and open obligations block
+export without changing either editor. The current source alignment is at
+statement/proof-block granularity only. Lean checking is separate. The AI
+assistance action remains explicitly optional; it is not used as a silent
+fallback. General mathematical prose, dependent binders, Mathlib statement
+elaboration and proof-route translation remain research tasks.

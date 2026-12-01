@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import semantic
 import server
-from scripts import fidelity
+from scripts import fidelity, fidelity_alignment
 
 
 def digest(text):
@@ -147,7 +147,7 @@ def reading_trial(project, path, declaration, output):
 
 
 def verify_trial(report_path, output, project, *, candidate_name=None, reference_name=None,
-                 required_references=(), forbidden_references=()):
+                 required_references=(), forbidden_references=(), inspect_step_alignment=False):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if report.get("schema") != 1 or report.get("kind") != "prose-to-lean":
         raise ValueError("Expected an original prose-to-Lean trial report.")
@@ -194,13 +194,19 @@ def verify_trial(report_path, output, project, *, candidate_name=None, reference
                 comparison = fidelity.compare_statement(candidate, candidate_name, reference_name, project)
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
                 comparison = {"status": "failed", "errorType": type(exc).__name__}
+    alignment = {"status": "not_requested" if not inspect_step_alignment else "not_available"}
+    if inspect_step_alignment and verification["status"] in {"passed", "passed_with_axioms"}:
+        try:
+            alignment = fidelity_alignment.inspect_alignment(candidate, result["steps"], names, project)
+        except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+            alignment = {"status": "failed", "errorType": type(exc).__name__}
     checked = {"schema": 1, "kind": "lean-verification",
                "sourceSha256": report["sourceSha256"], "candidateSha256": report["candidateSha256"],
                "project": str(project) if project else None, "environment": environment,
                "verificationSeconds": round(time.monotonic() - started, 3),
                "verification": verification, "kernelFidelityEvidence": evidence,
                "reviewerExpectations": expectations, "routeObservations": observations,
-               "statementComparison": comparison, "fidelityStatus": "unreviewed",
+               "statementComparison": comparison, "stepAlignment": alignment, "fidelityStatus": "unreviewed",
                "manualReview": report["manualReview"]}
     write_new(output, checked)
     return checked
@@ -230,6 +236,8 @@ def main():
     for command in (author, read):
         command.add_argument("--send-to-provider", action="store_true", required=True,
                              help="Consent to send selected mathematical content to the configured provider.")
+    check.add_argument("--inspect-step-alignment", action="store_true",
+                       help="Re-elaborate up to four declarations to inspect local tactic evidence")
     check.add_argument("--allow-lean-execution", action="store_true", required=True,
                        help="Execute reviewed generated Lean locally; Lean is not a sandbox.")
     args = parser.parse_args()
@@ -246,7 +254,8 @@ def main():
         result = verify_trial(args.report, args.output, project, candidate_name=args.candidate,
                               reference_name=args.reference,
                               required_references=args.require_reference,
-                              forbidden_references=args.forbid_reference)
+                              forbidden_references=args.forbid_reference,
+                              inspect_step_alignment=args.inspect_step_alignment)
     print(f"Saved {result['kind']} trial to {args.output}; mathematical fidelity remains unreviewed.")
 
 
