@@ -152,7 +152,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.goto(url+"community.html#zh")
                 expect(page.locator("article#zh")).to_be_visible()
                 expect(page.locator("html")).to_have_attribute("lang","zh-CN")
-                expect(page.locator('article#zh a[href$="/issues/8"]')).to_be_visible()
+                for issue in [127, 128, 129, 130]:
+                    expect(page.locator(f'article#zh a[href$="/issues/{issue}"]')).to_be_visible()
                 page.get_by_role("link",name="日本語",exact=True).click()
                 expect(page.locator("article#ja")).to_be_visible()
                 page.get_by_role("link",name="English",exact=True).click()
