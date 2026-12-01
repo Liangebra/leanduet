@@ -500,10 +500,14 @@ def _trace_adapter(*, meta_helpers=False):
     """Load the InfoTree command, adapting helper visibility to Lean's toolchain."""
     adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
     if meta_helpers:
-        marker = "private partial def collectTacticTrace"
-        if adapter.count(marker) != 1:
-            raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
-        adapter = adapter.replace(marker, "private meta partial def collectTacticTrace", 1)
+        replacements = (
+            ("private def traceTacticJson", "private meta def traceTacticJson"),
+            ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace"),
+        )
+        for marker, replacement in replacements:
+            if adapter.count(marker) != 1:
+                raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
+            adapter = adapter.replace(marker, replacement, 1)
     return adapter
 
 
