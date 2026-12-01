@@ -12,6 +12,16 @@ export function alignProofTrace(proofTree, tactics) {
   };
   visit(proofTree);
 
+  const localHypothesesByName = new Map();
+  for (const node of proofNodes) {
+    if (node.kind !== 'hypothesis' || typeof node.term !== 'string') continue;
+    const name = node.term.trim();
+    const scope = Array.isArray(node.scope) ? node.scope : [];
+    if (!name || !scope.some((item) => item.name === name)) continue;
+    if (!localHypothesesByName.has(name)) localHypothesesByName.set(name, []);
+    localHypothesesByName.get(name).push(node);
+  }
+
   let unique = 0;
   let ambiguous = 0;
   let withoutEvidence = 0;
@@ -19,6 +29,17 @@ export function alignProofTrace(proofTree, tactics) {
     const declarationRefs = new Set(tactic.referencedDeclarations || []);
     const localRefs = new Set((tactic.referencedLocals || []).map((local) =>
       `${local.contextIndex ?? '?'}\u0000${local.name ?? ''}`));
+    const localNames = new Set((tactic.referencedLocals || []).map((local) => local.name));
+    const exactLocalBindingNames = new Set();
+    for (const node of proofNodes) {
+      if (node.kind !== 'hypothesis' || typeof node.term !== 'string') continue;
+      const name = node.term.trim();
+      if ((Array.isArray(node.scope) ? node.scope : []).some((item) =>
+        item.name === name && Number.isInteger(item.contextIndex) &&
+        localRefs.has(`${item.contextIndex}\u0000${name}`))) {
+        exactLocalBindingNames.add(name);
+      }
+    }
     const matches = [];
 
     for (const node of proofNodes) {
@@ -33,11 +54,13 @@ export function alignProofTrace(proofTree, tactics) {
       const binding = scope.find((item) => item.name === name &&
         Number.isInteger(item.contextIndex) &&
         localRefs.has(`${item.contextIndex}\u0000${name}`));
-      if (binding) matches.push({
+      const nameFallback = !binding && !exactLocalBindingNames.has(name) && localNames.has(name) &&
+        localHypothesesByName.get(name)?.includes(node);
+      if (binding || nameFallback) matches.push({
         proofPath: node.path,
-        evidence: 'shared-local-binding',
+        evidence: binding ? 'shared-local-binding' : 'local-name-candidate',
         reference: name,
-        contextIndex: binding.contextIndex,
+        ...(binding ? {contextIndex: binding.contextIndex} : {}),
       });
     }
 
@@ -67,7 +90,7 @@ export function alignProofTrace(proofTree, tactics) {
       syntax: tactic.syntax || '',
       status,
       candidates,
-      note: 'Candidate links use shared elaborated references or an exact local binding identity; they are not certified mathematical-step alignments.',
+      note: 'Candidate links use shared elaborated references, exact local binding identities, or a unique local name in the proof tree; they are navigation aids, not certified mathematical-step alignments.',
     };
   });
 
