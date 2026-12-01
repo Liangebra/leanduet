@@ -150,7 +150,12 @@ that budget, the backend drops lower-priority trace/term nodes or shortens
 the source excerpt, marks coverage as partial, and requires the draft to
 disclose the omitted evidence. Individual clipped text fields, omitted proof
 arguments, and shortened goal contexts also mark coverage as partial, even
-if the packet remains within budget. Citations must name an evidence ID produced by
+if the packet remains within budget. Term evidence includes binder visibility,
+reference types and bounded, node-local context records with type/value
+dependencies. Local indices are not global object identities; identical names
+or indices in different branches must not be identified automatically.
+Omitted local context or hidden dependencies are also flagged as partial.
+Citations must name an evidence ID produced by
 LeanDuet; the UI can jump to the cited source range or proof-term node. Unknown
 evidence IDs are rejected. If the axiom audit reports `sorryAx`, the backend
 also rejects a draft that does not explicitly disclose the unfinished proof.

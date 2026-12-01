@@ -557,11 +557,37 @@ def _narrative_term_nodes(root, limit=192):
             continue
         path = node.get("path")
         if isinstance(path, str):
+            scope = [local for local in node.get("scope", []) if isinstance(local, dict)]
+            # Prioritize the dependency closure but preserve local telescope order.
+            selected = sorted(range(len(scope)), key=lambda i: (not scope[i].get("neededForContext", False), i))[:16]
+            selected.sort()
+            scoped = []
+            for i in selected:
+                local = scope[i]
+                scoped.append({
+                    "name": _bounded_text(local.get("name"), 128),
+                    "contextIndex": local.get("contextIndex"),
+                    "type": _bounded_text(local.get("type"), 400),
+                    "dependsOnType": local.get("dependsOnType", [])[:16],
+                    "dependsOnValue": local.get("dependsOnValue", [])[:16],
+                    "hiddenDependencies": local.get("hiddenDependencies", 0),
+                    "usedInTerm": bool(local.get("usedInTerm")),
+                    "usedInType": bool(local.get("usedInType")),
+                    "neededForContext": bool(local.get("neededForContext")),
+                })
+            scope_partial = len(scope) > len(scoped) or any(
+                local.get("hiddenDependencies", 0) or len(local.get("dependsOnType", [])) > 16
+                or len(local.get("dependsOnValue", [])) > 16 for local in scope
+            )
             nodes.append({
                 "id": "term:" + path,
                 "path": path,
                 "kind": _bounded_text(node.get("kind"), 80),
                 "reference": _bounded_text(node.get("reference"), 256) or None,
+                "referenceType": _bounded_text(node.get("referenceType"), 1000) or None,
+                "binderInfo": node.get("binderInfo"),
+                "scope": scoped,
+                "scopePartial": bool(scope_partial),
                 "binder": _bounded_text(node.get("binder"), 128) or None,
                 "binderType": _bounded_text(node.get("binderType"), 600) or None,
                 "term": _bounded_text(node.get("term"), 800),
@@ -587,7 +613,9 @@ def _narrative_tactic_nodes(tactics, limit=192):
                 {
                     "target": _bounded_text(item.get("target"), 400),
                     "context": [
-                        _bounded_text(f"{local.get('name', '')} : {local.get('type', '')}", 240)
+                        {"name": _bounded_text(local.get("name"), 128),
+                         "contextIndex": local.get("contextIndex"),
+                         "type": _bounded_text(local.get("type"), 240)}
                         for local in item.get("localContext", [])[:12]
                         if isinstance(local, dict)
                     ],
@@ -737,7 +765,7 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
         if isinstance(value, list):
             return any(clipped(item) for item in value)
         return False
-    term_details_partial = any(node.get("truncated") or node.get("omittedProofArguments") or clipped(node) for node in terms)
+    term_details_partial = any(node.get("truncated") or node.get("omittedProofArguments") or node.get("scopePartial") or clipped(node) for node in terms)
     tactic_details_partial = any(clipped(node) for node in tactics) or any(
         len(t.get("referencedDeclarations", [])) > 16 or len(t.get("referencedLocals", [])) > 16 or
         any(len(t.get(key, [])) > 2 or any(len(goal.get("localContext", [])) > 12 for goal in t.get(key, []))

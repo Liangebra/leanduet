@@ -112,6 +112,23 @@ class ProjectNarrativeContextTests(unittest.TestCase):
             self.assertTrue(result["coverage"]["proofTermDetailsPartial"])
             self.assertTrue(result["coverage"]["partial"])
 
+    def test_local_context_is_kept_per_node_and_dependencies_are_prioritized(self):
+        locals_ = [{"name": "x", "type": f"T{i}", "contextIndex": i} for i in range(20)]
+        locals_[19].update({"neededForContext": True, "dependsOnType": [0], "usedInTerm": True})
+        root = {"path": "root", "children": [
+            {"path": "root/left", "scope": locals_, "referenceType": "P → Q"},
+            {"path": "root/right", "scope": [{"name": "x", "contextIndex": 0, "type": "Different"}]},
+        ]}
+        nodes, truncated = semantic._narrative_term_nodes(root)
+        self.assertFalse(truncated)
+        left, right = nodes[1], nodes[2]
+        self.assertTrue(left["scopePartial"])
+        self.assertEqual(left["referenceType"], "P → Q")
+        self.assertEqual(left["scope"][-1]["contextIndex"], 19)
+        self.assertEqual(left["scope"][-1]["dependsOnType"], [0])
+        self.assertEqual(right["scope"][0]["type"], "Different")
+        self.assertNotEqual(left["path"], right["path"])
+
     def test_large_evidence_is_trimmed_and_marked_partial_within_budget(self):
         context = {
             "evidence": [
