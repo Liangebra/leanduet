@@ -133,7 +133,9 @@ acceptance criteria.
 
 ## Evidence-cited Chinese reading draft (experimental)
 
-After extracting a selected declaration, **Draft Chinese reading** can ask
+For a selected theorem, **Read Chinese proof** combines local structural
+extraction and the optional Chinese narrative in one action. Alternatively,
+after extracting a selected declaration, **Draft Chinese reading** can ask
 the configured AI provider for a paragraph-based Chinese draft. The request
 requires a separate browser confirmation. It contains only the selected
 declaration's source excerpt (including its doc comment when part of the parsed command),
