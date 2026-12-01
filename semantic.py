@@ -179,13 +179,13 @@ def _preceding_doc_comment_range(source, declaration_start):
     index = 0
     while index < declaration_start:
         if source.startswith("--", index):
-            newline = source.find("\\n", index + 2, declaration_start)
+            newline = source.find("\n", index + 2, declaration_start)
             index = declaration_start if newline < 0 else newline + 1
             continue
         if source[index] == '"':
             index += 1
             while index < declaration_start:
-                if source[index] == "\\\\":
+                if source[index] == "\\":
                     index += 2
                     continue
                 if source[index] == '"':
