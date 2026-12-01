@@ -62,7 +62,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator("#mathDiscourseCandidates")).to_contain_text("有限交性质")
                 expect(page.locator("#mathDiscourseCandidates")).to_contain_text("Lean 表达式候选（未定型，不写入右侧代码）：(a ∈ A)")
                 expect(page.locator("#mathDiscourseCandidates")).to_contain_text("Lean 表达式候选（未定型，不写入右侧代码）：(P → Q)")
-                page.locator(".mathDiscourseJump").filter(has_text="有限交性质").first.click()
+                discourse_row=page.locator(".mathDiscourseCandidate").filter(has_text="有限交性质").first
+                discourse_row.locator(".mathDiscourseJump").click()
                 selected_math=page.locator("#mathDocument").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
                 assert "有限交性质" in selected_math, selected_math
                 expect(page.locator("#lean")).to_have_value(original_lean)

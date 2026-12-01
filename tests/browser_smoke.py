@@ -801,8 +801,21 @@ $R$ | gr localQ"""
             expect(negation_page.locator("#draftTranslation")).to_contain_text("False.elim (hnot hp)")
             negation_page.locator("#compileChain").click()
             expect(negation_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"False\.elim \(hnot hp\)"))
-            negation_page.locator("#checkPatch").click()
-            expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            with negation_page.expect_response(
+                    lambda response: response.url.endswith("/api/patch") and response.request.method == "POST",
+                    timeout=120000) as patch_response_info:
+                negation_page.locator("#checkPatch").click()
+            patch_response = patch_response_info.value
+            try:
+                expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            except AssertionError as exc:
+                raise AssertionError(
+                    f"Negation proof patch was not enabled; HTTP {patch_response.status} "
+                    f"body={patch_response.text()!r}; "
+                    f"patchStatus={negation_page.locator('#patchStatus').inner_text()!r}; "
+                    f"patchTerm={negation_page.locator('#patchTerm').input_value()!r}; "
+                    f"pageErrors={errors!r}"
+                ) from exc
             negation_page.once("dialog",lambda d:d.accept())
             negation_page.locator("#applyPatch").click()
             negation_page.locator("#check").click()
