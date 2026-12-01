@@ -22,6 +22,15 @@ export function parseSharedRuleCitation(text,{goal,facts}){
 export function renderSharedRuleCitation({rule,premises,goal,facts,language}){
  const candidate=resolve(rule,premises,goal,facts);
  if(!candidate)throw Error('Cannot render an unsupported or mismatched inference.');
+ const text=concreteRuleCitation(rule,premises,language);
+ const recovered=parseSharedRuleCitation(text,{goal,facts});
+ if(recovered.term!==candidate.term)throw Error('Citation changed its structural interpretation.');
+ return {text,candidate,language,roundTrip:'structural-candidate'};
+}
+
+// Shared concrete syntax. The caller supplies a mathematical matcher; this
+// function guarantees only that the rule and ordered names parse back.
+export function concreteRuleCitation(rule,premises,language){
  const pack=languagePack(language);
  if(pack.id!==language)throw Error('Unknown concrete language.');
  const lexical=ruleRealizations({language,rule}).filter(entry=>entry.role==='parse');
@@ -32,8 +41,8 @@ export function renderSharedRuleCitation({rule,premises,goal,facts,language}){
  for(const entry of lexical){
   const text=[pack.grammar.prefix[0],entry.label,using,premises.join(' '+join+' ')].filter(Boolean).join(' ');
   try{
-   const recovered=parseSharedRuleCitation(text,{goal,facts});
-   if(recovered.term===candidate.term)return {text,candidate,language,roundTrip:'structural-candidate'};
+   const recovered=parseRuleIntent(text,{ordered:true});
+   if(recovered.rule===rule&&JSON.stringify(recovered.required)===JSON.stringify(premises))return text;
   }catch{}
  }
  throw Error('No unambiguous reviewed concrete citation for this inference.');
