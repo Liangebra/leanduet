@@ -176,17 +176,22 @@ def _project_declaration_records(source):
 
 def _preceding_doc_comment(source, declaration_start):
     """Return an immediately preceding Lean doc comment without parsing strings as comments."""
+    comment_range = _preceding_doc_comment_range(source, declaration_start)
+    return source[comment_range[0]:comment_range[1]] if comment_range else ""
+
+
+def _preceding_doc_comment_range(source, declaration_start):
+    """Locate a doc comment immediately attached to a declaration."""
     comments = []
     index = 0
-    stop = declaration_start
-    while index < stop:
+    while index < declaration_start:
         if source.startswith("--", index):
-            newline = source.find("\n", index + 2, stop)
-            index = stop if newline < 0 else newline + 1
+            newline = source.find("\n", index + 2, declaration_start)
+            index = declaration_start if newline < 0 else newline + 1
             continue
         if source[index] == '"':
             index += 1
-            while index < stop:
+            while index < declaration_start:
                 if source[index] == "\\":
                     index += 2
                     continue
@@ -202,7 +207,7 @@ def _preceding_doc_comment(source, declaration_start):
         is_doc = source.startswith("/--", index) or source.startswith("/-!", index)
         depth = 1
         index += 2
-        while index < stop and depth:
+        while index < declaration_start and depth:
             if source.startswith("/-", index):
                 depth += 1
                 index += 2
@@ -215,8 +220,8 @@ def _preceding_doc_comment(source, declaration_start):
             comments.append((start, index))
     for start, end in reversed(comments):
         if not source[end:declaration_start].strip():
-            return source[start:end]
-    return ""
+            return start, end
+    return None
 
 
 def _build_project_module(project, module):
@@ -469,11 +474,14 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
     adapter_block = "\nimport Lean\n" + adapter + "\n"
     wrapper = "#duet_trace "
+    doc_comment = _preceding_doc_comment_range(source, match[0])
+    wrapper_start_char = doc_comment[0] if doc_comment else match[0]
+    wrapper_start = len(source[:wrapper_start_char].encode("utf-8"))
     adapter_bytes = len(adapter_block.encode("utf-8"))
     wrapper_bytes = len(wrapper.encode("utf-8"))
     transformed = (
         source[:header_end_char] + adapter_block +
-        source[header_end_char:match[0]] + wrapper + source[match[0]:]
+        source[header_end_char:wrapper_start_char] + wrapper + source[wrapper_start_char:]
     )
     failures = []
     for module in modules:
@@ -495,7 +503,7 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         if result.get("schema") != 1 or not isinstance(result.get("tactics"), list):
             raise ValueError("Lean returned an unsupported project source trace schema.")
         result = _remap_project_trace_ranges(
-            result, source, header_end, adapter_bytes, declaration_start, wrapper_bytes
+            result, source, header_end, adapter_bytes, wrapper_start, wrapper_bytes
         )
         result["tactics"] = _coalesce_trace_observations(result.get("tactics", []))
         result["tacticObservationCount"] = len(result["tactics"])
@@ -761,10 +769,14 @@ def _trace_adapter(*, meta_helpers=False):
     """Load the InfoTree command, adapting helper visibility to Lean's toolchain."""
     adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
     if meta_helpers:
-        marker = "private partial def collectTacticTrace"
-        if adapter.count(marker) != 1:
-            raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
-        adapter = adapter.replace(marker, "private meta partial def collectTacticTrace", 1)
+        replacements = (
+            ("private def traceTacticJson", "private meta def traceTacticJson"),
+            ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace"),
+        )
+        for marker, replacement in replacements:
+            if adapter.count(marker) != 1:
+                raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
+            adapter = adapter.replace(marker, replacement, 1)
     return adapter
 
 
