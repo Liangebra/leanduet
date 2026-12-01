@@ -68,6 +68,15 @@ range-validation failure, both editors remain intact; compile errors leave the
 candidate and diagnostics in the review panel rather than replacing the right
 editor.
 
+After loading a candidate, the right Lean source is independently editable.
+The restricted controlled-language synchronizer does not rewrite it. Editing
+invalidates the old candidate's code-position links and verification; **Check in
+Lean** checks the current revision and re-discovers supported named public
+theorem/lemma declarations for axiom audit. The audit discovery is lexical, not
+a complete inventory of arbitrary Lean metaprogramming or private declarations.
+Local save and workspace export preserve the independent editing mode, but
+do not restore stale evidence links or prior verification after reopening.
+
 This is an opt-in prototype, not unrestricted natural-language automation.
 It requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
 Mathlib results also require starting the server in a Mathlib-enabled Lake
