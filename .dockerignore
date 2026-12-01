@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!lean-toolchain
+!server.py
+!semantic.py
+!lean_lsp.py
+!web/
+!web/**
+!lean/
+!lean/**
+!examples/
+!examples/**
+!LICENSE
+**/__pycache__/
+**/.lake/
+**/node_modules/

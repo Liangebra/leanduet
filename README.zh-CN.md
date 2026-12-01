@@ -8,6 +8,8 @@
 
 ---
 
+安装及研究预览发行说明：[软件分发文档](docs/DISTRIBUTION.md)。目前仍在准备首个 Alpha 版本。
+
 ### 安装
 
 需要 Python 3.10+。如需验证证明，请通过 elan 安装 [Lean 4](https://lean-lang.org/install/)。
