@@ -77,8 +77,8 @@ a complete inventory of arbitrary Lean metaprogramming or private declarations.
 Local save and workspace export preserve the independent editing mode, but
 do not restore stale evidence links or prior verification after reopening.
 
-This is an opt-in prototype, not unrestricted natural-language automation.
-It requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
+The AI-assisted route is an opt-in prototype, not unrestricted natural-language automation.
+Only that optional route requires `LEANDUET_AI_URL` and `LEANDUET_AI_MODEL`; Tychonoff and other
 Mathlib results also require starting the server in a Mathlib-enabled Lake
 project. The independent Alexander-route Tychonoff document remains a
 reference case, not a model-generated translation. It is independently

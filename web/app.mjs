@@ -117,7 +117,7 @@ function renderMathFormalization(result){
 }
 function compileDocumentLocally(){
   const source=$('mathDocument').value;
-  mathFormalizationGeneration++;$('formalizeMathDocument').disabled=false;
+  mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;
   try{
     const result=compileMathDocument(source);
     mathFormalizationSourceSnapshot=source;renderMathFormalization(result);
@@ -209,10 +209,10 @@ function reading(){
   selected=null;$('stepEditor').hidden=true;$('editStep').disabled=true;$('inspectName').textContent='No step selected';$('inspectCode').textContent='';$('inspectParent').textContent='—';
   refreshAuthoredReading();
 }
-function install(next,{save=true}={}){clearTimeout(timer);mathFormalizationLoadedResult=null;mathFormalizationResult=null;mathFormalizationSourceSnapshot='';mathFormalizationGeneration++;$('formalizeMathDocument').disabled=false;$('mathFormalizationResults').hidden=true;ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
+function install(next,{save=true}={}){clearTimeout(timer);mathFormalizationLoadedResult=null;mathFormalizationResult=null;mathFormalizationSourceSnapshot='';mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;$('mathFormalizationResults').hidden=true;ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
 function sync(side){clearTimeout(timer);if(mathFormalizationLoadedResult){notice('This is an independently editable formalization candidate. Check Lean directly, or start a new proof workspace before controlled-language synchronization.',true);return;}try{install(planSync(base,lean.value,prose.value,side).ir);}catch(e){notice(e.message,true);persist();}}
 for(const [el,side] of [[lean,'lean'],[prose,'prose']])el.addEventListener('input',()=>{if(el===lean&&mathFormalizationLoadedResult){const loaded=mathFormalizationLoadedResult;loaded.verification={status:'not_checked',output:'Current Lean revision has not been checked.',axioms:[],axiomsByDeclaration:{}};if(loaded===mathFormalizationResult)renderMathFormalization(loaded);}clearTimeout(timer);invalidate({retainReading:true});$('stepEditor').hidden=true;$('editStep').disabled=true;dirty();notice('Unsynchronized edits · both drafts are retained.');persistSoon();if($('auto').checked&&!mathFormalizationLoadedResult)timer=setTimeout(()=>sync(side),450);});
-$('mathDocument').addEventListener('input',()=>{if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}const pending=$('formalizeMathDocument').disabled;mathFormalizationGeneration++;$('formalizeMathDocument').disabled=false;if(pending)$('mathFormalizationStatus').textContent='原文在转换过程中发生了修改；较早请求的结果将丢弃，当前原文仍已保留。 / Source changed during formalization; the stale response will be discarded.';setMathDocumentStatus();});
+$('mathDocument').addEventListener('input',()=>{if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}const pending=local&&$('formalizeMathDocument').disabled;mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;if(pending)$('mathFormalizationStatus').textContent='原文在转换过程中发生了修改；较早请求的结果将丢弃，当前原文仍已保留。 / Source changed during formalization; the stale response will be discarded.';setMathDocumentStatus();});
 $('mathFormulaSource').addEventListener('input',()=>editMathFormula($('mathFormulaSource').value));
 $('mathDocument').addEventListener('keydown',event=>{
   const field=$('mathDocument'),start=field.selectionStart,end=field.selectionEnd;
@@ -274,8 +274,11 @@ function showProjectDeclaration(row){
     const extract=element('button','提取 Lean 实际证明结构 Extract elaborated proof structure','primary');extract.type='button';
     if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
     extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
-    const readChinese=element('button','阅读中文证明 Read Chinese proof','primary');readChinese.type='button';
-    if(!local)readChinese.title='Run the local server with the same trusted Lean project and a configured AI provider';
+    const readLocally=element('button','结构化中文阅读 · 无 AI / Read structurally in Chinese','primary');readLocally.type='button';
+    readLocally.onclick=async()=>{if(!local){$('projectProgress').textContent='Start the local LeanDuet server with this project.';return;}const generation=projectGeneration;readLocally.disabled=true;try{if(projectExtracted?.row!==row)await extractProjectDeclaration(row,extract);if(generation!==projectGeneration||projectExtracted?.row!==row||projectSelection?.declaration!==row)return;$('typedLanguage').value='zh';showProjectTypedNarrative();setView('typed');}finally{readLocally.disabled=false;}};
+    target.append(readLocally);
+    const readChinese=element('button','阅读中文证明 Read Chinese proof');readChinese.type='button';
+    readChinese.title='Optional AI narrative; sends selected proof evidence to a configured provider after consent. / 可选 AI 辅助叙述';
     readChinese.onclick=async()=>{
       if(!local){$('projectProgress').textContent='Start the local LeanDuet server with this project and an AI provider.';return;}
       if(!confirm('将只把当前所选定理的源码片段、Lean 证明项、InfoTree 目标观察和公理清单发送给本地配置的 AI 服务。不会发送项目其他文件。AI 中文叙事未经形式化验证，继续吗？'))return;
