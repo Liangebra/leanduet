@@ -66,3 +66,9 @@ and accepts only reviewed aliases with ordered premise identities. It rejects
 wrong goals/order and does not merge distinct equal-typed proofs. Lean checks
 actual generated candidates in CI. This is an initial controlled citation
 contract, not the complete typed Core IR, a general grammar, or fluent prose.
+
+The reading adapter additionally recovers reversible citations from supported
+actual Lean application nodes with explicit local-hypothesis arguments and
+matching context indices. It leaves all other occurrences on the existing
+reading path. The integration test begins from native Lean extraction, not
+only synthetic formula trees; the result is a bounded structural round trip.

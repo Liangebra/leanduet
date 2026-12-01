@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {registerPack} from '../web/languages.mjs';
 import {contextCandidates} from '../web/context-grammar.mjs';
-import {renderSharedRuleCitation,parseSharedRuleCitation} from '../web/shared-rule-citation.mjs';
+import {renderSharedRuleCitation,parseSharedRuleCitation,citationFromOccurrence} from '../web/shared-rule-citation.mjs';
 import {inferenceSchemas} from '../web/inference-schemas.mjs';
 
 registerPack(JSON.parse(fs.readFileSync(new URL('../examples/language-ur.json',import.meta.url),'utf8')));
@@ -45,4 +45,20 @@ test('wrong argument order, goal or missing context is not guessed',()=>{
  assert.throws(()=>renderSharedRuleCitation({...x,facts:new Map(),language:'ur'}));
  const text=renderSharedRuleCitation({...x,language:'ur'}).text;
  assert.throws(()=>parseSharedRuleCitation(text,{...x,goal:'c = a'}));
+});
+
+
+test('recovery requires matching node-local occurrence evidence',()=>{
+ const a={name:'hab',type:'a = b',contextIndex:7,usedInTerm:true};
+ const b={name:'hbc',type:'b = c',contextIndex:8,usedInTerm:true};
+ const n={kind:'apply',reference:'Eq.trans',type:'a = c',path:'root/body',scope:[a,b],
+   children:[{kind:'hypothesis',term:'hab',type:a.type,scope:[a]},
+    {kind:'hypothesis',term:'hbc',type:b.type,scope:[b]}]};
+ const result=citationFromOccurrence(n,'ur');
+ assert.equal(result.candidate.term,'Eq.trans hab hbc');
+ assert.deepEqual(result.premiseContextIndices,[7,8]);
+ assert.equal(citationFromOccurrence({...n,omittedProofArguments:1},'ur'),null);
+ assert.equal(citationFromOccurrence({...n,scope:[a,{...a,contextIndex:99},b]},'ur'),null);
+ const wrong=structuredClone(n);wrong.children[0].scope[0].contextIndex=12;
+ assert.equal(citationFromOccurrence(wrong,'ur'),null);
 });
