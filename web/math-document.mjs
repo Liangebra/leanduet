@@ -84,8 +84,8 @@ export function parseMathDocument(source){
     if(heading){blocks.push({kind:'heading',level:heading[1].length,text:heading[2],start:line.start,contentStart:line.start+line.text.indexOf(heading[2]),end:line.end});i++;continue;}
     const fence=/^```([^`]*)$/.exec(trim);
     if(fence){const start=line.start,body=[];i++;while(i<lines.length&&!/^\s*```\s*$/.test(lines[i].text)){body.push(lines[i].text);i++;}const end=i<lines.length?lines[i].end:(lines.at(-1)?.end??start);if(i<lines.length)i++;blocks.push({kind:'code',language:fence[1].trim(),text:body.join('\n'),start,end});continue;}
-    if(trim==='$'||trim==='\\['){
-      const close=trim==='$'?'$':'\\]',start=line.start,contentStart=line.end+1;
+    if(trim==='$$'||trim==='\\['){
+      const close=trim==='$$'?'$$':'\\]',start=line.start,contentStart=line.end+1;
       let closing=i+1;while(closing<lines.length&&lines[closing].text.trim()!==close)closing++;
       if(closing<lines.length){
         const end=lines[closing].end,body=lines.slice(i+1,closing).map(item=>item.text).join('\n');
@@ -98,7 +98,7 @@ export function parseMathDocument(source){
     }
     if(/^(?:---+|\*\*\*+|___+)$/.test(trim)){blocks.push({kind:'rule',start:line.start,end:line.end});i++;continue;}
     if(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(line.text)){const ordered=/^\s*\d+[.)]\s+/.test(line.text),items=[];const start=line.start;while(i<lines.length&&/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)){const m=/^\s*(?:[-*+]\s+|\d+[.)]\s+)(.*)$/.exec(lines[i].text);items.push({text:m[1],start:lines[i].start+lines[i].text.indexOf(m[1]),end:lines[i].end});i++;}blocks.push({kind:ordered?'ordered-list':'list',items,start,end:lines[i-1].end});continue;}
-    const start=i++;while(i<lines.length&&lines[i].text.trim()&&!/^\s*(?:#{1,6}\s|```|[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)&&!['$','\\['].includes(lines[i].text.trim())){i++;}
+    const start=i++;while(i<lines.length&&lines[i].text.trim()&&!/^\s*(?:#{1,6}\s|```|[-*+]\s+|\d+[.)]\s+)/.test(lines[i].text)&&!['$$','\\['].includes(lines[i].text.trim())){i++;}
     // Every nonempty line that is not a recognized block belongs to prose.
     const picked=lines.slice(start,i);blocks.push({kind:'paragraph',text:picked.map(x=>x.text).join('\n'),start:picked[0].start,end:picked.at(-1).end});
   }
