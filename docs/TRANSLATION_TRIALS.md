@@ -100,3 +100,11 @@ statements can have different encodings or universe parameter order. Never
 feed the reference proof to the generator as an answer key, and never let
 it choose the reference. The comparison is supplementary evidence, not a
 semantic equivalence decision procedure.
+
+The pinned Mathlib workflow now includes a controlled fidelity test using the
+independently authored Alexander proof. A second proof uses the same theorem
+statement but invokes Mathlib's product compactness instance directly; a
+third proves only True. The independent checker must distinguish the shortcut
+and weakened target from the Alexander route. These controls establish only
+that the detector can identify these particular discrepancies, not that the
+AI has translated the Chinese proof correctly.

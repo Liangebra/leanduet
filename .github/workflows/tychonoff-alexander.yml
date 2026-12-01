@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'research/tychonoff/**'
+      - 'lean/FidelityAudit.lean'
+      - 'scripts/fidelity.py'
+      - 'tests/tychonoff_fidelity_integration.py'
       - '.github/workflows/tychonoff-alexander.yml'
 permissions:
   contents: read
@@ -37,3 +40,5 @@ jobs:
         run: '! grep -En "\\b(sorry|admit)\\b" research/tychonoff/TychonoffAlexander.lean'
       - name: Reject direct product-compactness shortcuts
         run: '! grep -En "isCompact_pi_infinite|isCompact_univ_pi|Pi\\.compactSpace" research/tychonoff/TychonoffAlexander.lean'
+      - name: Compare actual kernel evidence with independent negative controls
+        run: python3 tests/tychonoff_fidelity_integration.py "$RUNNER_TEMP/mathlib4"
