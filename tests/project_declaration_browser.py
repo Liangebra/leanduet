@@ -241,11 +241,17 @@ with subprocess.Popen(
             expect(page.locator("#projectView")).to_be_visible()
             assert len(NarrativeProvider.requests) == 1
             page.once("dialog", lambda dialog: dialog.accept())
-            read_chinese.click()
+            with page.expect_response("**/api/project-narrative", timeout=240000) as second_response:
+                read_chinese.click()
+            assert second_response.value.ok, second_response.value.text()
+            expect(page.locator("#typedView")).to_be_visible()
+            expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_be_visible()
             expect(page.locator("#typedNarrative .projectNarrativeDraft")).to_contain_text(
-                "Fixture Chinese reading", timeout=240000
+                "Fixture Chinese reading", timeout=30000
             )
-            assert len(NarrativeProvider.requests) == 2
+            assert len(NarrativeProvider.requests) == 2, len(NarrativeProvider.requests)
+            second_context = json.loads(NarrativeProvider.requests[-1]["messages"][1]["content"])
+            assert second_context["declaration"] == "Sample.importedIdentityViaHelper", second_context["declaration"]
             expect(page.locator("#typedNarrative .projectReferenceJump")).to_be_visible(timeout=240000)
             page.locator("#typedNarrative .projectReferenceJump").click()
             expect(page.locator("#projectView")).to_be_visible()

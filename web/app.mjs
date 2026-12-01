@@ -238,7 +238,7 @@ function showProjectDeclaration(row){
     if(!local)target.append(element('small','需本地 Lean/Lake 后端，并用 --project 指向与浏览器所选目录相同的项目。 / Requires the local Lean/Lake backend configured for this same folder.','hint'));
   }
 }
-function clearProjectExtraction(){projectExtracted=null;projectSourceTrace=null;document.body.classList.remove('project-proof-open');$('projectProofBack').hidden=true;if(view==='typed')setView('project');}
+function clearProjectExtraction(){projectExtracted=null;projectSourceTrace=null;$('typedNarrative').replaceChildren();$('typedTree').replaceChildren();document.body.classList.remove('project-proof-open');$('projectProofBack').hidden=true;if(view==='typed')setView('project');}
 async function extractProjectDeclaration(row,button){
   if(!local){$('projectProgress').textContent='Start python server.py --project /path/to/the/same/project, then reopen this folder.';return;}
   const file=projectIndex?.filesByPath.get(row.path);if(!file){$('projectProgress').textContent='The selected source file is no longer available. Reopen the project folder.';return;}
@@ -688,12 +688,13 @@ async function draftProjectNarrative({consented=false}={}){
   try{
     const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
     const sha256=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(generation!==projectGeneration||projectExtracted?.row!==row||projectSelection?.declaration!==row)return;
     const draft=await api('project-narrative',{path:row.path,declaration:row.qualifiedName,sha256});
     if(generation!==projectGeneration||projectExtracted?.row!==row)return;
     if(draft.schema!==1||!Array.isArray(draft.paragraphs)||!Array.isArray(draft.evidenceCatalog))throw Error('The backend returned an invalid evidence-linked narrative.');
     projectExtracted.narrative=draft;showProjectTypedNarrative();
     $('typedStatus').textContent=`AI 生成的中文阅读候选已引用 ${draft.evidenceCatalog.length} 条证据；Lean 检查的是原始证明项，不是中文叙述的忠实度。${draft.proofStatus==='contains_sorryAx'?' 检测到传递 sorryAx，定理仍未完成。':''}`;
-  }catch(error){if(generation===projectGeneration)$('typedStatus').textContent=error.message;}
+  }catch(error){if(generation===projectGeneration&&projectExtracted?.row===row)$('typedStatus').textContent=error.message;}
   finally{button.disabled=false;}
 }
 function refreshLanguageOptions(selected){
