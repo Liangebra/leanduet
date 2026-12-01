@@ -19,6 +19,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
+import {analyzeMathDocument} from './math-discourse.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
 const local=(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo');
@@ -49,8 +50,32 @@ function invalidate({retainReading=false}={}){rev++;if(checkController){checkGen
 function dirty(){state('leanDirty',lean.value===base.lean?'Synced':'Edited',lean.value===base.lean?'':'dirty');state('proseDirty',prose.value===base.prose?'Synced':'Edited',prose.value===base.prose?'':'dirty');gutter();if(!local)showStaticNarrative();}
 function gutter(){refreshEditor();$('gutter').textContent=lean.value.split('\n').map((_,i)=>i+1).join('\n');$('gutter').scrollTop=lean.scrollTop;$('cursor').textContent='Ln '+(lean.value.slice(0,lean.selectionStart).split('\n').length);}
 function element(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
-function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula);const formulas=$('mathPreview').querySelectorAll('[data-formula]').length;$('mathDocumentStatus').textContent='识别到 '+formulas+' 个公式 / '+formulas+' formula'+(formulas===1?'':'s')+' identified · 文档原文已保留，尚未转换或经 Lean 检查。 / Markdown and LaTeX source is preserved; not translated to or checked by Lean.';}
-  catch(error){$('mathPreview').replaceChildren();$('mathDocumentStatus').textContent='Document preview could not be refreshed: '+error.message;}}
+function renderMathDiscourse(analysis){
+  const list=$('mathDiscourseCandidates'),summary=$('mathDiscourseSummary');list.replaceChildren();
+  const {nodes}=analysis,limit=160;
+  summary.textContent=`识别 ${nodes.length} 个论述片段、${analysis.summary.cueCount} 个表层线索、${analysis.summary.formulaCount} 个公式候选；${analysis.summary.unresolvedObligations} 项数学义务未解决。Lean 代码生成：0 · 验证：未运行。 / ${nodes.length} discourse spans, ${analysis.summary.cueCount} surface cues, ${analysis.summary.formulaCount} formula candidates; ${analysis.summary.unresolvedObligations} unresolved mathematical obligations. Lean generated: 0; verification: not run.`;
+  for(const node of nodes.slice(0,limit)){
+    const item=element('li',undefined,'mathDiscourseCandidate');
+    const jump=element('button',node.label,'mathDiscourseJump');jump.type='button';
+    jump.title=node.sourceRange.start+':'+node.sourceRange.end;
+    jump.onclick=()=>{const source=$('mathDocument');source.focus();source.setSelectionRange(node.sourceRange.start,node.sourceRange.end);};
+    item.append(jump,element('span',node.text,'mathDiscourseText'));
+    if(node.acts.length){
+      const cues=element('small',node.acts.map(act=>act.kind==='theorem_reference'||act.kind==='definition_reference'?`${act.marker} → ${act.query||'未解析'}`:act.marker).join(' · '),'mathDiscourseCues');item.append(cues);
+    }
+    for(const formula of node.formulas){
+      const status=formula.status==='expression_candidate'?'公式语法候选，尚未定型':formula.status==='presentation_only'?'仅支持公式显示':'当前公式解析器不支持';
+      item.append(element('small',`LaTeX：${formula.latex} · ${status}`,'mathDiscourseFormula'));
+      if(formula.leanCandidate)item.append(element('small',`Lean 表达式候选（未定型，不写入右侧代码）：${formula.leanCandidate} / untyped expression candidate; not inserted into Lean source`,'mathDiscourseLeanCandidate'));
+    }
+    if(node.obligations.length)item.append(element('small','待解决：'+node.obligations.join('；'),'mathDiscourseObligation'));
+    list.append(item);
+  }
+  if(nodes.length>limit)list.append(element('li',`为保持编辑流畅，仅显示前 ${limit} 个片段；完整源文仍保留。 / Showing the first ${limit} spans; the full document remains intact.`,'hint'));
+  if(!nodes.length)list.append(element('li','输入普通中文数学叙述或 Markdown 证明后，这里会显示可定位的结构候选。 / Candidate structure will appear here as you type.','hint'));
+}
+function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula);const formulas=$('mathPreview').querySelectorAll('[data-formula]').length,analysis=analyzeMathDocument($('mathDocument').value);renderMathDiscourse(analysis);$('mathDocumentStatus').textContent='识别到 '+formulas+' 个公式 / '+formulas+' formula'+(formulas===1?'':'s')+' identified · 发现 '+analysis.summary.cueCount+' 个论述线索；尚未生成 Lean 代码或运行 Lean 验证。 / Markdown and LaTeX source is preserved; discourse cues are candidates, no Lean code is generated or checked.';}
+  catch(error){$('mathPreview').replaceChildren();$('mathDiscourseCandidates').replaceChildren();$('mathDiscourseSummary').textContent='结构候选不可用：'+error.message;$('mathDocumentStatus').textContent='Document preview could not be refreshed: '+error.message;}}
 function selectMathFormula(range){mathFormulaSelection=range;$('mathFormulaEditor').hidden=false;$('mathFormulaSource').value=range.source;$('mathDocument').focus();$('mathDocument').setSelectionRange(range.start,range.end);$('mathFormulaSource').focus();}
 function editMathFormula(value){if(!mathFormulaSelection)return;const range=mathFormulaSelection,source=$('mathDocument').value,replacement=range.open+value+range.close;$('mathDocument').value=source.slice(0,range.start)+replacement+source.slice(range.end);mathFormulaSelection={...range,end:range.start+replacement.length,contentStart:range.start+range.open.length,contentEnd:range.start+range.open.length+value.length,source:value};updatingMathFormula=true;refreshMathDocument();updatingMathFormula=false;persistSoon();}
 function setMathDocumentMode(mode){$('mathDocumentWorkspace').dataset.mode=mode;for(const [id,value] of [['documentSourceMode','source'],['documentSplitMode','split'],['documentPreviewMode','preview']])$(id).setAttribute('aria-pressed',String(mode===value));}
@@ -214,7 +239,7 @@ async function extractProjectDeclaration(row,button){
     document.body.classList.add('project-proof-open');$('projectProofBack').hidden=false;
     $('projectProofBack').onclick=()=>setView('project');
     showTypedNarrative();renderTyped(result.tree,$('typedTree'));
-    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':result.proofStatus==='lean_checked_no_axioms'?'Lean elaborated and checked; no transitive axioms':'Lean elaborated and checked; transitive axioms listed below';
+    const state=result.proofStatus==='contains_sorryAx'?'UNFINISHED: transitive sorryAx detected':'Lean elaborated; transitive axioms listed below';
     $('typedStatus').textContent=`${state}. The generated reading comes from the actual imported theorem value; it is not the author's tactic-by-tactic narrative.`;
     $('projectProgress').textContent=`Lean extracted ${row.qualifiedName}; ${result.axioms.length} transitive axiom(s) reported. Source mapping is at declaration level only.`;
     setView('typed');

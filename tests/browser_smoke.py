@@ -469,21 +469,20 @@ $P(z)$ | hp""")
             lemma_page.locator('[data-view="typed"]').click()
             lemma_page.locator("#extractTerm").click()
             expect(lemma_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
-            select_typed_edit(lemma_page,exact_type="R",summary="Apply gr",term="gr localQ")
+            select_typed_edit(lemma_page,exact_type="R",summary="Establish local binding localQ")
             expect(lemma_page.locator("#patchTarget")).to_contain_text("R")
             lemma_page.locator("#chainEditor summary").click()
             lemma_page.locator("#chainFormat").select_option("natural")
-            # Use a fresh name: the extracted source proof already binds localQ.
-            lemma_text="""local lemma localQ2 : $Q$
+            lemma_text="""local lemma localQ : $Q$
   proof
     $Q$ | hq
-$R$ | gr localQ2"""
+$R$ | gr localQ"""
             lemma_page.locator("#chainText").fill(lemma_text)
             lemma_row=lemma_page.locator("#draftTranslation .ruleResult").first
             expect(lemma_row).to_contain_text("local lemma")
             lemma_page.locator("#inferChain").click()
             expect(lemma_page.locator("#chainStatus")).to_contain_text("Intermediate propositions inferred by Lean",timeout=120000)
-            expect(lemma_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"have localQ2 : Q := by[\s\S]*exact hq[\s\S]*exact gr localQ2"))
+            expect(lemma_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"have localQ : Q := by[\s\S]*exact hq[\s\S]*exact gr localQ"))
             lemma_page.locator("#checkPatch").click()
             expect(lemma_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
             lemma_page.once("dialog",lambda d:d.accept())
@@ -802,8 +801,21 @@ $R$ | gr localQ2"""
             expect(negation_page.locator("#draftTranslation")).to_contain_text("False.elim (hnot hp)")
             negation_page.locator("#compileChain").click()
             expect(negation_page.locator("#patchTerm")).to_have_value(__import__("re").compile(r"False\.elim \(hnot hp\)"))
-            negation_page.locator("#checkPatch").click()
-            expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            with negation_page.expect_response(
+                    lambda response: response.url.endswith("/api/patch") and response.request.method == "POST",
+                    timeout=120000) as patch_response_info:
+                negation_page.locator("#checkPatch").click()
+            patch_response = patch_response_info.value
+            try:
+                expect(negation_page.locator("#applyPatch")).to_be_enabled(timeout=120000)
+            except AssertionError as exc:
+                raise AssertionError(
+                    f"Negation proof patch was not enabled; HTTP {patch_response.status} "
+                    f"body={patch_response.text()!r}; "
+                    f"patchStatus={negation_page.locator('#patchStatus').inner_text()!r}; "
+                    f"patchTerm={negation_page.locator('#patchTerm').input_value()!r}; "
+                    f"pageErrors={errors!r}"
+                ) from exc
             negation_page.once("dialog",lambda d:d.accept())
             negation_page.locator("#applyPatch").click()
             negation_page.locator("#check").click()

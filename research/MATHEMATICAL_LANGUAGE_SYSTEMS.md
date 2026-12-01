@@ -10,14 +10,25 @@ should not be copied wholesale.
 
 Informath's current project describes conversions between formal and informal
 mathematics and between proof systems, using an interlingual representation
-and Grammatical Framework for language-specific realization. Its 2026 README
-also describes direct Lean import and proof export. The same README is candid
-about important limits: current natural-language coverage is English, French,
-German, and Swedish; symbolic parsing in prose is not fully solved; and proof
-texts need more work to become natural. The project therefore supports the
-architecture of distinct semantic and surface layers, while showing why a
-single generic string-to-string translator is insufficient for Chinese
-textbook proofs.
+and Grammatical Framework for language-specific realization. Its 2026 paper
+separates a semantically checked MathCore from more linguistically flexible
+MathExtensions; parsing can yield alternatives, while type checking resolves
+or rejects them. The generation pipeline separately plans content, orders it,
+aggregates facts, chooses terms, resolves references, and realizes a sentence.
+This is a useful compiler-like design for LeanDuet's typed core and Chinese
+surface layer.
+
+The project is now more mature than the older literature note suggested: the
+repository's 17 November 2026 update documents a direct Lean source exporter,
+proof-text generation from both terms and tactics, and project-aware structure
+export. The documented exporter runs Lean 4.36 and requires project imports to
+be built, while this LeanDuet repository is pinned to Lean 4.19; an adapter or
+isolated compatible runtime would be needed before a fair comparison. The
+paper still describes proof informalization as an active work in progress and
+notes that natural-language coverage currently centers on English, French,
+German, and Swedish. Thus Informath is a strong comparator for typed-core
+realization and an optional future adapter, but it does not by itself resolve
+Chinese proof narration or the user's exact proof-route fidelity.
 
 For LeanDuet, the useful transfer is an explicit distinction between:
 
@@ -34,17 +45,23 @@ parser may return multiple candidates or leave obligations open.
 Sources: [Ranta, *Symbolic Informalization: Fluent, Productive, Multilingual*
 (2026 preprint)](https://arxiv.org/abs/2606.16893), [Informath repository and
 current capabilities](https://github.com/GrammaticalFramework/informath),
+[Lean exporter instructions](https://github.com/GrammaticalFramework/informath/blob/main/scripts/lean/README.md),
 [Ranta, *Type theory and the informal language of mathematics*](https://ncatlab.org/nlab/files/InfLang.pdf).
 
 ### Naproche: discourse steps become proof obligations
 
 Naproche embeds a controlled mathematical English in LaTeX. Its declarative
 proof style identifies claims, hypotheses, definitions, and local assumptions,
-then checks the resulting obligations with automated provers. This is a useful
-model for exposing incremental obligations and showing exactly which previous
-facts support a new statement. It also demonstrates a boundary: Naproche's
-input is a carefully specified subset, and its first-order/ZF-oriented proof
-model is not a direct replacement for Lean's dependent types and type classes.
+then checks the resulting obligations with automated provers. A 2025
+perfectoid-ring case study produced a readable 45-page document, followed the
+development order of a Lean formalization, and rewrote the proofs declaratively
+instead of copying Lean tactics. It highlights dynamic quantification,
+implicit function introduction, and definition-driven language extension.
+The study also reports that a first-order typing model (types as predicates and
+typed quantifiers as guards) can model ordinary mathematical typing, while
+proof success depends on carefully chosen intermediate claims and can be
+computationally expensive. This is useful for discourse and obligation design,
+but is not a direct replacement for Lean's dependent types and type classes.
 
 LeanDuet should borrow the obligation view and keep ordinary Markdown/LaTeX as
 the user-facing document. A controlled subset can be offered as an optional
@@ -53,7 +70,8 @@ presented as the user's native mathematical language.
 
 Sources: [Naproche project](https://naproche.github.io/), [Naproche
 repository](https://github.com/naproche/naproche), [Cramer et al., *The
-Naproche Project*](https://ceur-ws.org/Vol-448/paper10.pdf).
+Naproche Project*](https://ceur-ws.org/Vol-448/paper10.pdf), [Koepke, *A Natural
+Language Formalization of Perfectoid Rings in Naproche*, ITP 2025](https://doi.org/10.4230/LIPIcs.ITP.2025.6).
 
 ### Grammatical Framework: abstract syntax is separate from language wording
 
@@ -132,10 +150,12 @@ their code, grammars, corpora, or generated assets. A future implementation
 that does so must audit the exact files and versions first. The current public
 repository views identify Naproche as GPL-3.0, Dedukti as CeCILL-B, and the
 archived GF repository as GPL-2.0 for the program with separate LGPL/BSD
-components for its runtime and resource grammars. The current Informath
-repository root did not show a license file in the inspected file list, so its
-code should not be reused without a separate license check. Licensing of
-Chinese language resources and third-party dictionaries also needs its own
+components for its runtime and resource grammars. Informath's
+`informath.cabal` package metadata declares BSD-3-Clause, although the
+repository root has no standalone `LICENSE` file in the inspected listing.
+Before vendoring, preserve the package metadata and verify the exact upstream
+revision plus licenses for bundled grammars, generated binaries, dictionaries,
+and dependencies. Licensing of Chinese language resources also needs its own
 review.
 
 Sources: [Naproche license](https://github.com/naproche/naproche/blob/master/LICENSE.md),

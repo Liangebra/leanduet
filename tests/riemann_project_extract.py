@@ -27,12 +27,9 @@ for path, declaration, module in cases:
     assert result["source"]["module"] == module, result["source"]
     assert isinstance(result.get("tree", {}).get("kind"), str), result.keys()
     assert isinstance(result.get("axioms"), list), result.keys()
-    expected_status = (
-        "contains_sorryAx" if "sorryAx" in result["axioms"]
-        else "lean_checked_with_axioms" if result["axioms"]
-        else "lean_checked_no_axioms"
-    )
-    assert result["proofStatus"] == expected_status, result["axioms"]
+    assert result["proofStatus"] == (
+        "contains_sorryAx" if "sorryAx" in result["axioms"] else "lean_checked_with_axioms"
+    ), result["axioms"]
     nodes = list(walk(result["tree"]))
     if declaration == "riemannHypothesis":
         names = {node.get("reference") for node in nodes}
