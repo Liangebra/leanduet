@@ -20,6 +20,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument} from './math-discourse.mjs';
+import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
@@ -84,14 +85,14 @@ function setMathDocumentStatus(){refreshMathDocument();state('saveState','Edited
 function initMathDocument(){if(!$('mathDocument').value)$('mathDocument').value=STARTER_DOCUMENT;refreshMathDocument();setMathDocumentMode('split');}
 function compactMathDiscourse(analysis){return {format:analysis.format,version:analysis.version,nodes:analysis.nodes.map(node=>({kind:node.kind,text:node.text,sourceRange:node.sourceRange,acts:node.acts.map(act=>({kind:act.kind,marker:act.marker,query:act.query,interpretations:act.interpretations})),formulas:node.formulas.map(formula=>({latex:formula.latex,leanCandidate:formula.leanCandidate,status:formula.status}))}))};}
 function selectMathSourceSpan(span){if(!span)return;setView('document');setMathDocumentMode('split');const field=$('mathDocument');field.focus();field.setSelectionRange(span.start,span.end);}
-function applyMathFormalizationCandidate(){const result=mathFormalizationResult;if(!result?.readyToLoad)return;if($('mathDocument').value!==mathFormalizationSourceSnapshot){$('mathFormalizationStatus').textContent='文档已修改；此 Lean 候选对应较早版本，请重新生成。 / The document changed; regenerate before loading.';return;}mathFormalizationLoadedResult=result;result.appliedToEditor=true;lean.value=result.candidateSource;lean.dispatchEvent(new Event('input',{bubbles:true}));$('applyMathFormalization').hidden=true;state('verifyState','Not checked · AI candidate');$('output').textContent='AI-generated source loaded. Review it, then click Check in Lean; formalization generation did not execute this code.';notice('Unverified Lean candidate loaded. Review the source before running Lean.');renderMathFormalization(result);}
+function applyMathFormalizationCandidate(){const result=mathFormalizationResult;if(!result?.readyToLoad)return;if($('mathDocument').value!==mathFormalizationSourceSnapshot){$('mathFormalizationStatus').textContent='文档已修改；此 Lean 候选对应较早版本，请重新生成。 / The document changed; regenerate before loading.';return;}mathFormalizationLoadedResult=result;result.appliedToEditor=true;lean.value=result.candidateSource;lean.dispatchEvent(new Event('input',{bubbles:true}));$('applyMathFormalization').hidden=true;state('verifyState',result.origin==='deterministic'?'Not checked · deterministic candidate':'Not checked · AI candidate');$('output').textContent='Unverified source loaded. Review it, then click Check in Lean; generation did not execute this code.';notice('Unverified Lean candidate loaded. Review the source before running Lean.');renderMathFormalization(result);}
 function renderMathFormalization(result){
   mathFormalizationResult=result;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
   const verification=result.verification||{},screening=result.screening||{};
   const sourceCurrent=$('mathDocument').value===mathFormalizationSourceSnapshot,loaded=result===mathFormalizationLoadedResult,codeCurrent=loaded&&lean.value===result.candidateSource;
   const statusLabels={not_checked:'Lean 尚未运行。生成过程没有执行候选代码。',no_candidate:'当前无法可靠转换为 Lean 候选。',rejected:`候选被静态筛除：${screening.reason||'包含占位符或自声明公理。'}`,passed:'Lean 接受该候选。传递公理见 Lean 面板诊断；中文忠实度仍未验证。',passed_with_axioms:'Lean 接受该候选，但依赖传递公理；详见 Lean 面板诊断。',passed_with_sorryAx:'Lean 接受该代码，但传递依赖含 sorryAx，证明仍未完成。',failed:'Lean 未能编译候选；诊断保留在 Lean 面板。',audit_failed:'Lean 编译结果可用，但传递公理审计未完成。'};
   const lead=screening.status==='no_candidate'?statusLabels.no_candidate:screening.status==='rejected'?statusLabels.rejected:(statusLabels[verification.status]||verification.status||'未验证');
-  let status=`${lead} `;
+  let status=(result.origin==='deterministic'?'确定性转译 · 未调用 AI。 ':'AI 辅助候选 · ')+`${lead} `;
   status+=result.completeSourceCoverage?'原文片段均有对应结构候选。':result.allSourceSpansAccounted?'所有数学原文片段均已对应到候选或明确未解决项，但转换尚不完整。':'有未解决或未覆盖的原文片段，转换结果不完整。';
   if(screening.status==='no_candidate')status+=' 数学内容已逐段列为未解决项；左侧原文和右侧 Lean 均保持原样。';
   else if(loaded&&!codeCurrent)status+=' 右侧 Lean 已人工修改；原候选的代码位置映射失效。可直接检查当前 Lean 版本并重新审计公理，不能据此确认原文忠实度。';
@@ -103,7 +104,7 @@ function renderMathFormalization(result){
   const sourceNodes=new Map((result.sourceNodes||[]).map(node=>[node.id,node]));
   const steps=$('mathFormalizationSteps');steps.replaceChildren();
   for(const [index,step] of (result.steps||[]).entries()){
-    const item=element('li',undefined,'mathFormalizationStep');item.append(element('strong',`${index+1}. ${step.role} · model interpretation; source fidelity not checked`));item.append(element('span',step.mathematicalExplanation));
+    const item=element('li',undefined,'mathFormalizationStep');item.append(element('strong',`${index+1}. ${step.role} · ${result.origin==='deterministic'?'deterministic graph':'model interpretation'}; source fidelity not checked`));item.append(element('span',step.mathematicalExplanation));
     const links=element('div',undefined,'mathFormalizationLinks');
     for(const id of step.sourceNodeIds||[]){const node=sourceNodes.get(id);if(!node)continue;const excerpt=node.text.length>44?node.text.slice(0,44)+'…':node.text;const jump=element('button',`原文：${excerpt}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};links.append(jump);}
     const range=step.leanRange;if(range&&sourceCurrent&&codeCurrent){const codeJump=element('button','Lean 候选代码 · 跳转');codeJump.type='button';codeJump.onclick=()=>{if(result===mathFormalizationLoadedResult&&lean.value===result.candidateSource&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectProjectTraceRange(range);};links.append(codeJump);}
@@ -113,6 +114,14 @@ function renderMathFormalization(result){
   const unresolved=$('mathFormalizationUnresolved');unresolved.replaceChildren();
   for(const item of result.unresolved||[]){const node=sourceNodes.get(item.sourceNodeId);const row=element('div',undefined,'mathFormalizationStep mathFormalizationWarning');row.append(element('span',item.reason));if(node){const jump=element('button',`查看未解决原文：${node.text.slice(0,52)}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};row.append(jump);}unresolved.append(row);}
   $('applyMathFormalization').hidden=!(sourceCurrent&&result.readyToLoad&&!loaded);
+}
+function compileDocumentLocally(){
+  const source=$('mathDocument').value;
+  mathFormalizationGeneration++;$('formalizeMathDocument').disabled=false;
+  try{
+    const result=compileMathDocument(source);
+    mathFormalizationSourceSnapshot=source;renderMathFormalization(result);
+  }catch(error){notice(error.message,true);}
 }
 async function formalizeMathDocument(){
   if(!local){notice('启动本地 python server.py；Tychonoff 等 Mathlib 定理还需要以 Mathlib 项目作为 Lean 环境。',true);return;}
@@ -212,7 +221,7 @@ $('mathDocument').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&start===end){const line=field.value.slice(0,start).split('\n').at(-1),indent=/^\s*/.exec(line)?.[0]||'';if(indent){event.preventDefault();field.setRangeText('\n'+indent,start,end,'end');field.dispatchEvent(new Event('input'));}}
 });
 $('documentSourceMode').onclick=()=>setMathDocumentMode('source');$('documentSplitMode').onclick=()=>setMathDocumentMode('split');$('documentPreviewMode').onclick=()=>setMathDocumentMode('preview');
-$('formalizeMathDocument').onclick=formalizeMathDocument;$('applyMathFormalization').onclick=applyMathFormalizationCandidate;
+$('compileMathDocument').onclick=compileDocumentLocally;$('formalizeMathDocument').onclick=formalizeMathDocument;$('applyMathFormalization').onclick=applyMathFormalizationCandidate;
 $('downloadMathDocument').onclick=()=>download($('mathDocument').value,(name.replace(/\.[^.]+$/,'')||'proof')+'.md','text/markdown;charset=utf-8');
 notes.addEventListener('input',()=>{notesRev++;candidate=null;narrative=null;$('accept').disabled=true;$('useNarrative').disabled=true;$('proposal').textContent='Notes changed. Request a new proposal.';$('exploreStatus').textContent='Exploration edited independently of the proof.';refreshStage();persist();});
 for(const evt of ['click','keyup','scroll','select'])lean.addEventListener(evt,gutter);

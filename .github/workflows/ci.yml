@@ -37,6 +37,7 @@ jobs:
           cat lean/Extract.lean lean/InfoTreeTrace.lean tests/ir_decoder_cases.lean >> "$RUNNER_TEMP/LeanDuetAdapter.lean"
           lean "$RUNNER_TEMP/LeanDuetAdapter.lean"
       - run: python tests/fidelity_integration.py
+      - run: python tests/document_compiler_integration.py
       - run: python tests/semantic_integration.py
       - run: python tests/search_integration.py
       - run: python tests/lsp_integration.py

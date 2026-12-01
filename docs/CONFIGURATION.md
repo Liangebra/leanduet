@@ -11,3 +11,15 @@ Install upstream independently; set LEANDUET_INFORMATH_ROOT and optionally LEAND
 
 ## Development
 Run node --test tests/*.test.mjs, python -m unittest discover -s tests, lean examples/Compose.lean, lean lean/TMN.lean, lean lean/Dependent.lean and the semantic integration scripts. For browser tests install playwright and Chromium. See .github/workflows/ci.yml and .github/workflows/pages.yml.
+
+### Provider authentication boundary (planned)
+
+A provider is optional. The local deterministic compiler and existing typed
+reader do not require credentials. Current AI assistance supports a configured
+OpenAI-compatible endpoint, model and optional API key. Future OAuth sign-in
+must use each supported provider's documented authorization-code/PKCE or
+device-flow mechanism, only when officially offered for third-party API access;
+no shared browser session scraping or universal ChatGPT login assumption.
+Tokens stay in the local backend or OS credential store, never in the proof
+IR, browser workspace, logs or Git. Login, refresh, revocation and consent are
+adapter operations. OAuth has not yet been implemented.

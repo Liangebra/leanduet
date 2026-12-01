@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compileMathDocument} from '../web/document-compiler.mjs';
+
+const direct='**定理** 设 $P,Q$ 为命题，已知 $P$ 和 $P\\to Q$。则 $Q$ 成立。\n\n**证明** 由 $P$ 与 $P\\to Q$ 得 $Q$。';
+const cases='**定理** 设 \\(P,Q,R\\) 为命题，已知 \\(P\\lor Q\\)、\\(P\\implies R\\) 和 \\(Q\\implies R\\)。则 \\(R\\) 成立。\n\n**证明** 由析取命题分两种情形。若 \\(P\\) 成立，由 \\(P\\implies R\\) 得 \\(R\\)。若 \\(Q\\) 成立，由 \\(Q\\implies R\\) 同样得 \\(R\\)。故无论哪种情形，\\(R\\) 均成立。';
+
+test('ordinary explicit inference is translated through the existing proof graph without a model',()=>{
+ const result=compileMathDocument(direct);
+ assert.equal(result.readyToLoad,true,result.screening.reason);
+ assert.equal(result.origin,'deterministic');
+ assert.match(result.candidateSource,/exact duet_h2 duet_h1/);
+ assert.equal(result.verification.status,'not_checked');
+ assert.ok(result.semanticGraph.nodes.length);
+ for(const step of result.steps)assert.equal(Buffer.from(result.candidateSource).subarray(step.leanRange.startByte,step.leanRange.endByte).toString(),step.leanExcerpt);
+});
+test('disjunction prose uses distinct branch identities in existing graph',()=>{
+ const result=compileMathDocument(cases);
+ assert.equal(result.readyToLoad,true,result.screening.reason);
+ const split=result.semanticGraph.nodes.find(n=>n.kind==='cases');
+ assert.ok(split);
+ assert.notEqual(split.branches[0].binding.id,split.branches[1].binding.id);
+ assert.match(result.candidateSource,/cases duet_h1 with/);
+ assert.equal(compileMathDocument(cases.replaceAll('P','A').replaceAll('Q','B').replaceAll('R','C')).readyToLoad,true);
+});
+test('unknown, changed or ambiguous statements never silently fall back to AI or search',()=>{
+ for(const source of [direct+' 隐含条件。',direct.replace('得 $Q$','得 $P$'),direct.replace('已知 $P$','已知 $P$、$P$'),cases.replace('若 \\(Q\\) 成立','若 \\(P\\) 成立')]){
+  const r=compileMathDocument(source);
+  assert.equal(r.readyToLoad,false,source);
+  assert.equal(r.candidateSource,'');
+  assert.ok(r.unresolved.length);
+ }
+});
