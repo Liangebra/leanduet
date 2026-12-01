@@ -22,8 +22,10 @@ class ImportedDeclarationTests(unittest.TestCase):
         self.assertNotIn('elab "#duet_extract ', adapter)
         self.assertIn("private partial def collectTacticTrace", adapter)
         self.assertIn("private def traceTacticJson", adapter)
+        self.assertIn("private def referencesFromAssignedGoals", adapter)
         self.assertNotIn("meta partial def collectTacticTrace", adapter)
         self.assertNotIn("meta def traceTacticJson", adapter)
+        self.assertNotIn("meta def referencesFromAssignedGoals", adapter)
 
     def test_meta_modifier_is_added_only_for_toolchains_that_support_it(self):
         (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
@@ -33,6 +35,7 @@ class ImportedDeclarationTests(unittest.TestCase):
         modern = semantic._trace_adapter(meta_helpers=True)
         self.assertIn("private meta partial def collectTacticTrace", modern)
         self.assertIn("private meta def traceTacticJson", modern)
+        self.assertIn("private meta def referencesFromAssignedGoals", modern)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
