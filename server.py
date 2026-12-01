@@ -390,6 +390,44 @@ def _screen_math_formalization(lean_source):
     return {'status': 'not_checked', 'reason': 'Candidate screened for explicit holes only; Lean has not executed or checked it.'}
 
 
+def _formalization_environment(project):
+    """Small, read-only version hints; no paths, URLs or project source."""
+    root = Path(project) if project else ROOT
+    result = {"kind": "selected-project" if project else "bundled-toolchain",
+              "toolchain": None, "dependencies": [], "dependenciesTruncated": False}
+    try:
+        with (root / "lean-toolchain").open("rb") as handle:
+            version = handle.read(257).decode("utf-8").strip()
+        if len(version) <= 128 and re.fullmatch(r"[A-Za-z0-9_./:+-]+", version):
+            result["toolchain"] = version
+    except (OSError, UnicodeError):
+        pass
+    if project:
+        try:
+            with (root / "lake-manifest.json").open("rb") as handle:
+                raw = handle.read(512 * 1024 + 1)
+            if len(raw) > 512 * 1024:
+                result["dependenciesTruncated"] = True
+                return result
+            packages = json.loads(raw).get("packages", [])
+            if not isinstance(packages, list):
+                return result
+            result["dependenciesTruncated"] = len(packages) > 32
+            for item in packages[:32]:
+                if not isinstance(item, dict):
+                    continue
+                name, revision = item.get("name"), item.get("rev")
+                if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name):
+                    continue
+                info = {"name": name}
+                if isinstance(revision, str) and re.fullmatch(r"[0-9a-fA-F]{7,64}", revision):
+                    info["revision"] = revision
+                result["dependencies"].append(info)
+        except (OSError, ValueError, AttributeError):
+            pass
+    return result
+
+
 def ai_formalize_math_document(source, discourse, project=None):
     """Generate a source-linked, unverified Lean candidate without running Lean."""
     endpoint, model = os.getenv('LEANDUET_AI_URL'), os.getenv('LEANDUET_AI_MODEL')
@@ -399,7 +437,7 @@ def ai_formalize_math_document(source, discourse, project=None):
         raise ValueError('Mathematical document source must be nonempty text.')
     catalog = _math_source_catalog(source, discourse)
     context = {'document': source, 'sourceNodes': catalog,
-               'leanEnvironment': 'the selected local Lean project' if project else 'the LeanDuet Lean toolchain'}
+               'leanEnvironment': _formalization_environment(project)}
     if len(json.dumps(context, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) > 112 * 1024:
         raise ValueError('The selected document and semantic map exceed the formalization context limit.')
     system = (
@@ -408,7 +446,7 @@ def ai_formalize_math_document(source, discourse, project=None):
         'Do not require controlled-language rewriting, and do not assume heuristic cues are correct. Resolve names and types from the actual argument; if meaning, a theorem reference, or an omitted inference cannot be justified, mark its source node unresolved instead of inventing a premise or proof. '
         'Return a complete Lean source file plus ordered semantic steps. Each step must cite one or more supplied sourceNode IDs and quote an exact, uniquely identifiable excerpt of leanSource (including original whitespace), in source order. LeanDuet computes UTF-8 byte ranges from these excerpts. If an excerpt repeats, quote more surrounding context. Do not estimate byte offsets. Every non-heading source node must be covered by a step or listed as unresolved. The explanation is an interpretation candidate, not a proof of source fidelity. '
         'Do not declare axioms and do not use sorry, admit, sorryAx, or placeholders. Do not solve the target merely by importing or invoking the exact theorem being formalized; a referenced result may be used only when the source itself identifies that result and the step explains its role. Avoid theorem-name hacks or document-specific templates. '
-        'List every theorem or lemma declaration in the generated file, with its exact fully qualified Lean name and sourceNode IDs, so LeanDuet can run #print axioms. Use only APIs available in the selected local Lean environment. '
+        'List every theorem or lemma declaration in the generated file, with its exact fully qualified Lean name and sourceNode IDs, so LeanDuet can run #print axioms. Use the supplied Lean toolchain and dependency revision hints to select compatible APIs. These hints are not a verified declaration index; do not assume an API exists just because the package is present. '
         'If no source span can be translated with justified meaning and a real Lean proof, honestly return an empty leanSource, empty declarations and steps, and list every non-heading sourceNode as unresolved with a concrete reason. Never fabricate a placeholder just to produce code. '
         'Return only one JSON object, no Markdown: {"schema":1,"title":string,"leanSource":string,"declarations":[{"name":string,"sourceNodeIds":[string]}],"steps":[{"id":string,"sourceNodeIds":[string],"role":string,"mathematicalExplanation":string,"leanExcerpt":string}],"unresolved":[{"sourceNodeId":string,"reason":string}]}. Exact excerpts must occur uniquely in the remaining Lean source.'
     )

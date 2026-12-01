@@ -1,6 +1,8 @@
 """Source-linked free-prose formalization boundaries."""
 import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -61,6 +63,20 @@ class MathFormalizationTests(unittest.TestCase):
             result = server.ai_formalize_math_document(source, discourse)
         return result, request
 
+    def test_environment_hints_exclude_paths_and_remote_urls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
+            (root / "lake-manifest.json").write_text(json.dumps({"packages": [
+                {"name": "mathlib", "rev": "a" * 40, "url": "https://private.example/repo"},
+                {"name": "local", "dir": "/private/location"},
+                {"name": "bad name", "rev": "not a hash"},
+            ]}), encoding="utf-8")
+            info = server._formalization_environment(root)
+        self.assertEqual(info["toolchain"], "leanprover/lean4:v4.19.0")
+        self.assertEqual(info["dependencies"], [{"name": "mathlib", "revision": "a" * 40}, {"name": "local"}])
+        self.assertNotIn("private", json.dumps(info))
+
     def test_candidate_is_source_linked_and_generation_does_not_execute_lean(self):
         source, discourse, source_id, draft = self.setup_document()
         with patch("server.check_source") as check, patch("server.semantic._run_lean") as run_lean:
@@ -76,6 +92,7 @@ class MathFormalizationTests(unittest.TestCase):
         payload = json.loads(request.call_args.args[0].data.decode("utf-8"))
         self.assertIn("untrusted data", payload["messages"][0]["content"])
         self.assertIn(source_id, payload["messages"][1]["content"])
+        self.assertEqual(json.loads(payload["messages"][1]["content"])["leanEnvironment"]["kind"], "bundled-toolchain")
 
     def test_exact_excerpt_resolves_utf8_ranges_without_model_byte_counting(self):
         source, discourse, _, draft = self.setup_document()

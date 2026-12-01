@@ -118,7 +118,7 @@ async function formalizeMathDocument(){
   if(!local){notice('启动本地 python server.py；Tychonoff 等 Mathlib 定理还需要以 Mathlib 项目作为 Lean 环境。',true);return;}
   const source=$('mathDocument').value;if(!source.trim()){notice('先在左侧输入普通数学证明原文。',true);$('mathDocument').focus();return;}
   if(new TextEncoder().encode(source).length>32*1024){notice('单次转换最多支持 32 KiB 原文；请分成较小文档。',true);return;}
-  if(!confirm('将把当前整篇数学文档及其自动识别的论述片段发送给本地配置的 AI 服务。结果会标出原文范围，但生成过程不会运行 Lean；请先复核代码，再单独选择是否执行 Lean 检查。Lean 不会验证中文解释忠实度。继续吗？'))return;
+  if(!confirm('将把当前整篇数学文档、自动识别的论述片段以及 Lean 工具链和依赖版本提示（不含项目路径或源码）发送给本地配置的 AI 服务。结果会标出原文范围，但生成过程不会运行 Lean；请先复核代码，再单独选择是否执行 Lean 检查。Lean 不会验证中文解释忠实度。继续吗？'))return;
   let analysis;try{analysis=analyzeMathDocument(source);}catch(error){notice(error.message,true);return;}
   const generation=++mathFormalizationGeneration,button=$('formalizeMathDocument');button.disabled=true;$('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;$('mathFormalizationStatus').textContent='正在分析当前原文并请求带来源映射的 Lean 候选；成功部分与未解决项会分别显示……';
   try{

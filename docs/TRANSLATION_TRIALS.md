@@ -27,7 +27,9 @@ configured provider receives selected source and Lean-produced evidence.
 Start with the independent Alexander-route document, not a quotation from
 Zhang Dexue. Subsequently substitute a legitimately obtained textbook proof
 to test the intended user case. Do not give the provider the existing Lean
-sample as an answer key.
+sample as an answer key. The authoring request includes bounded toolchain and
+Lake dependency-version hints, not project paths, dependency URLs or project
+source. These hints do not prove that any particular Mathlib lemma exists.
 
 ```sh
 python scripts/translation_trial.py author research/tychonoff/TychonoffAlexander.md \
