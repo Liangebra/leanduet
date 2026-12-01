@@ -5,6 +5,12 @@ on:
       - 'Dockerfile'
       - '.dockerignore'
       - 'server.py'
+      - 'semantic.py'
+      - 'lean_lsp.py'
+      - 'lean-toolchain'
+      - 'web/**'
+      - 'lean/**'
+      - 'examples/**'
       - 'launch.py'
       - 'start.*'
       - 'scripts/build_release.py'
@@ -33,6 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -61,6 +68,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: false
       - run: docker build --tag leanduet:ci .
       - name: Test container with actual Lean
         run: |
@@ -121,6 +129,7 @@ jobs:
           docker tag leanduet:release "$image"
           docker push "$image"
           cd dist
+          test "$(cat "leanduet-$TAG.commit")" = "$(git -C .. rev-parse HEAD)"
           sha256sum -c "leanduet-$TAG.sha256"
           cd ..
           printf 'Experimental research preview. See docs/DISTRIBUTION.md and the documented limitations.\n\nContainer: `%s`\n' "$image" > release-notes.md

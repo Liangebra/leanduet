@@ -21,7 +21,8 @@ def build(ref, version, output):
     stem = "leanduet-" + version
     archive = output / (stem + ".zip")
     checksum = output / (stem + ".sha256")
-    if archive.exists() or checksum.exists():
+    revision = output / (stem + ".commit")
+    if archive.exists() or checksum.exists() or revision.exists():
         raise ValueError("Release artifact already exists; use a fresh output directory.")
     commit = subprocess.check_output(
         ["git", "rev-parse", "--verify", ref + "^{commit}"], cwd=ROOT, text=True
@@ -33,6 +34,7 @@ def build(ref, version, output):
         )
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     checksum.write_text(digest + "  " + archive.name + "\n", encoding="ascii")
+    revision.write_text(commit + "\n", encoding="ascii")
     print(f"{archive}: {commit} sha256={digest}")
     return archive
 
