@@ -61,4 +61,25 @@ elab "#duet_fidelity_audit " n:ident : command => do
     ]
     logInfo m!"LEANDUET_FIDELITY_JSON:{result.compress}"
 
+/-- Compare the two types at the same rigid universe parameters. This does
+    not prove logical equivalence of non-definitionally-equal propositions. -/
+elab "#duet_compare_statement " candidate:ident reference:ident : command => do
+  liftTermElabM do
+    let c ← getConstInfo candidate.getId
+    let r ← getConstInfo reference.getId
+    let status ← if c.levelParams.length != r.levelParams.length then
+      pure "different_universe_arity"
+    else do
+      let levels := c.levelParams.map Level.param
+      let ct ← inferType (mkConst candidate.getId levels)
+      let rt ← inferType (mkConst reference.getId levels)
+      if ← isDefEq ct rt then pure "definitionally_equal" else pure "not_definitionally_equal"
+    let result := Json.mkObj [
+      ("schema", toJson (1 : Nat)),
+      ("candidate", toJson candidate.getId.toString),
+      ("reference", toJson reference.getId.toString),
+      ("status", toJson status)
+    ]
+    logInfo m!"LEANDUET_STATEMENT_JSON:{result.compress}"
+
 end LeanDuetFidelity

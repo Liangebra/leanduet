@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import semantic
 import server
-import fidelity
+from scripts import fidelity
 
 
 def digest(text):

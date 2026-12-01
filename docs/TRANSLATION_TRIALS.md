@@ -83,7 +83,7 @@ After a successful Lean check and axiom audit, the trial verifier separately
 asks Lean for the actual elaborated theorem statement and universe parameters,
 and collects direct constant occurrences in the statement and proof value
 separately. A trivial proof of a weakened theorem is therefore distinguishable
-from a proof of the intended type. Reviewers can use `fidelity.route_observations`
+from a proof of the intended type. Reviewers can use `scripts.fidelity.route_observations`
 with independently chosen exact names to identify a direct shortcut or a
 missing expected lemma in the audited proof terms. The reference collector does
 not unfold constants; a helper definition or imported result can hide a
@@ -91,3 +91,12 @@ transitive dependency. Missing direct evidence is not proof of absence from
 all dependencies. A capped traversal explicitly marks truncation. Neither a
 reference match nor a printed type establishes semantic equivalence or
 faithfulness to the mathematical prose. Every trial remains unreviewed.
+
+For a separately authored reference theorem already in the trusted Lean
+environment, `scripts.fidelity.compare_statement` checks the candidate and
+reference types for definitional equality at the same rigid universe levels.
+A different arity or non-equal type requires review; equivalent mathematical
+statements can have different encodings or universe parameter order. Never
+feed the reference proof to the generator as an answer key, and never let
+it choose the reference. The comparison is supplementary evidence, not a
+semantic equivalence decision procedure.
