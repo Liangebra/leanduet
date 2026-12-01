@@ -198,6 +198,7 @@ elab "#duet_trace " declaration:command : command => do
       pure (tactics, infoState.enabled, trees.size, tacticCount)
   let result := Json.mkObj [
     ("schema", toJson (1 : Nat)),
+    ("declarationRange", traceRangeJson fileMap declaration),
     ("infoTreeEnabled", toJson infoTreeEnabled),
     ("infoTreeCount", toJson infoTreeCount),
     ("tacticInfoCount", toJson tacticInfoCount),

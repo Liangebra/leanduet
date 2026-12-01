@@ -34,6 +34,7 @@ class ProjectNarrativeContextTests(unittest.TestCase):
                 "/-- A comment for the selected theorem. -/\n"
                 "theorem compact (h : True) : True := by\n"
                 "  exact h\n\n"
+                "def unrelatedDefinition := 42\n"
                 "theorem unrelated : True := by trivial\n"
                 "end Topology\n"
             )
@@ -46,6 +47,10 @@ class ProjectNarrativeContextTests(unittest.TestCase):
                 "axioms": ["propext"],
                 "traceStatus": "source_reelaborated",
                 "proofSourceMapping": "Lean InfoTree ranges",
+                "declarationRange": {
+                    "startByte": source.index("/--"),
+                    "endByte": source.index("exact h") + len("exact h"),
+                },
                 "proofTree": {
                     "path": "root", "kind": "apply", "term": "h", "type": "True",
                     "children": [{"path": "root/arg0", "kind": "hypothesis", "term": "h",
@@ -75,10 +80,37 @@ class ProjectNarrativeContextTests(unittest.TestCase):
         self.assertIn("exact h", declaration["source"])
         self.assertIn("A comment for the selected theorem", declaration["source"])
         self.assertNotIn("unrelated", declaration["source"])
+        self.assertNotIn("unrelatedDefinition", declaration["source"])
+        self.assertEqual(declaration["source"].splitlines()[-1].strip(), "exact h")
         self.assertEqual(declaration["sourceRange"]["start"]["line"], 2)
         self.assertFalse(context["coverage"]["partial"])
         capture.assert_called_once_with(root, "Compact.lean", "Topology.compact", digest,
                                         include_proof_tree=True)
+
+    def test_missing_command_range_is_rejected_before_provider_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = "theorem selected : True := by trivial\ndef unrelated := 1\n"
+            (root / "Sample.lean").write_text(source, encoding="utf-8")
+            digest = hashlib.sha256(source.encode()).hexdigest()
+            trace = {"proofTree": {"path": "root", "kind": "reference"}, "tactics": []}
+            with patch("semantic.trace_project_declaration", return_value=trace):
+                with self.assertRaisesRegex(ValueError, "mapped command range"):
+                    semantic.project_narrative_context(root, "Sample.lean", "selected", digest)
+
+    def test_clipped_proof_term_marks_evidence_partial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = "theorem selected : True := by trivial\n"
+            (root / "Sample.lean").write_text(source, encoding="utf-8")
+            digest = hashlib.sha256(source.encode()).hexdigest()
+            trace = {"proofTree": {"path": "root", "kind": "reference", "term": "x" * 1000,
+                                   "children": []}, "tactics": [],
+                     "declarationRange": {"startByte": 0, "endByte": len(source.encode())}}
+            with patch("semantic.trace_project_declaration", return_value=trace):
+                result = semantic.project_narrative_context(root, "Sample.lean", "selected", digest)
+            self.assertTrue(result["coverage"]["proofTermDetailsPartial"])
+            self.assertTrue(result["coverage"]["partial"])
 
     def test_large_evidence_is_trimmed_and_marked_partial_within_budget(self):
         context = {

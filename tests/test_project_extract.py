@@ -189,8 +189,10 @@ end Outer
         def run_source(project, parent, transformed, marker):
             observed["source"] = transformed
             start = len(transformed[:transformed.index("exact hp")].encode("utf-8"))
+            command_start = len(transformed[:transformed.index("/-- Compactness fixture.")].encode("utf-8"))
             return {
                 "schema": 1,
+                "declarationRange": {"startByte": command_start, "endByte": start + len("exact hp")},
                 "tactics": [{
                     "syntax": "exact hp",
                     "sourceRange": {
@@ -222,6 +224,9 @@ end Outer
         self.assertEqual(result["proofStatus"], proof["proofStatus"])
         mapped = result["tactics"][0]["sourceRange"]
         expected_start = len(source[:source.index("exact hp")].encode("utf-8"))
+        command = result["declarationRange"]
+        self.assertEqual(command["startByte"], len(source[:source.index("/--")].encode("utf-8")))
+        self.assertEqual(command["endByte"], expected_start + len("exact hp"))
         self.assertEqual(mapped["startByte"], expected_start)
         self.assertEqual(mapped["endByte"], expected_start + len("exact hp"))
         self.assertEqual(mapped["start"], {"line": 7, "column": 2})

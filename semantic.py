@@ -402,6 +402,21 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
             return None
         return index - inserted_bytes - wrapper_bytes
 
+    # The wrapped command itself has a parser-provided range. Unlike a
+    # lexical search for the next theorem, this excludes later definitions,
+    # namespace commands, and unrelated comments from provider requests.
+    command_range = trace_result.get("declarationRange")
+    if isinstance(command_range, dict):
+        start = remap(command_range.get("startByte", -1))
+        end = remap(command_range.get("endByte", -1))
+        if start is None or end is None or not (0 <= start < end <= len(original)):
+            trace_result["declarationRange"] = None
+        else:
+            trace_result["declarationRange"] = {
+                "startByte": start, "endByte": end,
+                "start": _source_position(original, start),
+                "end": _source_position(original, end),
+            }
     for tactic in trace_result.get("tactics", []):
         status = "mapped_to_original_source"
         for range_key in ("sourceRange", "opaqueRange"):
@@ -685,21 +700,24 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
     source = source_bytes.decode("utf-8", errors="strict")
     records = _project_declaration_records(source)
     declaration_start = next((offset for offset, name in records if name == declaration), None)
-    start = declaration_start
     if declaration_start is None:
         raise ValueError("The selected theorem has no source range for a narrative draft.")
-    doc_comment = _preceding_doc_comment(source, declaration_start)
-    if doc_comment:
-        doc_start = source.rfind(doc_comment, 0, declaration_start)
-        if doc_start >= 0:
-            start = doc_start
-    end = next((offset for offset, _name in records if offset > declaration_start), len(source))
-    snippet = source[start:end]
+    source_range = traced.get("declarationRange")
+    if not isinstance(source_range, dict):
+        raise ValueError("Lean did not provide a mapped command range; no source will be sent to the narrative provider.")
+    start_byte, end_byte = source_range.get("startByte"), source_range.get("endByte")
+    if not isinstance(start_byte, int) or not isinstance(end_byte, int) or not (0 <= start_byte < end_byte <= len(source_bytes)):
+        raise ValueError("Lean returned an invalid selected command range.")
+    declaration_byte = len(source[:declaration_start].encode("utf-8"))
+    # The parser may start at the first non-whitespace token.
+    if start_byte > declaration_byte and source_bytes[declaration_byte:start_byte].strip():
+        raise ValueError("The mapped command range does not contain the selected theorem header.")
+    if end_byte <= declaration_byte:
+        raise ValueError("The mapped command range ends before the selected theorem header.")
+    snippet = source_bytes[start_byte:end_byte].decode("utf-8", errors="strict")
     source_truncated = len(snippet) > 32000
     if source_truncated:
         snippet = snippet[:16000] + "\n-- [middle of selected declaration omitted] --\n" + snippet[-16000:]
-    start_byte = len(source[:start].encode("utf-8"))
-    end_byte = len(source[:end].encode("utf-8"))
     source_range = {
         "startByte": start_byte,
         "endByte": end_byte,
@@ -707,7 +725,25 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
         "end": _source_position(source_bytes, end_byte),
     }
     terms, terms_truncated = _narrative_term_nodes(tree)
-    tactics, tactics_omitted = _narrative_tactic_nodes(traced.get("tactics", []))
+    raw_tactics = traced.get("tactics", [])
+    tactics, tactics_omitted = _narrative_tactic_nodes(raw_tactics)
+    # A bounded traversal can be incomplete even when its node count fits.
+    # Record hidden proof arguments and clipped fields/context explicitly.
+    def clipped(value):
+        if isinstance(value, str):
+            return value.endswith(" …[truncated]")
+        if isinstance(value, dict):
+            return any(clipped(item) for item in value.values())
+        if isinstance(value, list):
+            return any(clipped(item) for item in value)
+        return False
+    term_details_partial = any(node.get("truncated") or node.get("omittedProofArguments") or clipped(node) for node in terms)
+    tactic_details_partial = any(clipped(node) for node in tactics) or any(
+        len(t.get("referencedDeclarations", [])) > 16 or len(t.get("referencedLocals", [])) > 16 or
+        any(len(t.get(key, [])) > 2 or any(len(goal.get("localContext", [])) > 12 for goal in t.get(key, []))
+            for key in ("goalsBefore", "goalsAfter"))
+        for t in raw_tactics if isinstance(t, dict)
+    )
     evidence = [{
         "id": "declaration",
         "kind": "selected-source",
@@ -728,10 +764,12 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
         "coverage": {
             "proofTermNodesIncluded": len(terms),
             "proofTermNodesTruncated": terms_truncated,
+            "proofTermDetailsPartial": term_details_partial,
+            "sourceObservationDetailsPartial": tactic_details_partial,
             "sourceObservationsIncluded": len(tactics),
             "sourceObservationsOmitted": tactics_omitted,
             "selectedSourceTruncated": source_truncated,
-            "partial": bool(terms_truncated or tactics_omitted or source_truncated),
+            "partial": bool(terms_truncated or tactics_omitted or source_truncated or term_details_partial or tactic_details_partial),
         },
         "sourceTraceStatus": traced.get("traceStatus"),
         "proofSourceMapping": traced.get("proofSourceMapping"),
