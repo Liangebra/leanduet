@@ -37,6 +37,28 @@ test('local references match only the recorded name and context index',()=>{
   });
 });
 
+test('a unique local name remains a navigation candidate when Lean renumbers the local context',()=>{
+  const tree={kind:'apply',path:'root',children:[
+    {kind:'hypothesis',path:'root/arg0',term:'h',type:'P',scope:[{name:'h',contextIndex:2}]},
+  ]};
+  const result=alignProofTrace(tree,[{syntax:'exact h',referencedLocals:[{name:'h',contextIndex:7}]}]);
+  assert.equal(result.alignments[0].status,'unique_candidate');
+  assert.deepEqual(result.alignments[0].candidates[0],{
+    proofPath:'root/arg0',evidence:['local-name-candidate'],references:['h'],
+  });
+  assert.match(result.alignments[0].note,/not certified/);
+});
+
+test('a local-name fallback preserves ambiguity when the proof tree has shadowed bindings',()=>{
+  const tree={kind:'apply',path:'root',children:[
+    {kind:'hypothesis',path:'root/arg0',term:'h',type:'P',scope:[{name:'h',contextIndex:2}]},
+    {kind:'hypothesis',path:'root/arg1',term:'h',type:'Q',scope:[{name:'h',contextIndex:7}]},
+  ]};
+  const result=alignProofTrace(tree,[{syntax:'exact h',referencedLocals:[{name:'h',contextIndex:11}]}]);
+  assert.equal(result.alignments[0].status,'ambiguous_candidates');
+  assert.deepEqual(result.alignments[0].candidates.map((candidate)=>candidate.proofPath),['root/arg0','root/arg1']);
+});
+
 test('missing references and opaque tactics preserve source rows without inventing links',()=>{
   const result=alignProofTrace(reference('root','Nat.add_comm'),[
     {syntax:'intro h',sourceRange:{startByte:0,endByte:7}},

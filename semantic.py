@@ -771,6 +771,7 @@ def _trace_adapter(*, meta_helpers=False):
     if meta_helpers:
         replacements = (
             ("private def traceTacticJson", "private meta def traceTacticJson"),
+            ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
             ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace"),
         )
         for marker, replacement in replacements:
