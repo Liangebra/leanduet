@@ -91,6 +91,22 @@ class TraceApiTests(unittest.TestCase):
         formalize.assert_called_once_with(source,graph,None)
 
     @patch('server.check_source_with_axioms')
+    def test_edited_candidate_audit_discovers_current_declaration_names(self, audit):
+        source = "namespace Edited\ntheorem new_name : True := by trivial\nend Edited\n"
+        audit.return_value = {'status': 'passed', 'axioms': []}
+        status, body = self.post(source, '/api/check', {'auditCurrentSource': True})
+        self.assertEqual(status, 200)
+        self.assertEqual(body['status'], 'passed')
+        audit.assert_called_once_with(source, ['Edited.new_name'], None)
+
+    @patch('server.check_source_with_axioms')
+    def test_edited_candidate_without_named_theorem_cannot_claim_audit(self, audit):
+        status, body = self.post('def x := 1', '/api/check', {'auditCurrentSource': True})
+        self.assertEqual(status, 400)
+        self.assertIn('No supported named', body['error'])
+        audit.assert_not_called()
+
+    @patch('server.check_source_with_axioms')
     def test_check_route_runs_requested_axiom_audit_only_for_named_declarations(self, audit):
         source='theorem candidate : True := by trivial'
         expected={'status':'passed','axioms':[]}
