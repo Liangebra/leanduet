@@ -77,6 +77,41 @@ class MathFormalizationTests(unittest.TestCase):
         self.assertIn("untrusted data", payload["messages"][0]["content"])
         self.assertIn(source_id, payload["messages"][1]["content"])
 
+    def test_exact_excerpt_resolves_utf8_ranges_without_model_byte_counting(self):
+        source, discourse, _, draft = self.setup_document()
+        prefix = "-- 数学证明 α → β\n"
+        code = "theorem candidate : True := by\n  trivial\n"
+        draft["leanSource"] = prefix + code
+        step = draft["steps"][0]
+        step.pop("leanRange")
+        step["leanExcerpt"] = code
+        validated = server._validate_math_formalization(draft, server._math_source_catalog(source, discourse))
+        self.assertEqual(validated["steps"][0]["leanRange"], {
+            "startByte": len(prefix.encode("utf-8")),
+            "endByte": len((prefix + code).encode("utf-8")),
+        })
+        self.assertEqual(validated["steps"][0]["leanExcerpt"], code)
+
+    def test_repeated_excerpt_requires_disambiguation(self):
+        source, discourse, _, draft = self.setup_document()
+        draft["leanSource"] = "-- trivial\n" + draft["leanSource"]
+        step = draft["steps"][0]
+        step.pop("leanRange")
+        step["leanExcerpt"] = "trivial"
+        with self.assertRaisesRegex(ValueError, "excerpt is ambiguous"):
+            server._validate_math_formalization(draft, server._math_source_catalog(source, discourse))
+
+    def test_excerpt_cannot_point_to_nonexistent_or_disagreeing_code(self):
+        source, discourse, _, draft = self.setup_document()
+        step = draft["steps"][0]
+        step["leanExcerpt"] = "not in source"
+        catalog = server._math_source_catalog(source, discourse)
+        with self.assertRaisesRegex(ValueError, "disagrees"):
+            server._validate_math_formalization(draft, catalog)
+        step.pop("leanRange")
+        with self.assertRaisesRegex(ValueError, "not present"):
+            server._validate_math_formalization(draft, catalog)
+
     def test_honest_all_unresolved_response_returns_no_candidate_without_losing_source(self):
         source, discourse, source_id, draft = self.setup_document("📐\n\n**证明** 需要更完整的上下文和数学推理。")
         draft.update({"leanSource": "", "declarations": [], "steps": [],
