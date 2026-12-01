@@ -6,6 +6,7 @@ import {narrate,outlinePaths} from './typed-narrative.mjs';
 import {witnessTerm} from './dependent-edit.mjs';
 import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
+import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
 import {createDraftSession} from './natural-draft.mjs';
@@ -903,6 +904,43 @@ $('findRules').onclick=async()=>{
     }
   }catch(e){if(snapshotRev===rev&&patchNode===node)$('ruleStatus').textContent=e.message;}
   finally{$('findRules').disabled=false;}
+};
+$('resolveTypedConcept').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
+  const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value;
+  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput;
+  const target=$('ruleResults');target.replaceChildren();
+  $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
+  $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
+  try{
+    const intent=parseRuleIntentCandidates(query);
+    const formula=formulaInput.trim()?compileFormula(formulaInput).lean:'';
+    const ir=await api('ir',{source,path:node.path,formula});
+    if(!current())return;
+    const inventory=await api('declaration-signatures',{source,names:intent.rules});
+    if(!current())return;
+    const plan=planConceptCandidates(intent,inventory,ir);
+    const results=plan.plans.length?await api('declaration-applications',{source,path:node.path,plans:plan.plans}):
+      {schema:1,format:'leanduet.declaration-application-results',results:[]};
+    if(!current())return;
+    const resolved=resolveCheckedConcept(plan,inventory,results);
+    $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. No automatic selection or source modification.';
+    for(const c of resolved.candidates){
+      const row=element('div',undefined,'ruleResult');
+      row.append(element('strong',c.rule+' · native application'),element('code',c.term),
+        element('small','Local slots: '+c.route.arguments.filter(a=>a.localSlot!==null).map(a=>a.index+' → '+a.localSlot).join(', ')));
+      // Pretty-printed text may elaborate differently. Existing replacement
+      // check is still required and the native route is retained separately.
+      const use=element('button','Stage displayed text for replacement check');use.onclick=()=>{
+        if(!current())return;
+        $('patchTerm').value=c.term;$('patchTerm').dispatchEvent(new Event('input'));
+      };row.append(use);target.append(row);
+    }
+    for(const u of resolved.unresolved){
+      const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));target.append(row);
+    }
+  }catch(e){if(current())$('ruleStatus').textContent=e.message;}
+  finally{$('resolveTypedConcept').disabled=false;$('findRules').disabled=false;}
 };
 $('wordingInput').oninput=()=>{if(!patchNode||!typedRoot||!clean())return;try{wording=putWording(wording,typedRoot,patchNode,$('wordingInput').value);showTypedNarrative();persist();$('wordingStatus').textContent='Author wording recorded; Lean unchanged.';}catch(e){$('wordingStatus').textContent=e.message;}};
 $('saveInterpretDraft').onclick=()=>{if($('interpretText').value.trim())newObject({label:'Interpretation draft',expression:$('interpretText').value,comment:'Unverified alternatives'});};

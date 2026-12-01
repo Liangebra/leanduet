@@ -18,7 +18,7 @@ export function resolveIntent(value){
   if(/^[A-Za-z_][A-Za-z0-9_'.]{0,159}$/.test(stripped))return stripped;
   throw Error('Unsupported phrase. Choose a known mathematical concept, enter an exact Lean declaration, or leave blank for type search.');
 }
-export function parseRuleIntent(value,{ordered=false}={}){
+function splitRuleIntent(value,{ordered=false}={}){
   if(typeof value!=='string')throw Error('Expected a mathematical rule or declaration name.');
   const t=clean(value);
   const sep=new RegExp('(?:[,，;；]\\s*)?(?:'+group('using')+')\\s*','i');
@@ -28,7 +28,24 @@ export function parseRuleIntent(value,{ordered=false}={}){
   if(split&&!premises)throw Error('Specify local premise names.');
   const required=premises?premises.split(new RegExp('\\s*(?:,|，|、|'+group('join')+')\\s*','i')).map(x=>x.trim()):[];
   if(required.length>8||required.some(x=>!/^[A-Za-z_][A-Za-z0-9_']{0,63}$/.test(x))||(!ordered&&new Set(required).size!==required.length))throw Error('Use up to eight local premise names; search premises must be distinct.');
+  return {ruleText,required};
+}
+export function parseRuleIntent(value,options={}){
+  const {ruleText,required}=splitRuleIntent(value,options);
   return {rule:resolveIntent(ruleText),required};
+}
+// Unlike legacy search, this route preserves competing declaration identities.
+export function parseRuleIntentCandidates(value){
+  const {ruleText,required}=splitRuleIntent(value,{ordered:true});
+  const stripped=clean(ruleText).replace(new RegExp('^(?:'+group('prefix')+')\\s*','i'),'');
+  if(!stripped||grammarWords('automatic').includes(stripped))throw Error('Name a mathematical concept or declaration.');
+  const aliases=allAliases();
+  const exact=aliases.filter(x=>x.rule===stripped).map(x=>x.rule);
+  const matched=aliases.filter(x=>x.label.trim().toLowerCase()===stripped.toLowerCase()).map(x=>x.rule);
+  const rules=[...new Set(exact.length?exact:matched.length?matched:/^[A-Za-z_][A-Za-z0-9_'.]{0,159}$/.test(stripped)?[stripped]:[])];
+  if(!rules.length)throw Error('Unsupported mathematical concept.');
+  if(rules.length>8)throw Error('Too many declaration identities; narrow the concept.');
+  return {rules,required,ruleText:stripped};
 }
 export function statementMarker(text){
   const s=text.trim();
