@@ -20,7 +20,9 @@ class ImportedDeclarationTests(unittest.TestCase):
         self.assertIn('elab "#duet_trace ', adapter)
         self.assertNotIn('elab "#duet_extract ', adapter)
         self.assertIn("private partial def collectTacticTrace", adapter)
+        self.assertIn("private def traceTacticJson", adapter)
         self.assertNotIn("meta partial def collectTacticTrace", adapter)
+        self.assertNotIn("meta def traceTacticJson", adapter)
 
     def test_meta_modifier_is_added_only_for_toolchains_that_support_it(self):
         (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
@@ -29,6 +31,7 @@ class ImportedDeclarationTests(unittest.TestCase):
         self.assertTrue(semantic._project_supports_meta_definitions(self.root))
         modern = semantic._trace_adapter(meta_helpers=True)
         self.assertIn("private meta partial def collectTacticTrace", modern)
+        self.assertIn("private meta def traceTacticJson", modern)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -164,7 +167,7 @@ end Outer
             extract_project_declaration(self.root, "src/Topology/Compact.lean", "compact", digest)
 
     def test_source_trace_reelaborates_selected_command_in_original_scope_and_remaps_utf8_ranges(self):
-        source = "-- 说明\nmodule\npublic import Lean\nnamespace Topology\n theorem compact (hp : True) : True := by\n  exact hp\nend Topology\n"
+        source = "-- 说明\nmodule\npublic import Lean\nnamespace Topology\n/-- Compactness fixture. -/\n theorem compact (hp : True) : True := by\n  exact hp\nend Topology\n"
         self.source_path.write_text(source, encoding="utf-8")
         digest = hashlib.sha256(source.encode()).hexdigest()
         observed = {}
@@ -199,7 +202,7 @@ end Outer
         self.assertIn("public import Lean\n\nimport Lean\nnamespace LeanDuetExtract", transformed)
         self.assertNotIn('elab "#duet_extract ', transformed)
         self.assertLess(transformed.index("end LeanDuetExtract"), transformed.index("namespace Topology"))
-        self.assertIn("#duet_trace  theorem compact", transformed)
+        self.assertIn("#duet_trace /-- Compactness fixture. -/\n theorem compact", transformed)
         self.assertEqual(result["source"]["sha256"], digest)
         self.assertEqual(result["traceStatus"], "source_reelaborated")
         self.assertEqual(result["proofStatus"], proof["proofStatus"])
@@ -207,7 +210,7 @@ end Outer
         expected_start = len(source[:source.index("exact hp")].encode("utf-8"))
         self.assertEqual(mapped["startByte"], expected_start)
         self.assertEqual(mapped["endByte"], expected_start + len("exact hp"))
-        self.assertEqual(mapped["start"], {"line": 6, "column": 2})
+        self.assertEqual(mapped["start"], {"line": 7, "column": 2})
         self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
         build.assert_called_once_with(self.root, "Topology.Compact")
 
@@ -256,7 +259,7 @@ class ProjectExtractApiTests(unittest.TestCase):
             source = "theorem compact : True := by trivial\n"
             file.write_text(source, encoding="utf-8")
             payload = {"path": "Compact.lean", "declaration": "compact", "sha256": hashlib.sha256(source.encode()).hexdigest()}
-            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_with_axioms"}
+            expected = {"schema": 1, "tree": {"kind": "reference", "children": []}, "axioms": [], "proofStatus": "lean_checked_no_axioms"}
             with patch("semantic.extract_project_declaration", return_value=expected) as extract:
                 status, body = self.post(payload, Path(directory))
             self.assertEqual(status, 200)
