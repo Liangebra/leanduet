@@ -167,7 +167,7 @@ end Outer
             extract_project_declaration(self.root, "src/Topology/Compact.lean", "compact", digest)
 
     def test_source_trace_reelaborates_selected_command_in_original_scope_and_remaps_utf8_ranges(self):
-        source = "-- 说明\nmodule\npublic import Lean\nnamespace Topology\n theorem compact (hp : True) : True := by\n  exact hp\nend Topology\n"
+        source = "-- 说明\nmodule\npublic import Lean\nnamespace Topology\n/-- Compactness fixture. -/\n theorem compact (hp : True) : True := by\n  exact hp\nend Topology\n"
         self.source_path.write_text(source, encoding="utf-8")
         digest = hashlib.sha256(source.encode()).hexdigest()
         observed = {}
@@ -202,7 +202,7 @@ end Outer
         self.assertIn("public import Lean\n\nimport Lean\nnamespace LeanDuetExtract", transformed)
         self.assertNotIn('elab "#duet_extract ', transformed)
         self.assertLess(transformed.index("end LeanDuetExtract"), transformed.index("namespace Topology"))
-        self.assertIn("#duet_trace  theorem compact", transformed)
+        self.assertIn("#duet_trace /-- Compactness fixture. -/\n theorem compact", transformed)
         self.assertEqual(result["source"]["sha256"], digest)
         self.assertEqual(result["traceStatus"], "source_reelaborated")
         self.assertEqual(result["proofStatus"], proof["proofStatus"])
@@ -210,7 +210,7 @@ end Outer
         expected_start = len(source[:source.index("exact hp")].encode("utf-8"))
         self.assertEqual(mapped["startByte"], expected_start)
         self.assertEqual(mapped["endByte"], expected_start + len("exact hp"))
-        self.assertEqual(mapped["start"], {"line": 6, "column": 2})
+        self.assertEqual(mapped["start"], {"line": 7, "column": 2})
         self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
         build.assert_called_once_with(self.root, "Topology.Compact")
 
