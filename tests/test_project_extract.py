@@ -15,11 +15,43 @@ from server import Handler
 
 
 class ImportedDeclarationTests(unittest.TestCase):
+    def test_project_source_trace_uses_the_minimal_info_tree_adapter(self):
+        adapter = semantic._trace_adapter()
+        self.assertIn('elab "#duet_trace ', adapter)
+        self.assertNotIn('elab "#duet_extract ', adapter)
+        self.assertIn("private partial def collectTacticTrace", adapter)
+        self.assertIn("private def traceTacticJson", adapter)
+        self.assertIn("private def referencesFromAssignedGoals", adapter)
+        self.assertNotIn("meta partial def collectTacticTrace", adapter)
+        self.assertNotIn("meta def traceTacticJson", adapter)
+        self.assertNotIn("meta def referencesFromAssignedGoals", adapter)
+
+    def test_meta_modifier_is_added_only_for_toolchains_that_support_it(self):
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
+        self.assertFalse(semantic._project_supports_meta_definitions(self.root))
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.37.0-rc1\n", encoding="utf-8")
+        self.assertTrue(semantic._project_supports_meta_definitions(self.root))
+        modern = semantic._trace_adapter(meta_helpers=True)
+        self.assertIn("private meta def mergeTermReferences", modern)
+        self.assertIn("private meta partial def expressionDeclarations", modern)
+        self.assertIn("private meta def referencesFromTerm", modern)
+        self.assertIn("private meta partial def collectTermReferences", modern)
+        self.assertIn("private meta def traceLocalContext", modern)
+        self.assertIn("private meta def traceGoalJson", modern)
+        self.assertIn("private meta def traceGoalsJson", modern)
+        self.assertIn("private meta def tracePositionJson", modern)
+        self.assertIn("private meta def traceRangeJson", modern)
+        self.assertIn("private meta partial def countTacticNodes", modern)
+        self.assertIn("private meta partial def collectTacticTrace", modern)
+        self.assertIn("private meta def traceTacticJson", modern)
+        self.assertIn("private meta def referencesFromAssignedGoals", modern)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.source_path = self.root / "src" / "Topology" / "Compact.lean"
         self.source_path.parent.mkdir(parents=True)
+        (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0\n", encoding="utf-8")
         self.source = "namespace Topology\ntheorem compact (P : Prop) : P := by exact P\nend Topology\n"
         self.source_path.write_text(self.source, encoding="utf-8")
         self.digest = hashlib.sha256(self.source.encode()).hexdigest()
@@ -147,9 +179,71 @@ end Outer
         with self.assertRaisesRegex(ValueError, "Private theorem"):
             extract_project_declaration(self.root, "src/Topology/Compact.lean", "compact", digest)
 
+    def test_source_trace_reelaborates_selected_command_in_original_scope_and_remaps_utf8_ranges(self):
+        source = "-- 说明\nmodule\npublic import Lean\nnamespace Topology\n/-- Compactness fixture. -/\n theorem compact (hp : True) : True := by\n  exact hp\nend Topology\n"
+        self.source_path.write_text(source, encoding="utf-8")
+        digest = hashlib.sha256(source.encode()).hexdigest()
+        observed = {}
+
+        def run_source(project, parent, transformed, marker):
+            observed["source"] = transformed
+            start = len(transformed[:transformed.index("exact hp")].encode("utf-8"))
+            return {
+                "schema": 1,
+                "tactics": [{
+                    "syntax": "exact hp",
+                    "sourceRange": {
+                        "startByte": start,
+                        "endByte": start + len("exact hp"),
+                        "start": {"line": 9, "column": 2},
+                        "end": {"line": 9, "column": 10},
+                    },
+                    "opaque": False,
+                    "opaqueRange": None,
+                }],
+            }
+
+        proof = {"proofStatus": "lean_checked_with_axioms", "axioms": ["propext"]}
+        with patch("semantic._build_project_module") as build, \
+             patch("semantic._run_project_source", side_effect=run_source), \
+             patch("semantic.extract_project_declaration", return_value=proof):
+            result = semantic.trace_project_declaration(
+                self.root, "src/Topology/Compact.lean", "Topology.compact", digest
+            )
+
+        transformed = observed["source"]
+        self.assertIn("public import Lean\n\nimport Lean\nnamespace LeanDuetExtract", transformed)
+        self.assertNotIn('elab "#duet_extract ', transformed)
+        self.assertLess(transformed.index("end LeanDuetExtract"), transformed.index("namespace Topology"))
+        self.assertIn("#duet_trace /-- Compactness fixture. -/\n theorem compact", transformed)
+        self.assertEqual(result["source"]["sha256"], digest)
+        self.assertEqual(result["traceStatus"], "source_reelaborated")
+        self.assertEqual(result["proofStatus"], proof["proofStatus"])
+        mapped = result["tactics"][0]["sourceRange"]
+        expected_start = len(source[:source.index("exact hp")].encode("utf-8"))
+        self.assertEqual(mapped["startByte"], expected_start)
+        self.assertEqual(mapped["endByte"], expected_start + len("exact hp"))
+        self.assertEqual(mapped["start"], {"line": 7, "column": 2})
+        self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
+        build.assert_called_once_with(self.root, "Topology.Compact")
+
+    def test_source_trace_rejects_source_changes_during_reelaboration(self):
+        digest = hashlib.sha256(self.source.encode()).hexdigest()
+
+        def trace_and_change(project, parent, transformed, marker):
+            self.source_path.write_text(self.source + "-- changed\n", encoding="utf-8")
+            return {"schema": 1, "tactics": []}
+
+        with patch("semantic._build_project_module"), \
+             patch("semantic._run_project_source", side_effect=trace_and_change):
+            with self.assertRaisesRegex(semantic.ProjectSourceMismatch, "during Lean source tracing"):
+                semantic.trace_project_declaration(
+                    self.root, "src/Topology/Compact.lean", "Topology.compact", digest
+                )
+
 
 class ProjectExtractApiTests(unittest.TestCase):
-    def post(self, payload, project):
+    def post(self, payload, project, endpoint="/api/project-extract"):
         with patch.object(Handler, "project", project):
             with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as httpd:
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -157,7 +251,7 @@ class ProjectExtractApiTests(unittest.TestCase):
                 try:
                     host = f"127.0.0.1:{httpd.server_port}"
                     request = urllib.request.Request(
-                        f"http://{host}/api/project-extract",
+                        f"http://{host}{endpoint}",
                         data=json.dumps(payload).encode("utf-8"),
                         headers={"Content-Type": "application/json", "Origin": f"http://{host}"},
                         method="POST",
@@ -196,6 +290,19 @@ class ProjectExtractApiTests(unittest.TestCase):
             status, body = self.post({"path": "Compact.lean", "declaration": "compact", "sha256": "0" * 64}, Path("."))
         self.assertEqual(status, 409)
         self.assertIn("does not match", body["error"])
+
+    def test_trace_route_uses_configured_project_backend(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "Compact.lean"
+            source = "theorem compact : True := by trivial\n"
+            file.write_text(source, encoding="utf-8")
+            payload = {"path": "Compact.lean", "declaration": "compact", "sha256": hashlib.sha256(source.encode()).hexdigest()}
+            expected = {"schema": 1, "tactics": [], "traceStatus": "source_reelaborated"}
+            with patch("semantic.trace_project_declaration", return_value=expected) as trace:
+                status, body = self.post(payload, Path(directory), "/api/project-trace")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, expected)
+            trace.assert_called_once_with(Path(directory), "Compact.lean", "compact", payload["sha256"])
 
 
 if __name__ == "__main__":

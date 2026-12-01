@@ -9,12 +9,13 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from semantic import extract_project_declaration, trace_project_declaration
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tests" / "fixtures" / "project-reader"
 PORT = 18766
 URL = f"http://127.0.0.1:{PORT}"
-sys.path.insert(0, str(ROOT))
-from semantic import extract_project_declaration
 
 if not shutil.which("lake"):
     raise SystemExit("Lake is required for this browser integration; install the pinned Lean toolchain.")
@@ -22,13 +23,25 @@ if not shutil.which("lake"):
 subprocess.run(["lake", "build"], cwd=PROJECT, check=True, timeout=180)
 source_path = PROJECT / "src" / "Sample" / "Core.lean"
 source_bytes = source_path.read_bytes()
+source_digest = hashlib.sha256(source_bytes).hexdigest()
 direct = extract_project_declaration(
-    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
-    hashlib.sha256(source_bytes).hexdigest(),
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity", source_digest,
 )
 assert direct["declaration"] == "Sample.importedIdentity", direct
 assert direct["axioms"] == [], direct["axioms"]
-print(f"Direct imported-proof extraction succeeded: {len(direct['tree'].get('children', []))} root children; axioms={direct['axioms']}", flush=True)
+direct_trace = trace_project_declaration(
+    PROJECT, "src/Sample/Core.lean", "Sample.importedIdentity",
+    source_digest,
+)
+assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
+assert direct_trace["tactics"], direct_trace
+assert any("exact h" in tactic.get("syntax", "") for tactic in direct_trace["tactics"]), direct_trace
+print(
+    "Direct source trace succeeded; "
+    f"observations={direct_trace.get('tacticObservationCount')}; "
+    f"tactics={[t.get('syntax') for t in direct_trace['tactics']]}",
+    flush=True,
+)
 with subprocess.Popen(
     [sys.executable, "server.py", "--port", str(PORT), "--project", str(PROJECT)],
     cwd=ROOT,
@@ -61,6 +74,33 @@ with subprocess.Popen(
             declaration.click()
             expect(page.locator("#lean")).to_have_attribute("readonly", "")
             expect(page.locator("#lean")).to_have_value(__import__("re").compile(r"theorem importedIdentity"))
+            trace_button = page.locator("#projectDeclarationDetail").get_by_role(
+                "button", name="追踪原文件证明步骤 Trace source proof steps"
+            )
+            with page.expect_response("**/api/project-trace", timeout=360000) as trace_info:
+                trace_button.click()
+            trace_response = trace_info.value
+            if not trace_response.ok:
+                raise AssertionError(
+                    f"Project trace returned HTTP {trace_response.status}: {trace_response.text()}"
+                )
+            trace_payload = trace_response.json()
+            if not any("exact h" in item.get("syntax", "") for item in trace_payload.get("tactics", [])):
+                raise AssertionError(
+                    f"Project trace omitted the fixture tactic: {trace_payload}; "
+                    f"progress={page.locator('#projectProgress').inner_text()}"
+                )
+            trace_items = page.locator(".projectTraceItem")
+            expect(trace_items).to_have_count(len(trace_payload["tactics"]), timeout=30000)
+            summary_texts = page.locator(".projectTraceSummary code").all_text_contents()
+            exact_index = next(
+                (index for index, text in enumerate(summary_texts) if text.strip() == "exact h"),
+                None,
+            )
+            assert exact_index is not None, summary_texts
+            trace_items.nth(exact_index).locator(".projectTraceSummary").click()
+            selected_tactic = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+            assert selected_tactic.strip() == "exact h", selected_tactic
             extract_button = page.locator("#projectDeclarationDetail").get_by_role(
                 "button", name="提取 Lean 实际证明结构 Extract elaborated proof structure"
             )

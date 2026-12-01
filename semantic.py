@@ -144,6 +144,11 @@ def _mask_project_comments_and_strings(source):
 
 def _project_declaration_names(source):
     """Mirror the browser's namespace-qualified names for theorem declarations."""
+    return [name for _, name in _project_declaration_records(source)]
+
+
+def _project_declaration_records(source):
+    """Return source offsets and namespace-qualified theorem names."""
     masked = _mask_project_comments_and_strings(source)
     events = []
     for match in PROJECT_SCOPE.finditer(masked):
@@ -152,8 +157,8 @@ def _project_declaration_names(source):
         events.append((match.start(), "declaration", None, match.group(2), match.group(1)))
     events.sort(key=lambda event: event[0])
     scopes = []
-    names = []
-    for _, kind, operation, name, modifiers in events:
+    declarations = []
+    for offset, kind, operation, name, modifiers in events:
         if kind == "scope":
             if operation == "namespace":
                 scopes.append(name)
@@ -164,8 +169,52 @@ def _project_declaration_names(source):
                     del scopes[found:]
             continue
         if not re.search(r"(?:^|\s)private(?:\s|$)", modifiers):
-            names.append(".".join([*scopes, name]))
-    return names
+            declarations.append((offset, ".".join([*scopes, name])))
+    return declarations
+
+
+def _preceding_doc_comment_range(source, declaration_start):
+    """Locate a doc comment immediately attached to a declaration."""
+    comments = []
+    index = 0
+    while index < declaration_start:
+        if source.startswith("--", index):
+            newline = source.find("\n", index + 2, declaration_start)
+            index = declaration_start if newline < 0 else newline + 1
+            continue
+        if source[index] == '"':
+            index += 1
+            while index < declaration_start:
+                if source[index] == "\\":
+                    index += 2
+                    continue
+                if source[index] == '"':
+                    index += 1
+                    break
+                index += 1
+            continue
+        if not source.startswith("/-", index):
+            index += 1
+            continue
+        start = index
+        is_doc = source.startswith("/--", index) or source.startswith("/-!", index)
+        depth = 1
+        index += 2
+        while index < declaration_start and depth:
+            if source.startswith("/-", index):
+                depth += 1
+                index += 2
+            elif source.startswith("-/", index):
+                depth -= 1
+                index += 2
+            else:
+                index += 1
+        if depth == 0 and is_doc:
+            comments.append((start, index))
+    for start, end in reversed(comments):
+        if not source[end:declaration_start].strip():
+            return start, end
+    return None
 
 
 def _build_project_module(project, module):
@@ -299,9 +348,230 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
                 raise
     raise ValueError("Could not import the selected project file. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
+
+def _project_header_end(source):
+    """Find the end of Lean's file header without moving any original command."""
+    masked = _mask_project_comments_and_strings(source)
+    offset = 0
+    header_end = 0
+    for original_line, masked_line in zip(source.splitlines(keepends=True), masked.splitlines(keepends=True)):
+        command = masked_line.strip()
+        line_end = offset + len(original_line)
+        if not command:
+            offset = line_end
+            continue
+        if command == "prelude" or command == "module" or re.match(r"(?:(?:public|meta|all)\s+)*import\s+", command):
+            header_end = line_end
+            offset = line_end
+            continue
+        break
+    return header_end
+
+
+def _source_position(source_bytes, byte_index):
+    prefix = source_bytes[:byte_index]
+    line = prefix.count(b"\n") + 1
+    line_start = prefix.rfind(b"\n") + 1
+    column = len(prefix[line_start:].decode("utf-8", errors="strict"))
+    return {"line": line, "column": column}
+
+
+def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes, declaration_start, wrapper_bytes):
+    """Map transformed-file ranges back through the import prelude and command wrapper."""
+    original = source.encode("utf-8")
+    synthetic_start = header_end
+    synthetic_end = header_end + inserted_bytes
+    wrapped_start = declaration_start + inserted_bytes
+    wrapped_end = wrapped_start + wrapper_bytes
+
+    def remap(index):
+        if index < synthetic_start:
+            return index
+        if index < synthetic_end:
+            return None
+        if index < wrapped_start:
+            return index - inserted_bytes
+        if index < wrapped_end:
+            return None
+        return index - inserted_bytes - wrapper_bytes
+
+    for tactic in trace_result.get("tactics", []):
+        status = "mapped_to_original_source"
+        for range_key in ("sourceRange", "opaqueRange"):
+            source_range = tactic.get(range_key)
+            if source_range is None:
+                continue
+            start = remap(source_range.get("startByte", -1))
+            end = remap(source_range.get("endByte", -1))
+            if start is None or end is None or start < 0 or end < start or end > len(original):
+                tactic[range_key] = None
+                status = "synthetic_or_unmapped_range"
+                continue
+            source_range["startByte"] = start
+            source_range["endByte"] = end
+            source_range["start"] = _source_position(original, start)
+            source_range["end"] = _source_position(original, end)
+        tactic["sourceMappingStatus"] = status
+    trace_result["sourceEncoding"] = "UTF-8"
+    trace_result["rangeConvention"] = "half-open UTF-8 byte offsets; 1-based lines; 0-based Unicode-scalar columns"
+    return trace_result
+
+
+def _run_project_source(project, parent, source, marker, timeout_seconds=300, max_output_bytes=2 * 1024 * 1024):
+    """Elaborate a temporary source copy using the configured Lake environment."""
+    descriptor, raw_path = tempfile.mkstemp(prefix=".leanduet-trace-", suffix=".lean", dir=parent)
+    os.close(descriptor)
+    path = Path(raw_path)
+    try:
+        path.write_text(source, encoding="utf-8")
+        result = subprocess.run(
+            ["lake", "env", "lean", str(path)], cwd=project, capture_output=True,
+            text=True, encoding="utf-8", errors="replace", timeout=timeout_seconds,
+            check=False,
+        )
+    finally:
+        path.unlink(missing_ok=True)
+    output = result.stdout + result.stderr
+    if result.returncode:
+        detail = output if len(output.encode("utf-8")) <= 8000 else output[:4000] + "\n…\n" + output[-4000:]
+        raise ValueError("Lean could not re-elaborate the selected project source for tracing:\n" + detail)
+    encoded = [line.split(marker, 1)[1] for line in output.splitlines() if marker in line]
+    if len(encoded) != 1:
+        raise ValueError("Lean did not produce exactly one project source trace.")
+    if len(encoded[0].encode("utf-8")) > max_output_bytes:
+        raise ValueError("Project source trace exceeds the current inspection limit.")
+    try:
+        return json.loads(encoded[0])
+    except json.JSONDecodeError as exc:
+        raise ValueError("Lean returned malformed project source trace data.") from exc
+
+
+def trace_project_declaration(project, relative_path, declaration, expected_sha256):
+    """Re-elaborate one declaration in its original file context and map InfoTree ranges.
+
+    Unlike imported proof-term extraction, this path runs a temporary copy of the
+    selected source module with one command wrapped in `#duet_trace`. It keeps all
+    preceding source commands, namespace/section state, notation, and imports.
+    """
+    target, source_bytes, modules = _read_project_declaration(
+        project, relative_path, declaration, expected_sha256
+    )
+    source = source_bytes.decode("utf-8", errors="strict")
+    records = _project_declaration_records(source)
+    match = next((record for record in records if record[1] == declaration), None)
+    if match is None:
+        raise ValueError("The selected theorem or lemma has no traceable source command.")
+    declaration_start = len(source[:match[0]].encode("utf-8"))
+    header_end_char = _project_header_end(source)
+    header_end = len(source[:header_end_char].encode("utf-8"))
+    adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
+    adapter_block = "\nimport Lean\n" + adapter + "\n"
+    wrapper = "#duet_trace "
+    doc_comment = _preceding_doc_comment_range(source, match[0])
+    wrapper_start_char = doc_comment[0] if doc_comment else match[0]
+    wrapper_start = len(source[:wrapper_start_char].encode("utf-8"))
+    adapter_bytes = len(adapter_block.encode("utf-8"))
+    wrapper_bytes = len(wrapper.encode("utf-8"))
+    transformed = (
+        source[:header_end_char] + adapter_block +
+        source[header_end_char:wrapper_start_char] + wrapper + source[wrapper_start_char:]
+    )
+    failures = []
+    for module in modules:
+        try:
+            _build_project_module(project, module)
+        except ValueError as exc:
+            failures.append(str(exc))
+            message = str(exc).lower()
+            if "unknown module" not in message and "unknown target" not in message:
+                raise
+            continue
+        if hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha256.lower():
+            raise ProjectSourceMismatch("The selected source changed while Lake was building it. Reopen the folder and retry.")
+        result = _run_project_source(
+            Path(project), target.parent, transformed, "LEANDUET_TRACE_JSON:"
+        )
+        if hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha256.lower():
+            raise ProjectSourceMismatch("The selected source changed during Lean source tracing. Reopen the folder and retry.")
+        if result.get("schema") != 1 or not isinstance(result.get("tactics"), list):
+            raise ValueError("Lean returned an unsupported project source trace schema.")
+        result = _remap_project_trace_ranges(
+            result, source, header_end, adapter_bytes, wrapper_start, wrapper_bytes
+        )
+        result["tactics"] = _coalesce_trace_observations(result.get("tactics", []))
+        result["tacticObservationCount"] = len(result["tactics"])
+        result["declaration"] = declaration
+        result["source"] = {
+            "path": relative_path,
+            "sha256": expected_sha256.lower(),
+            "module": module,
+        }
+        imported = extract_project_declaration(
+            project, relative_path, declaration, expected_sha256
+        )
+        result["traceStatus"] = "source_reelaborated"
+        result["proofStatus"] = imported["proofStatus"]
+        result["axioms"] = imported["axioms"]
+        result["proofSourceMapping"] = "Lean InfoTree tactic ranges re-elaborated from the selected source file and mapped back to its original UTF-8 offsets"
+        return result
+    raise ValueError("Could not build selected project module. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
+
+def _project_supports_meta_definitions(project):
+    """Whether the project's Lean parser supports `meta` declaration modifiers.
+
+    Lean 4.19 projects use the older command syntax. Lean 4.22 added the
+    modifier needed by command elaborators in newer toolchains. Prefer the
+    project's pinned toolchain file; query Lake only for non-versioned names.
+    """
+    project = Path(project)
+    toolchain = project / "lean-toolchain"
+    version = toolchain.read_text(encoding="utf-8").strip() if toolchain.is_file() else ""
+    match = re.search(r"(?:^|:)v?(\d+)\.(\d+)(?:\.\d+)?(?:[-+][\w.-]+)?$", version)
+    if match:
+        return (int(match.group(1)), int(match.group(2))) >= (4, 22)
+    try:
+        result = subprocess.run(
+            ["lake", "env", "lean", "--version"], cwd=project,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=20, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("Could not determine the selected project's Lean toolchain version.") from exc
+    match = re.search(r"\bLean \(version (\d+)\.(\d+)", result.stdout + result.stderr)
+    if result.returncode or not match:
+        raise ValueError("Could not determine the selected project's Lean toolchain version.")
+    return (int(match.group(1)), int(match.group(2))) >= (4, 22)
+
+
+def _trace_adapter(*, meta_helpers=False):
+    """Load the InfoTree command, adapting helper visibility to Lean's toolchain."""
+    adapter = (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8")
+    if meta_helpers:
+        replacements = (
+            ("private def mergeTermReferences", "private meta def mergeTermReferences"),
+            ("private partial def expressionDeclarations", "private meta partial def expressionDeclarations"),
+            ("private def referencesFromTerm", "private meta def referencesFromTerm"),
+            ("private partial def collectTermReferences", "private meta partial def collectTermReferences"),
+            ("private def traceLocalContext", "private meta def traceLocalContext"),
+            ("private def traceGoalJson", "private meta def traceGoalJson"),
+            ("private def traceGoalsJson", "private meta def traceGoalsJson"),
+            ("private def tracePositionJson", "private meta def tracePositionJson"),
+            ("private def traceRangeJson", "private meta def traceRangeJson"),
+            ("private partial def countTacticNodes", "private meta partial def countTacticNodes"),
+            ("private def traceTacticJson", "private meta def traceTacticJson"),
+            ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
+            ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace")
+        )
+        for marker, replacement in replacements:
+            if adapter.count(marker) != 1:
+                raise ValueError("InfoTree trace adapter helper declaration has changed unexpectedly.")
+            adapter = adapter.replace(marker, replacement, 1)
+    return adapter
+
+
 def _adapter():
     return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
-            (ROOT / "lean" / "InfoTreeTrace.lean").read_text(encoding="utf-8"))
+            _trace_adapter())
 
 def extract(source, project=None, *, reading_only=False):
     name = _name(source)
