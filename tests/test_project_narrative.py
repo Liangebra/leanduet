@@ -179,6 +179,17 @@ class ProjectNarrativeProviderTests(unittest.TestCase):
         self.assertEqual(catalog["source:0"]["sourceRange"]["start"]["line"], 3)
         self.assertEqual(catalog["term:root"]["path"], "root")
 
+    def test_invalid_citation_type_is_rejected_as_a_validation_error(self):
+        draft = {"title": "证明阅读", "paragraphs": [
+            {"text": "候选", "evidence": [{"id": "term:root"}], "grounding": "direct"}
+        ], "limitations": []}
+        payload = json.dumps({"choices": [{"message": {"content": json.dumps(draft)}}]}).encode()
+        with patch.dict(os.environ, {"LEANDUET_AI_URL": "https://example.invalid/v1/chat/completions",
+                                     "LEANDUET_AI_MODEL": "test-model"}), \
+             patch("server.urllib.request.urlopen", return_value=FakeResponse(payload)):
+            with self.assertRaisesRegex(ValueError, "missing or invalid evidence"):
+                server.ai_project_narrative(self.context())
+
     def test_provider_cannot_create_unobserved_citation_ids(self):
         with patch.dict(os.environ, {"LEANDUET_AI_URL": "https://example.invalid/v1/chat/completions",
                                      "LEANDUET_AI_MODEL": "test-model"}), \

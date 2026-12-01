@@ -36,6 +36,7 @@ class NarrativeProvider(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
         self.requests.append(request)
+        context = json.loads(request["messages"][1]["content"])
         draft = {
             "title": "Fixture Chinese reading",
             "paragraphs": [{
@@ -43,7 +44,8 @@ class NarrativeProvider(BaseHTTPRequestHandler):
                 "evidence": ["declaration"],
                 "grounding": "direct",
             }],
-            "limitations": ["这是 AI 草稿；数学叙事忠实度仍需人工审阅。"],
+            "limitations": ["这是 AI 草稿；数学叙事忠实度仍需人工审阅。"] + (
+                ["部分 Lean 证据存在截断或省略。"] if context["coverage"]["partial"] else []),
         }
         body = json.dumps({"choices": [{"message": {"content": json.dumps(draft, ensure_ascii=False)}}]}).encode()
         self.send_response(200)
@@ -74,6 +76,11 @@ direct_trace = trace_project_declaration(
 )
 assert direct_trace["declaration"] == "Sample.importedIdentity", direct_trace
 assert direct_trace["tactics"], direct_trace
+command_range = direct_trace["declarationRange"]
+selected_command = source_bytes[command_range["startByte"]:command_range["endByte"]].decode("utf-8")
+assert "theorem importedIdentity " in selected_command, selected_command
+assert "exact h" in selected_command, selected_command
+assert "theorem importedIdentityViaHelper" not in selected_command, selected_command
 assert any("exact h" in tactic.get("syntax", "") for tactic in direct_trace["tactics"]), direct_trace
 print(
     "Direct source trace succeeded; "

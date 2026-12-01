@@ -136,15 +136,19 @@ acceptance criteria.
 After extracting a selected declaration, **Draft Chinese reading** can ask
 the configured AI provider for a paragraph-based Chinese draft. The request
 requires a separate browser confirmation. It contains only the selected
-declaration's source excerpt (and an adjacent Lean doc comment when present),
+declaration's source excerpt (including its doc comment when part of the parsed command),
 the imported Lean proof-term nodes, that declaration's InfoTree observations,
 and its transitive axiom list. It does not send other project files. The
-source digest is checked again while the evidence packet is built.
+source digest is checked again while the evidence packet is built. The exact
+command extent is obtained from Lean's syntax range and mapped back to the
+original UTF-8 source; if no range is available, the provider request is refused.
 
 The packet is capped at 96 KiB. If the selected source, term or trace exceeds
 that budget, the backend drops lower-priority trace/term nodes or shortens
 the source excerpt, marks coverage as partial, and requires the draft to
-disclose the omitted evidence. Citations must name an evidence ID produced by
+disclose the omitted evidence. Individual clipped text fields, omitted proof
+arguments, and shortened goal contexts also mark coverage as partial, even
+if the packet remains within budget. Citations must name an evidence ID produced by
 LeanDuet; the UI can jump to the cited source range or proof-term node. Unknown
 evidence IDs are rejected. If the axiom audit reports `sorryAx`, the backend
 also rejects a draft that does not explicitly disclose the unfinished proof.
