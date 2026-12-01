@@ -748,3 +748,80 @@ example :
   exact eraseFormula_subst_comp mixedBinderFormula outerSlotToSecond bothSlotsToOuter
 
 end LeanDuet.ScopedSemantics
+
+
+namespace LeanDuet.ScopedSemantics
+
+/-- A proof context is indexed separately from the Nat object context.
+    Positions, not proposition equality, identify hypotheses. -/
+inductive HypSlot {n : Nat} : List (Formula n) → Formula n → Type where
+  | here {p Γ} : HypSlot (p :: Γ) p
+  | there {p q Γ} : HypSlot Γ p → HypSlot (q :: Γ) p
+
+/-- Intrinsically indexed proof syntax for the first shared rule family.
+    The formula indices rule out mismatched intermediate propositions. -/
+inductive Derivation {n : Nat} (Γ : List (Formula n)) : Formula n → Type where
+  | hyp {p} : HypSlot Γ p → Derivation Γ p
+  | andIntro {p q} : Derivation Γ p → Derivation Γ q → Derivation Γ (.and p q)
+  | andLeft {p q} : Derivation Γ (.and p q) → Derivation Γ p
+  | andRight {p q} : Derivation Γ (.and p q) → Derivation Γ q
+  | eqSymm {a b} : Derivation Γ (.equal a b) → Derivation Γ (.equal b a)
+  | eqTrans {a b c} : Derivation Γ (.equal a b) → Derivation Γ (.equal b c) →
+      Derivation Γ (.equal a c)
+  | impElim {p q} : Derivation Γ (.imp p q) → Derivation Γ p → Derivation Γ q
+
+def HypSlot.position {n : Nat} {Γ : List (Formula n)} {p : Formula n} :
+    HypSlot Γ p → Nat
+  | .here => 0
+  | .there h => h.position + 1
+
+def HypSlot.sound {n : Nat} {Γ : List (Formula n)} {p : Formula n}
+    (h : HypSlot Γ p) (ρ : Env n) (env : ∀ q, q ∈ Γ → denote q ρ) :
+    denote p ρ := by
+  induction h with
+  | here => exact env _ (by simp)
+  | there h ih => exact ih (fun q hq => env q (by simp [hq]))
+
+/-- Soundness of every constructor, without a search oracle or classical
+    reasoning. This interprets a derivation; it does not identify its route
+    with another derivation of the same proposition. -/
+def Derivation.sound {n : Nat} {Γ : List (Formula n)} {p : Formula n}
+    (d : Derivation Γ p) (ρ : Env n) (env : ∀ q, q ∈ Γ → denote q ρ) :
+    denote p ρ := by
+  induction d with
+  | hyp h => exact h.sound ρ env
+  | andIntro _ _ ih₁ ih₂ => exact And.intro ih₁ ih₂
+  | andLeft _ ih => exact And.left ih
+  | andRight _ ih => exact And.right ih
+  | eqSymm _ ih => exact Eq.symm ih
+  | eqTrans _ _ ih₁ ih₂ => exact Eq.trans ih₁ ih₂
+  | impElim _ _ ih₁ ih₂ => exact ih₁ ih₂
+
+/-- Constructor tags are observable independently of proof irrelevance. -/
+def Derivation.route {n : Nat} {Γ : List (Formula n)} {p : Formula n} :
+    Derivation Γ p → List String
+  | .hyp h => ["hyp:" ++ toString h.position]
+  | .andIntro a b => "And.intro" :: (a.route ++ b.route)
+  | .andLeft a => "And.left" :: a.route
+  | .andRight a => "And.right" :: a.route
+  | .eqSymm a => "Eq.symm" :: a.route
+  | .eqTrans a b => "Eq.trans" :: (a.route ++ b.route)
+  | .impElim a b => "impElim" :: (a.route ++ b.route)
+
+example (p : Formula 0) :
+    (HypSlot.here : HypSlot [p, p] p).position ≠
+    (HypSlot.there HypSlot.here : HypSlot [p, p] p).position := by
+  change (0 : Nat) ≠ 1
+  decide
+
+example (p : Formula 0) :
+    (Derivation.andLeft (Derivation.hyp HypSlot.here) :
+      Derivation [Formula.and p p] p).route ≠
+    (Derivation.andRight (Derivation.hyp HypSlot.here) :
+      Derivation [Formula.and p p] p).route := by
+  intro h
+  have headEq := congrArg List.head? h
+  change some "And.left" = some "And.right" at headEq
+  exact (by decide : some "And.left" ≠ some "And.right") headEq
+
+end LeanDuet.ScopedSemantics
