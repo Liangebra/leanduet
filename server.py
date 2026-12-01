@@ -134,10 +134,14 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--project',type=Path)
+    parser.add_argument('--container-bind',action='store_true',help='Listen on all container interfaces; publish the port to host loopback only. NOT a sandbox.')
     args=parser.parse_args()
     if args.project and not args.project.is_dir(): parser.error('--project must be a directory')
     Handler.project=args.project.resolve() if args.project else None
-    with http.server.ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as server:
+    bind='0.0.0.0' if args.container_bind else '127.0.0.1'
+    if args.container_bind:
+        print('WARNING: container bind enabled; publish only to 127.0.0.1 on the host.',flush=True)
+    with http.server.ThreadingHTTPServer((bind,args.port),Handler) as server:
         print(f'LeanDuet: http://127.0.0.1:{server.server_port}',flush=True)
         server.serve_forever()
 if __name__=='__main__': main()

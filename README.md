@@ -8,6 +8,8 @@
 
 ---
 
+Installation and research-preview release policy: [Distribution guide](docs/DISTRIBUTION.md). The first alpha release is in preparation.
+
 ### Install
 
 Requires Python 3.10+. For proof checking, install [Lean 4](https://lean-lang.org/install/) with elan.

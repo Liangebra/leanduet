@@ -8,6 +8,8 @@
 
 ---
 
+インストールと研究プレビュー版の方針：[配布ガイド](docs/DISTRIBUTION.md)。初回 Alpha リリースは準備中です。
+
 ### インストール
 
 Python 3.10 以上が必要です。証明を検査するには、elan で [Lean 4](https://lean-lang.org/install/) を導入してください。
