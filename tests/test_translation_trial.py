@@ -36,6 +36,23 @@ class TranslationTrialTests(unittest.TestCase):
             self.assertEqual(checked["fidelityStatus"], "unreviewed")
             audit.assert_called_once_with(candidate, ["example_id"], None)
             self.assertEqual(checked["kernelFidelityEvidence"]["status"], "observed")
+            with patch.object(trial.server, "check_source_with_axioms",
+                              return_value={"status": "passed"}), \
+                 patch.object(trial.fidelity, "audit_source", return_value={"status": "observed"}), \
+                 patch.object(trial.fidelity, "route_observations", return_value={"observations": []}) as route, \
+                 patch.object(trial.fidelity, "compare_statement",
+                              return_value={"status": "not_definitionally_equal"}) as compare:
+                independent = trial.verify_trial(
+                    output, root / "independent.json", None, candidate_name="example_id",
+                    reference_name="True.intro", required_references=["ExpectedLemma"],
+                    forbidden_references=["Shortcut"])
+            route.assert_called_once_with({"status": "observed"}, required=["ExpectedLemma"], forbidden=["Shortcut"])
+            compare.assert_called_once_with(candidate, "example_id", "True.intro", None)
+            self.assertEqual(independent["statementComparison"]["status"], "not_definitionally_equal")
+            self.assertEqual(independent["fidelityStatus"], "unreviewed")
+            with self.assertRaisesRegex(ValueError, "outside the generated"):
+                trial.verify_trial(output, root / "self.json", None,
+                                   candidate_name="example_id", reference_name="example_id")
 
     def test_invalid_provider_response_is_preserved_without_execution(self):
         with tempfile.TemporaryDirectory() as directory:

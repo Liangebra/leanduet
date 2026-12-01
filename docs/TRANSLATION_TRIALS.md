@@ -108,3 +108,25 @@ third proves only True. The independent checker must distinguish the shortcut
 and weakened target from the Alexander route. These controls establish only
 that the detector can identify these particular discrepancies, not that the
 AI has translated the Chinese proof correctly.
+
+The verification CLI accepts optional reviewer-owned expectations. After
+inspecting the original candidate and identifying its actual theorem name,
+for the Alexander-route trial one can use (replace the candidate name with
+the one in the trial report):
+
+```sh
+python scripts/translation_trial.py verify tychonoff-draft.json \
+  --project /path/to/mathlib4 --allow-lean-execution \
+  --candidate generated_theorem --reference Pi.compactSpace \
+  --require-reference compactSpace_generateFrom \
+  --require-reference CompactSpace.nonempty_sInter \
+  --forbid-reference Pi.compactSpace --forbid-reference isCompact_univ_pi \
+  --forbid-reference isCompact_pi_infinite --output tychonoff-check.json
+```
+
+These expectations are independent of generation and are never sent to the
+provider. The reference must already be available via the candidate's trusted
+imports; a missing reference produces a failed comparison, not a silent
+change to the candidate. An independently chosen statement reference outside
+the generated theorem list is required. Direct-reference checks are specific
+to a route and may require reviewing alternative equivalent formulations.

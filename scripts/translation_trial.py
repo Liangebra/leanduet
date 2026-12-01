@@ -146,7 +146,8 @@ def reading_trial(project, path, declaration, output):
     return report
 
 
-def verify_trial(report_path, output, project):
+def verify_trial(report_path, output, project, *, candidate_name=None, reference_name=None,
+                 required_references=(), forbidden_references=()):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if report.get("schema") != 1 or report.get("kind") != "prose-to-lean":
         raise ValueError("Expected an original prose-to-Lean trial report.")
@@ -161,22 +162,45 @@ def verify_trial(report_path, output, project):
     names = semantic._project_declaration_names(candidate)
     if names != [item["name"] for item in result["declarations"]]:
         raise ValueError("The current candidate declaration list disagrees with its original audit list.")
+    if bool(candidate_name) != bool(reference_name):
+        raise ValueError("Specify both candidate and independent reference theorem for statement comparison.")
+    if candidate_name and (candidate_name not in names or reference_name in names):
+        raise ValueError("Choose an audited candidate and a reference outside the generated theorem list.")
+    if any(not isinstance(name, str) or not fidelity.NAME.fullmatch(name)
+           for name in [*required_references, *forbidden_references] +
+                       ([candidate_name, reference_name] if candidate_name else [])):
+        raise ValueError("Fidelity expectations require exact supported Lean declaration names.")
     environment = revision_info(project)
     if report.get("environment") is not None and report["environment"] != environment:
         raise ValueError("The recorded Lean environment changed; start a new trial rather than mixing results.")
     started = time.monotonic()
     verification = server.check_source_with_axioms(candidate, names, project)
     evidence = {"status": "not_available"}
+    expectations = {"candidate": candidate_name, "reference": reference_name,
+                    "requiredDirectReferences": list(required_references),
+                    "forbiddenDirectReferences": list(forbidden_references)}
+    observations = {"status": "not_available"}
+    comparison = {"status": "not_requested" if not reference_name else "not_available"}
     if verification["status"] in {"passed", "passed_with_axioms"}:
         try:
             evidence = fidelity.audit_source(candidate, names, project)
+            if required_references or forbidden_references:
+                observations = fidelity.route_observations(
+                    evidence, required=required_references, forbidden=forbidden_references)
         except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
             evidence = {"status": "failed", "errorType": type(exc).__name__}
+        if reference_name:
+            try:
+                comparison = fidelity.compare_statement(candidate, candidate_name, reference_name, project)
+            except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                comparison = {"status": "failed", "errorType": type(exc).__name__}
     checked = {"schema": 1, "kind": "lean-verification",
                "sourceSha256": report["sourceSha256"], "candidateSha256": report["candidateSha256"],
                "project": str(project) if project else None, "environment": environment,
                "verificationSeconds": round(time.monotonic() - started, 3),
-               "verification": verification, "kernelFidelityEvidence": evidence, "fidelityStatus": "unreviewed",
+               "verification": verification, "kernelFidelityEvidence": evidence,
+               "reviewerExpectations": expectations, "routeObservations": observations,
+               "statementComparison": comparison, "fidelityStatus": "unreviewed",
                "manualReview": report["manualReview"]}
     write_new(output, checked)
     return checked
@@ -195,6 +219,12 @@ def main():
     check = commands.add_parser("verify")
     check.add_argument("report", type=Path)
     check.add_argument("--project", type=Path)
+    check.add_argument("--candidate", help="Audited candidate theorem for type comparison")
+    check.add_argument("--reference", help="Independent reference already available from trusted imports")
+    check.add_argument("--require-reference", action="append", default=[],
+                       help="Expected direct constant occurrence; repeat as needed")
+    check.add_argument("--forbid-reference", action="append", default=[],
+                       help="Forbidden direct shortcut occurrence; repeat as needed")
     for command in (author, read, check):
         command.add_argument("--output", type=Path, required=True)
     for command in (author, read):
@@ -213,7 +243,10 @@ def main():
     elif args.command == "read":
         result = reading_trial(project, args.path, args.declaration, args.output)
     else:
-        result = verify_trial(args.report, args.output, project)
+        result = verify_trial(args.report, args.output, project, candidate_name=args.candidate,
+                              reference_name=args.reference,
+                              required_references=args.require_reference,
+                              forbidden_references=args.forbid_reference)
     print(f"Saved {result['kind']} trial to {args.output}; mathematical fidelity remains unreviewed.")
 
 
