@@ -52,7 +52,7 @@ may return a Lean candidate plus semantic steps that cite exact document
 spans; unsupported or ambiguous spans must be listed as unresolved. If no
 sentence can be justified as Lean code, it may return no candidate and mark
 every mathematical span unresolved instead of fabricating a placeholder.
-LeanDuet validates the IDs and source/code ranges, retains the original text,
+LeanDuet validates source IDs and resolves exact quoted Lean excerpts to UTF-8 byte ranges locally. Repeated or missing excerpts are rejected unless an exact matching range disambiguates them. It retains the original text,
 and keeps the right editor unchanged until a candidate is explicitly loaded.
 A single request currently supports documents up to 32 KiB and 128 discourse
 spans.
