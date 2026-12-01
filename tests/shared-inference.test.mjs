@@ -59,6 +59,6 @@ test('recovery requires matching node-local occurrence evidence',()=>{
  assert.deepEqual(result.premiseContextIndices,[7,8]);
  assert.equal(citationFromOccurrence({...n,omittedProofArguments:1},'ur'),null);
  assert.equal(citationFromOccurrence({...n,scope:[a,{...a,contextIndex:99},b]},'ur'),null);
- const wrong=structuredClone(n);wrong.children[0].scope[0].contextIndex=12;
+ const wrong=structuredClone(n);wrong.children[0].scope[0]={...wrong.children[0].scope[0],contextIndex:12};
  assert.equal(citationFromOccurrence(wrong,'ur'),null);
 });
