@@ -509,3 +509,54 @@ See `RESEARCH.md`, `RESEARCH_METHODS.md`, `SEMANTIC_IR.md` and
   cold evaluation. Preserve conservative identity matching and require
   incremental/cold structural equality before claiming a latency gain. Issue
   #2 still needs independent human review for proof-narrative fidelity.
+
+## LeanDuet two-way conversion recovery (2026-12-01)
+
+The recovery was performed from GitHub branches, not a prior Work session.
+PRs #119–#123 remain open drafts; no PR was merged because the required exact
+head checks have not all completed. Their dependency refs now match the latest
+remote heads:
+
+- #119 `c94eb0042bc201d514116e194a28fad61c58918c` targets `main` at
+  `9c2a71fcefb5d11e90344f827622ed22d92699b5`.
+- #120 `ff6ee997c18e84a3ea83c2d2d1323a226733206e` targets #119 at `c94eb00`.
+- #121 `7c54fa547d2a2dd3a4e854b7f00d8e27868339ce` targets #120 at `ff6ee99`.
+- #122 `7ed8f679087afb656df4d1402efb1199eb64ae5c` targets #121 at `7c54fa5`.
+- #123 `36f5f0feb7d38eda1909fe1795e0d64ac633889a` targets #122 at `7ed8f67`.
+
+All five GitHub PR records currently report `mergeable: true`. At this
+checkpoint, #119 Tests and pinned RH reading are in progress; #120 Tests,
+pinned RH reading and Mathlib integration are in progress; #121 Tests are in
+progress; #122 Tests, pinned RH reading and Mathlib integration are in
+progress; #123 Tests, pinned RH reading and the Alexander-route Tychonoff job
+are in progress. The #119 Mathlib integration passed, as did the #123
+Alexander-route job on the previous head. Integrated local validation on the
+same source tree before the final ref-only restack passed 389 Node tests, 71
+Python tests, Python byte-compilation, and `git diff --check`. PR #123's Lean
+topology job passed on its previous head.
+
+The source-trace adapter now marks both InfoTree traversal helpers `meta` for
+Lean 4.37 and inserts its command before an attached Lean doc comment. The
+regression fixture includes that doc comment; an isolated Lean 4.37 Lake
+project produced source-mapped observations. The discourse browser selector
+now clicks the candidate row rather than its nested jump button. A local
+typed replacement reproduction for intuitionistic contradiction compiles.
+
+Browser inspection of the deployed static editor confirmed direct Chinese and
+LaTeX editing and live formula rendering/editing. It did not exercise the
+unpublished PR stack, project-backed Lean verification, or successful prose
+formalization. The current environment has no `LEANDUET_AI_URL`, model, or key;
+therefore no real RH Chinese narrative or unrestricted Tychonoff conversion
+was generated. The Tychonoff browser fixture deliberately exercises an
+explicit no-candidate result. No claim of successful free-prose conversion is
+made. Playwright Chromium could not be installed from its CDN in this
+environment (HTTP 403), so final branch browser acceptance remains pending.
+
+Next: wait once for the current exact-head runs, repair only concrete failures,
+then merge in dependency order only if all required checks pass. To complete
+the two real conversion scenarios, first make an OpenAI-compatible provider
+available through the documented server environment settings; then generate
+and manually review source-linked prose and a Tychonoff candidate, check each
+candidate with Lean, and repeat browser acceptance on the resulting exact
+head. If CI remains in progress, leave this branch chain intact and record the
+check state rather than polling indefinitely.
