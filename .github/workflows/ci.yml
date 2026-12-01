@@ -39,6 +39,7 @@ jobs:
       - run: python tests/fidelity_integration.py
       - run: python tests/fidelity_alignment_integration.py
       - run: python tests/declaration_signatures_integration.py
+      - run: python tests/declaration_application_integration.py
       - run: python tests/semantic_integration.py
       - run: python tests/search_integration.py
       - run: python tests/lsp_integration.py
