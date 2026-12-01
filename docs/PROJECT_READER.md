@@ -338,3 +338,8 @@ presentation-only LaTeX subset and safe MathML construction; unsupported
 formula source is retained and displayed verbatim. The discourse analyzer
 reuses the project's bounded formula parser; it is not a general TeX engine or
 a natural-language formalizer.
+
+The structural Chinese reading action does not call a provider. It uses the
+existing imported proof-term renderer. The separate optional AI narrative
+still requires explicit consent and configured credentials. The structural
+reading is not yet a fluent, complete reconstruction of arbitrary proofs.
