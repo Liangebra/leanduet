@@ -25,9 +25,20 @@ def check(source,expected_ops,wrong,expected_status="exact-structure",extra_name
     inventory=declaration_signatures([*names,*extra_names],project=project,source=source)
     recovered=node("""
 import fs from 'node:fs';
-import {recoverExpressionFormula} from './web/expression-realizations.mjs';
+import assert from 'node:assert/strict';
+import {recoverExpressionFormula,recoverExpressionFormulaFromEnvironment} from './web/expression-realizations.mjs';
 const {ir,inventory}=JSON.parse(fs.readFileSync(0,'utf8'));
-console.log(JSON.stringify(recoverExpressionFormula(ir,inventory)));
+const queries=[];
+const lazy=await recoverExpressionFormulaFromEnvironment(ir,async names=>{
+  assert.equal(names.length,1);
+  assert.ok(!queries.includes(names[0]));
+  queries.push(names[0]);
+  return {...inventory,entries:names.map(name=>inventory.entries.find(e=>e.name===name))};
+});
+assert.deepEqual(lazy,recoverExpressionFormula(ir,inventory));
+if(queries.length>1)await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>({...inventory,
+  entries:names.map(name=>inventory.entries.find(e=>e.name===name))}),{maxDeclarations:1}),/budget exhausted/);
+console.log(JSON.stringify(lazy));
 """,dict(ir=ir,inventory=inventory))
     def operations(p):
         if p["kind"] in ("operation","named-application"):
