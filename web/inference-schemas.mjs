@@ -1,6 +1,6 @@
 // A bounded, declarative structural fragment shared by inference and concrete
-// language realizations. Patterns describe scoped surface formulas, NOT Lean
-// kernel types; only Lean elaboration can certify the resulting applications.
+// language realizations. Patterns describe abstract formula shapes. A concrete adapter must preserve
+// its own binding/type evidence; only Lean elaboration can certify an application.
 const variable=name=>({meta:name});
 const binary=(op,left,right)=>({kind:'binary',op,left,right});
 const A=variable('A'),B=variable('B'),C=variable('C');
