@@ -85,13 +85,13 @@ else:
     ∀ x : X, ∃ y : Y x, R x y := h
 """
     check(source,["Exists"],"∀ x : X, ∀ y : Y x, R x y")
-    # The second x shadows the first in the source. The free local x must
-    # remain free wherever it occurs; the binder spelling is not identity.
+    # The inner x shadows a free local that is used in the same proposition.
+    # The binder spelling is not identity.
     source="""theorem formula_demo (X : Type) (x : X) (R : X → X → Prop)
-    (h : ∀ y : X, ∃ x : X, R y x) :
-    ∀ y : X, ∃ x : X, R y x := h
+    (h : R x x ∧ (∀ y : X, ∃ x : X, R y x)) :
+    R x x ∧ (∀ y : X, ∃ x : X, R y x) := h
 """
-    check(source,["Exists"],"∀ y : X, ∃ z : X, R z y","alpha-equivalent-structure")
+    check(source,["And","Exists"],"R x x ∧ (∀ y : X, ∃ z : X, R z y)","alpha-equivalent-structure")
     source="""theorem formula_demo (X : Type) (f : X → X) (P : X → Prop)
     (h : ∀ x : X, P (f x)) :
     ∀ x : X, P (f x) := h
