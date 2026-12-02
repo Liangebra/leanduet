@@ -44,6 +44,7 @@ jobs:
       - run: python tests/lsp_integration.py
       - run: python tests/interpret_integration.py
       - run: python tests/shared_inference_integration.py
+      - run: python tests/kernel_rule_bridge_integration.py
       - run: python tests/ir_integration.py
       - run: python tests/document_compiler_integration.py
       - name: Disable unrelated Microsoft apt feed

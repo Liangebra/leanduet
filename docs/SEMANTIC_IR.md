@@ -395,3 +395,15 @@ Lean 4.19.0 and Mathlib v4.19.0 pins. The pinned Mathlib integration checks
 the theorem and dependency closure; the Node regression checks span stability and browser
 candidate identity. Neither test substitutes for a mathematician's review of
 the prose-to-claim correspondence.
+
+## Indexed derivations of the initial shared rule family
+
+The existing Nat/Prop model now has a proof-context-indexed Derivation type.
+HypSlot is a positional witness, retaining distinct hypotheses of identical
+formula. The five shared equality/conjunction rules and implication
+elimination have intrinsically indexed constructors; sound interprets each
+constructor into Lean proofs. Route observations retain constructor tags and
+hypothesis positions even when denotations are proof-irrelevant. This is a
+mathematical specification in the existing fragment, not yet a decoder of
+browser rule candidates or a general dependent proof IR. The next bridge
+must validate object identities and types before constructing Derivation.

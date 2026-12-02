@@ -72,3 +72,18 @@ actual Lean application nodes with explicit local-hypothesis arguments and
 matching context indices. It leaves all other occurrences on the existing
 reading path. The integration test begins from native Lean extraction, not
 only synthetic formula trees; the result is a bounded structural round trip.
+
+## Native kernel judgment bridge
+
+The bounded native adapter (`kernel-rule-bridge.mjs`) matches the same five
+abstract inference schemas on validated kernel-judgment snapshots rather than
+pretty-printed formulas. It retains exact structural constant names, universe
+levels, equality carriers, original proof term and ordered local slots. It
+requires a native round-trip report and rejects ambiguous labels, unsupported
+application shapes and local definitions used as proof arguments. Generated
+citations resolve back through the same structural matcher; the integration
+checks the resulting candidate in its original Lean context using the existing
+`interpret` endpoint. This does not implement definitional-equality search in
+JavaScript or establish general proof fidelity. JSON validation is not an
+authentication mechanism; use trusted backend judgments. The bridge is a
+library integration milestone, not yet the default editor reading path.
