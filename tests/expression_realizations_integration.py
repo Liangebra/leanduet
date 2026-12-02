@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT))
 from semantic import declaration_signatures, extract, inspect_ir
 
 project=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None
-names=["Eq","And","Or","Inter.inter","Union.union","Set.preimage","Set.image"]
+names=["Eq","And","Or","Inter.inter","Union.union","Set.preimage","Set.image","Exists"]
 
 def walk(n):
     yield n
@@ -19,7 +19,7 @@ def node(script,payload):
     return json.loads(subprocess.run(["node","--input-type=module","-e",script],
         input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,cwd=ROOT).stdout)
 
-def check(source,expected_ops,wrong):
+def check(source,expected_ops,wrong,expected_status="exact-structure"):
     path=next(n["path"] for n in walk(extract(source,project)["tree"]) if n.get("term")=="h" and n["kind"]=="hypothesis")
     ir=inspect_ir(source,path,project=project)
     inventory=declaration_signatures(names,project=project,source=source)
@@ -34,6 +34,14 @@ console.log(JSON.stringify(recoverExpressionFormula(ir,inventory)));
             yield p["declaration"]
             for child in p["operands"]:
                 yield from operations(child)
+        elif p["kind"]=="application":
+            for child in p["operands"]:
+                yield from operations(child)
+        elif p["kind"]=="quantifier":
+            if "declaration" in p:
+                yield p["declaration"]
+            yield from operations(p["domain"])
+            yield from operations(p["body"])
     assert set(operations(recovered["projection"]))==set(expected_ops),recovered
     assert recovered["projection"]["native"]==ir["judgment"]["type"],recovered
     candidate=inspect_ir(source,path,recovered["lean"],project)
@@ -44,10 +52,10 @@ const {ir,candidate}=JSON.parse(fs.readFileSync(0,'utf8'));
 console.log(JSON.stringify(checkExpressionRealization(ir,candidate)));
 """
     result=node(script,dict(ir=ir,candidate=candidate))
-    assert result["status"]=="exact-structure",result
+    assert result["status"]==expected_status,result
     other=inspect_ir(source,path,wrong,project)
     result=node(script,dict(ir=ir,candidate=other))
-    assert result["status"]!="exact-structure",result
+    assert result["status"] not in ("exact-structure","alpha-equivalent-structure"),result
 
 if project:
     source="""import Mathlib.Topology.Compactness.Compact
@@ -69,4 +77,24 @@ theorem preimage_inter_demo (X Y : Type) (f : X → Y) (A B : Set Y) :
 else:
     source="theorem formula_demo (P Q R : Prop) (h : (P ∧ Q) ∨ R) : (P ∧ Q) ∨ R := h\n"
     check(source,["And","Or"],"(Q ∧ P) ∨ R")
-print("Compositional notation recovered and re-elaborated in the original native context.")
+    # A genuine dependent proposition: the inner domain depends on the outer
+    # variable. The family and relation are local functions, not named macros.
+    source="""theorem formula_demo (X : Type) (Y : X → Type)
+    (R : (x : X) → Y x → Prop)
+    (h : ∀ x : X, ∃ y : Y x, R x y) :
+    ∀ x : X, ∃ y : Y x, R x y := h
+"""
+    check(source,["Exists"],"∀ x : X, ∀ y : Y x, R x y")
+    # The second x shadows the first in the source. The free local x must
+    # remain free wherever it occurs; the binder spelling is not identity.
+    source="""theorem formula_demo (X : Type) (x : X) (R : X → X → Prop)
+    (h : ∀ y : X, ∃ x : X, R y x) :
+    ∀ y : X, ∃ x : X, R y x := h
+"""
+    check(source,["Exists"],"∀ y : X, ∃ z : X, R z y","alpha-equivalent-structure")
+    source="""theorem formula_demo (X : Type) (f : X → X) (P : X → Prop)
+    (h : ∀ x : X, P (f x)) :
+    ∀ x : X, P (f x) := h
+"""
+    check(source,[],"∀ x : X, P x")
+print("Compositional notation and scoped dependent expressions recovered and re-elaborated in the original native context.")
