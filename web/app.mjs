@@ -6,7 +6,7 @@ import {narrate,outlinePaths} from './typed-narrative.mjs';
 import {witnessTerm} from './dependent-edit.mjs';
 import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
-import {expressionDeclarationNames,recoverExpressionFormula,checkExpressionRealization} from './expression-realizations.mjs';
+import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
 import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
@@ -886,9 +886,10 @@ $('recoverFormula').onclick=async()=>{
   try{
     const ir=await api('ir',{source,path:node.path});
     if(!current())return;
-    const inventory=await api('declaration-signatures',{source,names:expressionDeclarationNames()});
-    if(!current())return;
-    const result=recoverExpressionFormula(ir,inventory);
+    const result=await recoverExpressionFormulaFromEnvironment(ir,async names=>{
+      if(!current())throw Error('Source revision changed.');
+      return api('declaration-signatures',{source,names});
+    });
     const checked=await api('ir',{source,path:node.path,formula:result.lean});
     if(!current())return;
     const fidelity=checkExpressionRealization(ir,checked);
