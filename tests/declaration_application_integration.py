@@ -150,3 +150,59 @@ console.log(JSON.stringify(results?checkProofCitation(ir,inventory,citation,resu
     results=apply_declaration_plans(source,path,citation["plan"]["plans"])
     assert run_route(results)["status"]=="exact-proof-route",results
     print("Declaration outside fixed inference table recovered and replayed.")
+
+
+# The very same declaration-application engine has two directions.
+# Use the first premise's judgment as the starting point for synthesis:
+# its goal differs from the conclusion, so expected-type leakage is visible.
+from semantic import apply_declaration_plans
+if project:
+    source = """import Mathlib.Topology.Compactness.Compact
+theorem infer_union {X : Type} [TopologicalSpace X] (s t : Set X)
+    (hs : IsCompact s) (ht : IsCompact t) : IsCompact (s ∪ t) :=
+  IsCompact.union hs ht
+"""
+    rule, names = "IsCompact.union", ["hs", "ht"]
+else:
+    source = "theorem infer_trans (A : Type u) (a b c : A) (hab : a = b) (hbc : b = c) : a = c := Eq.trans hab hbc\n"
+    rule, names = "Eq.trans", ["hab", "hbc"]
+tree = extract(source,project)["tree"]
+app = next(n for n in walk(tree) if n.get("reference")==rule)
+path = app["path"]
+original = inspect_ir(source,path,project=project)
+inventory = declaration_signatures([rule],project=project,source=source)
+entry = inventory["entries"][0]
+first = entry["binders"]
+first = next(b["index"] for b in first if b["role"]=="proof")
+premise_path = path + "/arg" + str(first)
+premise = inspect_ir(source,premise_path,project=project)
+assert premise["judgment"]["type"] != original["judgment"]["type"]
+script = """
+import fs from 'node:fs';
+import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './web/typed-concept.mjs';
+const {rule,names,ir,inventory,mode,missing,results}=JSON.parse(fs.readFileSync(0,'utf8'));
+const query='by '+rule+' using '+names[0]+' and '+(missing?'?':names[1]);
+const intent=parseRuleIntentCandidates(query);
+const plan=planConceptCandidates(intent,inventory,ir,{mode});
+if(plan.plans.length!==1)throw Error(JSON.stringify(plan));
+console.log(JSON.stringify(results?resolveCheckedConcept(plan,inventory,results):plan));
+"""
+def solve(ir,mode,missing=False,results=None):
+    return json.loads(subprocess.run(["node","--input-type=module","-e",script],
+        input=json.dumps(dict(rule=rule,names=names,ir=ir,inventory=inventory,mode=mode,missing=missing,results=results)),
+        text=True,encoding="utf-8",cwd=ROOT,stdout=subprocess.PIPE,check=True).stdout)
+plan = solve(premise,"infer")
+result = apply_declaration_plans(source,premise_path,plan["plans"],project)
+checked = solve(premise,"infer",results=result)
+assert checked["status"]=="one-validated-candidate", result
+assert checked["candidates"][0]["ir"]["judgment"]["type"]==original["judgment"]["type"]
+assert checked["candidates"][0]["ir"]["judgment"]["term"]==original["judgment"]["term"]
+plan = solve(original,"check",True)
+result = apply_declaration_plans(source,path,plan["plans"],project)
+row = result["results"][0]
+assert row["status"]=="blocked" and row["ir"] is None, result
+assert len(row["obligations"])==1, result
+expected = next(d["type"] for d in original["judgment"]["context"] if d["display"]==names[1])
+assert row["obligations"][0]["type"]==expected, result
+assert solve(original,"check",True,result)["unresolved"][0]["obligations"]==row["obligations"]
+print("Native inference reconstructs an application without the conclusion; an explicit proof hole remains a typed obligation:",rule)
