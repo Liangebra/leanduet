@@ -8,6 +8,8 @@ on:
       - 'lean/Extract.lean'
       - 'tests/riemann_project_extract.py'
       - 'tests/scenario_browser.py'
+      - 'tests/alexander_composition_integration.py'
+      - 'tests/fixtures/alexander_composition.lean'
       - 'web/app.mjs'
       - 'web/document-compiler.mjs'
       - 'research/tychonoff/CoverContradiction.md'
@@ -18,7 +20,7 @@ permissions:
 jobs:
   extract-selected-declarations:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -57,6 +59,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install Lean and Chromium
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -66,7 +71,9 @@ jobs:
       - name: Restore pinned dependencies and build the original valuation proof
         working-directory: external/riemann-hypothesis
         run: |
-          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Finite.Basic
+          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Finite.Basic Mathlib.Topology.Compactness.Compact
           lake build +Lib.General.Algebra.ValuativeIntegrality
       - name: Exercise the scenarios through the editor
         run: python tests/scenario_browser.py external/riemann-hypothesis
+      - name: Compose the generated proofs through Mathlib compactness
+        run: python tests/alexander_composition_integration.py external/riemann-hypothesis
