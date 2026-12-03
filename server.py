@@ -623,6 +623,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/recursive-proof-ir': return self.send_json(200,semantic.inspect_recursive_proof(source,data.get('path'),self.project))
             if self.path=='/api/ir': return self.send_json(200,semantic.inspect_ir(source,data.get('path'),data.get('formula',''),self.project))
             if self.path=='/api/interpret': return self.send_json(200,semantic.interpret(source,data.get('path'),data.get('alternatives'),self.project))
+            if self.path=='/api/discourse-applications': return self.send_json(200,semantic.discourse_applications(source,data.get('path'),data.get('premises'),data.get('conclusion'),self.project))
             if self.path=='/api/search': return self.send_json(200,semantic.search(source,data.get('path'),data.get('rule',''),self.project,data.get('required'),data.get('formula','')))
             if self.path=='/api/patch': return self.send_json(200,semantic.patch(source,data.get('path'),data.get('replacement'),self.project))
             if self.path=='/api/informath': return self.send_json(200,semantic.informath(source,self.project))
