@@ -1110,7 +1110,8 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
 
 /-- Apply an exact environment declaration to selected local slots. Lean
     solves dependent type/universe constraints; only instances are searched. -/
-def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) : MetaM Expr := do
+def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool := false) : MetaM (Expr × Array (Nat × Expr)) := do
   if forbidden.isPrefixOf n || n == `sorryAx then
     throwError "Circular or invalid rule"
   let ci ← getConstInfo n
@@ -1128,6 +1129,7 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
   let mut term ← mkConstWithFreshMVarLevels n
   let mut ty ← inferType term
   let mut instances : Array (Expr × Expr) := #[]
+  let mut holes : Array (Nat × Expr) := #[]
   for i in [:rows.size] do
     let row := rows[i]!
     let kind ← fromDecoded (← jsonField row "kind").getStr?
@@ -1164,6 +1166,11 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       unless ← isDefEq actualType domain do
         throwError "Subproof has the wrong dependent type"
       pure p
+    else if kind == "hole" && roles[i]! == "proof" && allowHoles then do
+      -- An explicitly missing proof must remain an obligation, not be searched.
+      let h ← mkFreshExprMVar domain .syntheticOpaque
+      holes := holes.push (i, h)
+      pure h
     else if kind == "infer" && roles[i]! == "infer" then
       mkFreshExprMVar domain
     else if kind == "instance" && roles[i]! == "instance" then do
@@ -1174,16 +1181,27 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       throwError "Missing explicit proof or invalid binder assignment"
     term := mkApp term arg
     ty := body.instantiate1 arg
-  unless ← isDefEq ty goal do throwError "Instantiated conclusion does not match the goal"
+  if let some expected := goal then
+    unless ← isDefEq ty expected do throwError "Instantiated conclusion does not match the goal"
   for (x, domain) in instances do
     let inst ← synthInstance (← instantiateMVars domain)
     unless ← isDefEq x inst do throwError "Incompatible instance"
   let p ← instantiateMVars term
+  return (p, holes)
+
+def finishDeclarationApplication (p : Expr) (forbidden : Name) (goal : Option Expr) : MetaM Expr := do
   if p.hasMVar || p.hasLevelMVar || mentions p forbidden || mentions p `sorryAx then
     throwError "Unresolved or invalid declaration application"
   Lean.Meta.check p
-  unless ← isDefEq (← inferType p) goal do throwError "Wrong application type"
+  let ty ← inferType p
+  unless ← isProp ty do throwError "Expected a proof conclusion"
+  if let some expected := goal then
+    unless ← isDefEq ty expected do throwError "Wrong application type"
   return p
+
+def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) : MetaM Expr := do
+  let (p, _) ← buildDeclarationApplication n forbidden rows (some goal)
+  finishDeclarationApplication p forbidden (some goal)
 
 elab "#duet_apply_plan " n:ident path:str rule:str payload:str : command => do
   liftTermElabM do
@@ -1224,18 +1242,41 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
         let plan := plans[i]!
         let rule ← fromDecoded (← jsonField plan "rule").getStr?
         let rows ← fromDecoded (← jsonField plan "arguments").getArr?
-        let saved ← getMCtx
+        let mode ← match plan.getObjVal? "mode" with
+          | .ok m => fromDecoded m.getStr?
+          | .error _ => pure "check"
+        let allowHoles ← match plan.getObjVal? "allowHoles" with
+          | .ok h => fromDecoded h.getBool?
+          | .error _ => pure false
+        let saved ← Meta.saveState
         let attempt ← observing? do
           unless goalIR == (← jsonField plan "goal") do throwError "Stale goal"
-          let p ← applyDeclarationPlan rule.toName n.getId rows goal
-          let (j, _) ← (encodeJudgment p goal none).run 12000
-          return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.kernel-judgment"),
+          unless mode == "check" || mode == "infer" do throwError "Unknown application mode"
+          let expected := if mode == "infer" then none else some goal
+          let (p, holes) ← buildDeclarationApplication rule.toName n.getId rows expected allowHoles
+          if p.hasMVar || p.hasLevelMVar || !holes.isEmpty then
+            if !allowHoles && mode == "check" then throwError "Unresolved declaration application"
+            let mut obligations := #[]
+            for (index, h) in holes do
+              let ty ← instantiateMVars (← inferType h)
+              let encoded ← if ty.hasMVar || ty.hasLevelMVar then pure Json.null
+                else do
+                  let (j, _) ← (checkedEncode ty).run 12000
+                  pure j
+              obligations := obligations.push (Json.mkObj [("index", toJson index),
+                ("type", encoded), ("display", toJson (← ppExpr ty).pretty)])
+            return ("blocked", Json.null, Json.arr obligations)
+          let p ← finishDeclarationApplication p n.getId expected
+          let ty ← if mode == "infer" then inferType p else pure goal
+          let (j, _) ← (encodeJudgment p ty none).run 12000
+          let ir := Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.kernel-judgment"),
             ("declaration", encodeName n.getId), ("path", toJson path.getString),
             ("universes", Json.arr (v.levelParams.toArray.map encodeName)), ("judgment", j)]
-        setMCtx saved
+          return ("locally-checked", ir, Json.arr #[])
+        saved.restore
+        let (status, ir, obligations) := attempt.getD ("not-validated", Json.null, Json.arr #[])
         results := results.push (Json.mkObj [("index", toJson i), ("rule", toJson rule),
-          ("status", toJson (if attempt.isSome then "locally-checked" else "not-validated")),
-          ("ir", attempt.getD Json.null)])
+          ("status", toJson status), ("ir", ir), ("obligations", obligations)])
       return results
     let output := Json.mkObj [("schema", toJson (1 : Nat)),
       ("format", toJson "leanduet.declaration-application-results"), ("results", Json.arr results)]
