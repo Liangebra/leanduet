@@ -1498,8 +1498,8 @@ def _validated_declaration_plan(plan, path):
             raise ValueError("Invalid binder assignment.")
         if row["kind"] == "local" and (type(row.get("slot")) is not int or row["slot"] < 0 or not isinstance(row.get("name"), list) or not isinstance(row.get("type"), list)):
             raise ValueError("Invalid local identity.")
-        if row["kind"] == "proof" and not isinstance(row.get("term"), list):
-            raise ValueError("Expected a structural subproof term.")
+        if row["kind"] == "proof" and (not isinstance(row.get("term"), list) or not isinstance(row.get("context"), list) or len(row["context"]) > 128):
+            raise ValueError("Expected a structural subproof term and target context.")
     return {"rule": rule, "goal": plan["goal"], "arguments": rows}
 
 
