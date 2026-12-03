@@ -52,6 +52,29 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             errors=[]
             page.on("pageerror",lambda error:errors.append(str(error)))
             page.goto(url)
+            formula_page=browser.new_page(viewport={"width":1440,"height":900})
+            formula_page.on("pageerror",lambda error:errors.append(str(error)))
+            formula_page.goto(url)
+            formula_goal="(Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x)"
+            formula_source=f"theorem browser_formula (P Q : Prop) (x : Nat) (h : {formula_goal}) : {formula_goal} := by\n  exact h\n"
+            formula_page.locator("#lean").fill(formula_source)
+            formula_page.once("dialog",lambda d:d.accept())
+            formula_page.locator("#adopt").click()
+            expect(formula_page.locator("#leanDirty")).to_have_text("Synced")
+            formula_page.locator('[data-view="typed"]').click()
+            formula_page.locator("#extractTerm").click()
+            expect(formula_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
+            select_typed_edit(formula_page,includes=("∧","∨"),term="h")
+            formula_page.locator("#irInspector > summary").click()
+            signature_batches=[]
+            formula_page.on("request",lambda req:signature_batches.append(req.post_data_json["names"])
+                            if req.url.endswith("/api/declaration-signatures") else None)
+            formula_page.locator("#recoverFormula").click()
+            expect(formula_page.locator("#formulaRecovery")).to_contain_text("exact-structure",timeout=120000)
+            expect(formula_page.locator("#formulaRecovery")).to_contain_text("Nat.succ(x)")
+            expect(formula_page.locator("#lean")).to_have_value(formula_source)
+            assert signature_batches==[["And"],["Eq","Or"],["Nat.succ"]],signature_batches
+            formula_page.close()
             structured_goal_bridge=page.evaluate("""async () => {
                 const {compileNaturalDraft}=await import('/natural-draft.mjs');
                 const {sameScopedFormula}=await import('/math-formula.mjs');

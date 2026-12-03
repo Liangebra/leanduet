@@ -20,22 +20,24 @@ function nativeName(n){
 export class MissingExpressionDeclaration extends Error{
  constructor(name){super('Need native declaration signature: '+name);this.declaration=name;}
 }
-// Discover only declarations actually encountered in visible operands.
-// Hidden typeclass evidence is retained but not recursively turned into prose.
+// Discover one frontier of visible operands at a time. An unknown head
+// stops descent until Lean supplies its telescope: guessing which of its
+// arguments are visible would pull in hidden type and typeclass evidence.
 export async function recoverExpressionFormulaFromEnvironment(ir,fetchSignatures,{maxDeclarations=16}={}){
  if(!Number.isSafeInteger(maxDeclarations)||maxDeclarations<1||maxDeclarations>16)throw Error('Invalid signature budget.');
- const entries=[];
+ const inventory={schema:1,format:'leanduet.declaration-signatures',entries:[]};
  for(;;){
-  try{return recoverExpressionFormula(ir,{schema:1,format:'leanduet.declaration-signatures',entries});}
-  catch(error){
-   if(!(error instanceof MissingExpressionDeclaration))throw error;
-   if(entries.length>=maxDeclarations)throw Error('Expression signature budget exhausted.');
-   const name=error.declaration,response=await fetchSignatures([name]);
-   if(response?.schema!==1||response.format!=='leanduet.declaration-signatures'||
-      !Array.isArray(response.entries)||response.entries.length!==1||response.entries[0].name!==name)
-    throw Error('Unexpected declaration inventory response.');
-   entries.push(response.entries[0]);
-  }
+  const missing=new Set();
+  const result=projectExpressionFormula(ir,inventory,missing);
+  if(!missing.size)return result;
+  const names=[...missing];
+  if(inventory.entries.length+names.length>maxDeclarations)throw Error('Expression signature budget exhausted.');
+  const response=await fetchSignatures(names);
+  if(response?.schema!==1||response.format!==inventory.format||
+     !Array.isArray(response.entries)||response.entries.length!==names.length||
+     names.some((name,i)=>response.entries[i]?.name!==name))
+   throw Error('Unexpected declaration inventory response.');
+  inventory.entries.push(...response.entries);
  }
 }
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -89,6 +91,9 @@ function textOf(node){
  return '('+a+' '+symbol+' '+b+')';
 }
 export function recoverExpressionFormula(ir,inventory){
+ return projectExpressionFormula(ir,inventory,null);
+}
+function projectExpressionFormula(ir,inventory,missing){
  const j=checked(ir),entries=inventoryMap(inventory);
  if(j.kind!=='proof')throw Error('Select a native proof goal.');
  let budget=512,serial=0;
@@ -157,7 +162,11 @@ export function recoverExpressionFormula(ir,inventory){
   if(!namePattern.test(declaration)||declaration.length>200||reserved.has(declaration)||
      (!spec&&occupied.has(declaration.split('.')[0])))
    throw Error('No unambiguous printable declaration identity.');
-  if(!entries.has(declaration))throw new MissingExpressionDeclaration(declaration);
+  if(!entries.has(declaration)){
+   if(!missing)throw new MissingExpressionDeclaration(declaration);
+   missing.add(declaration);
+   return null; // Never rendered: another pass runs with the new signatures.
+  }
   const positions=visiblePositions(entries.get(declaration),head,args,spec?spec[2]:null);
   // A named application is the general fallback, not a guessed human synonym.
   // All native arguments, even hidden ones, remain available for fidelity checks.
@@ -172,7 +181,9 @@ export function recoverExpressionFormula(ir,inventory){
   return {kind:'operation',declaration,operator,levels:head[2],
    arguments:args,visiblePositions:positions,operands:positions.map(i=>project(args[i],scope)),native:e};
  }
- const projection=project(j.type),text=textOf(projection);
+ const projection=project(j.type);
+ if(missing?.size)return null;
+ const text=textOf(projection);
  const candidate=compileFormula(text,{preimageNotation:true,qualifiedNames:true});
  return {text,lean:candidate.lean,scoped:candidate.scoped,projection,status:'requires-native-reelaboration'};
 }
