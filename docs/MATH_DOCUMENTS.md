@@ -98,3 +98,23 @@ statement/proof-block granularity only. Lean checking is separate. The AI
 assistance action remains explicitly optional; it is not used as a silent
 fallback. General mathematical prose, dependent binders, Mathlib statement
 elaboration and proof-route translation remain research tasks.
+
+### Explicit dependent context
+
+The document compiler also accepts one declaration per line under a standalone
+`**定理**` heading. Use `给定 name：\(type\)。` for typed objects and
+`假设 name：\(type\)。` for named premises. Earlier names are in scope in
+later types. The formula grammar accepts Lean-style function application and
+LaTeX logical operators in these declarations. Follow them with
+`证明目标：\(goal\)。` and a standalone `**证明**` heading. The proof
+body uses the existing scoped proof-draft syntax. An optional `依赖 Module.Name。`
+line names the Lean module to import. Run the editor against the corresponding
+Lake project to check the generated code.
+
+[The Alexander-route cover contradiction](../research/tychonoff/CoverContradiction.md)
+is independently written Chinese with explicit witnesses and proof citations.
+Its second existential witness is a set whose type depends on the first
+witness, a coordinate index. The document editor retains distinct scoped
+proof candidates for supported ambiguous citations. Select one, load the
+generated source, and run **Check in Lean** to verify that candidate in the
+original telescope.

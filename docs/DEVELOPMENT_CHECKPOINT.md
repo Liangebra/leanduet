@@ -1,3 +1,46 @@
+## Codex Cloud checkpoint (2026-12-03 UTC)
+
+The cloud branch `cloud/proof-scenarios` is [PR #143](https://github.com/Liangebra/leanduet/pull/143), stacked on #142. Base `main` was `2bee4978` and already contains #135 and #136. The live heads and GitHub checks on recovery were:
+
+| PR | Head | Checks observed |
+| --- | --- | --- |
+| #134 | `8a7f4eebd` | Tests, topology, RH extraction, release archives and container passed |
+| #137 | `5c0aa815a` | Tests, topology, RH extraction, release archives and container passed |
+| #138 | `756fa6447` | Tests, topology, RH extraction, release archives and container passed |
+| #139 | `adec960b3` | Tests, topology, release archives and container passed |
+| #140 | `45d450834` | Tests, topology, release archives and container passed |
+| #141 | `03a389af8` | Tests, topology, release archives and container passed |
+| #142 | `a852f63d7` | Tests, topology, release archives and container passed |
+
+The publish jobs were skipped. Main Tests run [46663847246](https://github.com/Liangebra/leanduet/actions/runs/46663847246) passed. Main Pages run [46663847252](https://github.com/Liangebra/leanduet/actions/runs/46663847252) passed the browser smoke and artifact steps, then failed at Deploy. The job log download returned HTTP 403. This is outside the stacked PR's verification. No base PR was merged or rewritten.
+
+### Reproduce on a fresh Cloud checkout
+
+Use Lean via elan, Python with Playwright Chromium, and Node. From the LeanDuet root:
+
+```sh
+git clone https://github.com/leanprover-community/riemann-hypothesis.git ../riemann-hypothesis
+git -C ../riemann-hypothesis checkout --detach 3c4390f22a75b8bb51188586c5d7b42efd908d73
+(
+  cd ../riemann-hypothesis
+  lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Basic
+  lake build +Lib.General.Algebra.ValuativeIntegrality
+)
+python tests/scenario_browser.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+The upstream checkout pins Lean `v4.37.0-rc1` and Mathlib `31ce06eaadf4a200c0e1407c5f10953cf606b8f8`. Cloud used `LEANDUET_CHROMIUM_PATH=/usr/bin/chromium`, and the GitHub job installs Playwright's Chromium. No model provider was configured for the scenario test. The existing disjunction document was first compiled and checked through Lean before the new scoped document support was added.
+
+| Milestone and commit (PR #143) | Reproduction and verified behavior | Boundary and next step |
+| --- | --- | --- |
+| RH reading `a54108e` | `scenario_browser.py … --scenario rh`. Open the pinned source directory, choose `RingHom.isIntegralElem_iff_forall_valuationSubring`, and use structured Chinese reading. The right editor shows the original file. The left shows the local `h_image` context and a selectable source observation for `exact Subring.integralClosure_le_iff`. Lean reported 77 trace observations and `[propext, Classical.choice, Quot.sound]`. | One supporting proof in the RH project. InfoTree observations are scoped tactic evidence, and the term-derived Chinese has its own structural granularity. Next test a longer analytic proof and reduce noise from implicit elaboration evidence. |
+| Alexander cover contradiction `a323e01` | `scenario_browser.py … --scenario tychonoff`. Edit the Chinese and LaTeX to rename the coordinate witness. Generate Lean using the existing graph, then compile and audit the generated theorem. The dependent set has type `Set (X j)`; the final contradiction uses the avoidance premise at `j` and that set. Lean passed with no transitive axioms. | Labeled independent Chinese restatement for the Alexander route. It formalizes the final cover contradiction from explicit premises. The prior finite-intersection and compactness-to-coordinate-choice steps are the next fragment. |
+| Ambiguous citations `6c1ac1e` | `scenario_browser.py … --scenario alternatives`. Both projections of `h : P ∧ P` remain selectable, generate distinct proof terms, and independently pass Lean with no axioms under the same telescope. The original wording remains in the editor. | Candidate discovery is bounded by the existing graph. Lean success verifies each proof candidate. Mathematical fidelity still requires connecting the choice to the source evidence. Next reuse native declaration instantiation for less explicitly named mathematical citations. |
+
+Cloud's final combined scenario run passed all three browser cases, 412 Node tests and 94 Python tests. GitHub Actions is enabled on #143, including the pinned editor scenario job. Query `gh pr checks 143` for the latest head before changing the stack.
+
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main`; #118 was merged as
