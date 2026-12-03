@@ -153,3 +153,5 @@ body.project-open.project-proof-open #typedView .typedTools{display:flex!importa
 .fileWorkspaceActions button { font-size: .74rem; padding: 4px 7px; }
 .fileWorkspace p, #workspaceRoot { overflow-wrap: anywhere; font-size: .76rem; }
 .workspaceActive { font-weight: 650; }
+
+.mathFileLink { display: inline; padding: 0; color: var(--accent); background: transparent; border: 0; text-decoration: underline; font: inherit; }

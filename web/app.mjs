@@ -80,7 +80,9 @@ function renderMathDiscourse(analysis){
   if(nodes.length>limit)list.append(element('li',`为保持编辑流畅，仅显示前 ${limit} 个片段；完整源文仍保留。 / Showing the first ${limit} spans; the full document remains intact.`,'hint'));
   if(!nodes.length)list.append(element('li','输入普通中文数学叙述或 Markdown 证明后，这里会显示可定位的结构候选。 / Candidate structure will appear here as you type.','hint'));
 }
-function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula);const formulas=$('mathPreview').querySelectorAll('[data-formula]').length,analysis=analyzeMathDocument($('mathDocument').value);renderMathDiscourse(analysis);$('mathDocumentStatus').textContent='识别到 '+formulas+' 个公式 / '+formulas+' formula'+(formulas===1?'':'s')+' identified · '+analysis.summary.cueCount+' 个表层线索。点“生成 Lean 候选”进行带原文映射的形式化；转换需要配置 AI，Lean 检查不验证中文叙事忠实度。 / Click Formalize prose for a source-linked candidate.';if(mathFormalizationResult&&!$('formalizeMathDocument').disabled)renderMathFormalization(mathFormalizationResult);}
+function refreshMathDocument(){try{renderMathDocument($('mathPreview'),$('mathDocument').value,selectMathFormula,path=>{
+    if(!fileWorkspace?.openRelative(path))notice('Open a file from a connected workspace to follow local paths.',true);
+  });const formulas=$('mathPreview').querySelectorAll('[data-formula]').length,analysis=analyzeMathDocument($('mathDocument').value);renderMathDiscourse(analysis);$('mathDocumentStatus').textContent='识别到 '+formulas+' 个公式 / '+formulas+' formula'+(formulas===1?'':'s')+' identified · '+analysis.summary.cueCount+' 个表层线索。点“生成 Lean 候选”进行带原文映射的形式化；转换需要配置 AI，Lean 检查不验证中文叙事忠实度。 / Click Formalize prose for a source-linked candidate.';if(mathFormalizationResult&&!$('formalizeMathDocument').disabled)renderMathFormalization(mathFormalizationResult);}
   catch(error){$('mathPreview').replaceChildren();$('mathDiscourseCandidates').replaceChildren();$('mathDiscourseSummary').textContent='结构候选不可用：'+error.message;$('mathDocumentStatus').textContent='Document preview could not be refreshed: '+error.message;}}
 function selectMathFormula(range){mathFormulaSelection=range;$('mathFormulaEditor').hidden=false;$('mathFormulaSource').value=range.source;$('mathDocument').focus();$('mathDocument').setSelectionRange(range.start,range.end);$('mathFormulaSource').focus();}
 function editMathFormula(value){if(!mathFormulaSelection||$('mathDocument').readOnly)return;const range=mathFormulaSelection,source=$('mathDocument').value,replacement=range.open+value+range.close;$('mathDocument').value=source.slice(0,range.start)+replacement+source.slice(range.end);mathFormulaSelection={...range,end:range.start+replacement.length,contentStart:range.start+range.open.length,contentEnd:range.start+range.open.length+value.length,source:value};updatingMathFormula=true;$('mathDocument').dispatchEvent(new Event('input'));updatingMathFormula=false;}
@@ -1332,6 +1334,16 @@ if(local){
       return deterministicExport(content);
     },
     download,
+    jumpTo(leanFile,line){
+      const field=leanFile?lean:$('mathDocument');
+      if(!leanFile)setMathDocumentMode('split');
+      const lines=field.value.split('\n');
+      const index=Math.min(line,lines.length)-1;
+      const start=lines.slice(0,index).reduce((sum,text)=>sum+text.length+1,0);
+      field.focus();
+      field.setSelectionRange(start,start+lines[index].length);
+      if(leanFile){field.scrollTop=Math.max(0,(index-2)*23);gutter();}
+    },
     language:()=>$('typedLanguage').value,
   });
 }else $('fileWorkspace').hidden=true;

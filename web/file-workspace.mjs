@@ -5,6 +5,8 @@ const isLean=path=>path.toLowerCase().endsWith('.lean');
 const counterpart=path=>path.replace(/\.[^.\/]+$/u,isLean(path)?'.md':'.lean');
 const existingPair=(path,paths)=>[counterpart(path),...(isLean(path)?[path.replace(/\.lean$/i,'.markdown')]:[])]
   .find(candidate=>paths.includes(candidate));
+const linkSegment=segment=>encodeURIComponent(segment).replace(/[!'()*]/g,char=>
+  '%'+char.codePointAt(0).toString(16).toUpperCase());
 const editableText=text=>text.replace(/\r\n?/g,'\n');
 const inline=text=>{
   const value=String(text??'');
@@ -16,21 +18,26 @@ const inline=text=>{
 
 export async function readLeanMarkdown(path,revision,api,language='zh',{signal}={}){
   const request={path,revision};
-  const {names}=await api('files/declarations',request,{signal});
+  const {declarations:records}=await api('files/declarations',request,{signal});
   const lines=['# '+inline(path),'',language==='zh'?
     '以下按 Lean 证明项生成。公理清单来自 Lean；叙述的数学忠实度尚未审阅。':
-    'Derived from Lean proof terms. Axiom lists come from Lean. The prose has not been reviewed for mathematical fidelity.',''];
-  if(!names.length)lines.push(language==='zh'?'此文件没有可提取的公开定理或引理。':'No supported public theorems or lemmas were found.');
+    'Derived from Lean proof terms. Axiom lists come from Lean. The prose has not been reviewed for mathematical fidelity.','',
+    'SHA-256 '+inline(revision),''];
+  if(!records.length)lines.push(language==='zh'?'此文件没有可提取的公开定理或引理。':'No supported public theorems or lemmas were found.');
   const declarations=[],references=new Set();
-  for(const declaration of names){
-    lines.push('## '+inline(declaration),'');
+  for(const {name:declaration,line} of records){
+    const sourceLink=linkSegment(path.split('/').at(-1))+'#L'+line;
+    const sourceLabel=language==='zh'?'Lean 源码 · 第 '+line+' 行':'Lean source · line '+line;
+    lines.push('## '+inline(declaration),'','['+sourceLabel+']('+sourceLink+')','');
     try{
       const result=await api('files/proof',{...request,declaration},{signal});
+      if(!result.tree||!Array.isArray(result.axioms))throw Error('Lean did not return proof evidence.');
       if(result.axioms.includes('sorryAx')){
         lines.push(language==='zh'?'证明含未完成义务 `sorryAx`。':'Unfinished proof with a `sorryAx` dependency.','');
         continue;
       }
       const rows=narrate(result.tree,language,{style:'argument'});
+      if(!rows.length)throw Error('The proof returned no readable occurrences.');
       lines.push((language==='zh'?'传递公理：':'Transitive axioms: ')+inline(result.axioms.join(', ')||'[]'),'');
       for(const row of rows){
         if(row.reference)references.add(row.reference);
@@ -38,7 +45,7 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
         const premise=row.premises?.map(item=>inline(item.label||item.term||item.type)).join(', ');
         const suffix=row.truncated||row.omittedProofArguments?(language==='zh'?'（此处展开有限）':' (bounded expansion)'):'';
         const value=row.bindingValue?' := '+inline(row.bindingValue):'';
-        lines.push('  '.repeat(Math.min(row.depth,6))+'- '+row.phrase+' '+inline(row.expr)+value+(premise?' · '+premise:'')+suffix);
+        lines.push('  '.repeat(Math.min(row.depth,6))+'- '+(row.stepLabel?row.stepLabel+' ':'')+row.phrase+' '+inline(row.expr)+value+(premise?' · '+premise:'')+suffix);
       }
       lines.push('');
       declarations.push(declaration);
@@ -47,14 +54,14 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
       lines.push((language==='zh'?'此声明未能生成阅读：':'Reading unavailable for this declaration: ')+inline(error.message.replace(/\s+/g,' ').slice(0,750)),'');
     }
   }
-  return {content:lines.join('\n')+'\n',covered:declarations.length,total:names.length,declarations,references:[...references]};
+  return {content:lines.join('\n')+'\n',covered:declarations.length,total:records.length,declarations,references:[...references]};
 }
 
 function relativeLink(from,to){
   const left=from.split('/').slice(0,-1),right=to.split('/');
   let prefix=0;
   while(prefix<left.length&&left[prefix]===right[prefix])prefix++;
-  return '../'.repeat(left.length-prefix)+right.slice(prefix).map(encodeURIComponent).join('/');
+  return '../'.repeat(left.length-prefix)+right.slice(prefix).map(linkSegment).join('/');
 }
 
 function linkReadings(entries,language){
@@ -74,7 +81,7 @@ function linkReadings(entries,language){
   });
 }
 
-export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,download,language}){
+export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,download,language,jumpTo}){
   const byId=id=>document.getElementById(id);
   const files=byId('workspaceFiles'),filter=byId('workspaceFilter'),status=byId('fileWorkspaceStatus');
   const drafts=new Map();
@@ -157,6 +164,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       showReading(record.reading.content);
     }
     status.textContent='Opened '+path+warning;
+    return true;
   }
   byId('workspaceConnect').onclick=()=>perform(async()=>{
     await refresh();status.textContent=paths.length+' Lean and Markdown files';
@@ -291,6 +299,29 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   return {
     detach(){capture();active=null;controls();},
     activePath:()=>active?.path,
+    openRelative(raw){
+      if(!active)return false;
+      perform(async()=>{
+        const [location,anchor]=raw.split('#',2);
+        const parts=active.path.split('/').slice(0,-1);
+        for(const item of location.split('/')){
+          const segment=decodeURIComponent(item);
+          if(!segment||segment=='.')continue;
+          if(segment==='..'){
+            if(!parts.length)throw Error('This reference leaves the mounted workspace.');
+            parts.pop();
+          }else{
+            if(/[\\/:\x00]/u.test(segment))throw Error('Invalid workspace link.');
+            parts.push(segment);
+          }
+        }
+        const path=parts.join('/');
+        if(!paths.includes(path))throw Error('Referenced file is outside the file list: '+path);
+        if(path!==active.path&&!(await open(path)))return;
+        if(/^L[1-9]\d*$/u.test(anchor||''))jumpTo(isLean(path),Number(anchor.slice(1)));
+      });
+      return true;
+    },
   };
 }
 

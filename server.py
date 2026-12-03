@@ -549,7 +549,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if data.get("revision") != record["revision"]:
                 raise FileConflict("Lean source changed on disk. Reopen it before reading.")
             if operation == "declarations":
-                return self.send_json(200, {"names": semantic._project_declaration_names(record["content"])})
+                source = record["content"]
+                declarations = []
+                previous, line = 0, 1
+                for offset, name in semantic._project_declaration_records(source):
+                    line += source.count("\n", previous, offset)
+                    declarations.append({"name": name, "line": line})
+                    previous = offset
+                return self.send_json(200, {"declarations": declarations})
             declaration = data.get("declaration")
             if not isinstance(declaration, str):
                 raise ValueError("Choose a theorem or lemma.")

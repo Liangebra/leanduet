@@ -17,13 +17,14 @@ DOCUMENT = (
 
 
 DOC_DEPENDENCY = (
-    "**定理** notebookDependency\n给定 P：$Prop$。\n假设 h：$P$。\n"
-    "证明目标：$P$。\n\n**证明**\n结论：$P$ | h。\n"
+    "宇宙 u。\n**定理** Notebook.dependency\n给定 T：$Type u$。\n"
+    "实例 inst：$Inhabited T$。\n证明目标：$Nonempty T$。\n\n**证明**\n"
+    "建立 x：$T$ | default。\n结论：$Nonempty(T)$ | Nonempty.intro using x。\n"
 )
 DOC_CONSUMER = (
-    "依赖 Work.DocA。\n依赖 Lean。\n\n**定理** notebookConsumer\n"
-    "给定 P：$Prop$。\n假设 hp：$P$。\n证明目标：$P$。\n\n"
-    "**证明**\n结论：$P$ | notebookDependency using P, hp。\n"
+    "依赖 Work.DocA。\n依赖 Lean。\n宇宙 v。\n\n**定理** Notebook.consumer\n"
+    "给定 A：$Type v$。\n实例 live：$Inhabited A$。\n证明目标：$Nonempty A$。\n\n"
+    "**证明**\n结论：$Nonempty(A)$ | Notebook.dependency using A。\n"
 )
 
 
@@ -92,6 +93,11 @@ def exercise(page, root):
         page.locator("#workspaceConvert").click()
     assert single.value.suggested_filename == "A.md"
     expect(page.locator("#mathPreview")).to_contain_text("firstProof")
+    page.locator("#mathPreview").get_by_role("button", name="Lean source · line 2").click()
+    proof_line = page.locator("#lean").evaluate(
+        "field => field.value.slice(field.selectionStart, field.selectionEnd)"
+    )
+    assert proof_line.startswith("theorem firstProof"), proof_line
 
     page.locator("#workspacePair").click()
     expect(page.locator("#workspaceActive")).to_have_text("Work/A.md")
