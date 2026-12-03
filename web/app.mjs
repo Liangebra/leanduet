@@ -8,6 +8,7 @@ import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
 import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
 import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
+import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
 import {createDraftSession} from './natural-draft.mjs';
@@ -877,6 +878,21 @@ $('inspectIR').onclick=async()=>{
     $('irStatus').textContent=(ir.judgment.roundTrip?.checked?'Lean round trip checked · fresh context · ':'Scope and structure validated · ')+ir.judgment.context.length+' local declarations'+(match?(match.matchesGoal?' · formula matches goal':' · formula does not match goal'):'');
   }catch(e){if(revision===rev&&node===patchNode)$('irStatus').textContent=e.message;}
   finally{$('inspectIR').disabled=false;}
+};
+$('inspectRecursiveProof').onclick=async()=>{
+  if(!patchNode||!clean()||!local||patchNode.kind==='witness')return;
+  const node=patchNode,revision=rev,source=lean.value;
+  const current=()=>revision===rev&&node===patchNode&&source===lean.value;
+  $('inspectRecursiveProof').disabled=true;
+  $('irOutput').textContent='';$('irStatus').textContent='Reading recursive native proof structure…';
+  try{
+    const ir=await api('recursive-proof-ir',{source,path:node.path});
+    if(!current())return;
+    const result=reconstructProofIR(ir);
+    $('irStatus').textContent=result.nodes+' checked proof occurrences · '+result.opaque+' opaque · exact native reconstruction (not prose fidelity)';
+    $('irOutput').textContent=JSON.stringify(result,null,2);
+  }catch(e){if(current())$('irStatus').textContent=e.message;}
+  finally{$('inspectRecursiveProof').disabled=false;}
 };
 $('recoverFormula').onclick=async()=>{
   if(!patchNode||!clean()||!local||patchNode.kind==='witness')return;
