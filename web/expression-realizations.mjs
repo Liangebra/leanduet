@@ -6,7 +6,7 @@ import {validateJudgment} from './semantic-ir.mjs';
 const specs=[
  ['Eq','=',2],['And','∧',2],['Or','∨',2],
  ['Inter.inter','∩',2],['Union.union','∪',2],
- ['Set.preimage',"⁻¹'",2],['Set.image',"''",2]
+ ['Set.preimage',"⁻¹'",2],['Set.image',"''",2],['Exists','∃',1]
 ];
 export const expressionDeclarationNames=()=>specs.map(s=>s[0]);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -47,7 +47,9 @@ function spine(e){
  return {head,args};
 }
 function textOf(node){
- if(node.kind==='local')return node.display;
+ if(node.kind==='local'||node.kind==='bound'||node.kind==='literal')return node.display;
+ if(node.kind==='application')return '('+textOf(node.fn)+')('+node.operands.map(textOf).join(', ')+')';
+ if(node.kind==='quantifier')return '('+node.operator+' '+node.display+' : '+textOf(node.domain)+', '+textOf(node.body)+')';
  if(node.kind!=='operation')throw Error('Unknown expression realization.');
  const [a,b]=node.operands.map(textOf);
  if(node.operator==="⁻¹'")return (node.operands[0].kind==='local'?a:'('+a+')')+'^{-1}('+b+')';
@@ -57,29 +59,82 @@ function textOf(node){
 export function recoverExpressionFormula(ir,inventory){
  const j=checked(ir),entries=inventoryMap(inventory);
  if(j.kind!=='proof')throw Error('Select a native proof goal.');
- let budget=512;
- function project(e){
+ let budget=512,serial=0;
+ // Free names are reserved globally; bound names are chosen without capture.
+ // The authoritative identity of a bound occurrence is its de Bruijn index.
+ const occupied=new Set(j.context.map(d=>d.display));
+ const identifier=/^[\p{L}][\p{L}\p{N}_']*$/u;
+ const reserved=new Set(['by','fun','match','let','in','if','then','else','do','have','show','from','where','theorem','lemma','def','import','namespace','end','section','set_option','sorry','admit','sorryAx','true','false','Type','Prop','Nat','Int','True','False']);
+ function chooseName(name,scope){
+  const proposed=Array.isArray(name)&&name.length===3&&Array.isArray(name[0])&&name[0].length===0&&name[1]==='str'?name[2]:null;
+  if(typeof proposed==='string'&&identifier.test(proposed)&&!reserved.has(proposed)&&!occupied.has(proposed)&&!scope.some(b=>b.display===proposed))return proposed;
+  let generated;
+  do{generated='duet_x'+(++serial);}while(occupied.has(generated)||scope.some(b=>b.display===generated));
+  return generated;
+ }
+ function binder(native,scope,operator,binding){
+  if(binding[2]!=='explicit')throw Error('Unsupported implicit mathematical binder.');
+  const display=chooseName(binding[1],scope);
+  const domain=project(binding[3],scope);
+  const body=project(binding[4],[{display,type:binding[3]},...scope]);
+  return {kind:'quantifier',operator,display,domain,body,native};
+ }
+ function project(e,scope=[]){
   if(--budget<0)throw Error('Expression realization exceeds its structural budget.');
+  if(e[0]==='bound'){
+   const b=scope[e[1]];
+   if(!b)throw Error('Out-of-scope bound object.');
+   return {kind:'bound',index:e[1],display:b.display,native:e};
+  }
   if(e[0]==='local'){
    const d=j.context.find(x=>x.slot===e[1]);
    if(!d||d.internal||d.value!==null||typeof d.display!=='string'||
-     !/^[\p{L}][\p{L}\p{N}_']*$/u.test(d.display)||
+     !identifier.test(d.display)||reserved.has(d.display)||
      j.context.filter(x=>x.display===d.display).length!==1)
     throw Error('Local name has no unambiguous presentation.');
    return {kind:'local',slot:d.slot,display:d.display,native:e};
   }
+  if(e[0]==='pi')return binder(e,scope,'∀',e);
+  if(e[0]==='nat')return {kind:'literal',display:e[1],native:e};
   const {head,args}=spine(e);
+  if(head[0]==='local'||head[0]==='bound'){
+   const type=head[0]==='local'?j.context.find(d=>d.slot===head[1])?.type:scope[head[1]]?.type;
+   let tail=type;
+   for(const arg of args){
+    if(tail?.[0]!=='pi'||tail[2]!=='explicit')throw Error('Unsupported implicit or dynamically returned function argument.');
+    tail=tail[4];
+   }
+   if(!args.length)throw Error('Expected a function application.');
+   return {kind:'application',fn:project(head,scope),operands:args.map(arg=>project(arg,scope)),native:e};
+  }
   if(head[0]!=='const')throw Error('Unsupported native expression head.');
+  if(!args.length&&!head[2].length&&exact(head[1],['Nat']))return {kind:'literal',display:'Nat',native:e};
   const spec=specs.find(s=>exact(head[1],s[0].split('.')));
   if(!spec)throw Error('No reviewed notation for this exact declaration.');
   const [declaration,operator,arity]=spec;
   const positions=visiblePositions(entries.get(declaration),head,args,arity);
+  if(declaration==='Exists'){
+   const lambda=args[positions[0]];
+   if(lambda[0]!=='lambda')throw Error('Existential predicate is not an explicit binder.');
+   return {...binder(e,scope,'∃',lambda),declaration,levels:head[2],arguments:args,visiblePositions:positions};
+  }
   return {kind:'operation',declaration,operator,levels:head[2],
-   arguments:args,visiblePositions:positions,operands:positions.map(i=>project(args[i])),native:e};
+   arguments:args,visiblePositions:positions,operands:positions.map(i=>project(args[i],scope)),native:e};
  }
  const projection=project(j.type),text=textOf(projection);
  const candidate=compileFormula(text,{preimageNotation:true});
  return {text,lean:candidate.lean,scoped:candidate.scoped,projection,status:'requires-native-reelaboration'};
+}
+// Native binder names are annotations; erase only those annotations, never
+// local identities, de Bruijn indices, binder information or hidden arguments.
+function alphaShape(e){
+ switch(e[0]){
+  case 'pi':case 'lambda':return [e[0],[],e[2],alphaShape(e[3]),alphaShape(e[4])];
+  case 'let':return [e[0],[],alphaShape(e[2]),alphaShape(e[3]),alphaShape(e[4]),e[5]];
+  case 'app':return ['app',alphaShape(e[1]),alphaShape(e[2])];
+  case 'projection':return [e[0],e[1],e[2],alphaShape(e[3])];
+  default:return e;
+ }
 }
 // Definitional equality does not imply expression-level syntactic fidelity.
 export function checkExpressionRealization(original,reelaborated){
@@ -88,6 +143,8 @@ export function checkExpressionRealization(original,reelaborated){
     !equal(original.universes,reelaborated.universes)||!equal(a.context,b.context)||!equal(a.type,b.type))
   throw Error('Native goal or local context changed.');
  if(!b.formula)throw Error('Expected an elaborated mathematical formula.');
- return {matchesGoal:b.formula.matchesGoal,structurePreserved:equal(a.type,b.formula.term),
-  status:!b.formula.matchesGoal?'different-proposition':equal(a.type,b.formula.term)?'exact-structure':'definitionally-equal-only'};
+ const structurePreserved=equal(a.type,b.formula.term);
+ const alphaStructurePreserved=equal(alphaShape(a.type),alphaShape(b.formula.term));
+ return {matchesGoal:b.formula.matchesGoal,structurePreserved,alphaStructurePreserved,
+  status:!b.formula.matchesGoal?'different-proposition':structurePreserved?'exact-structure':alphaStructurePreserved?'alpha-equivalent-structure':'definitionally-equal-only'};
 }
