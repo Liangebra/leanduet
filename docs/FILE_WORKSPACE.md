@@ -20,7 +20,7 @@ Lean reads and checks use the mounted directory's Lake project when it contains 
 ## Read and export
 
 - From a saved Lean file, **Read Lean** renders a Markdown reading of the elaborated proof evidence. Each declaration includes a source link and a transitive axiom report. Code that depends on `sorryAx` is marked unfinished. The reading covers supported, discoverable public theorems and lemmas and uses bounded proof trees.
-- From Markdown, use **Compile locally** and resolve any offered interpretations. The resulting Lean can be loaded and checked in the existing editor. Supported documents use explicit local context, formulas, and proof citations. The compiler reports unresolved fragments outside its grammar.
+- From Markdown, use **Compile locally** and resolve any offered interpretations. The resulting Lean can be loaded, edited, and checked in the existing editor. Exports preserve the loaded Lean text, and the report identifies hand edits and the current check status. Supported documents use explicit local context, formulas, and proof citations. The compiler reports unresolved fragments outside its grammar.
 - **Create counterpart** creates the sibling at its corresponding path. **Export counterpart** downloads the conversion. The create operation preserves any existing file with that name.
 - Select multiple files and use **Export selected** for a ZIP. The archive retains both directions' relative paths, changes extensions, links references between included proof readings, and includes a conversion report. Markdown candidates can use `依赖 Module.Name。` to cite another exported Lean module by its intended Lake path. Check the generated project through Lake. A batch accepts up to 256 inputs and 16 MiB of output.
 

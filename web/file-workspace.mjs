@@ -102,6 +102,17 @@ function linkReadings(entries,language){
   });
 }
 
+function describeLeanExport(artifact){
+  const origin=artifact.edited?'Manually edited Lean':'Generated Lean';
+  const verification=artifact.verification;
+  if(verification?.status==='passed_with_sorryAx')return origin+' · incomplete (sorryAx)';
+  if(!['passed','passed_with_axioms'].includes(verification?.status)){
+    return origin+(verification?.status&&verification.status!=='not_checked'
+      ?' · Lean check: '+verification.status:' · Lean check pending');
+  }
+  return origin+' · passed in editor · axioms '+(verification.axioms?.join(', ')||'[]');
+}
+
 export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,captureDocument,restoreDocument,download,language,jumpTo}){
   const byId=id=>document.getElementById(id);
   const files=byId('workspaceFiles'),filter=byId('workspaceFilter'),status=byId('fileWorkspaceStatus');
@@ -231,6 +242,17 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     if(record.revision===revision)record.reading={...reading,revision,language:requestedLanguage};
     return reading;
   }
+  function leanArtifact(content,formalization){
+    const result=formalization?.result;
+    if(result?.readyToLoad){
+      const source=formalization.loaded?formalization.leanSource:result.candidateSource;
+      if(!source?.trim())return null;
+      return {content:source,edited:source!==result.candidateSource,
+        verification:formalization.loaded?result.verification:null};
+    }
+    const candidate=markdownCandidate(content);
+    return candidate?{content:candidate,edited:false,verification:null}:null;
+  }
   async function derive(){
     capture();
     const record=active,content=record.content;
@@ -241,25 +263,25 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       if(active!==record||field(record).value!==content)return null;
       showReading(reading.content);
       status.textContent='Reading · '+reading.covered+'/'+reading.total+' declarations';
-      return reading.content;
+      return {content:reading.content};
     }
-    const candidate=markdownCandidate(content);
-    if(!candidate)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
-    return candidate;
+    const artifact=leanArtifact(content,record.formalization);
+    if(!artifact)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
+    return artifact;
   }
   byId('workspaceRead').onclick=()=>perform(derive);
   byId('workspaceConvert').onclick=()=>perform(async()=>{
-    const record=active,content=await derive();
-    if(content===null)return;
+    const record=active,artifact=await derive();
+    if(artifact===null)return;
     const path=counterpart(record.path);
-    download(content,path.split('/').at(-1),isLean(path)?'text/plain;charset=utf-8':'text/markdown;charset=utf-8');
-    status.textContent=isLean(path)?'Exported Lean candidate · check in Lean before relying on it.':'Exported '+path;
+    download(artifact.content,path.split('/').at(-1),isLean(path)?'text/plain;charset=utf-8':'text/markdown;charset=utf-8');
+    status.textContent=isLean(path)?'Exported '+path+' · '+describeLeanExport(artifact):'Exported '+path;
   });
   byId('workspaceCreatePair').onclick=()=>perform(async()=>{
-    const record=active,content=await derive();
-    if(content===null)return;
+    const record=active,artifact=await derive();
+    if(artifact===null)return;
     const path=counterpart(record.path);
-    await api('files/save',{path,content,revision:null});
+    await api('files/save',{path,content:artifact.content,revision:null});
     await refresh();
     await open(path);
     invalidateSavedProofs(path);
@@ -290,14 +312,13 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
             const matchingDraft=drafts.get(path);
             const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{signal});
             entries.push({path:output,content:reading.content,reading});
-            report.push('- '+inline(path)+` → ${inline(counterpart(path))} · ${reading.covered}/${reading.total} extracted`);
+            report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+reading.covered+'/'+reading.total+' extracted');
           }else{
             const draft=drafts.get(path),content=draft?.content??editableText(record.content);
-            const staged=draft?.formalization?.result;
-            const candidate=(staged?.readyToLoad&&staged.candidateSource)||markdownCandidate(content,path);
-            if(!candidate)throw Error('No complete selected proof candidate.');
-            entries.push({path:output,content:candidate});
-            report.push('- '+inline(path)+` → ${inline(counterpart(path))} · Lean candidate, independently check before use`);
+            const artifact=leanArtifact(content,draft?.formalization);
+            if(!artifact)throw Error('No complete selected proof candidate.');
+            entries.push({path:output,content:artifact.content});
+            report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+describeLeanExport(artifact));
           }
           outputs.add(key);
         }catch(error){

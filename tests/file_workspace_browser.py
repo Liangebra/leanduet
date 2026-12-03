@@ -51,10 +51,15 @@ def exercise(page, root):
     page.locator("#applyMathFormalization").click()
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    checked = page.locator("#lean").input_value()
+    page.locator("#lean").fill(checked + "\n-- reviewed candidate\n")
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
     with page.expect_download() as exported:
         page.locator("#workspaceConvert").click()
     assert exported.value.suggested_filename == "Proof.lean"
-    assert "exact duet_h2 duet_h1" in Path(exported.value.path()).read_text(encoding="utf-8")
+    exported_lean = Path(exported.value.path()).read_text(encoding="utf-8")
+    assert "exact duet_h2 duet_h1" in exported_lean and "-- reviewed candidate" in exported_lean
 
     page.locator("#workspaceCreatePair").click()
     expect(page.locator("#workspaceActive")).to_have_text("notes/Proof.lean")
@@ -147,6 +152,8 @@ def exercise(page, root):
         assert "(../A.md)" in reading, reading
         report = archive.read("Conversion report.md").decode()
         assert "notes/New.md" in report and "0/1 extracted" in report
+        assert "Manually edited Lean" in report
+        assert "-- reviewed candidate" in archive.read("notes/Proof.lean").decode()
         assert "sorryAx" in archive.read("Work/Unfinished.md").decode()
         assert "exact And.right h" in archive.read("notes/Ambiguous.lean").decode()
         with tempfile.TemporaryDirectory() as folder:

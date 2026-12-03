@@ -1328,12 +1328,7 @@ if(local){
       setView('document');
       setMathDocumentMode('preview');
     },
-    markdownCandidate(content,path){
-      if((!path||path===fileWorkspace.activePath())&&content===mathFormalizationSourceSnapshot&&mathFormalizationResult?.readyToLoad){
-        return mathFormalizationResult.candidateSource;
-      }
-      return deterministicExport(content);
-    },
+    markdownCandidate:deterministicExport,
     captureDocument(){
       if(!mathFormalizationResult||mathFormalizationSourceSnapshot!==$('mathDocument').value)return null;
       const loaded=mathFormalizationResult===mathFormalizationLoadedResult;
