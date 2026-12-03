@@ -1,3 +1,132 @@
+## Multi-proof documents and project selections (2026-12-03 UTC)
+
+[PR #145](https://github.com/Liangebra/leanduet/pull/145) is on
+`cloud/multi-proof-documents`, stacked on [PR #144](https://github.com/Liangebra/leanduet/pull/144).
+
+- **Named proof sections, `3389153`.** Separate named scoped theorem
+  sections in one Markdown file share a Lean source file. In the browser
+  regression, the first proof offers two projections and the second cites
+  the first theorem. The editor checks and audits both named declarations.
+  Duplicate names or unresolved sections block the combined output.
+  Unit checks cover UTF-8 Lean ranges and original document ranges.
+- **Project reading and selection, `1dce61d`, `42081ee`.** The file
+  explorer reports native reading progress per file and remembers selection
+  across path filters. The browser regression selects proofs in different
+  subdirectories, then exports them together with generated Lean files.
+
+The file checker distinguishes placeholder tokens in Lean code from the
+same words in comments and strings. The browser test checks and exports a
+manually annotated proof, and Lean 4.19.0 independently rejected an actual
+unfinished tactic while accepting the documented proof.
+
+Reproduce with `python tests/file_workspace_browser.py` and
+`node --test tests/document-compiler.test.mjs`. The pinned RH and Mathlib
+scenarios use the commands below. The current authoring grammar is bounded
+to explicit proof contexts and cited inferences. Extending semantic
+coverage and full-project throughput remains open.
+
+## Codex Cloud file workspace (2026-12-03 UTC)
+
+[PR #144](https://github.com/Liangebra/leanduet/pull/144) uses
+`cloud/file-workspace` and is stacked on #143. The editor mounts an explicit
+local folder, edits arbitrary Lean or Markdown source without requiring a
+controlled-language parse, and reuses the existing scoped compiler and native
+Lean proof extractor for conversions.
+
+| Milestone and source commits | Reproduction and verified behavior | Scope and next work |
+| --- | --- | --- |
+| Mounted file editing and paired project exports · `c8709e9`, `d2ee016`, `0ddafbe` | `python tests/file_workspace_browser.py`. A real Lake fixture verifies creation, side-by-side counterparts, Markdown and Lean saves, conflict recovery, source jumps, two linked Lean-to-Markdown readings, and a ZIP containing two Markdown-to-Lean modules that build with a cross-file import. | Files are edited under the mounted directory. Lean readings cover supported public theorem/lemma occurrences; per-file results and incomplete proofs are reported. Further work is richer reversible editing from proof occurrence evidence. |
+| Native scoped authoring · `93d5d7f`, `0a4b427` | `python tests/scenario_browser.py ../riemann-hypothesis --scenario compact-choice` and `python tests/alexander_composition_integration.py ../riemann-hypothesis`. Qualified citations, instance and universe binders, and multiple imports work through the existing graph. Mathlib verifies the generated compactness and choice argument; the composed harness uses the three generated lemmas. | The harness still defines the closed complement family and transports the finite intersections in Lean. The editor can compile bounded explicit proofs with these generic declarations. |
+| RH workspace export and packaging · `0a4b427`, `9b0b2b2`, `b339834` | `python tests/scenario_browser.py ../riemann-hypothesis --scenario rh-archive`. The real RH project ZIP contains the unmodified valuation proof's reading and a separate report-bearing Markdown file for definitions-only `Statements.lean`. Docker includes the workspace backend. macOS archive smoke uses the launched server's actual address and waits for it to become ready. | The full RH source-build job runs separately and should be checked at the live head. One extracted proof and a definitions-only file were verified for this export. |
+
+Additional browser coverage keeps an explicit proof interpretation when
+switching files, exports that choice from an inactive document, and verifies
+that an incomplete Lean theorem is listed without counting it as an extracted
+proof. File reading shares one Lean process and module preparation for up to
+eight declarations, while audits remain attached to each declaration.
+
+For the full reproduction, use the pinned RH checkout and cache commands in
+the prior checkpoint, adding `Mathlib.Data.Set.Finite.Basic` and
+`Mathlib.Topology.Compactness.Compact` to the targets. Then run:
+
+```sh
+python tests/file_workspace_browser.py
+python tests/scenario_browser.py ../riemann-hypothesis
+python tests/alexander_composition_integration.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+gh pr checks 143
+gh pr checks 144
+```
+
+Remaining editor work includes scaling full-project conversion, binding
+markdown inferences to original Lean evidence, and expanding the supported
+authoring fragment with native declaration inspection.
+
+## Codex Cloud continuation (2026-12-03 UTC)
+
+[PR #143](https://github.com/Liangebra/leanduet/pull/143) remains stacked on #142. On recovery, head `6883368` passed Tests, the pinned editor scenarios, topology, the independent Alexander proof job, and release archives and container checks. The full RH extraction job [47071797596](https://github.com/Liangebra/leanduet/actions/runs/47071797596) reached its 90-minute limit during the source build, before extraction. Commit `5aa5ac6` raises that job's budget to 180 minutes and retains the source build and audit. The new run still needs confirmation.
+
+- **Finite intersection, `9c21913`.** [The independent Chinese document](../research/tychonoff/FiniteIntersection.md) takes an arbitrary coordinate and finite subfamily. The scoped compiler derives a product point outside those cylinders by classical reductio, projects to the chosen coordinate, and supplies that value as the dependent witness in all corresponding complements. Playwright renames the finite-set hypothesis in the editor before generating and checking the proof. Lean reports `propext`, `Classical.choice`, and `Quot.sound`.
+- **Composition, `4abd3c2`.** Explicit declaration names let the two generated documents participate in a single Lean file. [The integration test](../tests/alexander_composition_integration.py) invokes the same document compiler as the editor, then appends a handwritten Lean bridge. It turns the coordinate result into the closed-family finite intersection property, invokes `CompactSpace.nonempty_sInter` and `Classical.axiomOfChoice`, and applies the generated cover contradiction. Lean confirmed the three expected axiom reports. The cover contradiction alone has no axioms, while the finite-intersection and composed proofs use the three standard axioms listed above.
+- **Remaining scope.** The integration covers the contradiction for a cylinder cover under explicit compactness, openness, and no-finite-cover premises. The topological subbase reduction remains in the independently compiled Lean sample. Continue by expressing the compactness-and-choice bridge in the document editor with native declaration evidence, then connect the Alexander subbase reduction.
+
+From the LeanDuet root, follow the pinned checkout instructions below, adding `Mathlib.Data.Set.Finite.Basic Mathlib.Topology.Compactness.Compact` to the cache command. Run:
+
+```sh
+python tests/scenario_browser.py ../riemann-hypothesis --scenario finite-intersection
+python tests/alexander_composition_integration.py ../riemann-hypothesis
+python tests/scenario_browser.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+gh pr checks 143
+```
+
+The four combined Playwright scenarios, the Mathlib composition, 412 Node tests, and 94 Python tests passed in Cloud.
+
+## Codex Cloud checkpoint (2026-12-03 UTC)
+
+The cloud branch `cloud/proof-scenarios` is [PR #143](https://github.com/Liangebra/leanduet/pull/143), stacked on #142. Base `main` was `2bee4978` and already contains #135 and #136. The live heads and GitHub checks on recovery were:
+
+| PR | Head | Checks observed |
+| --- | --- | --- |
+| #134 | `8a7f4eebd` | Tests, topology, RH extraction, release archives and container passed |
+| #137 | `5c0aa815a` | Tests, topology, RH extraction, release archives and container passed |
+| #138 | `756fa6447` | Tests, topology, RH extraction, release archives and container passed |
+| #139 | `adec960b3` | Tests, topology, release archives and container passed |
+| #140 | `45d450834` | Tests, topology, release archives and container passed |
+| #141 | `03a389af8` | Tests, topology, release archives and container passed |
+| #142 | `a852f63d7` | Tests, topology, release archives and container passed |
+
+The publish jobs were skipped. Main Tests run [46663847246](https://github.com/Liangebra/leanduet/actions/runs/46663847246) passed. Main Pages run [46663847252](https://github.com/Liangebra/leanduet/actions/runs/46663847252) passed the browser smoke and artifact steps, then failed at Deploy. The job log download returned HTTP 403. This is outside the stacked PR's verification. No base PR was merged or rewritten.
+
+### Reproduce on a fresh Cloud checkout
+
+Use Lean via elan, Python with Playwright Chromium, and Node. From the LeanDuet root:
+
+```sh
+git clone https://github.com/leanprover-community/riemann-hypothesis.git ../riemann-hypothesis
+git -C ../riemann-hypothesis checkout --detach 3c4390f22a75b8bb51188586c5d7b42efd908d73
+(
+  cd ../riemann-hypothesis
+  lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Basic
+  lake build +Lib.General.Algebra.ValuativeIntegrality
+)
+python tests/scenario_browser.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+The upstream checkout pins Lean `v4.37.0-rc1` and Mathlib `31ce06eaadf4a200c0e1407c5f10953cf606b8f8`. Cloud used `LEANDUET_CHROMIUM_PATH=/usr/bin/chromium`, and the GitHub job installs Playwright's Chromium. No model provider was configured for the scenario test. The existing disjunction document was first compiled and checked through Lean before the new scoped document support was added.
+
+| Milestone and commit (PR #143) | Reproduction and verified behavior | Boundary and next step |
+| --- | --- | --- |
+| RH reading `a54108e` | `scenario_browser.py … --scenario rh`. Open the pinned source directory, choose `RingHom.isIntegralElem_iff_forall_valuationSubring`, and use structured Chinese reading. The right editor shows the original file. The left shows the local `h_image` context and a selectable source observation for `exact Subring.integralClosure_le_iff`. Lean reported 77 trace observations and `[propext, Classical.choice, Quot.sound]`. | One supporting proof in the RH project. InfoTree observations are scoped tactic evidence, and the term-derived Chinese has its own structural granularity. Next test a longer analytic proof and reduce noise from implicit elaboration evidence. |
+| Alexander cover contradiction `a323e01` | `scenario_browser.py … --scenario tychonoff`. Edit the Chinese and LaTeX to rename the coordinate witness. Generate Lean using the existing graph, then compile and audit the generated theorem. The dependent set has type `Set (X j)`; the final contradiction uses the avoidance premise at `j` and that set. Lean passed with no transitive axioms. | Labeled independent Chinese restatement for the Alexander route. It formalizes the final cover contradiction from explicit premises. The prior finite-intersection and compactness-to-coordinate-choice steps are the next fragment. |
+| Ambiguous citations `6c1ac1e` | `scenario_browser.py … --scenario alternatives`. Both projections of `h : P ∧ P` remain selectable, generate distinct proof terms, and independently pass Lean with no axioms under the same telescope. The original wording remains in the editor. | Candidate discovery is bounded by the existing graph. Lean success verifies each proof candidate. Mathematical fidelity still requires connecting the choice to the source evidence. Next reuse native declaration instantiation for less explicitly named mathematical citations. |
+
+Cloud's final combined scenario run passed all three browser cases, 412 Node tests and 94 Python tests. GitHub Actions is enabled on #143, including the pinned editor scenario job. Query `gh pr checks 143` for the latest head before changing the stack.
+
 ## Recovery checkpoint (2026-11-30 UTC)
 
 PRs #116 and #117 are merged into `main`; #118 was merged as

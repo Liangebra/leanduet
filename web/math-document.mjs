@@ -147,27 +147,38 @@ function renderFormula(parent,source,range,onSelect,display=false){
   const select=()=>onSelect?.({...range,source});host.addEventListener('click',select);host.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}});parent.append(host);
 }
 
-function renderInline(parent,text,sourceOffset,onSelect){
-  const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+function renderInline(parent,text,sourceOffset,onSelect,onFileLink){
+  const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]\n]+)\]\(([^()\s]+)\)/g;
   let cursor=0,match;
   while((match=pattern.exec(text))){if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));const raw=match[0],group=match.findIndex((x,index)=>index>0&&x!==undefined),content=match[group];
     if(group>=1&&group<=4){const before=group===4?'$':raw.slice(0,2),range={start:sourceOffset+match.index,end:sourceOffset+match.index+raw.length,contentStart:sourceOffset+match.index+before.length,contentEnd:sourceOffset+match.index+before.length+content.length,open:before,close:raw.slice(before.length+content.length)};renderFormula(parent,content,range,onSelect);}
     else if(group===5){const code=document.createElement('code');code.textContent=content;parent.append(code);}
+    else if(group===8){
+      const path=match[9];
+      if(onFileLink&&/^(?![./]*\/\/)(?!\/)(?!.*[:?])[^#]+\.(?:lean|md|markdown)(?:#L[1-9]\d*)?$/iu.test(path)){
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='mathFileLink';
+        button.textContent=content.replace(/^`+\s*|\s*`+$/g,'');
+        button.onclick=()=>onFileLink(path);
+        parent.append(button);
+      }else parent.append(document.createTextNode(raw));
+    }
     else{const strong=group===6,em=document.createElement(strong?'strong':'em');em.textContent=content;parent.append(em);}
     cursor=match.index+raw.length;
   }
   if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
 }
 
-export function renderMathDocument(target,documentModel,onSelect){
+export function renderMathDocument(target,documentModel,onSelect,onFileLink){
   const parsed=typeof documentModel==='string'?parseMathDocument(documentModel):documentModel;target.replaceChildren();
   for(const block of parsed.blocks){let element;
-    if(block.kind==='heading'){element=document.createElement('h'+block.level);renderInline(element,block.text,block.contentStart,onSelect);}
-    else if(block.kind==='paragraph'){element=document.createElement('p');renderInline(element,block.text,block.start,onSelect);}
+    if(block.kind==='heading'){element=document.createElement('h'+block.level);renderInline(element,block.text,block.contentStart,onSelect,onFileLink);}
+    else if(block.kind==='paragraph'){element=document.createElement('p');renderInline(element,block.text,block.start,onSelect,onFileLink);}
     else if(block.kind==='display-math'){element=document.createElement('div');renderFormula(element,block.text,{start:block.start,end:block.end,contentStart:block.contentStart,contentEnd:block.contentStart+block.text.length,open:block.open,close:block.close},onSelect,true);}
     else if(block.kind==='code'){element=document.createElement('pre');const code=document.createElement('code');code.textContent=block.text;element.append(code);}
     else if(block.kind==='rule')element=document.createElement('hr');
-    else{element=document.createElement(block.kind==='ordered-list'?'ol':'ul');for(const item of block.items){const li=document.createElement('li');renderInline(li,item.text,item.start,onSelect);element.append(li);}}
+    else{element=document.createElement(block.kind==='ordered-list'?'ol':'ul');for(const item of block.items){const li=document.createElement('li');renderInline(li,item.text,item.start,onSelect,onFileLink);element.append(li);}}
     if(element)target.append(element);
   }
   if(!parsed.blocks.length){const empty=document.createElement('p');empty.className='documentEmpty';empty.textContent='Your mathematical document will appear here.';target.append(empty);}

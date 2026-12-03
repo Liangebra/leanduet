@@ -144,7 +144,8 @@ source = """theorem transportBinder (A : Type) (P : A → Prop) (x y : A) :
 """
 reading = list(walk(extract(source)["tree"]))
 outer = next(n["path"] for n in reading if n.get("reference") == "And.intro")
-target_path = next(n["path"] for n in reading if n.get("reference") == "And.intro" and n["path"] != outer)
+target_path = outer + "/arg3/body/body"
+assert any(n["path"] == target_path and n.get("reference") == "And.intro" for n in reading), reading
 source_path = outer + "/arg2/body"
 proof = inspect_recursive_proof(source,source_path)
 target = inspect_ir(source,target_path)

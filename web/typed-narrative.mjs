@@ -51,7 +51,7 @@ export function narrate(root,lang='en',{collapsed=new Set(),counts=null,style='d
       const lexical=rulePhrase(lang,n.reference);
       const phrase=lexical||say('apply',n.reference||say('function'));
       const premises=argument&&!folded?children.map(c=>({
-        path:c.path??null,kind:c.kind,label:labels.get(c)||null,term:c.reference||c.term||'',type:c.type||''
+        path:c.path??null,kind:c.kind,label:labels.get(c)||null,reference:c.reference??null,term:c.reference||c.term||'',type:c.type||''
       })):[];
       const stepLabel=argument?'('+String(++serial)+')':null;
       if(stepLabel)labels.set(n,stepLabel);
