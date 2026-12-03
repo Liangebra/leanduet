@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -50,6 +51,24 @@ def read_riemann(page, project):
         expect(page.locator("#lean")).to_have_value(source)
         expect(page.locator("#lean")).to_have_attribute("readonly", "")
     print("Pinned RH proof: Chinese reading, scoped InfoTree evidence, and exact original source jump.")
+
+
+def export_riemann_readings(page):
+    page.locator("#fileWorkspace summary").click()
+    page.locator("#workspaceConnect").click()
+    page.locator("#workspaceFiles").select_option([RH_PATH, "src/Statements.lean"])
+    with page.expect_download(timeout=240_000) as exported:
+        page.locator("#workspaceExport").click()
+    with ZipFile(exported.value.path()) as archive:
+        assert set(archive.namelist()) == {
+            RH_PATH.removesuffix(".lean") + ".md", "src/Statements.md", "Conversion report.md",
+        }
+        proof = archive.read(RH_PATH.removesuffix(".lean") + ".md").decode()
+        statements = archive.read("src/Statements.md").decode()
+        report = archive.read("Conversion report.md").decode()
+        assert RH_DECL in proof and "Classical.choice" in proof and "1/1 extracted" in report, report
+        assert "No supported public theorems or lemmas" in statements and "0/0 extracted" in report
+    print("Pinned RH workspace exported one verified proof reading and the definitions-only file status.")
 
 
 def formalize_tychonoff(page):
@@ -141,14 +160,15 @@ def check_alternatives(page):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "tychonoff", "finite-intersection", "compact-choice", "alternatives", "all"], default="all")
+    parser.add_argument("--scenario", choices=["rh", "rh-archive", "tychonoff", "finite-intersection", "compact-choice", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
         for name in ("LEANDUET_AI_URL", "LEANDUET_AI_MODEL", "LEANDUET_AI_KEY"):
             env.pop(name, None)
         server = subprocess.Popen([sys.executable, "-u", str(ROOT / "server.py"),
-                                   "--project", str(args.project.resolve()), "--port", "0"],
+                                   "--project", str(args.project.resolve()),
+                                   "--workspace", str(args.project.resolve()), "--port", "0"],
                                   cwd=ROOT, env=env, stdout=log, stderr=log)
         try:
             for _ in range(100):
@@ -167,6 +187,7 @@ def main():
                 browser = playwright.chromium.launch(executable_path=os.getenv("LEANDUET_CHROMIUM_PATH"))
                 for name, run in (
                     ("rh", lambda page: read_riemann(page, args.project)),
+                    ("rh-archive", export_riemann_readings),
                     ("tychonoff", formalize_tychonoff),
                     ("finite-intersection", check_finite_intersection),
                     ("compact-choice", check_compact_choice),

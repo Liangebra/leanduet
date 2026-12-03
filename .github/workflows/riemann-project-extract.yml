@@ -11,6 +11,8 @@ on:
       - 'tests/alexander_composition_integration.py'
       - 'tests/fixtures/alexander_composition.lean'
       - 'web/app.mjs'
+      - 'web/file-workspace.mjs'
+      - 'file_workspace.py'
       - 'web/document-compiler.mjs'
       - 'research/tychonoff/CoverContradiction.md'
       - 'research/tychonoff/FiniteIntersection.md'

@@ -44,12 +44,15 @@ function splitPremises(text){
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
 function scopedDocument(source){
- const moduleName='[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*';
- const dependency='依赖[ \\t]+('+moduleName+')[。][ \\t]*\\r?\\n';
- const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)'+
-  '(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?([A-Za-z][A-Za-z0-9_]{0,63})?[ \\t]*\\r?\\n').exec(source);
+ const qualified='[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*';
+ const dependency='依赖[ \\t]+'+qualified+'[。][ \\t]*\\r?\\n';
+ const universes='宇宙[ \\t]+([A-Za-z][A-Za-z0-9_]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_]*)*)[。][ \\t]*\\r?\\n';
+ const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)(?:'+universes+'\\s*)?'+
+  '(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?('+qualified+')?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
- const imports=[...new Set([...header[1].matchAll(new RegExp(dependency,'gu'))].map(match=>match[1]))];
+ const imports=[...new Set([...header[1].matchAll(new RegExp('依赖[ \\t]+('+qualified+')[。]','gu'))].map(match=>match[1]))];
+ const levels=header[2]?.split(/\s+/u)||[];
+ if(new Set(levels).size!==levels.length)throw Error('宇宙层级名称须互异。');
  const lines=source.slice(header[0].length).split(/\r?\n/u);
  const binding=rx('^(给定|假设|实例)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
  const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
@@ -69,7 +72,7 @@ function scopedDocument(source){
  while(lines[0]?.trim()==='')lines.shift();
  if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
  return {name:header[3],context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
-  prefix:imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'',
+  prefix:(imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'')+(levels.length?'universe '+levels.join(' ')+'\n\n':''),
   telescope:telescope.join(' ')};
 }
 export function compileMathDocument(source,choices=new Map()){
