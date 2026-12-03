@@ -1707,6 +1707,41 @@ def inspect_ir(source, path, formula="", project=None):
         raise ValueError("Unexpected semantic IR format.")
     return result
 
+def discourse_passage(source, path, steps, project=None):
+    """Validate ordered discourse with explicit preceding-proof dependencies."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 3:
+        raise ValueError("Expected one to three discourse steps.")
+    def formula(f):
+        if not isinstance(f, str) or not f.strip() or len(f) > 3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", f):
+            raise ValueError("Expected a mathematical proposition.")
+        return f
+    payload = []
+    for i, step in enumerate(steps):
+        if not isinstance(step, dict) or not isinstance(step.get("premises"), list) or not 1 <= len(step["premises"]) <= 3:
+            raise ValueError("Invalid discourse step.")
+        premises = []
+        for p in step["premises"]:
+            if not isinstance(p, dict):
+                raise ValueError("Invalid discourse premise.")
+            if p.get("kind") == "previous-conclusion" and i > 0:
+                premises.append({"kind": "previous-conclusion"})
+            elif p.get("kind") == "formula":
+                premises.append({"kind": "formula", "text": formula(p.get("text"))})
+            else:
+                raise ValueError("Unresolved discourse reference.")
+        payload.append({"premises": premises, "conclusion": formula(step.get("conclusion"))})
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, json.dumps(payload, ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_discourse_passage "+name+" "+args+"\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.discourse-passage-results":
+        raise ValueError("Unexpected discourse passage result.")
+    return result
+
+
 def discourse_applications(source, path, premises, conclusion, project=None):
     """Discover direct typed applications from explicit mathematical clauses."""
     name = _name(source)
