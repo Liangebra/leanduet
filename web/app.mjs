@@ -115,6 +115,24 @@ function renderMathFormalization(result){
   if(!(result.steps||[]).length&&screening.status==='no_candidate')steps.append(element('li','没有可加载的 Lean 证明步骤。原文保留在左侧，未解决内容见下方。','mathFormalizationWarning'));
   const unresolved=$('mathFormalizationUnresolved');unresolved.replaceChildren();
   for(const item of result.unresolved||[]){const node=sourceNodes.get(item.sourceNodeId);const row=element('div',undefined,'mathFormalizationStep mathFormalizationWarning');row.append(element('span',item.reason));if(node){const jump=element('button',`查看未解决原文：${node.text.slice(0,52)}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};row.append(jump);}unresolved.append(row);}
+  for(const row of result.alternatives||[]){
+    const item=element('li',undefined,'mathFormalizationStep');
+    item.append(element('span',`证明第 ${row.line} 行 · ${row.wording}`));
+    const links=element('div',undefined,'mathFormalizationLinks');
+    for(const alternative of row.candidates){
+      const choice=element('button',alternative.term+(alternative.type?' : '+alternative.type:''),'mathProofChoice');
+      choice.type='button';choice.disabled=!sourceCurrent;
+      choice.setAttribute('aria-pressed',String(alternative.id===row.selected));
+      choice.onclick=()=>{
+        if(result!==mathFormalizationResult||$('mathDocument').value!==mathFormalizationSourceSnapshot)return;
+        const selections=new Map([...result.choices].filter(([line])=>line<row.line));
+        selections.set(row.line,alternative.id);
+        renderMathFormalization(compileMathDocument(mathFormalizationSourceSnapshot,selections));
+      };
+      links.append(choice);
+    }
+    item.append(links);steps.append(item);
+  }
   $('applyMathFormalization').hidden=!(sourceCurrent&&result.readyToLoad&&!loaded);
 }
 function compileDocumentLocally(){

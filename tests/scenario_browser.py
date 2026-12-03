@@ -75,10 +75,33 @@ def formalize_tychonoff(page):
     print("Alexander fragment: edited Chinese + LaTeX, dependent witnesses, Lean passed, no axioms.")
 
 
+def check_alternatives(page):
+    document = "\n".join([
+        "**定理**", "给定 P：$Prop$。", "假设 h：$P∧P$。", "证明目标：$P$。",
+        "**证明**", "由 h 得到 $P$。",
+    ])
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    page.locator("#mathDocument").fill(document)
+    page.locator("#compileMathDocument").click()
+    choices = page.locator(".mathProofChoice")
+    expect(choices).to_have_count(2)
+    expect(page.locator("#applyMathFormalization")).to_be_hidden()
+    for citation in ("And.left h", "And.right h"):
+        choices.filter(has_text=citation).click()
+        page.locator("#applyMathFormalization").click()
+        assert "exact " + citation in page.locator("#lean").input_value()
+        page.locator("#check").click()
+        expect(page.locator("#verifyState")).to_have_text("Lean passed")
+        expect(page.locator("#output")).to_contain_text("Transitive axioms: none")
+    expect(page.locator("#mathDocument")).to_have_value(document)
+    print("Ambiguity: both distinct projection proofs were selected and checked in the same telescope.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "tychonoff", "both"], default="both")
+    parser.add_argument("--scenario", choices=["rh", "tychonoff", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
@@ -105,8 +128,9 @@ def main():
                 for name, run in (
                     ("rh", lambda page: read_riemann(page, args.project)),
                     ("tychonoff", formalize_tychonoff),
+                    ("alternatives", check_alternatives),
                 ):
-                    if args.scenario not in (name, "both"):
+                    if args.scenario not in (name, "all"):
                         continue
                     page = browser.new_page(viewport={"width": 1440, "height": 900})
                     errors = []

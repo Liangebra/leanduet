@@ -1,6 +1,7 @@
 import {analyzeMathDocument} from './math-discourse.mjs';
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
-import {compileNaturalDraft} from './natural-draft.mjs';
+import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
+import {candidateChoice} from './proposition-constraints.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -64,12 +65,13 @@ function scopedDocument(source){
   prefix:header[1]?'import '+header[1]+'\n\n':'',
   telescope:[...context].map(([name,type])=>'('+name+' : '+type+')').join(' ')};
 }
-export function compileMathDocument(source){
+export function compileMathDocument(source,choices=new Map()){
  const nodes=analyzeMathDocument(source).nodes.map(node=>({...node,id:'source:'+node.sourceRange.start+':'+node.sourceRange.end}));
  const base={schema:1,title:'数学语义转译',origin:'deterministic',sourceNodes:nodes,steps:[],declarations:[],
   unresolved:[],candidateSource:'',allSourceSpansAccounted:true,completeSourceCoverage:false,
   readyToLoad:false,screening:{status:'no_candidate'},verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},
   fidelityStatus:'unreviewed'};
+ let draftEvidence={};
  try{
   if(typeof source!=='string'||source.length>12000)throw Error('文档超出当前确定性语法的长度范围。');
   const scoped=scopedDocument(source);
@@ -110,10 +112,22 @@ export function compileMathDocument(source){
    }else throw Error('正文超出当前确定性语法；不跳过未识别的数学步骤。');
    telescope='('+variables.join(' ')+' : Prop) '+assumptions.map(h=>'('+h.name+' : '+h.lean+')').join(' ');
   }
-  const compiled=compileNaturalDraft(draftText,[...context.keys()],context,{goal:goal.lean});
+  const options={goal:goal.lean,choices};
+  const names=[...context.keys()];
+  const compiled=scoped
+   ?createDraftSession().evaluate(draftText,names,context,options)
+   :compileNaturalDraft(draftText,names,context,options);
+  if(scoped){
+   const alternatives=compiled.rows.filter(row=>row.candidates?.length>1||
+    (row.resolutionStatus==='needs-choice'&&row.candidates?.length)).map(row=>({
+    line:row.line,wording:row.raw,selected:choices.get(row.line),
+    candidates:row.candidates.map(candidate=>({id:candidateChoice(candidate),term:candidate.term,type:candidate.type}))
+   }));
+   draftEvidence={choices:new Map(choices),alternatives,semanticGraph:compiled.graph};
+  }
   if(!compiled.complete||!compiled.term||compiled.openBindings?.length||
     compiled.rows.some(row=>['open','open-obligation','depends-on-open'].includes(row.proofStatus))||
-    /\b(?:sorry|admit)\b/u.test(compiled.term)||compiled.term.includes('exact?'))throw Error('存在未关闭或未确定的推理义务。');
+    /\b(?:sorry|admit)\b/u.test(compiled.term)||compiled.term.includes('exact?'))throw Error(compiled.rows.find(row=>row.status==='unresolved')?.reason||'存在未关闭或未确定的推理义务。');
   const name='duet_document_theorem';
   const statement=prefix+'theorem '+name+(telescope?' '+telescope:'')+' : '+goal.lean+' := ';
   const candidate=statement+compiled.term+'\n';
@@ -132,10 +146,10 @@ export function compileMathDocument(source){
   const proofNodes=[span(boundary,source.length,'证明')];
   const linked=(id,role,group,excerpt,start)=>({id,role,sourceNodeIds:group.map(n=>n.id),leanExcerpt:excerpt,
    leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:role==='statement'?'由显式对象、假设和目标构成定理类型。':'由已有作用域证明图及其确定性渲染生成；此映射仅到证明块。'});
-  return {...base,sourceNodes:[...statementNodes,...proofNodes],candidateSource:candidate,steps:[linked('statement','statement',statementNodes,statement,0),
+  return {...base,...draftEvidence,sourceNodes:[...statementNodes,...proofNodes],candidateSource:candidate,steps:[linked('statement','statement',statementNodes,statement,0),
    linked('proof','proof',proofNodes,compiled.term,utf8(statement))],
    declarations:[{name,sourceNodeIds:[...statementNodes,...proofNodes].map(n=>n.id)}],
    semanticGraph:compiled.graph,readyToLoad:true,completeSourceCoverage:true,
    screening:{status:'not_checked',reason:'确定性语义图候选；未执行 Lean，也未声称原文与代码的数学忠实度已验证。'}};
- }catch(error){return {...base,unresolved:nodes.filter(n=>n.kind!=='heading').map(n=>({sourceNodeId:n.id,reason:error.message})),screening:{status:'no_candidate',reason:error.message}};}
+ }catch(error){return {...base,...draftEvidence,unresolved:nodes.filter(n=>n.kind!=='heading').map(n=>({sourceNodeId:n.id,reason:error.message})),screening:{status:'no_candidate',reason:error.message}};}
 }
