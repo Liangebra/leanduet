@@ -75,6 +75,26 @@ def formalize_tychonoff(page):
     print("Alexander fragment: edited Chinese + LaTeX, dependent witnesses, Lean passed, no axioms.")
 
 
+def check_finite_intersection(page):
+    document = (ROOT / "research/tychonoff/FiniteIntersection.md").read_text(encoding="utf-8")
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    editor = page.locator("#mathDocument")
+    document = document.replace("hfinite", "hfin")
+    editor.fill(document)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    generated = page.locator("#lean").input_value()
+    assert "noCover i Q hsub hfin covers" in generated, generated
+    assert "let y : (X i) := (p i)" in generated, generated
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
+    output = page.locator("#output").inner_text()
+    assert "sorryAx" not in output and "Classical.choice" in output, output
+    expect(editor).to_have_value(document)
+    print("Alexander finite intersection: edited dependent binders and checked classical proof.")
+
+
 def check_alternatives(page):
     document = "\n".join([
         "**定理**", "给定 P：$Prop$。", "假设 h：$P∧P$。", "证明目标：$P$。",
@@ -101,7 +121,7 @@ def check_alternatives(page):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "tychonoff", "alternatives", "all"], default="all")
+    parser.add_argument("--scenario", choices=["rh", "tychonoff", "finite-intersection", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
@@ -128,6 +148,7 @@ def main():
                 for name, run in (
                     ("rh", lambda page: read_riemann(page, args.project)),
                     ("tychonoff", formalize_tychonoff),
+                    ("finite-intersection", check_finite_intersection),
                     ("alternatives", check_alternatives),
                 ):
                     if args.scenario not in (name, "all"):

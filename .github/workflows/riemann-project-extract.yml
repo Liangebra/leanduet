@@ -11,6 +11,7 @@ on:
       - 'web/app.mjs'
       - 'web/document-compiler.mjs'
       - 'research/tychonoff/CoverContradiction.md'
+      - 'research/tychonoff/FiniteIntersection.md'
       - '.github/workflows/riemann-project-extract.yml'
 permissions:
   contents: read
@@ -65,7 +66,7 @@ jobs:
       - name: Restore pinned dependencies and build the original valuation proof
         working-directory: external/riemann-hypothesis
         run: |
-          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Basic
+          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Finite.Basic
           lake build +Lib.General.Algebra.ValuativeIntegrality
-      - name: Exercise both scenarios through the editor
+      - name: Exercise the scenarios through the editor
         run: python tests/scenario_browser.py external/riemann-hypothesis
