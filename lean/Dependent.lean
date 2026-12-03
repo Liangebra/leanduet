@@ -147,14 +147,26 @@ theorem liftMorphism_comp {Γ Δ Θ : Type u} {A : Family Γ}
       liftMorphism (A := A) σ (liftMorphism (A := fun δ => A (σ δ)) τ s)) =
       liftMorphism (A := A) (fun θ => σ (τ θ)) := rfl
 
-/-- Reindexing sections commutes with dependent application, as a
-    definitional equality of data-valued terms, not proof irrelevance. -/
+/-- Pull a data-valued section back along a context morphism. -/
+def pullSection {Γ Δ : Type u} {A : Family Γ}
+    (a : Section A) (σ : Δ → Γ) : Section (fun δ => A (σ δ)) :=
+  fun δ => a (σ δ)
+
+def applySection {Γ : Type u} {A : Family Γ}
+    {B : (γ : Γ) → A γ → Type u}
+    (f : (γ : Γ) → (a : A γ) → B γ a)
+    (a : Section A) : Section (fun γ => B γ (a γ)) :=
+  fun γ => f γ (a γ)
+
+/-- Reindexing commutes with dependent application on data, not merely
+    on proof-irrelevant propositions. -/
 theorem dependentApplication_comp {Γ Δ : Type u} {A : Family Γ}
     {B : (γ : Γ) → A γ → Type u}
     (f : (γ : Γ) → (a : A γ) → B γ a)
     (a : Section A) (σ : Δ → Γ) :
-    (fun δ => f (σ δ) (a (σ δ))) =
-      (fun δ => (fun x => f (σ δ) x) (a (σ δ))) := rfl
+    pullSection (applySection f a) σ =
+      applySection (B := fun δ x => B (σ δ) x)
+        (fun δ x => f (σ δ) x) (pullSection a σ) := rfl
 
 theorem compile_pull_comp {Γ Δ Θ : Type u} {P : Predicate Γ}
     (d : Narrative Γ P) (σ : Δ → Γ) (τ : Θ → Δ) :
