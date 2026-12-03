@@ -468,6 +468,31 @@ def _run_project_source(project, parent, source, marker, timeout_seconds=300, ma
         raise ValueError("Lean returned malformed project source trace data.") from exc
 
 
+def _trace_command_start(source, declaration_start):
+    """Include attached attributes and the declaration doc comment in the wrapper."""
+    masked = _mask_project_comments_and_strings(source)
+    start = declaration_start
+    while True:
+        end = start
+        while end > 0 and masked[end - 1].isspace():
+            end -= 1
+        if not end or masked[end - 1] != "]":
+            break
+        depth = 1
+        opening = end - 1
+        while opening > 0 and depth:
+            opening -= 1
+            if masked[opening] == "]":
+                depth += 1
+            elif masked[opening] == "[":
+                depth -= 1
+        if depth or not opening or masked[opening - 1] != "@":
+            break
+        start = opening - 1
+    doc_comment = _preceding_doc_comment_range(source, start)
+    return doc_comment[0] if doc_comment else start
+
+
 def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False):
     """Re-elaborate one declaration in its original file context and map InfoTree ranges.
 
@@ -483,14 +508,12 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     match = next((record for record in records if record[1] == declaration), None)
     if match is None:
         raise ValueError("The selected theorem or lemma has no traceable source command.")
-    declaration_start = len(source[:match[0]].encode("utf-8"))
     header_end_char = _project_header_end(source)
     header_end = len(source[:header_end_char].encode("utf-8"))
     adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
     adapter_block = "\nimport Lean\n" + adapter + "\n"
     wrapper = "#duet_trace "
-    doc_comment = _preceding_doc_comment_range(source, match[0])
-    wrapper_start_char = doc_comment[0] if doc_comment else match[0]
+    wrapper_start_char = _trace_command_start(source, match[0])
     wrapper_start = len(source[:wrapper_start_char].encode("utf-8"))
     adapter_bytes = len(adapter_block.encode("utf-8"))
     wrapper_bytes = len(wrapper.encode("utf-8"))
