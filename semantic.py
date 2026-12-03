@@ -1452,6 +1452,31 @@ def factor_preview(source, path, project=None):
             "proofComplementPreserved":True,"lemmaShapePreserved":True,"standaloneChecked":True,
             "note":"Both declarations compiled independently; the original proof complement and extracted call match the expected structural edit."}
 
+def declaration_signatures(names, imports=(), project=None):
+    """Inspect exact declarations in a trusted Lean environment; no proof search.
+
+    The signature is the existing checked kernel judgment for a constant with
+    rigid universe parameters. Binder roles are observations from Lean's actual
+    telescope, not guessed from names or the printed type.
+    """
+    pattern = re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*\Z")
+    if (not isinstance(names, (list, tuple)) or not 1 <= len(names) <= 16
+            or any(not isinstance(n, str) or len(n) > 200 or not pattern.fullmatch(n) for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError("Request one to sixteen distinct exact ASCII Lean declaration names.")
+    if (not isinstance(imports, (list, tuple)) or len(imports) > 16
+            or any(not isinstance(m, str) or len(m) > 200 or not pattern.fullmatch(m) for m in imports)):
+        raise ValueError("Use at most sixteen exact trusted Lean module names.")
+    header = "\n".join("import " + m for m in dict.fromkeys(("Lean", *imports)))
+    adapter = (ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8")
+    result = _run_lean(header + "\n\n" + adapter + "\n#duet_signatures " +
+                       json.dumps(",".join(names)) + "\n", project, timeout_seconds=120)
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.declaration-signatures"
+            or [entry.get("name") for entry in result.get("entries", [])] != list(names)):
+        raise ValueError("Unexpected declaration signature inventory.")
+    return result
+
+
 def inspect_ir(source, path, formula="", project=None):
     """Export a revision-local typed judgment as structural kernel syntax."""
     name = _name(source)

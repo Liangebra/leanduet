@@ -7,6 +7,7 @@ on:
       - 'lean/Extract.lean'
       - 'semantic.py'
       - 'tests/mathlib_integration.py'
+      - 'tests/declaration_signatures_integration.py'
       - 'tests/mathlib_case_operations.py'
       - 'tests/mathlib/ProofRefactorCounterexamples.lean'
       - 'tests/fixtures/mathlib-cases.json'
@@ -19,6 +20,7 @@ on:
       - 'web/math-formula.mjs'
       - 'web/natural-draft.mjs'
       - 'tests/mathlib_integration.py'
+      - 'tests/declaration_signatures_integration.py'
       - 'tests/mathlib_case_operations.py'
       - 'tests/mathlib/ProofRefactorCounterexamples.lean'
       - 'tests/fixtures/mathlib-cases.json'
@@ -32,6 +34,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -46,3 +51,4 @@ jobs:
           lake exe cache get Mathlib/Topology/Compactness/Compact.lean Mathlib/Algebra/Group/Subgroup/Basic.lean Mathlib/Algebra/Module/Submodule/Basic.lean Mathlib/Algebra/Module/LinearMap/Defs.lean Mathlib/Topology/Continuous.lean Mathlib/Analysis/Calculus/Deriv/Add.lean Mathlib/Data/Nat/Basic.lean
       - run: python tests/mathlib_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/mathlib_case_operations.py "$RUNNER_TEMP/mathlib4"
+      - run: python tests/declaration_signatures_integration.py "$RUNNER_TEMP/mathlib4"
