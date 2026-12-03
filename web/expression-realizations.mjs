@@ -9,6 +9,35 @@ const specs=[
  ['Set.preimage',"⁻¹'",2],['Set.image',"''",2],['Exists','∃',1]
 ];
 export const expressionDeclarationNames=()=>specs.map(s=>s[0]);
+const namePattern=/^[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)*$/;
+function nativeName(n){
+ if(!Array.isArray(n))throw Error('Malformed native name.');
+ if(!n.length)return '';
+ if(n.length!==3||n[1]!=='str')throw Error('Unsupported native name component.');
+ const prefix=nativeName(n[0]);
+ return prefix?prefix+'.'+n[2]:n[2];
+}
+export class MissingExpressionDeclaration extends Error{
+ constructor(name){super('Need native declaration signature: '+name);this.declaration=name;}
+}
+// Discover only declarations actually encountered in visible operands.
+// Hidden typeclass evidence is retained but not recursively turned into prose.
+export async function recoverExpressionFormulaFromEnvironment(ir,fetchSignatures,{maxDeclarations=16}={}){
+ if(!Number.isSafeInteger(maxDeclarations)||maxDeclarations<1||maxDeclarations>16)throw Error('Invalid signature budget.');
+ const entries=[];
+ for(;;){
+  try{return recoverExpressionFormula(ir,{schema:1,format:'leanduet.declaration-signatures',entries});}
+  catch(error){
+   if(!(error instanceof MissingExpressionDeclaration))throw error;
+   if(entries.length>=maxDeclarations)throw Error('Expression signature budget exhausted.');
+   const name=error.declaration,response=await fetchSignatures([name]);
+   if(response?.schema!==1||response.format!=='leanduet.declaration-signatures'||
+      !Array.isArray(response.entries)||response.entries.length!==1||response.entries[0].name!==name)
+    throw Error('Unexpected declaration inventory response.');
+   entries.push(response.entries[0]);
+  }
+ }
+}
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function exact(n,parts){
  if(!parts.length)return Array.isArray(n)&&n.length===0;
@@ -21,12 +50,14 @@ function checked(ir){
 }
 function inventoryMap(inventory){
  if(inventory?.schema!==1||inventory.format!=='leanduet.declaration-signatures'||
-   !Array.isArray(inventory.entries)||!equal(inventory.entries.map(e=>e.name),expressionDeclarationNames()))
-  throw Error('Expected the exact expression declaration inventory.');
+   !Array.isArray(inventory.entries)||inventory.entries.length>16||
+   inventory.entries.some(e=>!e||typeof e.name!=='string'||!namePattern.test(e.name))||
+   new Set(inventory.entries.map(e=>e.name)).size!==inventory.entries.length)
+  throw Error('Expected a bounded, unique expression declaration inventory.');
  return new Map(inventory.entries.map(entry=>[entry.name,entry]));
 }
 function visiblePositions(entry,head,args,arity){
- if(entry?.status!=='checked-signature')throw Error('Missing operator declaration.');
+ if(entry?.status!=='checked-signature')throw Error('Native declaration is unavailable.');
  const j=checked(entry.signature);
  if(entry.signature.path!=='signature'||j.context.length||j.term[0]!=='const'||
     !equal(j.term[1],head[1])||!equal(entry.signature.declaration,head[1])||
@@ -38,7 +69,7 @@ function visiblePositions(entry,head,args,arity){
   if(type[2]==='explicit')positions.push(i);
   type=type[4];
  }
- if(type[0]==='pi'||positions.length!==arity)throw Error('Unsupported operator telescope.');
+ if(type[0]==='pi'||(arity!==null&&positions.length!==arity))throw Error('Unsupported operator telescope.');
  return positions;
 }
 function spine(e){
@@ -48,6 +79,7 @@ function spine(e){
 }
 function textOf(node){
  if(node.kind==='local'||node.kind==='bound'||node.kind==='literal')return node.display;
+ if(node.kind==='named-application')return node.declaration+(node.operands.length?'('+node.operands.map(textOf).join(', ')+')':'');
  if(node.kind==='application')return '('+textOf(node.fn)+')('+node.operands.map(textOf).join(', ')+')';
  if(node.kind==='quantifier')return '('+node.operator+' '+node.display+' : '+textOf(node.domain)+', '+textOf(node.body)+')';
  if(node.kind!=='operation')throw Error('Unknown expression realization.');
@@ -63,13 +95,24 @@ export function recoverExpressionFormula(ir,inventory){
  // Free names are reserved globally; bound names are chosen without capture.
  // The authoritative identity of a bound occurrence is its de Bruijn index.
  const occupied=new Set(j.context.map(d=>d.display));
+ const declarationRoots=new Set();
+ // Reserve names of all constants before choosing binder spellings.
+ // This traverses native structure only; it performs no signature queries.
+ function reserve(e){
+  if(e[0]==='const'){try{declarationRoots.add(nativeName(e[1]).split('.')[0]);}catch{}return;}
+  if(e[0]==='app'){reserve(e[1]);reserve(e[2]);}
+  if(e[0]==='pi'||e[0]==='lambda'){reserve(e[3]);reserve(e[4]);}
+  if(e[0]==='let'){reserve(e[2]);reserve(e[3]);reserve(e[4]);}
+  if(e[0]==='projection')reserve(e[3]);
+ }
+ reserve(j.type);
  const identifier=/^[\p{L}][\p{L}\p{N}_']*$/u;
  const reserved=new Set(['by','fun','match','let','in','if','then','else','do','have','show','from','where','theorem','lemma','def','import','namespace','end','section','set_option','sorry','admit','sorryAx','true','false','Type','Prop','Nat','Int','True','False']);
  function chooseName(name,scope){
   const proposed=Array.isArray(name)&&name.length===3&&Array.isArray(name[0])&&name[0].length===0&&name[1]==='str'?name[2]:null;
-  if(typeof proposed==='string'&&identifier.test(proposed)&&!reserved.has(proposed)&&!occupied.has(proposed)&&!scope.some(b=>b.display===proposed))return proposed;
+  if(typeof proposed==='string'&&identifier.test(proposed)&&!reserved.has(proposed)&&!occupied.has(proposed)&&!declarationRoots.has(proposed)&&!scope.some(b=>b.display===proposed))return proposed;
   let generated;
-  do{generated='duet_x'+(++serial);}while(occupied.has(generated)||scope.some(b=>b.display===generated));
+  do{generated='duet_x'+(++serial);}while(occupied.has(generated)||declarationRoots.has(generated)||scope.some(b=>b.display===generated));
   return generated;
  }
  function binder(native,scope,operator,binding){
@@ -110,9 +153,17 @@ export function recoverExpressionFormula(ir,inventory){
   if(head[0]!=='const')throw Error('Unsupported native expression head.');
   if(!args.length&&!head[2].length&&exact(head[1],['Nat']))return {kind:'literal',display:'Nat',native:e};
   const spec=specs.find(s=>exact(head[1],s[0].split('.')));
-  if(!spec)throw Error('No reviewed notation for this exact declaration.');
-  const [declaration,operator,arity]=spec;
-  const positions=visiblePositions(entries.get(declaration),head,args,arity);
+  const declaration=nativeName(head[1]);
+  if(!namePattern.test(declaration)||declaration.length>200||reserved.has(declaration)||
+     (!spec&&occupied.has(declaration.split('.')[0])))
+   throw Error('No unambiguous printable declaration identity.');
+  if(!entries.has(declaration))throw new MissingExpressionDeclaration(declaration);
+  const positions=visiblePositions(entries.get(declaration),head,args,spec?spec[2]:null);
+  // A named application is the general fallback, not a guessed human synonym.
+  // All native arguments, even hidden ones, remain available for fidelity checks.
+  if(!spec)return {kind:'named-application',declaration,levels:head[2],arguments:args,
+   visiblePositions:positions,operands:positions.map(i=>project(args[i],scope)),native:e};
+  const operator=spec[1];
   if(declaration==='Exists'){
    const lambda=args[positions[0]];
    if(lambda[0]!=='lambda')throw Error('Existential predicate is not an explicit binder.');
@@ -122,7 +173,7 @@ export function recoverExpressionFormula(ir,inventory){
    arguments:args,visiblePositions:positions,operands:positions.map(i=>project(args[i],scope)),native:e};
  }
  const projection=project(j.type),text=textOf(projection);
- const candidate=compileFormula(text,{preimageNotation:true});
+ const candidate=compileFormula(text,{preimageNotation:true,qualifiedNames:true});
  return {text,lean:candidate.lean,scoped:candidate.scoped,projection,status:'requires-native-reelaboration'};
 }
 // Native binder names are annotations; erase only those annotations, never

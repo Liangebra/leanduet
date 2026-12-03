@@ -19,18 +19,29 @@ def node(script,payload):
     return json.loads(subprocess.run(["node","--input-type=module","-e",script],
         input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,cwd=ROOT).stdout)
 
-def check(source,expected_ops,wrong,expected_status="exact-structure"):
+def check(source,expected_ops,wrong,expected_status="exact-structure",extra_names=()):
     path=next(n["path"] for n in walk(extract(source,project)["tree"]) if n.get("term")=="h" and n["kind"]=="hypothesis")
     ir=inspect_ir(source,path,project=project)
-    inventory=declaration_signatures(names,project=project,source=source)
+    inventory=declaration_signatures([*names,*extra_names],project=project,source=source)
     recovered=node("""
 import fs from 'node:fs';
-import {recoverExpressionFormula} from './web/expression-realizations.mjs';
+import assert from 'node:assert/strict';
+import {recoverExpressionFormula,recoverExpressionFormulaFromEnvironment} from './web/expression-realizations.mjs';
 const {ir,inventory}=JSON.parse(fs.readFileSync(0,'utf8'));
-console.log(JSON.stringify(recoverExpressionFormula(ir,inventory)));
+const queries=[];
+const lazy=await recoverExpressionFormulaFromEnvironment(ir,async names=>{
+  assert.equal(names.length,1);
+  assert.ok(!queries.includes(names[0]));
+  queries.push(names[0]);
+  return {...inventory,entries:names.map(name=>inventory.entries.find(e=>e.name===name))};
+});
+assert.deepEqual(lazy,recoverExpressionFormula(ir,inventory));
+if(queries.length>1)await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>({...inventory,
+  entries:names.map(name=>inventory.entries.find(e=>e.name===name))}),{maxDeclarations:1}),/budget exhausted/);
+console.log(JSON.stringify(lazy));
 """,dict(ir=ir,inventory=inventory))
     def operations(p):
-        if p["kind"]=="operation":
+        if p["kind"] in ("operation","named-application"):
             yield p["declaration"]
             for child in p["operands"]:
                 yield from operations(child)
@@ -97,4 +108,19 @@ else:
     ∀ x : X, P (f x) := h
 """
     check(source,[],"∀ x : X, P x")
-print("Compositional notation and scoped dependent expressions recovered and re-elaborated in the original native context.")
+    # Arbitrary source-local declarations must work without a per-rule entry.
+    source="""def duetPred {A : Type} (f : A → A) (x : A) : Prop := f x = x
+theorem formula_demo (X : Type) (f : X → X) (x : X) (h : duetPred f x) :
+    duetPred f x := h
+"""
+    check(source,["duetPred"],"f x = x","exact-structure",["duetPred"])
+    source="""theorem formula_demo (x : Nat) (h : Nat.succ x = x) : Nat.succ x = x := h
+"""
+    check(source,["Eq","Nat.succ"],"x = x","exact-structure",["Nat.succ"])
+if project:
+    source="""import Mathlib.Topology.Compactness.Compact
+theorem formula_demo (X : Type) [TopologicalSpace X] (s : Set X)
+    (h : IsCompact s) : IsCompact s := h
+"""
+    check(source,["IsCompact"],"True","exact-structure",["IsCompact"])
+print("Compositional notation, scoped expressions and unregistered declarations recovered and re-elaborated.")
