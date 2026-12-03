@@ -273,9 +273,10 @@ function clauseCandidate(formula,tail,language){
  * extra conclusions and unmatched delimiters are rejected, not dropped.
  * Native Lean resolves referents by proposition type in the live scope.
  */
-export function parseDiscourseInference(source){
+export function parseDiscourseInference(source,{previous=null}={}){
  if(typeof source!=='string'||source.length>3000)throw Error('Expected a bounded mathematical inference.');
- const matches=[...source.matchAll(formulaPattern)];
+ const tokens=new RegExp(formulaPattern.source+'|(上述结论|前一结论|the preceding conclusion)','giu');
+ const matches=[...source.matchAll(tokens)];
  if(matches.length<2||matches.length>4)throw Error('Use one to three premises and one conclusion, with explicit mathematical formulas.');
  const prefix=source.slice(0,matches[0].index).trim();
  const language=/^(由|由于|因为)$/u.test(prefix)?'zh':/^since$/iu.test(prefix)?'en':null;
@@ -296,10 +297,32 @@ export function parseDiscourseInference(source){
     tail=c[1];
    }
   }else tail=tail.trimEnd().replace(/[。.]\s*$/u,'');
-  const clause=clauseCandidate(body,tail,language);
+  let clause;
+  if(m[5]!==undefined){
+   if(!previous||i===matches.length-1||tail.trim())throw Error('Unresolved or misplaced preceding conclusion.');
+   clause={lean:previous.lean,kind:'previous-conclusion',antecedent:previous.sourceRange};
+  }else clause=clauseCandidate(body,tail,language);
   clauses.push({...clause,sourceRange:{start:m.index,end:end+tail.length},source:source.slice(m.index,end+tail.length)});
  }
  if(boundary!==matches.length-1)throw Error('Expected one explicit concluding clause.');
  return {schema:1,format:'leanduet.discourse-inference',source,language,
   premises:clauses.slice(0,boundary),conclusion:clauses[boundary],status:'requires-native-check'};
+}
+
+
+/** Ordered straight-line discourse. A reference is a dependency on an earlier
+ * conclusion, not permission to introduce a fresh local assumption.
+ * Native checking must establish that earlier conclusion before reuse. */
+export function parseDiscoursePassage(source){
+ if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded mathematical passage.');
+ const ranges=sentenceRanges(source,0,source.length);
+ if(!ranges.length||ranges.length>3)throw Error('Use one to three consecutive inference sentences.');
+ const steps=[];
+ for(const range of ranges){
+  const previous=steps.at(-1)?.conclusion??null;
+  const frame=parseDiscourseInference(source.slice(range.start,range.end),{previous});
+  const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start,end:c.sourceRange.end+range.start}});
+  steps.push({...frame,premises:frame.premises.map(global),conclusion:global(frame.conclusion),sourceRange:range});
+ }
+ return {schema:1,format:'leanduet.discourse-passage',source,steps,status:'requires-native-check'};
 }
