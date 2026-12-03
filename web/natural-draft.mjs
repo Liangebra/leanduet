@@ -35,7 +35,7 @@ function parseLine(raw){
  if(obtain){
   const [,cn,en,name,annotation,evidenceName]=obtain;
   for(const n of [name,evidenceName])if(compileFormula(n).ast.kind!=='id')throw Error('Invalid witness or evidence name.');
-  return {raw,kind:'obtain',source:cn||en,name,type:annotation?compileFormula(annotation).lean:null,evidenceName,modifiers};
+  return {raw,kind:'obtain',source:cn||en,name,type:annotation?compileFormula(annotation,{qualifiedNames:true}).lean:null,evidenceName,modifiers};
  }
  const implicit=/^(任取|取任意|假设|设|take\s+|assume\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[。.]?$/iu.exec(body);
  if(implicit){
@@ -49,7 +49,7 @@ function parseLine(raw){
  if(intro){
   const [,word,name,type]=intro;
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');
-  return {raw,kind:/^(?:假设|设|assume)/iu.test(word)?'assume':'introduce',name,type:compileFormula(type).lean,modifiers};
+  return {raw,kind:/^(?:假设|设|assume)/iu.test(word)?'assume':'introduce',name,type:compileFormula(type,{qualifiedNames:true}).lean,modifiers};
  }
  // A definition introduces a value, not a proof of an equality.
  const definition=/^(?:令|定义|记|let\s+|define\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[:：]\s*(\$[^$\n]+\$|\\\([^]*?\\\))\s*(?::=|＝|=)\s*(\$[^$\n]+\$|\\\([^]*?\\\))\s*[。.]?$/iu.exec(body);
@@ -57,10 +57,10 @@ function parseLine(raw){
   const [,name,domain,value]=definition;
   // Validate the name with the same restricted identifier grammar.
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid definition name.');
-  return {raw,kind:'define',name,type:compileFormula(domain).lean,value:compileFormula(value).lean,modifiers};
+  return {raw,kind:'define',name,type:compileFormula(domain,{qualifiedNames:true}).lean,value:compileFormula(value,{qualifiedNames:true}).lean,modifiers};
  }
  const citation=formulaPremiseSentence(body);
- if(citation)return {raw,formula:citation.goal,type:compileFormula(citation.goal).lean,name:null,ruleText:'',conclusion:false,modifiers,citation};
+ if(citation)return {raw,formula:citation.goal,type:compileFormula(citation.goal,{qualifiedNames:true}).lean,name:null,ruleText:'',conclusion:false,modifiers,citation};
  const occurrences=[...body.matchAll(formulaPattern)];
  if(occurrences.length!==1)throw Error('Write one delimited proposition in each inference.');
  const f=occurrences[0],formula=f[0],before=body.slice(0,f.index).trim(),after=body.slice(f.index+formula.length).trim().replace(/[。.]$/,'').trim();
@@ -77,7 +77,7 @@ function parseLine(raw){
   // Defer this decision until the current context is available.
   forwardText='from '+ruleText;
  }
- return {raw,formula,type:compileFormula(formula).lean,name,ruleText,conclusion,modifiers,forwardText};
+ return {raw,formula,type:compileFormula(formula,{qualifiedNames:true}).lean,name,ruleText,conclusion,modifiers,forwardText};
 }
 export function draftProof(input,scope=[],context=new Map(),{choices=new Map(),cache=null,goal=null,lineOffset=0,closedNames=[],openBindings=[],incompleteContext=false,continuation=false,scopeIds=[],scopePrefix='root'}={}){
  const facts=new Map(context);

@@ -1066,12 +1066,13 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
   let sourceTerm ← jsonField source "term"
   let sourceType ← jsonField source "type"
   -- Establish that the source really is a well-typed open proof.
-  withLCtx {} #[] do
+  let (originalTerm, originalType, sourceSlots) ← withLCtx {} #[] do
     withDecodedContext declarations.toList #[] fun slots => do
       let d ← decodeChecked slots sourceTerm
       let p ← decodeChecked slots sourceType
       unless (← isProp p) && (← isDefEq (← inferType d) p) do
         throwError "Invalid source proof judgment"
+      pure (d, p, slots)
   let mut targetSlots : Array (Nat × Expr) := #[]
   for d in (← getLCtx) do
     targetSlots := targetSlots.push (d.index, mkFVar d.fvarId)
@@ -1092,8 +1093,13 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
       unless ← isDefEq image expectedValue do
         throwError "Substitution does not preserve local definition at slot {slot}"
     images := images.push (slot, image)
-  let p ← decodeChecked images sourceTerm
-  let ty ← decodeChecked images sourceType
+  -- Reference implementation: Lean's capture-avoiding native substitution.
+  let oldVars := sourceSlots.map Prod.snd
+  let newTerms := images.map Prod.snd
+  let p := originalTerm.replaceFVars oldVars newTerms
+  let ty := originalType.replaceFVars oldVars newTerms
+  Lean.Meta.check p
+  Lean.Meta.check ty
   unless (← isProp ty) && (← isDefEq (← inferType p) ty) do
     throwError "Substituted proof has the wrong type"
   let (termIR, _) ← (checkedEncode p).run 12000
