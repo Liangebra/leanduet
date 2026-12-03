@@ -1290,7 +1290,7 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
 /-- Resolve a stated proposition to existing proof occurrences, not to an
     automatically invented proof. Equal-typed local slots stay distinct. -/
 def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
-  let mut matches := #[]
+  let mut choices := #[]
   for d in (← getLCtx) do
     if !d.isImplementationDetail && d.value?.isNone then
       let saved ← Meta.saveState
@@ -1298,10 +1298,10 @@ def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
       saved.restore
       if equal == some true then
         let (ty, _) ← (checkedEncode d.type).run 12000
-        matches := matches.push (Json.mkObj [
+        choices := choices.push (Json.mkObj [
           ("kind", toJson "local"), ("slot", toJson d.index),
           ("name", encodeName d.userName), ("type", ty)])
-  return matches
+  return choices
 
 /-- Only bounded permutations of the explicitly supplied premise occurrences.
     The index list records which source clause feeds each proof binder. -/
@@ -1321,10 +1321,10 @@ def discoverDiscourseApplications (goal : Expr) (forbidden : Name)
   let mut truncated := false
   for domain in domains do
     let mut next := #[]
-    for prefix in combinations do
+    for partialRows in combinations do
       for choice in domain do
         if next.size < 16 then
-          next := next.push (prefix.push choice)
+          next := next.push (partialRows.push choice)
         else
           truncated := true
     combinations := next
