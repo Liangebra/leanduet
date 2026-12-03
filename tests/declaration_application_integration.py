@@ -125,3 +125,28 @@ console.log(JSON.stringify(results?resolveCheckedConcept(plan,inventory,results)
     assert [c["rule"] for c in checked["candidates"]]==["And.right","And.left"],checked
     assert checked["candidates"][0]["route"]["originalTerm"]!=checked["candidates"][1]["route"]["originalTerm"]
     print("Lexical ambiguity resolved by native types when possible; distinct valid routes retained.")
+
+
+# A core declaration absent from the fixed inference table must round-trip.
+if not project:
+    from semantic import apply_declaration_plans
+    source = "theorem unfamiliar_use (P Q : Prop) (hp : P) (hq : Q) : P ∨ Q := Or.inl hp\n"
+    path = next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference")=="Or.inl")
+    ir = inspect_ir(source,path)
+    inventory = declaration_signatures(["Or.inl"],source=source)
+    script = """
+import fs from 'node:fs';
+import {proofDeclarationName,recoverProofCitation,checkProofCitation} from './web/proof-route-realizations.mjs';
+const {ir,inventory,results}=JSON.parse(fs.readFileSync(0,'utf8'));
+if(proofDeclarationName(ir)!=='Or.inl')throw Error('Wrong native head');
+const citation=recoverProofCitation(ir,inventory,'en');
+console.log(JSON.stringify(results?checkProofCitation(ir,inventory,citation,results):citation));
+"""
+    def run_route(results=None):
+        return json.loads(subprocess.run(["node","--input-type=module","-e",script],
+            input=json.dumps(dict(ir=ir,inventory=inventory,results=results)),
+            text=True,encoding="utf-8",cwd=ROOT,capture_output=True,check=True).stdout)
+    citation=run_route()
+    results=apply_declaration_plans(source,path,citation["plan"]["plans"])
+    assert run_route(results)["status"]=="exact-proof-route",results
+    print("Declaration outside fixed inference table recovered and replayed.")

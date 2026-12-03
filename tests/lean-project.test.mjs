@@ -60,3 +60,18 @@ test('project scanner and index enforce file-size limits without reading truncat
  assert.deepEqual(result.declarations,[]);
  assert.match(result.fileSummaries[0].skipped,/8 MiB/);
 });
+
+test('scanning modern module imports and inline attributes preserves source coordinates',()=>{
+ const source=[
+  'module','public import Work.Shared','namespace Outer','section Local',
+  '@[simp] @[deprecated other (since := "a ] in the string")] theorem inner : True := trivial',
+  'end Local','theorem _root_.elsewhere : True := trivial','end',
+  'public theorem noNamespace : True := trivial',
+ ].join('\n');
+ const result=scanLeanFile(source,'Work.lean');
+ assert.deepEqual(result.imports,[{module:'Work.Shared',line:2}]);
+ assert.deepEqual(result.declarations.map(row=>[row.qualifiedName,row.line]),[
+  ['Outer.inner',5],['elsewhere',7],['noNamespace',9]
+ ]);
+ assert.match(source.slice(result.declarations[0].start),/^@\[simp\]/);
+});

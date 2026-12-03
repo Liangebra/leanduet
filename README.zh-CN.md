@@ -68,3 +68,10 @@ Lean 验证的是证明项，而非数学叙述。LeanDuet 尝试把数学叙述
 [贡献指南](CONTRIBUTING.md) · [新手任务](https://github.com/Liangebra/leanduet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [路线图](docs/ROADMAP.md)
 
 MIT · 独立项目，非 Lean 或 Mathlib 官方产品。
+
+### 本地 Lean 与 Markdown 文件
+
+用 `python server.py --workspace /path/to/proofs` 启动，在左侧**本地文件**中连接目录。
+可以按相对路径打开、新建和保存两种文件。同名对应文件可并排查看和切换编辑，批量转换
+会导出保留目录结构的 ZIP 和转换报告。在 Codex Cloud 中，挂载路径指向云工作区。
+详见[文件工作区说明](docs/FILE_WORKSPACE.md)。

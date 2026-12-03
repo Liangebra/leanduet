@@ -98,3 +98,50 @@ statement/proof-block granularity only. Lean checking is separate. The AI
 assistance action remains explicitly optional; it is not used as a silent
 fallback. General mathematical prose, dependent binders, Mathlib statement
 elaboration and proof-route translation remain research tasks.
+
+### Explicit dependent context
+
+The document compiler also accepts one declaration per line under a standalone
+`**定理**` heading. Use `给定 name：\(type\)。` for typed objects and
+`假设 name：\(type\)。` for named premises. Earlier names are in scope in
+later types. The formula grammar accepts Lean-style function application and
+LaTeX logical operators in these declarations. Follow them with
+`证明目标：\(goal\)。` and a standalone `**证明**` heading. The proof
+body uses the existing scoped proof-draft syntax. An optional `依赖 Module.Name。`
+line names the Lean module to import. Run the editor against the corresponding
+Lake project to check the generated code.
+
+[The Alexander-route cover contradiction](../research/tychonoff/CoverContradiction.md)
+is independently written Chinese with explicit witnesses and proof citations.
+Its second existential witness is a set whose type depends on the first
+witness, a coordinate index. The document editor retains distinct scoped
+proof candidates for supported ambiguous citations. Select one, load the
+generated source, and run **Check in Lean** to verify that candidate in the
+original telescope.
+
+A scoped theorem heading may supply a declaration name, for example
+`**定理** alexander_finite_intersection`. This name is used in the Lean
+candidate and its axiom audit. The
+[finite-intersection document](../research/tychonoff/FiniteIntersection.md)
+and the cover contradiction use distinct names so the Mathlib integration
+test can compose their generated proofs.
+
+A scoped document may list multiple `依赖 Module.Name。` lines. A
+`宇宙 u v。` line declares universe levels and a header such as
+`**定理** Notebook.result` supplies a qualified theorem name. A binder
+introduced by `实例 inst：\(type\)。` becomes a Lean instance parameter.
+Exact declaration citations with ordered local arguments, such as
+`CompactSpace.nonempty_sInter using closedHere, finiteHere`, use the same
+scoped proof graph. Lean resolves the declaration, its implicit arguments,
+and its typeclass instances when the candidate is checked.
+
+See [the local file workspace](FILE_WORKSPACE.md) for mounted documents,
+side-by-side counterparts, and directory-preserving export.
+
+One Markdown file may contain several named scoped theorem sections. Put
+shared dependency and universe declarations above the first heading. Start
+each section with its own named theorem heading and telescope. The generated
+Lean declarations appear in document order, so a later proof can cite an
+earlier theorem by its exact name. The combined candidate is available when
+every section is complete and theorem names are distinct. Candidate choices
+point to document line numbers, and the Lean check audits every theorem.
