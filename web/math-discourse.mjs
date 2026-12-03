@@ -321,6 +321,8 @@ export function parseDiscoursePassage(source){
  for(const range of ranges){
   const previous=steps.at(-1)?.conclusion??null;
   const frame=parseDiscourseInference(source.slice(range.start,range.end),{previous});
+  if(steps.length&&frame.premises.filter(p=>p.kind==='previous-conclusion').length!==1)
+   throw Error('Each subsequent step must explicitly reference the preceding conclusion exactly once.');
   const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start,end:c.sourceRange.end+range.start}});
   steps.push({...frame,premises:frame.premises.map(global),conclusion:global(frame.conclusion),sourceRange:range});
  }
