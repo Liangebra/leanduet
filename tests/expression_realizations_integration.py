@@ -19,7 +19,7 @@ def node(script,payload):
     return json.loads(subprocess.run(["node","--input-type=module","-e",script],
         input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,cwd=ROOT).stdout)
 
-def check(source,expected_ops,wrong,expected_status="exact-structure",extra_names=()):
+def check(source,expected_ops,wrong,expected_status="exact-structure",extra_names=(), expected_batches=None):
     path=next(n["path"] for n in walk(extract(source,project)["tree"]) if n.get("term")=="h" and n["kind"]=="hypothesis")
     ir=inspect_ir(source,path,project=project)
     inventory=declaration_signatures([*names,*extra_names],project=project,source=source)
@@ -27,19 +27,33 @@ def check(source,expected_ops,wrong,expected_status="exact-structure",extra_name
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {recoverExpressionFormula,recoverExpressionFormulaFromEnvironment} from './web/expression-realizations.mjs';
-const {ir,inventory}=JSON.parse(fs.readFileSync(0,'utf8'));
+const {ir,inventory,expected_batches}=JSON.parse(fs.readFileSync(0,'utf8'));
 const queries=[];
+const response=names=>({...inventory,entries:names.map(name=>inventory.entries.find(e=>e.name===name))});
 const lazy=await recoverExpressionFormulaFromEnvironment(ir,async names=>{
-  assert.equal(names.length,1);
-  assert.ok(!queries.includes(names[0]));
-  queries.push(names[0]);
-  return {...inventory,entries:names.map(name=>inventory.entries.find(e=>e.name===name))};
+  assert.ok(names.length);
+  assert.ok(names.every(name=>!queries.flat().includes(name)));
+  queries.push(names);
+  return response(names);
 });
 assert.deepEqual(lazy,recoverExpressionFormula(ir,inventory));
-if(queries.length>1)await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>({...inventory,
-  entries:names.map(name=>inventory.entries.find(e=>e.name===name))}),{maxDeclarations:1}),/budget exhausted/);
+if(expected_batches){
+  assert.deepEqual(queries,expected_batches);
+  const limited=[];
+  await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>{
+    limited.push(names);
+    return response(names);
+  },{maxDeclarations:2}),/budget exhausted/);
+  assert.deepEqual(limited,[expected_batches[0]],'an over-budget batch must not be sent');
+  await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>{
+    const batch=response(names);
+    return {...batch,entries:[...batch.entries].reverse()};
+  }),/Unexpected declaration inventory response/);
+}
+if(queries.flat().length>1)await assert.rejects(recoverExpressionFormulaFromEnvironment(ir,async names=>response(names),
+  {maxDeclarations:1}),/budget exhausted/);
 console.log(JSON.stringify(lazy));
-""",dict(ir=ir,inventory=inventory))
+""",dict(ir=ir,inventory=inventory,expected_batches=expected_batches))
     def operations(p):
         if p["kind"] in ("operation","named-application"):
             yield p["declaration"]
@@ -88,6 +102,12 @@ theorem preimage_inter_demo (X Y : Type) (f : X → Y) (A B : Set Y) :
 else:
     source="theorem formula_demo (P Q R : Prop) (h : (P ∧ Q) ∨ R) : (P ∧ Q) ∨ R := h\n"
     check(source,["And","Or"],"(Q ∧ P) ∨ R")
+    source="""theorem formula_demo (P Q : Prop) (x : Nat)
+    (h : (Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x)) :
+    (Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x) := h
+"""
+    check(source,["And","Eq","Or","Nat.succ"],"x = x",extra_names=["Nat.succ"],
+          expected_batches=[["And"],["Eq","Or"],["Nat.succ"]])
     # A genuine dependent proposition: the inner domain depends on the outer
     # variable. The family and relation are local functions, not named macros.
     source="""theorem formula_demo (X : Type) (Y : X → Type)
