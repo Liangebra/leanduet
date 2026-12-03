@@ -24,7 +24,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
-import {analyzeMathDocument,parseDiscourseInference} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage} from './math-discourse.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
@@ -1090,14 +1090,17 @@ $('discoverDiscourse').onclick=async()=>{
   const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('discourseInference').value===input;
   const target=$('ruleResults');target.replaceChildren();$('discoverDiscourse').disabled=true;
   try{
-    const frame=parseDiscourseInference(input);
+    const passage=parseDiscoursePassage(input);
     $('ruleStatus').textContent='Resolving proposition references and retrieving direct native declarations…';
-    const output=await api('discourse-applications',{source,path:node.path,premises:frame.premises.map(p=>p.lean),conclusion:frame.conclusion.lean});
+    const checked=await api('discourse-passage',{source,path:node.path,steps:passage.steps.map(frame=>({premises:frame.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean}),conclusion:frame.conclusion.lean}))});
     if(!current())return;
-    if(output?.schema!==1||output.format!=='leanduet.discourse-applications')throw Error('Invalid discourse result.');
+    if(checked?.schema!==1||checked.format!=='leanduet.discourse-passage-results'||!checked.steps.length)throw Error('Invalid discourse result.');
+    const output=checked.steps.at(-1),frame=passage.steps[checked.steps.length-1];
+    for(let i=0;i<checked.steps.length;i++)target.append(element('small','Step '+(i+1)+': '+checked.steps[i].candidates.length+' checked candidate(s)'));
+    if(!checked.complete){$('ruleStatus').textContent='Passage unresolved at step '+checked.steps.length+'; no final proof exported.';return;}
     $('ruleStatus').textContent=output.candidates.length+' checked direct applications; '+output.attempts+' attempts'+(output.truncated?' (bounded search incomplete)':'')+'. No automatic selection.';
     for(const [i,domain] of output.premiseDomains.entries()){
-      target.append(element('small',frame.premises[i].source+' → '+(domain.length?domain.map(d=>'slot '+d.slot).join(', '):'unresolved: no matching local fact')));
+      target.append(element('small',frame.premises[i].source+' → '+(domain.length?domain.map(d=>d.kind==='proof'?'preceding proof '+(d.discourseStep+1):'slot '+d.slot).join(', '):'unresolved: no matching local fact')));
     }
     for(const c of output.candidates){
       const row=element('div',undefined,'ruleResult');
