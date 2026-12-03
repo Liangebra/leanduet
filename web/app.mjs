@@ -8,6 +8,7 @@ import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
 import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
 import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
+import {proofDeclarationName,recoverProofCitation,checkProofCitation} from './proof-route-realizations.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
 import {createDraftSession} from './natural-draft.mjs';
@@ -875,6 +876,21 @@ $('inspectIR').onclick=async()=>{
     $('irOutput').textContent=JSON.stringify(ir,null,2);
     const match=ir.judgment.formula;
     $('irStatus').textContent=(ir.judgment.roundTrip?.checked?'Lean round trip checked · fresh context · ':'Scope and structure validated · ')+ir.judgment.context.length+' local declarations'+(match?(match.matchesGoal?' · formula matches goal':' · formula does not match goal'):'');
+    // Recover a proof citation through the actual declaration telescope.
+    // Keep IR inspection usable even when the proof is outside this fragment.
+    const source=lean.value;
+    const current=()=>revision===rev&&node===patchNode&&source===lean.value&&input===$('formulaGoal').value&&preimageNotation===$('setPreimageNotation').checked;
+    try{
+      const rule=proofDeclarationName(ir);
+      const inventory=await api('declaration-signatures',{source,names:[rule]});
+      if(!current())return;
+      const citation=recoverProofCitation(ir,inventory,document.documentElement.lang==='zh-CN'?'zh':'en');
+      const results=await api('declaration-applications',{source,path:node.path,plans:citation.plan.plans});
+      if(!current())return;
+      const fidelity=checkProofCitation(ir,inventory,citation,results);
+      $('irStatus').textContent+=' · '+fidelity.status;
+      $('irOutput').textContent=JSON.stringify({citation:citation.text,fidelity:fidelity.status,original:ir},null,2);
+    }catch(e){if(current())$('irStatus').textContent+=' · proof citation unavailable: '+e.message;}
   }catch(e){if(revision===rev&&node===patchNode)$('irStatus').textContent=e.message;}
   finally{$('inspectIR').disabled=false;}
 };
