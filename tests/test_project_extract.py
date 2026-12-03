@@ -233,6 +233,19 @@ end Outer
         self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
         build.assert_called_once_with(self.root, "Topology.Compact")
 
+    def test_declaration_discovery_recognizes_inline_attributes_and_scope_exits(self):
+        source = (
+            'namespace Outer\nsection Local\n'
+            '@[simp] @[deprecated foo (since := "a ] boundary")] theorem inner : True := trivial\n'
+            'end Local\n'
+            'theorem _root_.different : True := trivial\n'
+            'end\n'
+            'public theorem outside : True := trivial\n'
+        )
+        self.assertEqual(
+            semantic._project_declaration_names(source), ["Outer.inner", "different", "outside"]
+        )
+
     def test_trace_command_starts_before_attached_attributes_and_doc_comment(self):
         source = (
             'namespace Topology\n/-- Attributed declaration. -/\n'

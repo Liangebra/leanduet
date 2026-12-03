@@ -21,7 +21,7 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
     '以下按 Lean 证明项生成。公理清单来自 Lean；叙述的数学忠实度尚未审阅。':
     'Derived from Lean proof terms. Axiom lists come from Lean. The prose has not been reviewed for mathematical fidelity.',''];
   if(!names.length)lines.push(language==='zh'?'此文件没有可提取的公开定理或引理。':'No supported public theorems or lemmas were found.');
-  let covered=0;
+  const declarations=[],references=new Set();
   for(const declaration of names){
     lines.push('## '+inline(declaration),'');
     try{
@@ -33,19 +33,45 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
       const rows=narrate(result.tree,language,{style:'argument'});
       lines.push((language==='zh'?'传递公理：':'Transitive axioms: ')+inline(result.axioms.join(', ')||'[]'),'');
       for(const row of rows){
+        if(row.reference)references.add(row.reference);
+        for(const item of row.premises||[])if(item.reference)references.add(item.reference);
         const premise=row.premises?.map(item=>inline(item.label||item.term||item.type)).join(', ');
         const suffix=row.truncated||row.omittedProofArguments?(language==='zh'?'（此处展开有限）':' (bounded expansion)'):'';
         const value=row.bindingValue?' := '+inline(row.bindingValue):'';
         lines.push('  '.repeat(Math.min(row.depth,6))+'- '+row.phrase+' '+inline(row.expr)+value+(premise?' · '+premise:'')+suffix);
       }
       lines.push('');
-      covered++;
+      declarations.push(declaration);
     }catch(error){
       if(signal?.aborted)throw error;
       lines.push((language==='zh'?'此声明未能生成阅读：':'Reading unavailable for this declaration: ')+inline(error.message.replace(/\s+/g,' ').slice(0,750)),'');
     }
   }
-  return {content:lines.join('\n')+'\n',covered,total:names.length};
+  return {content:lines.join('\n')+'\n',covered:declarations.length,total:names.length,declarations,references:[...references]};
+}
+
+function relativeLink(from,to){
+  const left=from.split('/').slice(0,-1),right=to.split('/');
+  let prefix=0;
+  while(prefix<left.length&&left[prefix]===right[prefix])prefix++;
+  return '../'.repeat(left.length-prefix)+right.slice(prefix).map(encodeURIComponent).join('/');
+}
+
+function linkReadings(entries,language){
+  const locations=new Map();
+  for(const entry of entries){
+    for(const name of entry.reading?.declarations||[]){
+      locations.set(name,locations.has(name)?null:entry.path);
+    }
+  }
+  return entries.map(({path,content,reading})=>{
+    const links=(reading?.references||[]).flatMap(name=>{
+      const target=locations.get(name);
+      return target&&target!==path?['- ['+inline(name)+']('+relativeLink(path,target)+')']:[];
+    });
+    return {path,content:content+(links.length?
+      '\n## '+(language==='zh'?'同批导出的引用':'References in this export')+'\n\n'+links.join('\n')+'\n':'')};
+  });
 }
 
 export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,download,language}){
@@ -67,11 +93,17 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     byId('workspaceSave').disabled=busy||!active||active.content===active.saved;
     byId('workspacePair').disabled=busy||!active||
       !existingPair(active.path,paths);
-    byId('workspaceConvert').disabled=busy||!active||(isLean(active.path)&&active.content!==active.saved);
+    const convertible=active&&(!isLean(active.path)||active.content===active.saved);
+    byId('workspaceRead').disabled=busy||!convertible||!isLean(active.path);
+    byId('workspaceConvert').disabled=busy||!convertible;
+    byId('workspaceCreatePair').disabled=busy||!convertible||!!existingPair(active.path,paths);
     byId('workspaceExport').disabled=busy||!selection.length;
     byId('workspaceCancel').hidden=!job;
     byId('workspaceActive').textContent=active?active.path+(active.content!==active.saved?' *':''):'';
     byId('workspaceActive').title=active?.path||'';
+    const pair=active&&existingPair(active.path,paths);
+    byId('workspacePairPath').textContent=pair?'Counterpart · '+pair:'';
+    byId('workspacePairPath').title=pair||'';
   }
   function render(){
     const previous=new Set(selected());
@@ -100,20 +132,31 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     catch(error){status.textContent=error.message;}
     finally{pending=false;controls();}
   }
+  async function load(path){
+    const result=await api('files/read',{path});
+    const content=editableText(result.content);
+    const record={...result,saved:content,content};
+    drafts.set(path,record);
+    return record;
+  }
   async function open(path,{reload=false}={}){
     capture();
     let record=drafts.get(path);
     if(reload&&record&&record.content!==record.saved&&
        !confirm('Discard the unsaved edits to this file and reload the disk version?'))return;
-    if(reload||!record){
-      const result=await api('files/read',{path});
-      const content=editableText(result.content);
-      record={...result,saved:content,content};
-      drafts.set(path,record);
+    if(reload||!record)record=await load(path);
+    const other=existingPair(path,paths);
+    let pair=other?drafts.get(other):null,warning='';
+    if(other&&!pair){
+      try{pair=await load(other);}
+      catch(error){warning=' · Counterpart unavailable: '+error.message;}
     }
-    if(!activate(record.path,record.content))return;
+    if(!activate(record.path,record.content,pair))return;
     active=record;
-    status.textContent='Opened '+path;
+    if(!pair&&record.reading?.revision===record.revision&&record.reading.language===language()&&record.content===record.saved){
+      showReading(record.reading.content);
+    }
+    status.textContent='Opened '+path+warning;
   }
   byId('workspaceConnect').onclick=()=>perform(async()=>{
     await refresh();status.textContent=paths.length+' Lean and Markdown files';
@@ -139,23 +182,46 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     status.textContent='Saved '+record.path;
   }
   byId('workspaceSave').onclick=()=>perform(save);
-  byId('workspaceConvert').onclick=()=>perform(async()=>{
+  async function readingFor(record,requestedLanguage,{signal}={}){
+    if(record.reading?.revision===record.revision&&record.reading.language===requestedLanguage)return record.reading;
+    const revision=record.revision;
+    const reading=await readLeanMarkdown(record.path,revision,api,requestedLanguage,{signal});
+    if(record.revision===revision)record.reading={...reading,revision,language:requestedLanguage};
+    return reading;
+  }
+  async function derive(){
     capture();
-    const {path,content,revision}=active;
-    if(isLean(path)){
-      if(content!==active.saved)throw Error('Save the Lean file before extracting its proof.');
-      if(!confirm('Run Lean on this trusted file to generate its Markdown reading?'))return;
-      const reading=await readLeanMarkdown(path,revision,api,language());
-      if(active?.path!==path||field(active).value!==content)return;
+    const record=active,content=record.content;
+    if(isLean(record.path)){
+      if(content!==record.saved)throw Error('Save the Lean file before extracting its proof.');
+      if(!(record.reading?.revision===record.revision&&record.reading.language===language())&&
+         !confirm('Run Lean on this trusted file to generate its Markdown reading?'))return null;
+      const reading=await readingFor(record,language());
+      if(active!==record||field(record).value!==content)return null;
       showReading(reading.content);
-      download(reading.content,counterpart(path).split('/').at(-1),'text/markdown;charset=utf-8');
-      status.textContent='Exported reading · '+reading.covered+'/'+reading.total+' declarations';
-    }else{
-      const candidate=markdownCandidate(content);
-      if(!candidate)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
-      download(candidate,counterpart(path).split('/').at(-1),'text/plain;charset=utf-8');
-      status.textContent='Exported Lean candidate · check in Lean before relying on it.';
+      status.textContent='Reading · '+reading.covered+'/'+reading.total+' declarations';
+      return reading.content;
     }
+    const candidate=markdownCandidate(content);
+    if(!candidate)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
+    return candidate;
+  }
+  byId('workspaceRead').onclick=()=>perform(derive);
+  byId('workspaceConvert').onclick=()=>perform(async()=>{
+    const record=active,content=await derive();
+    if(content===null)return;
+    const path=counterpart(record.path);
+    download(content,path.split('/').at(-1),isLean(path)?'text/plain;charset=utf-8':'text/markdown;charset=utf-8');
+    status.textContent=isLean(path)?'Exported Lean candidate · check in Lean before relying on it.':'Exported '+path;
+  });
+  byId('workspaceCreatePair').onclick=()=>perform(async()=>{
+    const record=active,content=await derive();
+    if(content===null)return;
+    const path=counterpart(record.path);
+    await api('files/save',{path,content,revision:null});
+    await refresh();
+    await open(path);
+    status.textContent='Created '+path;
   });
   byId('workspaceExport').onclick=async()=>{
     const selection=selected();
@@ -179,8 +245,9 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
           if(outputs.has(key))throw Error('Another selected file already produces '+output);
           const record=await api('files/read',{path},{signal});
           if(isLean(path)){
-            const reading=await readLeanMarkdown(path,record.revision,api,requestedLanguage,{signal});
-            entries.push({path:output,content:reading.content});
+            const matchingDraft=drafts.get(path);
+            const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{signal});
+            entries.push({path:output,content:reading.content,reading});
             report.push('- '+inline(path)+` → ${inline(counterpart(path))} · ${reading.covered}/${reading.total} extracted`);
           }else{
             const draft=drafts.get(path),content=draft?.content??editableText(record.content);
@@ -199,7 +266,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       while(entries.some(entry=>entry.path.toLowerCase()===reportPath.toLowerCase()))reportPath='_'+reportPath;
       entries.push({path:reportPath,content:report.join('\n')+'\n'});
       const response=await fetch('/api/files/archive',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({entries}),signal});
+        body:JSON.stringify({entries:linkReadings(entries,requestedLanguage)}),signal});
       if(!response.ok)throw Error((await response.json()).error);
       download(await response.blob(),'leanduet-conversion.zip','application/zip');
       status.textContent='Exported '+(entries.length-1)+' converted files and a conversion report.';
@@ -209,6 +276,12 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   byId('workspaceCancel').onclick=()=>job?.abort();
   for(const lean of [true,false])editor(lean).addEventListener('input',()=>{
     if(active&&isLean(active.path)===lean){capture();controls();}
+  });
+  document.addEventListener('keydown',event=>{
+    if(active&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){
+      event.preventDefault();
+      if(!byId('workspaceSave').disabled)byId('workspaceSave').click();
+    }
   });
   window.addEventListener('beforeunload',event=>{
     capture();

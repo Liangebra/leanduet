@@ -1,8 +1,8 @@
 const MAX_FILES=50000,MAX_SOURCE_BYTES=128*1024*1024,MAX_FILE_BYTES=8*1024*1024,MAX_METADATA_BYTES=2*1024*1024;
 const ignoredDirectories=new Set(['.git','.lake','node_modules','build','dist']);
 const textFilePattern=/\.(?:lean|md|mdx|toml|json|ya?ml|txt)$/i;
-const declarationPattern=/^[\t ]*(?:(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*(theorem|lemma|def|abbrev|opaque|structure|inductive|class|axiom|constant)\s+([\p{L}_][\p{L}\p{N}_'.]*)/gmu;
-const scopePattern=/^[\t ]*(namespace|end)\s+([\p{L}_][\p{L}\p{N}_'.]*)[\t ]*$/gmu;
+const declarationPattern=/^[\t ]*(?:(?:public|private|protected|noncomputable|unsafe|partial|local|scoped|meta)\s+)*(theorem|lemma|def|abbrev|opaque|structure|inductive|class|axiom|constant)\s+([\p{L}_][\p{L}\p{N}_'.]*)/gmu;
+const scopePattern=/^[\t ]*(namespace|section|end)(?:[\t ]+([\p{L}_][\p{L}\p{N}_'.]*))?[\t ]*$/gmu;
 
 function maskedLean(source){
   const out=source.split('');let i=0,block=0,string=false,line=false;
@@ -20,27 +20,62 @@ function maskedLean(source){
   return out.join('');
 }
 
+function maskAttributes(masked){
+  const output=masked.split('');
+  for(const match of masked.matchAll(/^[\t ]*@\[/gmu)){
+    let start=match.index,offset=start+match[0].length;
+    while(offset<masked.length){
+      let depth=1;
+      while(offset<masked.length&&depth){
+        const char=masked[offset++];
+        if(char==='[')depth++;
+        if(char===']')depth--;
+      }
+      if(depth)break;
+      for(let at=start;at<offset;at++){
+        if(output[at]!=='\r'&&output[at]!=='\n')output[at]=' ';
+      }
+      const next=/^[\t ]*@\[/.exec(masked.slice(offset));
+      if(!next)break;
+      start=offset;
+      offset+=next[0].length;
+    }
+  }
+  return output.join('');
+}
+
 function lineStarts(source){const starts=[0];for(let i=0;i<source.length;i++)if(source[i]==='\n')starts.push(i+1);return starts;}
 function lineAt(starts,offset){let low=0,high=starts.length;while(low<high){const mid=(low+high)>>>1;if(starts[mid]<=offset)low=mid+1;else high=mid;}return low;}
 function parentDirectories(path){return path.split('/').slice(0,-1).filter(Boolean);}
 
 export function scanLeanFile(source,path){
-  const masked=maskedLean(source),starts=lineStarts(source),events=[];
+  const masked=maskAttributes(maskedLean(source)),starts=lineStarts(source),events=[];
   for(const match of masked.matchAll(scopePattern))events.push({kind:match[1],name:match[2],at:match.index});
   for(const match of masked.matchAll(declarationPattern))events.push({kind:'declaration',declarationKind:match[1],name:match[2],at:match.index,nameAt:match.index+match[0].lastIndexOf(match[2])});
   events.sort((a,b)=>a.at-b.at||a.kind.localeCompare(b.kind));
-  const imports=[...masked.matchAll(/^[\t ]*import\s+([\p{L}_][\p{L}\p{N}_'.]*)/gmu)].map(match=>({module:match[1],line:lineAt(source,match.index)}));
+  const imports=[...masked.matchAll(/^[\t ]*(?:(?:public|private|meta|all)[\t ]+)*import[\t ]+([\p{L}_][\p{L}\p{N}_'.]*)/gmu)].map(match=>({module:match[1],line:lineAt(starts,match.index)}));
   let nextDeclarationAt=source.length;for(let i=events.length-1;i>=0;i--){if(events[i].kind==='declaration'){events[i].end=nextDeclarationAt;nextDeclarationAt=events[i].at;}}
   const scopes=[],declarations=[];
   for(let i=0;i<events.length;i++){
     const event=events[i];
-    if(event.kind==='namespace'){scopes.push(event.name);continue;}
-    if(event.kind==='end'){let found=-1;for(let n=scopes.length-1;n>=0;n--)if(scopes[n]===event.name||scopes.slice(n).join('.')===event.name){found=n;break;}if(found>=0)scopes.length=found;continue;}
+    if(event.kind==='namespace'||event.kind==='section'){scopes.push(event);continue;}
+    if(event.kind==='end'){
+      if(!event.name)scopes.pop();
+      else{
+        for(let n=scopes.length-1;n>=0;n--){
+          const suffix=scopes.slice(n).filter(scope=>scope.kind==='namespace').map(scope=>scope.name).join('.');
+          if(scopes[n].name===event.name||suffix===event.name){scopes.length=n;break;}
+        }
+      }
+      continue;
+    }
     const end=event.end,body=masked.slice(event.at,end);
     const keyword=event.declarationKind;
     const role=keyword==='axiom'||keyword==='constant'?'assumption':(['theorem','lemma'].includes(keyword)?'theorem':'definition');
     const incomplete=/\b(?:sorry|admit)\b/u.test(body);
-    declarations.push({name:event.name,qualifiedName:[...scopes,event.name].join('.'),kind:keyword,role,path,
+    const namespace=scopes.filter(scope=>scope.kind==='namespace'&&scope.name).map(scope=>scope.name);
+    const qualifiedName=event.name.startsWith('_root_.')?event.name.slice(7):[...namespace,event.name].join('.');
+    declarations.push({name:event.name,qualifiedName,kind:keyword,role,path,
       line:lineAt(starts,event.at),nameOffset:event.nameAt,start:event.at,end,startLine:lineAt(starts,event.at),endLine:lineAt(starts,Math.max(event.at,end-1)),
       incomplete,sourceStatus:incomplete?'contains a visible sorry/admit token':'source only · not Lean-checked'});
   }

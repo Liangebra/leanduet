@@ -20,7 +20,7 @@ MAX_TRACE_SOURCE = 12 * 1024
 MAX_MATH_DOCUMENT_SOURCE = 32 * 1024
 MAX_MATH_DOCUMENT_NODES = 128
 
-def check_source(source, project=None, timeout_seconds=30):
+def check_source(source, project=None, timeout_seconds=30, *, working_directory=None):
     if re.search(r'\b(?:sorry|admit|sorryAx)\b', source):
         return {'status':'rejected','output':'Explicit sorry/admit/sorryAx is not allowed.'}
     command = ['lake','env','lean'] if project else ['lean']
@@ -30,7 +30,7 @@ def check_source(source, project=None, timeout_seconds=30):
         with tempfile.TemporaryDirectory(prefix='leanduet-') as folder:
             path = Path(folder)/'Proof.lean'
             path.write_text(source, encoding='utf-8')
-            result = subprocess.run(command+[str(path)],cwd=project or ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=timeout_seconds,check=False)
+            result = subprocess.run(command+[str(path)],cwd=project or working_directory or ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=timeout_seconds,check=False)
             output = result.stdout + result.stderr
             incomplete = bool(re.search(r'\bsorry\b',output,re.I))
             return {'status':'passed' if result.returncode==0 and not incomplete else 'failed','output':output[-20000:] or '(no diagnostics)'}
@@ -39,20 +39,21 @@ def check_source(source, project=None, timeout_seconds=30):
     except OSError as exc:
         return {'status':'unavailable','output':str(exc)}
 
-def check_source_with_axioms(source, names, project=None):
+def check_source_with_axioms(source, names, project=None, *, working_directory=None):
     """Compile a user-requested source check, then audit named declarations."""
     if not isinstance(names, list) or not names or len(names) > 32:
         raise ValueError('Axiom audit requires 1–32 declaration names.')
     pattern = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*\Z")
     if any(not isinstance(name, str) or not pattern.fullmatch(name) for name in names) or len(set(names)) != len(names):
         raise ValueError('Axiom audit declaration names are invalid or duplicated.')
-    compiled = check_source(source, project, timeout_seconds=90)
+    check_context = {'working_directory': working_directory} if working_directory is not None else {}
+    compiled = check_source(source, project, timeout_seconds=90, **check_context)
     if compiled['status'] != 'passed':
         return {**compiled, 'axiomsByDeclaration': {}, 'axioms': []}
     commands = '\n'.join(f'#print axioms {name}' for name in names)
     probe = source.rstrip() + '\n\n#eval IO.println "LEANDUET_FORMALIZATION_AXIOM_AUDIT"\n' + commands + '\n'
     try:
-        output = semantic._run_lean(probe, project, marker='LEANDUET_FORMALIZATION_AXIOM_AUDIT', timeout_seconds=90)
+        output = semantic._run_lean(probe, project, marker='LEANDUET_FORMALIZATION_AXIOM_AUDIT', timeout_seconds=90, **check_context)
     except (ValueError, subprocess.TimeoutExpired) as exc:
         return {'status': 'audit_failed', 'output': str(exc)[-12000:], 'axiomsByDeclaration': {}, 'axioms': []}
     reports = {}
@@ -553,11 +554,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not isinstance(declaration, str):
                 raise ValueError("Choose a theorem or lemma.")
             target = workspace.target(path)
+            result = None
             if self.project and target.is_relative_to(self.project):
-                result = semantic.extract_project_declaration(
-                    self.project, target.relative_to(self.project).as_posix(), declaration, record["revision"])
-            else:
-                result = semantic.extract_source_declaration(record["content"], declaration, self.project)
+                try:
+                    result = semantic.extract_project_declaration(
+                        self.project, target.relative_to(self.project).as_posix(), declaration, record["revision"])
+                except ValueError as error:
+                    # Documents can live alongside a Lake package without being declared modules.
+                    if not str(error).startswith("Could not import the selected project file."):
+                        raise
+            if result is None:
+                result = semantic.extract_source_declaration(
+                    record["content"], declaration, self.project, working_directory=workspace.root)
+                if workspace.read(path)["revision"] != record["revision"]:
+                    raise FileConflict("Lean source changed during extraction. Reopen it before reading.")
             return self.send_json(200, result)
         return self.send_json(404, {"error": "Unknown file operation."})
 
@@ -591,6 +601,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')
             if self.path=='/api/completion': return self.send_json(200,lean_lsp.complete(source,data.get('line'),data.get('character'),self.project))
             if self.path=='/api/check':
+                check_context = ({'working_directory': self.workspace.root}
+                                 if self.workspace and self.project is None else {})
                 audit_names=data.get('auditDeclarations')
                 if data.get('auditCurrentSource') is True:
                     if audit_names is not None:
@@ -599,8 +611,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     if not audit_names:
                         raise ValueError('No supported named public theorem or lemma was found in this Lean revision for axiom audit.')
                 if audit_names is not None:
-                    return self.send_json(200,check_source_with_axioms(source,audit_names,self.project))
-                return self.send_json(200,check_source(source,self.project))
+                    return self.send_json(200,check_source_with_axioms(source,audit_names,self.project,**check_context))
+                return self.send_json(200,check_source(source,self.project,**check_context))
             if self.path=='/api/structure': return self.send_json(200,semantic.extract(source,self.project,reading_only=data.get('profile')=='reading'))
             if self.path=='/api/trace':
                 if len(source.encode('utf-8'))>MAX_TRACE_SOURCE: raise ValueError('Trace source exceeds 12 KiB.')
