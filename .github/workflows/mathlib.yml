@@ -9,6 +9,8 @@ on:
       - 'tests/mathlib_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
+      - 'tests/expression_realizations_integration.py'
+      - 'web/expression-realizations.mjs'
       - 'tests/mathlib_case_operations.py'
       - 'tests/mathlib/ProofRefactorCounterexamples.lean'
       - 'tests/fixtures/mathlib-cases.json'
@@ -23,6 +25,8 @@ on:
       - 'tests/mathlib_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
+      - 'tests/expression_realizations_integration.py'
+      - 'web/expression-realizations.mjs'
       - 'tests/mathlib_case_operations.py'
       - 'tests/mathlib/ProofRefactorCounterexamples.lean'
       - 'tests/fixtures/mathlib-cases.json'
@@ -55,3 +59,4 @@ jobs:
       - run: python tests/mathlib_case_operations.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/declaration_signatures_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/declaration_application_integration.py "$RUNNER_TEMP/mathlib4"
+      - run: python tests/expression_realizations_integration.py "$RUNNER_TEMP/mathlib4"

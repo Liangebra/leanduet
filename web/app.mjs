@@ -6,6 +6,7 @@ import {narrate,outlinePaths} from './typed-narrative.mjs';
 import {witnessTerm} from './dependent-edit.mjs';
 import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
+import {expressionDeclarationNames,recoverExpressionFormula,checkExpressionRealization} from './expression-realizations.mjs';
 import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
 import {compileFormula} from './math-formula.mjs';
 import {compileChain,compileFormulaSequence} from './proof-chain.mjs';
@@ -801,7 +802,7 @@ function openPatch(node){
   $('abstractPanel').hidden=node.kind==='witness';$('abstractPanel').open=false;$('abstractOutput').textContent='';$('abstractStatus').textContent='';$('factorProof').disabled=true;
   $('wordingInput').value=wordingFor(typedRoot,node,wording);$('wordingStatus').textContent='Author wording, not a checked assertion.';$('patchTarget').textContent=node.path+' · '+node.type;$('patchTerm').value=node.term||'';
   $('chainEditor').hidden=node.kind==='witness';$('chainEditor').open=false;$('chainText').value='';$('draftTranslation').replaceChildren();$('chainStatus').textContent='';$('chainBindings').replaceChildren();
-  $('ruleSearch').hidden=node.kind==='witness';$('ruleResults').replaceChildren();$('ruleIntent').value='';$('formulaGoal').value='';$('formulaPreview').textContent='';$('ruleStatus').textContent='Leave blank for goal-type search. You can also specify a rule and required premises.';
+  $('formulaRecovery').textContent='';$('setPreimageNotation').checked=false;$('ruleSearch').hidden=node.kind==='witness';$('ruleResults').replaceChildren();$('ruleIntent').value='';$('formulaGoal').value='';$('formulaPreview').textContent='';$('ruleStatus').textContent='Leave blank for goal-type search. You can also specify a rule and required premises.';
   const witness=(node.children||[]).find(x=>x.kind==='witness');
   const evidence=(node.children||[]).find(x=>x.kind!=='witness');
   const paired=node.reference==='Exists.intro'&&witness&&evidence;
@@ -865,37 +866,57 @@ $('factorProof').onclick=async()=>{
 };
 $('inspectIR').onclick=async()=>{
   if(!patchNode||!clean()||!local)return;
-  const node=patchNode,revision=rev,input=$('formulaGoal').value;
+  const node=patchNode,revision=rev,input=$('formulaGoal').value,preimageNotation=$('setPreimageNotation').checked;
   $('inspectIR').disabled=true;$('irOutput').textContent='';$('irStatus').textContent='Reading structured Lean judgment…';
   try{
-    const formula=node.kind!=='witness'&&input.trim()?compileFormula(input).lean:'';
+    const formula=node.kind!=='witness'&&input.trim()?compileFormula(input,{preimageNotation}).lean:'';
     const ir=validateJudgment(await api('ir',{source:lean.value,path:node.path,formula}));
-    if(revision!==rev||node!==patchNode||input!==$('formulaGoal').value)return;
+    if(revision!==rev||node!==patchNode||input!==$('formulaGoal').value||preimageNotation!==$('setPreimageNotation').checked)return;
     $('irOutput').textContent=JSON.stringify(ir,null,2);
     const match=ir.judgment.formula;
     $('irStatus').textContent=(ir.judgment.roundTrip?.checked?'Lean round trip checked · fresh context · ':'Scope and structure validated · ')+ir.judgment.context.length+' local declarations'+(match?(match.matchesGoal?' · formula matches goal':' · formula does not match goal'):'');
   }catch(e){if(revision===rev&&node===patchNode)$('irStatus').textContent=e.message;}
   finally{$('inspectIR').disabled=false;}
 };
+$('recoverFormula').onclick=async()=>{
+  if(!patchNode||!clean()||!local||patchNode.kind==='witness')return;
+  const node=patchNode,revision=rev,source=lean.value;
+  const current=()=>revision===rev&&node===patchNode&&lean.value===source;
+  $('recoverFormula').disabled=true;$('formulaRecovery').textContent='Recovering notation from exact Lean declarations…';
+  try{
+    const ir=await api('ir',{source,path:node.path});
+    if(!current())return;
+    const inventory=await api('declaration-signatures',{source,names:expressionDeclarationNames()});
+    if(!current())return;
+    const result=recoverExpressionFormula(ir,inventory);
+    const checked=await api('ir',{source,path:node.path,formula:result.lean});
+    if(!current())return;
+    const fidelity=checkExpressionRealization(ir,checked);
+    $('formulaRecovery').textContent=result.text+'\n\nLean candidate: '+result.lean+'\n\n'+fidelity.status+
+      '\nThis is a bounded notation view of the goal; no source was changed.';
+  }catch(e){if(current())$('formulaRecovery').textContent=e.message;}
+  finally{$('recoverFormula').disabled=false;}
+};
 $('usedContextOnly').onchange=()=>{for(const row of $('patchScope').children)row.hidden=$('usedContextOnly').checked&&row.dataset.needed!=='true';};
 $('ruleIntent').addEventListener('input',()=>{$('ruleResults').replaceChildren();$('ruleStatus').textContent='Query changed. Search again.';});
+$('setPreimageNotation').onchange=()=>$('formulaGoal').dispatchEvent(new Event('input'));
 $('formulaGoal').addEventListener('input',()=>{
-  $('irOutput').textContent='';$('irStatus').textContent='Formula changed. Inspect again.';
+  $('formulaRecovery').textContent='';$('irOutput').textContent='';$('irStatus').textContent='Formula changed. Inspect again.';
   $('ruleResults').replaceChildren();$('ruleStatus').textContent='Formula changed. Search again.';
   const s=$('formulaGoal').value.trim();
-  try{$('formulaPreview').textContent=s?'Lean candidate: '+compileFormula(s).lean:'';}
+  try{$('formulaPreview').textContent=s?'Lean candidate: '+compileFormula(s,{preimageNotation:$('setPreimageNotation').checked}).lean:'';}
   catch(e){$('formulaPreview').textContent=e.message;}
 });
 $('findRules').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness')return;
-  const node=patchNode,snapshotRev=rev,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value;
+  const node=patchNode,snapshotRev=rev,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
   const target=$('ruleResults');target.replaceChildren();
   $('findRules').disabled=true;$('ruleStatus').textContent='Searching in the selected Lean context…';
   try{
     const intent=parseRuleIntent(query);
-    const formula=formulaInput.trim()?compileFormula(formulaInput).lean:'';
+    const formula=formulaInput.trim()?compileFormula(formulaInput,{preimageNotation:notation}).lean:'';
     const r=await api('search',{source:lean.value,path:node.path,...intent,formula});
-    if(snapshotRev!==rev||patchNode!==node||$('ruleIntent').value!==query||$('formulaGoal').value!==formulaInput)return;
+    if(snapshotRev!==rev||patchNode!==node||$('ruleIntent').value!==query||$('formulaGoal').value!==formulaInput||$('setPreimageNotation').checked!==notation)return;
     const candidates=r.candidates||[];
     $('ruleStatus').textContent=candidates.length?candidates.length+' locally closed candidate(s) · select one, then check replacement.':'No closed candidate found in the bounded search. This is not a proof of impossibility.';
     for(const c of candidates){
@@ -907,14 +928,14 @@ $('findRules').onclick=async()=>{
 };
 $('resolveTypedConcept').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
-  const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value;
-  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput;
+  const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
+  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
   const target=$('ruleResults');target.replaceChildren();
   $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
   try{
     const intent=parseRuleIntentCandidates(query);
-    const formula=formulaInput.trim()?compileFormula(formulaInput).lean:'';
+    const formula=formulaInput.trim()?compileFormula(formulaInput,{preimageNotation:notation}).lean:'';
     const ir=await api('ir',{source,path:node.path,formula});
     if(!current())return;
     const inventory=await api('declaration-signatures',{source,names:intent.rules});
