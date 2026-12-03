@@ -884,6 +884,25 @@ def _adapter():
     return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
             _trace_adapter())
 
+def extract_source_declaration(source, declaration, project=None):
+    """Read a named declaration in a trusted standalone source buffer."""
+    if not LEAN_DECLARATION.fullmatch(declaration) or declaration not in _project_declaration_names(source):
+        raise ValueError("Choose a named public theorem or lemma in this file.")
+    header = _project_header_end(source)
+    text = (source[:header] + "\nimport Lean\n\n" + source[header:].rstrip()
+            + "\n\n" + _adapter() + "\n#duet_extract_fast " + declaration
+            + "\n#print axioms " + declaration + "\n")
+    result = _run_lean(text, project, allow_sorry_output=True, include_output=True,
+                       timeout_seconds=90, max_output_bytes=2 * 1024 * 1024)
+    output = result.pop("_leanOutput")
+    audits = [match for match in AXIOM_LINE.finditer(output)
+              if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
+    if len(audits) != 1:
+        raise ValueError("Lean did not return a unique declaration axiom audit.")
+    result["axioms"] = [name.strip() for name in (audits[0].group(2) or "").split(",") if name.strip()]
+    return result
+
+
 def extract(source, project=None, *, reading_only=False):
     name = _name(source)
     if re.search(r"\b(?:sorry|admit|sorryAx)\b", source):

@@ -144,3 +144,12 @@ body.project-open #typedView .typedTools,body.project-open #typedView #traceInsp
 .projectTraceLinks{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}.projectTraceLink{font:10px/1.4 var(--mono);text-align:left;overflow-wrap:anywhere}.typedNode.alignmentTarget{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px;background:var(--accent-soft)}
 body.project-open.project-proof-open #typedView .typedTools{display:flex!important}body.project-open.project-proof-open #typedView .typedTools>:not(#draftProjectNarrative){display:none!important}body:not(.project-open) #draftProjectNarrative{display:none!important}
 .projectNarrativeDraft{margin:12px 0;padding:12px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--soft)}.projectNarrativeDraft>.eyebrow{color:var(--accent)}.projectNarrativeDraft>strong{display:block;margin:5px 0}.projectNarrativeDraft .projectNarrativeParagraph{line-height:1.75;margin:9px 0}.projectNarrativeParagraph[data-grounding="interpretive"]{border-left:2px solid var(--accent);padding-left:8px}.projectNarrativeParagraph[data-grounding="uncertain"]{border-left:2px solid var(--warn);padding-left:8px}.projectNarrativeEvidence{font-size:10px;margin:2px 3px;padding:2px 5px}.projectNarrativeLimitation{display:block;color:var(--warn);margin:5px 0;line-height:1.5}
+
+.fileWorkspace { margin-block: 10px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
+.fileWorkspace summary { cursor: pointer; font-weight: 650; }
+.fileWorkspace label { display: block; margin-top: 8px; font-size: .76rem; }
+.fileWorkspace input, .fileWorkspace select { width: 100%; min-width: 0; }
+.fileWorkspaceActions { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 7px; align-items: center; }
+.fileWorkspaceActions button { font-size: .74rem; padding: 4px 7px; }
+.fileWorkspace p, #workspaceRoot { overflow-wrap: anywhere; font-size: .76rem; }
+.workspaceActive { font-weight: 650; }

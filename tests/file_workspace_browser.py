@@ -1,0 +1,142 @@
+"""Drive real disk and Lean operations through the file explorer."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+REPO = Path(__file__).resolve().parents[1]
+DOCUMENT = (
+    "**定理** 设 $P,Q$ 为命题，已知 $P$ 和 $P\\to Q$。则 $Q$ 成立。\n\n"
+    "**证明** 由 $P$ 与 $P\\to Q$ 得 $Q$。\n"
+)
+
+
+def exercise(page, root):
+    page.locator("#fileWorkspace summary").click()
+    connect = page.locator("#workspaceConnect")
+    connect.click()
+    files = page.locator("#workspaceFiles")
+
+    def open_file(path):
+        files.select_option(path)
+        page.locator("#workspaceOpen").click()
+        expect(page.locator("#workspaceActive")).to_have_attribute("title", path)
+
+    open_file("notes/Proof.md")
+    expect(page.locator("#mathDocument")).to_have_value(DOCUMENT)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    with page.expect_download() as exported:
+        page.locator("#workspaceConvert").click()
+    assert exported.value.suggested_filename == "Proof.lean"
+    assert "exact duet_h2 duet_h1" in Path(exported.value.path()).read_text(encoding="utf-8")
+
+    page.locator("#workspaceNewPath").fill("notes/New.md")
+    page.locator("#workspaceCreate").click()
+    expect(page.locator("#workspaceActive")).to_have_text("notes/New.md")
+    page.locator("#mathDocument").fill("# Draft with $x^2$\n")
+    open_file("Work/A.lean")
+    original = (root / "Work/A.lean").read_text(encoding="utf-8")
+    expect(page.locator("#lean")).to_have_value(original)
+    open_file("notes/New.md")
+    expect(page.locator("#mathDocument")).to_have_value("# Draft with $x^2$\n")
+    page.locator("#workspaceSave").click()
+    expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved notes/New.md")
+    assert (root / "notes/New.md").read_text(encoding="utf-8") == "# Draft with $x^2$\n"
+
+    page.locator("#workspaceNewPath").fill("Work/New.lean")
+    page.locator("#workspaceCreate").click()
+    expect(page.locator("#workspaceActive")).to_have_text("Work/New.lean")
+    page.locator("#lean").fill("def exampleNumber : Nat := 4\n")
+    page.locator("#workspaceSave").click()
+    expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved Work/New.lean")
+    assert (root / "Work/New.lean").read_text(encoding="utf-8") == "def exampleNumber : Nat := 4\n"
+
+    open_file("Work/A.lean")
+    page.locator("#lean").fill(original + "-- editor draft\n")
+    (root / "Work/A.lean").write_text(original + "-- external change\n", encoding="utf-8")
+    page.locator("#workspaceSave").click()
+    expect(page.locator("#fileWorkspaceStatus")).to_contain_text("changed on disk")
+    expect(page.locator("#lean")).to_have_value(original + "-- editor draft\n")
+    page.locator("#workspaceReload").click()
+    expect(page.locator("#lean")).to_have_value(original + "-- external change\n")
+
+    with page.expect_download(timeout=120_000) as single:
+        page.locator("#workspaceConvert").click()
+    assert single.value.suggested_filename == "A.md"
+    expect(page.locator("#mathPreview")).to_contain_text("firstProof")
+
+    page.locator("#workspacePair").click()
+    expect(page.locator("#workspaceActive")).to_have_text("Work/A.md")
+    expect(page.locator("#mathDocument")).to_have_value("# Existing counterpart\n")
+
+    files.select_option(["Work/A.lean", "Work/Nested/B.lean", "notes/Proof.md", "notes/New.md"])
+    with page.expect_download(timeout=180_000) as exported:
+        page.locator("#workspaceExport").click()
+    with ZipFile(exported.value.path()) as archive:
+        assert set(archive.namelist()) == {
+            "Work/A.md", "Work/Nested/B.md", "notes/Proof.lean", "Conversion report.md",
+        }
+        reading = archive.read("Work/A.md").decode()
+        assert "firstProof" in reading and "unitProof" in reading, reading
+        reading = archive.read("Work/Nested/B.md").decode()
+        assert "fromDependency" in reading and "firstProof" in reading, reading
+        assert "notes/New.md" in archive.read("Conversion report.md").decode()
+    print("Workspace file creation, edits, conflict recovery, paired reading and nested exports passed.")
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root / "Work/Nested").mkdir(parents=True)
+    (root / "notes").mkdir()
+    (root / "lean-toolchain").write_bytes((REPO / "lean-toolchain").read_bytes())
+    (root / "lakefile.toml").write_text('name = "workspace"\n[[lean_lib]]\nname = "Work"\n', encoding="utf-8")
+    (root / "Work/A.lean").write_text(
+        "namespace Proofs\n"
+        "theorem firstProof (P : Prop) (h : P) : P := h\n"
+        "theorem unitProof : True := True.intro\nend Proofs\n", encoding="utf-8",
+    )
+    (root / "Work/Nested/B.lean").write_text(
+        "import Work.A\n\ntheorem fromDependency (P : Prop) (h : P) : P := Proofs.firstProof P h\n",
+        encoding="utf-8",
+    )
+    (root / "Work/A.md").write_text("# Existing counterpart\n", encoding="utf-8")
+    (root / "notes/Proof.md").write_text(DOCUMENT, encoding="utf-8")
+    with tempfile.TemporaryFile(mode="w+t") as log:
+        server = subprocess.Popen(
+            [sys.executable, str(REPO / "server.py"), "--workspace", str(root), "--port", "0"],
+            cwd=REPO, stdout=log, stderr=log,
+        )
+        try:
+            for _ in range(150):
+                log.seek(0)
+                line = log.readline().strip()
+                if line.startswith("LeanDuet: "):
+                    break
+                assert server.poll() is None, line + log.read()
+                time.sleep(0.05)
+            else:
+                raise RuntimeError("Workspace server did not start")
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=os.environ.get("LEANDUET_CHROMIUM_PATH"))
+                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                errors = []
+                page.on("dialog", lambda dialog: dialog.accept())
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(line.removeprefix("LeanDuet: "))
+                exercise(page, root)
+                assert not errors, errors
+        except Exception:
+            log.seek(0)
+            print(log.read(), file=sys.stderr)
+            raise
+        finally:
+            server.terminate()
+            server.wait(timeout=10)

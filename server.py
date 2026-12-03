@@ -12,6 +12,7 @@ import urllib.request
 import urllib.error
 import semantic
 import lean_lsp
+from file_workspace import FileConflict, FileWorkspace, pack_files
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 128 * 1024
@@ -497,6 +498,7 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     project=None
+    workspace=None
     def __init__(self,*args,**kwargs):
         super().__init__(*args,directory=str(ROOT/'web'),**kwargs)
     def allowed(self):
@@ -517,13 +519,59 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+    def file_request(self, data):
+        workspace = self.workspace
+        if workspace is None:
+            raise ValueError("Start LeanDuet with --workspace PATH to connect a local folder.")
+        operation = self.path.removeprefix("/api/files/")
+        if operation == "list":
+            return self.send_json(200, workspace.list_files())
+        if operation == "archive":
+            body = pack_files(data.get("entries"))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(body)
+        path = data.get("path")
+        if operation == "save":
+            if "revision" not in data:
+                raise ValueError("A save requires its file revision, or null when creating.")
+            return self.send_json(200, workspace.save(path, data.get("content"), data["revision"]))
+        if operation == "read":
+            return self.send_json(200, workspace.read(path))
+        if operation in {"declarations", "proof"}:
+            if not isinstance(path, str) or not path.lower().endswith(".lean"):
+                raise ValueError("Choose a Lean source file.")
+            record = workspace.read(path)
+            if data.get("revision") != record["revision"]:
+                raise FileConflict("Lean source changed on disk. Reopen it before reading.")
+            if operation == "declarations":
+                return self.send_json(200, {"names": semantic._project_declaration_names(record["content"])})
+            declaration = data.get("declaration")
+            if not isinstance(declaration, str):
+                raise ValueError("Choose a theorem or lemma.")
+            target = workspace.target(path)
+            if self.project and target.is_relative_to(self.project):
+                result = semantic.extract_project_declaration(
+                    self.project, target.relative_to(self.project).as_posix(), declaration, record["revision"])
+            else:
+                result = semantic.extract_source_declaration(record["content"], declaration, self.project)
+            return self.send_json(200, result)
+        return self.send_json(404, {"error": "Unknown file operation."})
+
     def do_POST(self):
         if not self.allowed(): return self.send_json(403,{'error':'Local same-origin requests only.'})
         if self.headers.get_content_type()!='application/json': return self.send_json(415,{'error':'Expected JSON.'})
         try:
             n=int(self.headers.get('Content-Length','0'))
-            if not 0<n<=MAX_BODY: raise ValueError('Invalid request size.')
+            limit = {'/api/files/save': 13*1024*1024, '/api/files/archive': 96*1024*1024}.get(self.path, MAX_BODY)
+            if not 0<n<=limit: raise ValueError('Invalid request size.')
             data=json.loads(self.rfile.read(n))
+            if not isinstance(data, dict): raise ValueError('Expected a JSON object.')
+            if self.path.startswith('/api/files/'):
+                return self.file_request(data)
             if self.path=='/api/project-extract':
                 return self.send_json(200,semantic.extract_project_declaration(
                     self.project,data.get('path'),data.get('declaration'),data.get('sha256')))
@@ -572,7 +620,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if not isinstance(prose,str): raise ValueError('Prose must be text.')
                 return self.send_json(200,ai_request(source,prose,self.path[5:]))
             return self.send_json(404,{'error':'Unknown endpoint.'})
-        except semantic.ProjectSourceMismatch as exc:
+        except (semantic.ProjectSourceMismatch, FileConflict) as exc:
             return self.send_json(409,{'error':str(exc)})
         except (ValueError,TypeError,AttributeError,KeyError,IndexError) as exc:
             return self.send_json(400,{'error':str(exc)})
@@ -585,10 +633,19 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--project',type=Path)
+    parser.add_argument('--workspace',type=Path,help='Mount one local folder for Lean and Markdown reads and writes.')
     parser.add_argument('--container-bind',action='store_true',help='Listen on all container interfaces; publish the port to host loopback only. NOT a sandbox.')
     args=parser.parse_args()
     if args.project and not args.project.is_dir(): parser.error('--project must be a directory')
     Handler.project=args.project.resolve() if args.project else None
+    if args.workspace:
+        try:
+            Handler.workspace = FileWorkspace(args.workspace)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        root = Handler.workspace.root
+        if Handler.project is None and any((root / file).is_file() for file in ("lakefile.lean", "lakefile.toml")):
+            Handler.project = root
     bind='0.0.0.0' if args.container_bind else '127.0.0.1'
     if args.container_bind:
         print('WARNING: container bind enabled; publish only to 127.0.0.1 on the host.',flush=True)
