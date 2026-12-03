@@ -1733,6 +1733,8 @@ def discourse_passage(source, path, steps, project=None):
                 premises.append({"kind": "formula", "text": formula(p.get("text"))})
             else:
                 raise ValueError("Unresolved discourse reference.")
+        if i and sum(p["kind"] == "previous-conclusion" for p in premises) != 1:
+            raise ValueError("Each continuation must reference the preceding conclusion exactly once.")
         payload.append({"premises": premises, "conclusion": formula(step.get("conclusion"))})
     args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, json.dumps(payload, ensure_ascii=False)))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
