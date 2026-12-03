@@ -2,7 +2,7 @@
 
 依赖 Mathlib.Data.Set.Finite.Basic。
 
-**定理**
+**定理** alexander_finite_intersection
 给定 I：\(Type\)。
 给定 X：\(I \to Type\)。
 给定 F：\(\forall k : I, Set (Set (X k))\)。

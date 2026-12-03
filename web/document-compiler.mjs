@@ -44,7 +44,7 @@ function splitPremises(text){
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
 function scopedDocument(source){
- const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?(?:依赖\\s+([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*)[。]\\s*)?'+mark('定理')+'\\r?\\n').exec(source);
+ const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?(?:依赖\\s+([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*)[。]\\s*)?'+'(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?([A-Za-z][A-Za-z0-9_]{0,63})?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
  const lines=source.slice(header[0].length).split(/\r?\n/u);
  const binding=rx('^(?:给定|假设)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
@@ -61,7 +61,7 @@ function scopedDocument(source){
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
  if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
- return {context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
+ return {name:header[2],context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
   prefix:header[1]?'import '+header[1]+'\n\n':'',
   telescope:[...context].map(([name,type])=>'('+name+' : '+type+')').join(' ')};
 }
@@ -128,7 +128,7 @@ export function compileMathDocument(source,choices=new Map()){
   if(!compiled.complete||!compiled.term||compiled.openBindings?.length||
     compiled.rows.some(row=>['open','open-obligation','depends-on-open'].includes(row.proofStatus))||
     /\b(?:sorry|admit)\b/u.test(compiled.term)||compiled.term.includes('exact?'))throw Error(compiled.rows.find(row=>row.status==='unresolved')?.reason||'存在未关闭或未确定的推理义务。');
-  const name='duet_document_theorem';
+  const name=scoped?.name||'duet_document_theorem';
   const statement=prefix+'theorem '+name+(telescope?' '+telescope:'')+' : '+goal.lean+' := ';
   const candidate=statement+compiled.term+'\n';
   // The accepted grammar consumes the whole document. Use its own exact

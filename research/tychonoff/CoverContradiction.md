@@ -2,7 +2,7 @@
 
 依赖 Mathlib.Data.Set.Basic。
 
-**定理**
+**定理** alexander_cover_contradiction
 给定 I：\(Type\)。
 给定 X：\(I \to Type\)。
 给定 C：\(\forall i : I, Set (X i) \to Prop\)。
