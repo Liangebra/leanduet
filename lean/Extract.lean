@@ -1054,4 +1054,84 @@ elab "#duet_signatures " names:str : command => do
       ("format", toJson "leanduet.declaration-signatures"), ("entries", Json.arr entries)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
+/-- Apply an exact environment declaration to selected local slots. Lean
+    solves dependent type/universe constraints; only instances are searched. -/
+def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) : MetaM Expr := do
+  if forbidden.isPrefixOf n || n == `sorryAx then
+    throwError "Circular or invalid rule"
+  let ci ← getConstInfo n
+  let roles ← forallTelescope ci.type fun xs result => do
+    unless ← isProp result do throwError "Expected a proposition-valued declaration"
+    let mut roles : Array String := #[]
+    for x in xs do
+      let d ← x.fvarId!.getDecl
+      let role ← if d.binderInfo == .instImplicit then pure "instance"
+        else if ← isProp d.type then pure "proof"
+        else pure "infer"
+      roles := roles.push role
+    return roles
+  unless rows.size == roles.size && rows.size ≤ 128 do throwError "Wrong telescope arity"
+  let mut term ← mkConstWithFreshMVarLevels n
+  let mut ty ← inferType term
+  let mut instances : Array (Expr × Expr) := #[]
+  for i in [:rows.size] do
+    let row := rows[i]!
+    let kind ← fromDecoded (← jsonField row "kind").getStr?
+    let .forallE _ domain body _ := ty | throwError "Declaration telescope changed"
+    let arg ← if kind == "local" then do
+      let slot ← fromDecoded (← jsonField row "slot").getNat?
+      let expectedType ← jsonField row "type"
+      let expectedName ← jsonField row "name"
+      let mut found : Option Expr := none
+      for d in (← getLCtx) do
+        if d.index == slot && !d.isImplementationDetail && d.value?.isNone then
+          let (encoded, _) ← (checkedEncode d.type).run 12000
+          unless encoded == expectedType && encodeName d.userName == expectedName do
+            throwError "Stale local declaration"
+          found := some (mkFVar d.fvarId)
+      let some x := found | throwError "Unknown or unavailable local slot"
+      unless ← isDefEq (← inferType x) domain do throwError "Local argument has wrong dependent type"
+      pure x
+    else if kind == "infer" && roles[i]! == "infer" then
+      mkFreshExprMVar domain
+    else if kind == "instance" && roles[i]! == "instance" then do
+      let x ← mkFreshExprMVar domain
+      instances := instances.push (x, domain)
+      pure x
+    else
+      throwError "Missing explicit proof or invalid binder assignment"
+    term := mkApp term arg
+    ty := body.instantiate1 arg
+  unless ← isDefEq ty goal do throwError "Instantiated conclusion does not match the goal"
+  for (x, domain) in instances do
+    let inst ← synthInstance (← instantiateMVars domain)
+    unless ← isDefEq x inst do throwError "Incompatible instance"
+  let p ← instantiateMVars term
+  if p.hasMVar || p.hasLevelMVar || mentions p forbidden || mentions p `sorryAx then
+    throwError "Unresolved or invalid declaration application"
+  Lean.Meta.check p
+  unless ← isDefEq (← inferType p) goal do throwError "Wrong application type"
+  return p
+
+elab "#duet_apply_plan " n:ident path:str rule:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let plan ← fromDecoded (Json.parse payload.getString)
+    let rows ← fromDecoded (← jsonField plan "arguments").getArr?
+    let j ← withNodeAt v.value (parts.drop 1) fun e => do
+      let goal ← inferType e
+      unless ← isProp goal do throwError "Expected a local proof goal"
+      let (goalIR, _) ← (checkedEncode goal).run 12000
+      unless goalIR == (← jsonField plan "goal") do throwError "Stale goal"
+      let p ← applyDeclarationPlan rule.getString.toName n.getId rows goal
+      let (judgment, _) ← (encodeJudgment p goal none).run 12000
+      return judgment
+    let output := Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("format", toJson "leanduet.kernel-judgment"),
+      ("declaration", encodeName n.getId), ("path", toJson path.getString),
+      ("universes", Json.arr (v.levelParams.toArray.map encodeName)), ("judgment", j)]
+    logInfo m!"LEANDUET_JSON:{output.compress}"
+
 end LeanDuetExtract

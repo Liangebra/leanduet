@@ -1477,6 +1477,37 @@ def declaration_signatures(names, imports=(), project=None):
     return result
 
 
+
+def apply_declaration_plan(source, path, plan, project=None):
+    """Check a positional application; no arbitrary term text is accepted."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(plan, dict) or plan.get("schema") != 1 or plan.get("format") != "leanduet.declaration-application-plan":
+        raise ValueError("Invalid declaration application plan.")
+    rule = plan.get("rule")
+    if not isinstance(rule, str) or len(rule) > 200 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", rule):
+        raise ValueError("Expected an exact declaration name.")
+    rows = plan.get("arguments")
+    if plan.get("path") != path or not isinstance(plan.get("goal"), list) or not isinstance(rows, list) or len(rows) > 128:
+        raise ValueError("Invalid goal or telescope.")
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance"):
+            raise ValueError("Invalid binder assignment.")
+        if row["kind"] == "local" and (type(row.get("slot")) is not int or row["slot"] < 0 or not isinstance(row.get("name"), list) or not isinstance(row.get("type"), list)):
+            raise ValueError("Invalid local identity.")
+    payload = json.dumps({"goal": plan["goal"], "arguments": rows}, ensure_ascii=False)
+    if len(payload.encode("utf-8")) > 200000:
+        raise ValueError("Declaration application plan exceeds size limit.")
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, rule, payload))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_apply_plan "+name+" "+args+"\n", project)
+    if result.get("format") != "leanduet.kernel-judgment" or result.get("schema") != 1:
+        raise ValueError("Unexpected declaration application result.")
+    return result
+
+
 def inspect_ir(source, path, formula="", project=None):
     """Export a revision-local typed judgment as structural kernel syntax."""
     name = _name(source)
