@@ -28,6 +28,12 @@ DOC_CONSUMER = (
 )
 
 
+DOC_AMBIGUOUS = (
+    "**定理** Choice.selected\n给定 P：$Prop$。\n假设 h：$P∧P$。\n"
+    "证明目标：$P$。\n\n**证明**\n由 h 得到 $P$。\n"
+)
+
+
 def exercise(page, root):
     page.locator("#fileWorkspace summary").click()
     connect = page.locator("#workspaceConnect")
@@ -53,6 +59,11 @@ def exercise(page, root):
     page.locator("#workspaceCreatePair").click()
     expect(page.locator("#workspaceActive")).to_have_text("notes/Proof.lean")
     assert "exact duet_h2 duet_h1" in (root / "notes/Proof.lean").read_text(encoding="utf-8")
+    page.locator("#lean").press("Control+End")
+    page.locator("#lean").press("Enter")
+    page.locator("#lean").press_sequentially("#print axioms duet_document_theorem")
+    page.locator("#workspaceSave").click()
+    expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved notes/Proof.lean")
     page.locator("#workspaceRead").click()
     expect(page.locator("#fileWorkspaceStatus")).to_have_text("Reading · 1/1 declarations", timeout=120_000)
     expect(page.locator("#mathPreview")).to_contain_text("duet_document_theorem")
@@ -80,6 +91,17 @@ def exercise(page, root):
     expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved Work/New.lean")
     assert (root / "Work/New.lean").read_text(encoding="utf-8") == "def exampleNumber : Nat := 4\n"
 
+    open_file("notes/Ambiguous.md")
+    page.locator("#compileMathDocument").click()
+    page.locator(".mathProofChoice").filter(has_text="And.right h").click()
+    page.locator("#applyMathFormalization").click()
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    open_file("Work/A.lean")
+    open_file("notes/Ambiguous.md")
+    expect(page.locator("#verifyState")).to_have_text("Lean passed · previous check")
+    expect(page.locator(".mathProofChoice").filter(has_text="And.right h")).to_have_attribute("aria-pressed", "true")
+
     open_file("Work/A.lean")
     page.locator("#lean").fill(original + "-- editor draft\n")
     (root / "Work/A.lean").write_text(original + "-- external change\n", encoding="utf-8")
@@ -89,8 +111,10 @@ def exercise(page, root):
     page.locator("#workspaceReload").click()
     expect(page.locator("#lean")).to_have_value(original + "-- external change\n")
 
-    with page.expect_download(timeout=120_000) as single:
+    with page.expect_request(lambda req: req.url.endswith("/api/files/proofs"), timeout=120_000) as group, \
+         page.expect_download(timeout=120_000) as single:
         page.locator("#workspaceConvert").click()
+    assert group.value.post_data_json["declarations"] == ["Proofs.firstProof", "Proofs.unitProof"]
     assert single.value.suggested_filename == "A.md"
     expect(page.locator("#mathPreview")).to_contain_text("firstProof")
     page.locator("#mathPreview").get_by_role("button", name="Lean source · line 2").click()
@@ -106,22 +130,25 @@ def exercise(page, root):
     expect(page.locator("#lean")).to_have_attribute("readonly", "")
 
     files.select_option([
-        "Work/A.lean", "Work/Nested/B.lean", "notes/Proof.md", "notes/New.md",
-        "Work/DocA.md", "Work/Nested/DocB.md",
+        "Work/A.lean", "Work/Nested/B.lean", "Work/Unfinished.lean", "notes/Proof.md", "notes/New.md",
+        "Work/DocA.md", "Work/Nested/DocB.md", "notes/Ambiguous.md",
     ])
     with page.expect_download(timeout=180_000) as exported:
         page.locator("#workspaceExport").click()
     with ZipFile(exported.value.path()) as archive:
         assert set(archive.namelist()) == {
-            "Work/A.md", "Work/Nested/B.md", "notes/Proof.lean", "Conversion report.md",
-            "Work/DocA.lean", "Work/Nested/DocB.lean",
+            "Work/A.md", "Work/Nested/B.md", "Work/Unfinished.md", "notes/Proof.lean", "Conversion report.md",
+            "Work/DocA.lean", "Work/Nested/DocB.lean", "notes/Ambiguous.lean",
         }
         reading = archive.read("Work/A.md").decode()
         assert "firstProof" in reading and "unitProof" in reading, reading
         reading = archive.read("Work/Nested/B.md").decode()
         assert "fromDependency" in reading and "firstProof" in reading, reading
         assert "(../A.md)" in reading, reading
-        assert "notes/New.md" in archive.read("Conversion report.md").decode()
+        report = archive.read("Conversion report.md").decode()
+        assert "notes/New.md" in report and "0/1 extracted" in report
+        assert "sorryAx" in archive.read("Work/Unfinished.md").decode()
+        assert "exact And.right h" in archive.read("notes/Ambiguous.lean").decode()
         with tempfile.TemporaryDirectory() as folder:
             exported_project = Path(folder)
             for name in ("lean-toolchain", "lakefile.toml"):
@@ -151,10 +178,12 @@ with tempfile.TemporaryDirectory() as tmp:
         "import Work.A\n\ntheorem fromDependency (P : Prop) (h : P) : P := Proofs.firstProof P h\n",
         encoding="utf-8",
     )
+    (root / "Work/Unfinished.lean").write_text("theorem unfinished : True := by sorry\n", encoding="utf-8")
     (root / "Work/DocA.md").write_text(DOC_DEPENDENCY, encoding="utf-8")
     (root / "Work/Nested/DocB.md").write_text(DOC_CONSUMER, encoding="utf-8")
     (root / "Work/A.md").write_text("# Existing counterpart\n", encoding="utf-8")
     (root / "notes/Proof.md").write_text(DOCUMENT, encoding="utf-8")
+    (root / "notes/Ambiguous.md").write_text(DOC_AMBIGUOUS, encoding="utf-8")
     with tempfile.TemporaryFile(mode="w+t") as log:
         server = subprocess.Popen(
             [sys.executable, str(REPO / "server.py"), "--workspace", str(root), "--port", "0"],

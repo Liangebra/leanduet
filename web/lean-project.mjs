@@ -2,7 +2,7 @@ const MAX_FILES=50000,MAX_SOURCE_BYTES=128*1024*1024,MAX_FILE_BYTES=8*1024*1024,
 const ignoredDirectories=new Set(['.git','.lake','node_modules','build','dist']);
 const textFilePattern=/\.(?:lean|md|mdx|toml|json|ya?ml|txt)$/i;
 const declarationPattern=/^[\t ]*(?:(?:public|private|protected|noncomputable|unsafe|partial|local|scoped|meta)\s+)*(theorem|lemma|def|abbrev|opaque|structure|inductive|class|axiom|constant)\s+([\p{L}_][\p{L}\p{N}_'.]*)/gmu;
-const scopePattern=/^[\t ]*(namespace|section|end)(?:[\t ]+([\p{L}_][\p{L}\p{N}_'.]*))?[\t ]*$/gmu;
+const scopePattern=/^[\t ]*(?:(?:public|private|noncomputable)[\t ]+)*(namespace|section|end)(?:[\t ]+([\p{L}_][\p{L}\p{N}_'.]*))?[\t ]*$/gmu;
 
 function maskedLean(source){
   const out=source.split('');let i=0,block=0,string=false,line=false;

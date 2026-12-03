@@ -19,6 +19,9 @@ on:
       - 'research/tychonoff/CompactCoordinateChoice.md'
       - 'web/natural-draft.mjs'
       - '.github/workflows/riemann-project-extract.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

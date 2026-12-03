@@ -155,3 +155,9 @@ body.project-open.project-proof-open #typedView .typedTools{display:flex!importa
 .workspaceActive { font-weight: 650; }
 
 .mathFileLink { display: inline; padding: 0; color: var(--accent); background: transparent; border: 0; text-decoration: underline; font: inherit; }
+
+body.file-editor:not(.project-open) [data-view="reading"],
+body.file-editor:not(.project-open) [data-view="prose"],
+body.file-editor:not(.project-open) [data-view="typed"],
+body.file-editor:not(.project-open) #focusMode,
+body.file-editor:not(.project-open) #adopt { display: none; }

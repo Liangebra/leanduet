@@ -16,7 +16,7 @@ PROJECT_DECLARATION = re.compile(
     r"(?m)^[\t ]*((?:(?:public|private|protected|noncomputable|unsafe|partial|local|scoped|meta)\s+)*)"
     r"(?:theorem|lemma)\s+([\w'.]+)", re.UNICODE
 )
-PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(namespace|section|end)(?:[\t ]+([\w'.]+))?[\t ]*$", re.UNICODE)
+PROJECT_SCOPE = re.compile(r"(?m)^[\t ]*(?:(?:public|private|noncomputable)[\t ]+)*(namespace|section|end)(?:[\t ]+([\w'.]+))?[\t ]*$", re.UNICODE)
 LEAN_MODULE = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 LEAN_DECLARATION = re.compile(r"^[\w']+(?:\.[\w']+)*$", re.UNICODE)
 AXIOM_LINE = re.compile(
@@ -915,24 +915,70 @@ def _adapter():
     return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
             _trace_adapter())
 
-def extract_source_declaration(source, declaration, project=None, *, working_directory=None):
-    """Read a named declaration in a trusted standalone source buffer."""
-    if not LEAN_DECLARATION.fullmatch(declaration) or declaration not in _project_declaration_names(source):
-        raise ValueError("Choose a named public theorem or lemma in this file.")
+def extract_file_readings(source, declarations, project=None, *, relative_path=None,
+                          expected_sha256=None, working_directory=None):
+    """Inspect a small batch in one Lean context with per-declaration axiom audits."""
+    if (not isinstance(declarations, list) or not 1 <= len(declarations) <= 8
+            or any(not isinstance(name, str) or len(name) > 512
+                   or not LEAN_DECLARATION.fullmatch(name) for name in declarations)
+            or len(set(declarations)) != len(declarations)):
+        raise ValueError("Choose 1–8 distinct theorem or lemma names.")
+    present = set(_project_declaration_names(source))
+    if any(name not in present for name in declarations):
+        raise ValueError("Choose named public theorems or lemmas from this file.")
+
     header = _project_header_end(source)
-    text = (source[:header] + "\nimport Lean\n\n" + source[header:].rstrip()
-            + "\n\n" + _adapter() + "\n#duet_extract_fast " + declaration
-            + "\n#print axioms " + declaration + "\n")
-    result = _run_lean(text, project, allow_sorry_output=True, include_output=True,
-                       timeout_seconds=90, max_output_bytes=2 * 1024 * 1024,
-                       working_directory=working_directory)
-    output = result.pop("_leanOutput")
-    audits = [match for match in AXIOM_LINE.finditer(output)
-              if _axiom_audit_name(match.group(1)) == _axiom_audit_name(declaration)]
-    if len(audits) != 1:
-        raise ValueError("Lean did not return a unique declaration axiom audit.")
-    result["axioms"] = [name.strip() for name in (audits[0].group(2) or "").split(",") if name.strip()]
-    return result
+    prefix = source[:header] + "\nimport Lean\n\n" + source[header:].rstrip()
+    if relative_path is not None:
+        _, _, modules = _read_project_declaration(project, relative_path, declarations[0], expected_sha256)
+        for module in modules:
+            if not LEAN_MODULE.fullmatch(module):
+                continue
+            try:
+                _build_project_module(project, module)
+            except ValueError as error:
+                message = str(error).lower()
+                if "unknown module" not in message and "unknown target" not in message:
+                    raise
+            else:
+                prefix = f"import Lean\nimport {module}"
+                break
+
+    commands = "\n".join(f"#duet_extract_fast {name}\n#print axioms {name}" for name in declarations)
+    marker = "LEANDUET_FILE_READINGS_BEGIN"
+    text = prefix + "\n\n" + _adapter() + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
+    output = _run_lean(text, project, marker=marker, allow_sorry_output=True,
+                       timeout_seconds=180, working_directory=working_directory)
+    lines = output.splitlines()
+    markers = [index for index, line in enumerate(lines)
+               if line.strip() == marker or line.rstrip().endswith(" info: " + marker)]
+    if len(markers) != 1:
+        raise ValueError("Lean did not return one file reading audit boundary.")
+    output = "\n".join(lines[markers[0] + 1:])
+    if len(output.encode("utf-8")) > 12 * 1024 * 1024:
+        raise ValueError("Proof reading batch exceeds the inspection limit.")
+    results = {}
+    for line in output.splitlines():
+        if "LEANDUET_JSON:" not in line:
+            continue
+        payload = line.split("LEANDUET_JSON:", 1)[1]
+        item = json.loads(payload)
+        name = item.get("declaration")
+        if name not in declarations or name in results:
+            raise ValueError("Lean returned unexpected or duplicate proof evidence.")
+        results[name] = (item if len(payload.encode("utf-8")) <= 2 * 1024 * 1024
+                         else {"declaration": name, "error": "Proof tree exceeds the current inspection limit."})
+    audits = {}
+    for match in AXIOM_LINE.finditer(output):
+        name = _axiom_audit_name(match.group(1))
+        if name not in declarations:
+            continue
+        if name in audits:
+            raise ValueError("Lean returned duplicate axiom evidence.")
+        audits[name] = [item.strip() for item in (match.group(2) or "").split(",") if item.strip()]
+    if set(results) != set(declarations) or set(audits) != set(declarations):
+        raise ValueError("Lean did not return a proof and axiom audit for every selected declaration.")
+    return [{**results[name], "axioms": audits[name]} for name in declarations]
 
 
 def extract(source, project=None, *, reading_only=False):

@@ -542,7 +542,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json(200, workspace.save(path, data.get("content"), data["revision"]))
         if operation == "read":
             return self.send_json(200, workspace.read(path))
-        if operation in {"declarations", "proof"}:
+        if operation in {"declarations", "proofs"}:
             if not isinstance(path, str) or not path.lower().endswith(".lean"):
                 raise ValueError("Choose a Lean source file.")
             record = workspace.read(path)
@@ -557,25 +557,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     declarations.append({"name": name, "line": line})
                     previous = offset
                 return self.send_json(200, {"declarations": declarations})
-            declaration = data.get("declaration")
-            if not isinstance(declaration, str):
-                raise ValueError("Choose a theorem or lemma.")
             target = workspace.target(path)
-            result = None
-            if self.project and target.is_relative_to(self.project):
-                try:
-                    result = semantic.extract_project_declaration(
-                        self.project, target.relative_to(self.project).as_posix(), declaration, record["revision"])
-                except ValueError as error:
-                    # Documents can live alongside a Lake package without being declared modules.
-                    if not str(error).startswith("Could not import the selected project file."):
-                        raise
-            if result is None:
-                result = semantic.extract_source_declaration(
-                    record["content"], declaration, self.project, working_directory=workspace.root)
-                if workspace.read(path)["revision"] != record["revision"]:
-                    raise FileConflict("Lean source changed during extraction. Reopen it before reading.")
-            return self.send_json(200, result)
+            relative = (target.relative_to(self.project).as_posix()
+                        if self.project and target.is_relative_to(self.project) else None)
+            result = semantic.extract_file_readings(
+                record["content"], data.get("declarations"), self.project, relative_path=relative,
+                expected_sha256=record["revision"], working_directory=workspace.root)
+            if workspace.read(path)["revision"] != record["revision"]:
+                raise FileConflict("Lean source changed during extraction. Reopen it before reading.")
+            return self.send_json(200, {"proofs": result})
         return self.send_json(404, {"error": "Unknown file operation."})
 
     def do_POST(self):

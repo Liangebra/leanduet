@@ -16,6 +16,23 @@ const inline=text=>{
   return ticks+' '+value+' '+ticks;
 };
 
+async function readProofBatch(api,request,declarations,signal){
+  try{
+    const result=await api('files/proofs',{...request,declarations},{signal});
+    return new Map(result.proofs.map(item=>[item.declaration,item]));
+  }catch(error){
+    if(signal?.aborted)throw error;
+    const retryable=/Lean semantic check failed|inspection limit|did not return a proof|exceeded the current inspection/i.test(error.message);
+    if(!retryable||declarations.length===1){
+      return new Map(declarations.map(name=>[name,{error:error.message}]));
+    }
+    const middle=Math.floor(declarations.length/2);
+    const left=await readProofBatch(api,request,declarations.slice(0,middle),signal);
+    const right=await readProofBatch(api,request,declarations.slice(middle),signal);
+    return new Map([...left,...right]);
+  }
+}
+
 export async function readLeanMarkdown(path,revision,api,language='zh',{signal}={}){
   const request={path,revision};
   const {declarations:records}=await api('files/declarations',request,{signal});
@@ -25,13 +42,17 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
     'SHA-256 '+inline(revision),''];
   if(!records.length)lines.push(language==='zh'?'此文件没有可提取的公开定理或引理。':'No supported public theorems or lemmas were found.');
   const declarations=[],references=new Set();
-  for(const {name:declaration,line} of records){
+  let results=new Map();
+  for(const [index,{name:declaration,line}] of records.entries()){
+    if(index%8===0)results=await readProofBatch(api,request,records.slice(index,index+8).map(record=>record.name),signal);
+
     const sourceLink=linkSegment(path.split('/').at(-1))+'#L'+line;
     const sourceLabel=language==='zh'?'Lean 源码 · 第 '+line+' 行':'Lean source · line '+line;
     lines.push('## '+inline(declaration),'','['+sourceLabel+']('+sourceLink+')','');
     try{
-      const result=await api('files/proof',{...request,declaration},{signal});
-      if(!result.tree||!Array.isArray(result.axioms))throw Error('Lean did not return proof evidence.');
+      const result=results.get(declaration);
+      if(result?.error)throw Error(result.error);
+      if(!result?.tree||!Array.isArray(result.axioms))throw Error('Lean did not return proof evidence.');
       if(result.axioms.includes('sorryAx')){
         lines.push(language==='zh'?'证明含未完成义务 `sorryAx`。':'Unfinished proof with a `sorryAx` dependency.','');
         continue;
@@ -81,7 +102,7 @@ function linkReadings(entries,language){
   });
 }
 
-export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,download,language,jumpTo}){
+export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,captureDocument,restoreDocument,download,language,jumpTo}){
   const byId=id=>document.getElementById(id);
   const files=byId('workspaceFiles'),filter=byId('workspaceFilter'),status=byId('fileWorkspaceStatus');
   const drafts=new Map();
@@ -89,7 +110,10 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   const selected=()=>Array.from(files.selectedOptions,option=>option.value);
   const field=record=>editor(isLean(record.path));
   function capture(){
-    if(active)active.content=field(active).value;
+    if(!active)return;
+    active.content=field(active).value;
+    if(!isLean(active.path))active.formalization=captureDocument();
+
   }
   function controls(){
     const busy=pending||!!job;
@@ -160,6 +184,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     }
     if(!activate(record.path,record.content,pair))return;
     active=record;
+    if(record.formalization)restoreDocument(record.formalization);
     if(!pair&&record.reading?.revision===record.revision&&record.reading.language===language()&&record.content===record.saved){
       showReading(record.reading.content);
     }
@@ -181,17 +206,26 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     byId('workspaceNewPath').value='';
     await refresh();
     await open(path);
+    invalidateSavedProofs(path);
   });
+  function invalidateSavedProofs(path){
+    if(!isLean(path))return;
+    for(const record of drafts.values()){
+      record.reading=null;
+      const result=record.formalization?.result;
+      if(result)result.verification={status:'not_checked',output:'Lean workspace files changed. Check this candidate again.'};
+    }
+  }
   async function save(){
     capture();
     const record=active,content=record.content;
     const result=await api('files/save',{path:record.path,content,revision:record.revision});
     record.revision=result.revision;record.saved=content;
+    invalidateSavedProofs(record.path);
     status.textContent='Saved '+record.path;
   }
   byId('workspaceSave').onclick=()=>perform(save);
   async function readingFor(record,requestedLanguage,{signal}={}){
-    if(record.reading?.revision===record.revision&&record.reading.language===requestedLanguage)return record.reading;
     const revision=record.revision;
     const reading=await readLeanMarkdown(record.path,revision,api,requestedLanguage,{signal});
     if(record.revision===revision)record.reading={...reading,revision,language:requestedLanguage};
@@ -202,8 +236,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     const record=active,content=record.content;
     if(isLean(record.path)){
       if(content!==record.saved)throw Error('Save the Lean file before extracting its proof.');
-      if(!(record.reading?.revision===record.revision&&record.reading.language===language())&&
-         !confirm('Run Lean on this trusted file to generate its Markdown reading?'))return null;
+      if(!confirm('Run Lean on this trusted file to generate its Markdown reading?'))return null;
       const reading=await readingFor(record,language());
       if(active!==record||field(record).value!==content)return null;
       showReading(reading.content);
@@ -229,6 +262,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     await api('files/save',{path,content,revision:null});
     await refresh();
     await open(path);
+    invalidateSavedProofs(path);
     status.textContent='Created '+path;
   });
   byId('workspaceExport').onclick=async()=>{
@@ -259,7 +293,8 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
             report.push('- '+inline(path)+` → ${inline(counterpart(path))} · ${reading.covered}/${reading.total} extracted`);
           }else{
             const draft=drafts.get(path),content=draft?.content??editableText(record.content);
-            const candidate=markdownCandidate(content,path);
+            const staged=draft?.formalization?.result;
+            const candidate=(staged?.readyToLoad&&staged.candidateSource)||markdownCandidate(content,path);
             if(!candidate)throw Error('No complete selected proof candidate.');
             entries.push({path:output,content:candidate});
             report.push('- '+inline(path)+` → ${inline(counterpart(path))} · Lean candidate, independently check before use`);
