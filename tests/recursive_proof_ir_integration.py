@@ -171,7 +171,22 @@ plan = json.loads(subprocess.run(["node","--input-type=module","-e",script],
     text=True,encoding="utf-8",cwd=ROOT,stdout=subprocess.PIPE,check=True).stdout)
 result = apply_declaration_plans(source,target_path,[plan])["results"][0]
 assert result["status"] == "locally-checked", result
-assert result["ir"]["judgment"]["term"] == target["judgment"]["term"], result
+# Native inference may choose different hygienic names in implicit Pi
+# arguments. Compare the actual ordered supplied proof arguments exactly.
+def app_args(term):
+    args = []
+    while term[0] == "app":
+        args.insert(0, term[2])
+        term = term[1]
+    return term, args
+
+head, args = app_args(result["ir"]["judgment"]["term"])
+expected_head, expected_args = app_args(target["judgment"]["term"])
+assert head == expected_head and len(args) == len(expected_args)
+for row in plan["arguments"]:
+    if row["kind"] == "proof":
+        assert args[row["index"]] == row["term"], result
+assert result["ir"]["judgment"]["type"] == target["judgment"]["type"], result
 print("Transport preserves bound variables inside a composite dependent proof.")
 
 
