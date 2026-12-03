@@ -116,3 +116,21 @@ class TraceApiTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(body,expected)
         audit.assert_called_once_with(source,['candidate'],None)
+
+
+    @patch('server.semantic.declaration_signatures')
+    def test_signature_route_uses_selected_revision(self, signatures):
+        source='theorem t : True := True.intro'
+        signatures.return_value={'schema':1,'entries':[]}
+        status,body=self.post(source,'/api/declaration-signatures',{'names':['True.intro']})
+        self.assertEqual(status,200)
+        signatures.assert_called_once_with(['True.intro'],project=None,source=source)
+
+    @patch('server.semantic.apply_declaration_plans')
+    def test_application_route_preserves_order(self, apply):
+        source='theorem t : True := True.intro'
+        plans=[{'rule':'True.intro'}]
+        apply.return_value={'schema':1,'results':[]}
+        status,body=self.post(source,'/api/declaration-applications',{'path':'root','plans':plans})
+        self.assertEqual(status,200)
+        apply.assert_called_once_with(source,'root',plans,None)

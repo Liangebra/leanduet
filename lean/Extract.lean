@@ -1134,4 +1134,39 @@ elab "#duet_apply_plan " n:ident path:str rule:str payload:str : command => do
       ("universes", Json.arr (v.levelParams.toArray.map encodeName)), ("judgment", j)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
+/-- Check independent interpretations in one selected local context. A failed
+    attempt never contributes metavariable assignments to the next one. -/
+elab "#duet_apply_plans " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let plans ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
+    unless plans.size > 0 && plans.size ≤ 8 do throwError "Expected one to eight plans"
+    let results ← withNodeAt v.value (parts.drop 1) fun e => do
+      let goal ← inferType e
+      unless ← isProp goal do throwError "Expected a local proof goal"
+      let (goalIR, _) ← (checkedEncode goal).run 12000
+      let mut results : Array Json := #[]
+      for i in [:plans.size] do
+        let plan := plans[i]!
+        let rule ← fromDecoded (← jsonField plan "rule").getStr?
+        let rows ← fromDecoded (← jsonField plan "arguments").getArr?
+        let saved ← getMCtx
+        let attempt ← observing? do
+          unless goalIR == (← jsonField plan "goal") do throwError "Stale goal"
+          let p ← applyDeclarationPlan rule.toName n.getId rows goal
+          let (j, _) ← (encodeJudgment p goal none).run 12000
+          return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.kernel-judgment"),
+            ("declaration", encodeName n.getId), ("path", toJson path.getString),
+            ("universes", Json.arr (v.levelParams.toArray.map encodeName)), ("judgment", j)]
+        setMCtx saved
+        results := results.push (Json.mkObj [("index", toJson i), ("rule", toJson rule),
+          ("status", toJson (if attempt.isSome then "locally-checked" else "not-validated")),
+          ("ir", attempt.getD Json.null)])
+      return results
+    let output := Json.mkObj [("schema", toJson (1 : Nat)),
+      ("format", toJson "leanduet.declaration-application-results"), ("results", Json.arr results)]
+    logInfo m!"LEANDUET_JSON:{output.compress}"
+
 end LeanDuetExtract

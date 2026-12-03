@@ -84,3 +84,44 @@ else:
     _,right=check(source,"And.intro",["h2","h1"])
     assert left["originalTerm"]!=right["originalTerm"],(left,right)
 print("Native declaration application checks dependent constraints and preserves selected slots.")
+
+
+# The same phrase can denote multiple exact declarations. A checked result
+# must not erase the selected declaration or equal-typed proof routes.
+if not project:
+    from semantic import apply_declaration_plans
+    source="theorem concept_demo (P Q : Prop) (h : P ∧ Q) : P := And.left h\n"
+    path=next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference")=="And.left")
+    ir=inspect_ir(source,path)
+    inventory=declaration_signatures(["And.right","And.left"],source=source)
+    script="""
+import fs from 'node:fs';
+import {languagePack,registerPack} from './web/languages.mjs';
+import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './web/typed-concept.mjs';
+const p=structuredClone(languagePack('en'));p.id='test-concept';p.label='Test';
+p.aliases={'And.right':['ambiguous conjunct'],'And.left':['ambiguous conjunct']};registerPack(p);
+const {inventory,ir,results}=JSON.parse(fs.readFileSync(0,'utf8'));
+const intent=parseRuleIntentCandidates('by ambiguous conjunct using h');
+const plan=planConceptCandidates(intent,inventory,ir);
+console.log(JSON.stringify(results?resolveCheckedConcept(plan,inventory,results):plan));
+"""
+    def run_concept(inventory,ir,results=None):
+        return json.loads(subprocess.run(["node","--input-type=module","-e",script],
+            input=json.dumps(dict(inventory=inventory,ir=ir,results=results)),text=True,
+            encoding="utf-8",cwd=ROOT,capture_output=True,check=True).stdout)
+    plan=run_concept(inventory,ir)
+    assert len(plan["plans"])==2,plan
+    result=apply_declaration_plans(source,path,plan["plans"])
+    checked=run_concept(inventory,ir,result)
+    assert [c["rule"] for c in checked["candidates"]]==["And.left"],checked
+    assert checked["unresolved"][0]["rule"]=="And.right",checked
+    source="theorem concept_ambiguous (P : Prop) (h : P ∧ P) : P := And.left h\n"
+    path=next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference")=="And.left")
+    ir=inspect_ir(source,path)
+    inventory=declaration_signatures(["And.right","And.left"],source=source)
+    plan=run_concept(inventory,ir)
+    checked=run_concept(inventory,ir,apply_declaration_plans(source,path,plan["plans"]))
+    assert checked["status"]=="ambiguous",checked
+    assert [c["rule"] for c in checked["candidates"]]==["And.right","And.left"],checked
+    assert checked["candidates"][0]["route"]["originalTerm"]!=checked["candidates"][1]["route"]["originalTerm"]
+    print("Lexical ambiguity resolved by native types when possible; distinct valid routes retained.")
