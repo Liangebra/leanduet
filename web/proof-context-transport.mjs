@@ -3,6 +3,21 @@ import {reconstructProofIR} from './recursive-proof-ir.mjs';
 
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fail=message=>{throw Error(message);};
+// Compare local declaration types modulo names of bound variables only.
+// Free local slots, constants, universe levels, binder modes and all
+// constructors still participate in equality. Never use proof irrelevance
+// to equate two proof occurrences.
+function alpha(e){
+ if(e===null)return null;
+ switch(e[0]){
+  case 'pi':case 'lambda':return [e[0],[],e[2],alpha(e[3]),alpha(e[4])];
+  case 'let':return ['let',[],alpha(e[2]),alpha(e[3]),alpha(e[4]),e[5]];
+  case 'app':return ['app',alpha(e[1]),alpha(e[2])];
+  case 'projection':return ['projection',e[1],e[2],alpha(e[3])];
+  default:return e;
+ }
+}
+const sameTypeShape=(a,b)=>equal(alpha(a),alpha(b));
 const checked=ir=>{
  const j=validateJudgment(ir).judgment;
  if(j.kind!=='proof'||!j.roundTrip)fail('Expected checked native proof judgment.');
@@ -61,8 +76,8 @@ export function transportProof(proof,target,assignments){
  for(const s of needed){
   const d=dest.get(map.get(s.slot));
   if(s.internal||d.internal||s.binder!==d.binder||
-     !equal(rename(s.type),d.type)||!equal(s.value===null?null:rename(s.value),d.value))
-   fail('Dependent declaration is not preserved at slot '+s.slot+'.');
+     !sameTypeShape(rename(s.type),d.type)||!sameTypeShape(s.value===null?null:rename(s.value),d.value))
+   fail('Dependent declaration is not preserved at slot '+s.slot+' ('+s.display+' → '+d.display+').');
  }
  return {schema:1,format:'leanduet.transported-proof',term:rename(term),type:rename(j.type),
   assignments:needed.map(d=>({from:d.slot,to:map.get(d.slot)})),
