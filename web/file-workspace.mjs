@@ -33,7 +33,7 @@ async function readProofBatch(api,request,declarations,signal){
   }
 }
 
-export async function readLeanMarkdown(path,revision,api,language='zh',{signal}={}){
+export async function readLeanMarkdown(path,revision,api,language='zh',{signal,onProgress=()=>{}}={}){
   const request={path,revision};
   const {declarations:records}=await api('files/declarations',request,{signal});
   const lines=['# '+inline(path),'',language==='zh'?
@@ -44,7 +44,10 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
   const declarations=[],references=new Set();
   let results=new Map();
   for(const [index,{name:declaration,line}] of records.entries()){
-    if(index%8===0)results=await readProofBatch(api,request,records.slice(index,index+8).map(record=>record.name),signal);
+    if(index%8===0){
+      onProgress(index,records.length);
+      results=await readProofBatch(api,request,records.slice(index,index+8).map(record=>record.name),signal);
+    }
 
     const sourceLink=linkSegment(path.split('/').at(-1))+'#L'+line;
     const sourceLabel=language==='zh'?'Lean 源码 · 第 '+line+' 行':'Lean source · line '+line;
@@ -75,6 +78,7 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal}=
       lines.push((language==='zh'?'此声明未能生成阅读：':'Reading unavailable for this declaration: ')+inline(error.message.replace(/\s+/g,' ').slice(0,750)),'');
     }
   }
+  onProgress(records.length,records.length);
   return {content:lines.join('\n')+'\n',covered:declarations.length,total:records.length,declarations,references:[...references]};
 }
 
@@ -236,9 +240,9 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     status.textContent='Saved '+record.path;
   }
   byId('workspaceSave').onclick=()=>perform(save);
-  async function readingFor(record,requestedLanguage,{signal}={}){
+  async function readingFor(record,requestedLanguage,options={}){
     const revision=record.revision;
-    const reading=await readLeanMarkdown(record.path,revision,api,requestedLanguage,{signal});
+    const reading=await readLeanMarkdown(record.path,revision,api,requestedLanguage,options);
     if(record.revision===revision)record.reading={...reading,revision,language:requestedLanguage};
     return reading;
   }
@@ -259,7 +263,10 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     if(isLean(record.path)){
       if(content!==record.saved)throw Error('Save the Lean file before extracting its proof.');
       if(!confirm('Run Lean on this trusted file to generate its Markdown reading?'))return null;
-      const reading=await readingFor(record,language());
+      status.textContent='Reading '+record.path;
+      const reading=await readingFor(record,language(),{onProgress:(done,total)=>{
+        status.textContent='Reading '+record.path+' · '+done+'/'+total+' declarations';
+      }});
       if(active!==record||field(record).value!==content)return null;
       showReading(reading.content);
       status.textContent='Reading · '+reading.covered+'/'+reading.total+' declarations';
@@ -310,7 +317,11 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
           const record=await api('files/read',{path},{signal});
           if(isLean(path)){
             const matchingDraft=drafts.get(path);
-            const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{signal});
+            const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{
+              signal,onProgress:(done,total)=>{
+                status.textContent='Converting '+(index+1)+'/'+selection.length+' · '+path+' · '+done+'/'+total+' declarations';
+              }
+            });
             entries.push({path:output,content:reading.content,reading});
             report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+reading.covered+'/'+reading.total+' extracted');
           }else{
