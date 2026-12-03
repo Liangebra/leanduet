@@ -133,3 +133,42 @@ assert results[0]["status"] == "locally-checked", results
 assert results[0]["ir"]["judgment"]["term"] == target["judgment"]["term"], results
 assert results[1]["status"] == "not-validated", results
 print("Dependent proof transported across different local scopes; stale context rejected.")
+
+
+# Transport a genuinely composite proof with a bound object. Free slots
+# change while the bound variable under the lambda remains index zero.
+source = """theorem transportBinder (A : Type) (P : A → Prop) (x y : A) :
+    ((∀ z : A, P z → P x) → ∀ z : A, P z → P x) ∧
+    (True → (∀ z : A, P z → P y) → (∀ z : A, P z → P y) ∧ (∀ z : A, P z → P y)) :=
+  And.intro (fun h z hz => h z hz) (fun _ k => And.intro (fun z hz => k z hz) (fun z hz => k z hz))
+"""
+reading = list(walk(extract(source)["tree"]))
+outer = next(n["path"] for n in reading if n.get("reference") == "And.intro")
+target_path = next(n["path"] for n in reading if n.get("reference") == "And.intro" and n["path"] != outer)
+source_path = outer + "/arg2/body"
+proof = inspect_recursive_proof(source,source_path)
+target = inspect_ir(source,target_path)
+entry = declaration_signatures(["And.intro"],source=source)["entries"][0]
+script = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {proofDependencies,transportProof} from './web/proof-context-transport.mjs';
+import {planDeclarationApplication} from './web/declaration-application.mjs';
+const {proof,target,entry}=JSON.parse(fs.readFileSync(0,'utf8'));
+const needed=proofDependencies(proof);
+const map=needed.map(d=>({from:d.slot,to:target.judgment.context.find(x=>x.display===(({x:'y',h:'k'})[d.display]??d.display)).slot}));
+const moved=transportProof(proof,target,map);
+assert.equal(moved.term[0],'lambda');
+function bounds(e){if(!Array.isArray(e))return [];if(e[0]==='bound')return [e[1]];return e.flatMap(bounds);}
+assert.ok(bounds(moved.term).length>0);
+assert.deepEqual(bounds(moved.term),bounds(proof.root.judgment.term));
+const binders=entry.binders.filter(b=>b.role==='proof');
+console.log(JSON.stringify(planDeclarationApplication(entry,target,binders.map(b=>({index:b.index,proof,renaming:map})))));
+"""
+plan = json.loads(subprocess.run(["node","--input-type=module","-e",script],
+    input=json.dumps(dict(proof=proof,target=target,entry=entry)),
+    text=True,encoding="utf-8",cwd=ROOT,capture_output=True,check=True).stdout)
+result = apply_declaration_plans(source,target_path,[plan])["results"][0]
+assert result["status"] == "locally-checked", result
+assert result["ir"]["judgment"]["term"] == target["judgment"]["term"], result
+print("Transport preserves bound variables inside a composite dependent proof.")
