@@ -125,3 +125,15 @@ candidate and its axiom audit. The
 [finite-intersection document](../research/tychonoff/FiniteIntersection.md)
 and the cover contradiction use distinct names so the Mathlib integration
 test can compose their generated proofs.
+
+A scoped document may list multiple `依赖 Module.Name。` lines. A
+`宇宙 u v。` line declares universe levels and a header such as
+`**定理** Notebook.result` supplies a qualified theorem name. A binder
+introduced by `实例 inst：\(type\)。` becomes a Lean instance parameter.
+Exact declaration citations with ordered local arguments, such as
+`CompactSpace.nonempty_sInter using closedHere, finiteHere`, use the same
+scoped proof graph. Lean resolves the declaration, its implicit arguments,
+and its typeclass instances when the candidate is checked.
+
+See [the local file workspace](FILE_WORKSPACE.md) for mounted documents,
+side-by-side counterparts, and directory-preserving export.

@@ -1,3 +1,41 @@
+## Codex Cloud file workspace (2026-12-03 UTC)
+
+[PR #144](https://github.com/Liangebra/leanduet/pull/144) uses
+`cloud/file-workspace` and is stacked on #143. The editor mounts an explicit
+local folder, edits arbitrary Lean or Markdown source without requiring a
+controlled-language parse, and reuses the existing scoped compiler and native
+Lean proof extractor for conversions.
+
+| Milestone and source commits | Reproduction and verified behavior | Scope and next work |
+| --- | --- | --- |
+| Mounted file editing and paired project exports · `c8709e9`, `d2ee016`, `0ddafbe` | `python tests/file_workspace_browser.py`. A real Lake fixture verifies creation, side-by-side counterparts, Markdown and Lean saves, conflict recovery, source jumps, two linked Lean-to-Markdown readings, and a ZIP containing two Markdown-to-Lean modules that build with a cross-file import. | Files are edited under the mounted directory. Lean readings cover supported public theorem/lemma occurrences; per-file results and incomplete proofs are reported. Further work is richer reversible editing from proof occurrence evidence. |
+| Native scoped authoring · `93d5d7f`, `0a4b427` | `python tests/scenario_browser.py ../riemann-hypothesis --scenario compact-choice` and `python tests/alexander_composition_integration.py ../riemann-hypothesis`. Qualified citations, instance and universe binders, and multiple imports work through the existing graph. Mathlib verifies the generated compactness and choice argument; the composed harness uses the three generated lemmas. | The harness still defines the closed complement family and transports the finite intersections in Lean. The editor can compile bounded explicit proofs with these generic declarations. |
+| RH workspace export and packaging · `0a4b427`, `9b0b2b2`, `b339834` | `python tests/scenario_browser.py ../riemann-hypothesis --scenario rh-archive`. The real RH project ZIP contains the unmodified valuation proof's reading and a separate report-bearing Markdown file for definitions-only `Statements.lean`. Docker includes the workspace backend. macOS archive smoke uses the launched server's actual address and waits for it to become ready. | The full RH source-build job runs separately and should be checked at the live head. One extracted proof and a definitions-only file were verified for this export. |
+
+Additional browser coverage keeps an explicit proof interpretation when
+switching files, exports that choice from an inactive document, and verifies
+that an incomplete Lean theorem is listed without counting it as an extracted
+proof. File reading shares one Lean process and module preparation for up to
+eight declarations, while audits remain attached to each declaration.
+
+For the full reproduction, use the pinned RH checkout and cache commands in
+the prior checkpoint, adding `Mathlib.Data.Set.Finite.Basic` and
+`Mathlib.Topology.Compactness.Compact` to the targets. Then run:
+
+```sh
+python tests/file_workspace_browser.py
+python tests/scenario_browser.py ../riemann-hypothesis
+python tests/alexander_composition_integration.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+gh pr checks 143
+gh pr checks 144
+```
+
+Remaining editor work includes scaling full-project conversion, binding
+markdown inferences to original Lean evidence, and expanding the supported
+authoring fragment with native declaration inspection.
+
 ## Codex Cloud continuation (2026-12-03 UTC)
 
 [PR #143](https://github.com/Liangebra/leanduet/pull/143) remains stacked on #142. On recovery, head `6883368` passed Tests, the pinned editor scenarios, topology, the independent Alexander proof job, and release archives and container checks. The full RH extraction job [47071797596](https://github.com/Liangebra/leanduet/actions/runs/47071797596) reached its 90-minute limit during the source build, before extraction. Commit `5aa5ac6` raises that job's budget to 180 minutes and retains the source build and audit. The new run still needs confirmation.
