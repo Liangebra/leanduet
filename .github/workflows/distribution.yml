@@ -55,10 +55,7 @@ jobs:
         shell: bash
         run: |
           python -m zipfile -e "dist/leanduet-$VERSION.zip" extracted
-          python "extracted/leanduet-$VERSION/launch.py" --port 8765 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          python scripts/smoke_distribution.py
+          python scripts/smoke_distribution.py --launch "extracted/leanduet-$VERSION/launch.py"
       - uses: actions/upload-artifact@v4
         with:
           name: archive-${{ matrix.os }}
