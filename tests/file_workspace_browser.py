@@ -34,6 +34,12 @@ DOC_AMBIGUOUS = (
 )
 
 
+DOC_SEQUENCE = DOC_AMBIGUOUS.replace("Choice.selected", "Section.first") + (
+    "\n**定理** Section.second\n给定 Q：$Prop$。\n假设 hq：$Q∧Q$。\n"
+    "证明目标：$Q$。\n\n**证明**\n结论：$Q$ | Section.first using Q, hq。\n"
+)
+
+
 def exercise(page, root):
     page.locator("#fileWorkspace summary").click()
     connect = page.locator("#workspaceConnect")
@@ -44,6 +50,21 @@ def exercise(page, root):
         files.select_option(path)
         page.locator("#workspaceOpen").click()
         expect(page.locator("#workspaceActive")).to_have_attribute("title", path)
+
+    open_file("notes/Sequence.md")
+    expect(page.locator("#mathDocument")).to_have_value(DOC_SEQUENCE)
+    page.locator("#compileMathDocument").click()
+    expect(page.locator("#applyMathFormalization")).to_be_hidden()
+    page.locator(".mathProofChoice").filter(has_text="And.left h").click()
+    page.locator("#applyMathFormalization").click()
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    output = page.locator("#output").inner_text()
+    assert "Section.first" in output and "Section.second" in output, output
+    with page.expect_download() as sequence:
+        page.locator("#workspaceConvert").click()
+    code = Path(sequence.value.path()).read_text(encoding="utf-8")
+    assert "exact And.left h" in code and "exact Section.first Q hq" in code, code
 
     open_file("notes/Proof.md")
     expect(page.locator("#mathDocument")).to_have_value(DOCUMENT)
@@ -190,6 +211,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / "Work/Nested/DocB.md").write_text(DOC_CONSUMER, encoding="utf-8")
     (root / "Work/A.md").write_text("# Existing counterpart\n", encoding="utf-8")
     (root / "notes/Proof.md").write_text(DOCUMENT, encoding="utf-8")
+    (root / "notes/Sequence.md").write_text(DOC_SEQUENCE, encoding="utf-8")
     (root / "notes/Ambiguous.md").write_text(DOC_AMBIGUOUS, encoding="utf-8")
     with tempfile.TemporaryFile(mode="w+t") as log:
         server = subprocess.Popen(

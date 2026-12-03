@@ -121,7 +121,8 @@ function renderMathFormalization(result){
   for(const item of result.unresolved||[]){const node=sourceNodes.get(item.sourceNodeId);const row=element('div',undefined,'mathFormalizationStep mathFormalizationWarning');row.append(element('span',item.reason));if(node){const jump=element('button',`查看未解决原文：${node.text.slice(0,52)}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};row.append(jump);}unresolved.append(row);}
   for(const row of result.alternatives||[]){
     const item=element('li',undefined,'mathFormalizationStep');
-    item.append(element('span',`证明第 ${row.line} 行 · ${row.wording}`));
+    const lineLabel=result.absoluteProofLines?'文档':'证明';
+    item.append(element('span',lineLabel+'第 '+row.line+' 行 · '+row.wording));
     const links=element('div',undefined,'mathFormalizationLinks');
     for(const alternative of row.candidates){
       const choice=element('button',alternative.term+(alternative.type?' : '+alternative.type:''),'mathProofChoice');

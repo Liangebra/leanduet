@@ -62,3 +62,39 @@ test('generic imports and instance binders preserve explicit native declaration 
  assert.match(result.candidateSource,/\[inst : \(Inhabited T\)\]/);
  assert.match(result.candidateSource,/exact Nonempty.intro a/);
 });
+
+const sequence=[
+ '依赖 Lean。','**定理** Notebook.first','给定 P：$Prop$。','假设 h：$P∧P$。',
+ '证明目标：$P$。','**证明**','由 h 得到 $P$。','','**定理** Notebook.second',
+ '给定 Q：$Prop$。','假设 hq：$Q∧Q$。','证明目标：$Q$。','**证明**',
+ '结论：$Q$ | Notebook.first using Q, hq。',
+].join('\n');
+
+test('named proof sections share a Lean file and keep exact source and code ranges',()=>{
+ const unresolved=compileMathDocument(sequence);
+ assert.equal(unresolved.readyToLoad,false);
+ assert.equal(unresolved.candidateSource,'');
+ assert.equal(unresolved.alternatives[0].line,7);
+ const right=unresolved.alternatives[0].candidates.find(c=>c.term==='And.right h');
+ const selected=compileMathDocument(sequence,new Map([[7,right.id]]));
+ assert.equal(selected.readyToLoad,true,selected.screening.reason);
+ assert.deepEqual(selected.declarations.map(item=>item.name),['Notebook.first','Notebook.second']);
+ assert.deepEqual(selected.semanticGraphs.map(item=>item.declaration),['Notebook.first','Notebook.second']);
+ assert.equal([...selected.candidateSource.matchAll(/^import /gm)].length,1);
+ assert.match(selected.candidateSource,/exact And\.right h/);
+ assert.match(selected.candidateSource,/exact Notebook\.first Q hq/);
+ for(const step of selected.steps){
+  for(const id of step.sourceNodeIds){
+   const node=selected.sourceNodes.find(item=>item.id===id);
+   assert.equal(sequence.slice(node.sourceRange.start,node.sourceRange.end),node.text);
+  }
+  assert.equal(Buffer.from(selected.candidateSource).subarray(step.leanRange.startByte,step.leanRange.endByte).toString(),step.leanExcerpt);
+ }
+});
+
+test('duplicate named declarations prevent loading the combined source',()=>{
+ const result=compileMathDocument(sequence.replace('Notebook.second','Notebook.first'));
+ assert.equal(result.readyToLoad,false);
+ assert.equal(result.candidateSource,'');
+ assert.ok(result.unresolved.some(item=>item.reason.includes('重复的 Lean 定理名称')));
+});
