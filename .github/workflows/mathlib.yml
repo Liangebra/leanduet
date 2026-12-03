@@ -9,6 +9,8 @@ on:
       - 'tests/mathlib_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
+      - 'tests/discourse_inference_integration.py'
+      - 'web/math-discourse.mjs'
       - 'tests/expression_realizations_integration.py'
       - 'web/expression-realizations.mjs'
       - 'tests/mathlib_case_operations.py'
@@ -25,6 +27,8 @@ on:
       - 'tests/mathlib_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
+      - 'tests/discourse_inference_integration.py'
+      - 'web/math-discourse.mjs'
       - 'tests/expression_realizations_integration.py'
       - 'web/expression-realizations.mjs'
       - 'tests/mathlib_case_operations.py'
@@ -58,5 +62,6 @@ jobs:
       - run: python tests/mathlib_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/mathlib_case_operations.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/declaration_signatures_integration.py "$RUNNER_TEMP/mathlib4"
+      - run: python tests/discourse_inference_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/declaration_application_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/expression_realizations_integration.py "$RUNNER_TEMP/mathlib4"
