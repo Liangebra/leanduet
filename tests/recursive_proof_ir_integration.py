@@ -81,7 +81,7 @@ console.log(JSON.stringify(plans));
 """
 plans = json.loads(subprocess.run(["node", "--input-type=module", "-e", script],
     input=json.dumps(dict(tree=tree, original=original, entry=entry)),
-    text=True, encoding="utf-8", cwd=ROOT, capture_output=True, check=True).stdout)
+    text=True, encoding="utf-8", cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
 results = apply_declaration_plans(source, path, plans)["results"]
 assert results[0]["status"] == "locally-checked", results
 assert results[0]["ir"]["judgment"]["term"] == original["judgment"]["term"], results
@@ -127,7 +127,7 @@ console.log(JSON.stringify([plan,stale]));
 """
 plans = json.loads(subprocess.run(["node", "--input-type=module", "-e", script],
     input=json.dumps(dict(proof=proof,target=target,entry=entry)),
-    text=True,encoding="utf-8",cwd=ROOT,capture_output=True,check=True).stdout)
+    text=True,encoding="utf-8",cwd=ROOT,stdout=subprocess.PIPE,check=True).stdout)
 results = apply_declaration_plans(source,target_path,plans)["results"]
 assert results[0]["status"] == "locally-checked", results
 assert results[0]["ir"]["judgment"]["term"] == target["judgment"]["term"], results
@@ -140,7 +140,7 @@ print("Dependent proof transported across different local scopes; stale context 
 source = """theorem transportBinder (A : Type) (P : A → Prop) (x y : A) :
     ((∀ z : A, P z → P x) → ∀ z : A, P z → P x) ∧
     (True → (∀ z : A, P z → P y) → (∀ z : A, P z → P y) ∧ (∀ z : A, P z → P y)) :=
-  And.intro (fun h z hz => h z hz) (fun _ k => And.intro (fun z hz => k z hz) (fun z hz => k z hz))
+  And.intro (fun h z hz => And.left (And.intro (h z hz) hz)) (fun _ k => And.intro (fun z hz => And.left (And.intro (k z hz) hz)) (fun z hz => And.left (And.intro (k z hz) hz)))
 """
 reading = list(walk(extract(source)["tree"]))
 outer = next(n["path"] for n in reading if n.get("reference") == "And.intro")
@@ -167,7 +167,7 @@ console.log(JSON.stringify(planDeclarationApplication(entry,target,binders.map(b
 """
 plan = json.loads(subprocess.run(["node","--input-type=module","-e",script],
     input=json.dumps(dict(proof=proof,target=target,entry=entry)),
-    text=True,encoding="utf-8",cwd=ROOT,capture_output=True,check=True).stdout)
+    text=True,encoding="utf-8",cwd=ROOT,stdout=subprocess.PIPE,check=True).stdout)
 result = apply_declaration_plans(source,target_path,[plan])["results"][0]
 assert result["status"] == "locally-checked", result
 assert result["ir"]["judgment"]["term"] == target["judgment"]["term"], result
