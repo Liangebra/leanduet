@@ -1542,6 +1542,19 @@ def apply_declaration_plan(source, path, plan, project=None):
     return result
 
 
+def inspect_recursive_proof(source, path, project=None):
+    """Read a bounded recursive proof projection in one native Lean session."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_proof_ir "+name+" "+json.dumps(path)+"\n",project)
+    if result.get("schema")!=1 or result.get("format")!="leanduet.recursive-proof-ir" or result.get("selectedPath")!=path:
+        raise ValueError("Unexpected recursive proof IR.")
+    return result
+
+
 def inspect_ir(source, path, formula="", project=None):
     """Export a revision-local typed judgment as structural kernel syntax."""
     name = _name(source)
