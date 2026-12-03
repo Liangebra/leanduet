@@ -1,0 +1,131 @@
+"""Check a pinned upstream proof or the Alexander fragment through the editor."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+RH_PATH = "src/Lib/General/Algebra/ValuativeIntegrality.lean"
+RH_DECL = "RingHom.isIntegralElem_iff_forall_valuationSubring"
+
+
+def read_riemann(page, project):
+    source = (project / RH_PATH).read_text(encoding="utf-8")
+    # Upload the project's original tracked files, without .git or Lake's cache.
+    with tempfile.TemporaryDirectory() as directory:
+        checkout = Path(directory) / "riemann-hypothesis"
+        checkout.mkdir()
+        archive = subprocess.Popen(["git", "-C", str(project), "archive", "HEAD"],
+                                   stdout=subprocess.PIPE)
+        with archive.stdout as files:
+            subprocess.run(["tar", "-x", "-C", str(checkout)], stdin=files, check=True)
+        assert archive.wait() == 0
+        page.locator("#openProject").click()
+        page.locator("#projectDirectory").set_input_files(str(checkout))
+        expect(page.locator("#projectName")).to_have_text("riemann-hypothesis", timeout=120_000)
+        page.locator("#projectFilter").fill(RH_DECL)
+        page.locator(".projectDeclaration").filter(has_text=RH_DECL).click()
+        expect(page.locator("#lean")).to_have_value(source)
+        page.get_by_role("button", name="结构化中文阅读", exact=False).click()
+        reading = page.locator(".projectTraceReading")
+        expect(reading).to_be_visible(timeout=240_000)
+        expect(page.locator("#typedStatus")).to_contain_text("Lean elaborated")
+        expect(page.locator("#typedNarrative")).to_contain_text("h_image")
+        step = reading.locator("details.derivedStep").filter(
+            has=page.locator("summary").filter(has_text="exact Subring.integralClosure_le_iff")
+        )
+        step.locator(":scope > summary").click()
+        step.get_by_text("此目标的局部上下文").click()
+        expect(step).to_contain_text("V：")
+        expect(step).to_contain_text("执行后没有剩余目标")
+        step.get_by_role("button", name="定位原 Lean").click()
+        selected = page.locator("#lean").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
+        assert selected.strip() == "exact Subring.integralClosure_le_iff", selected
+        expect(page.locator("#lean")).to_have_value(source)
+        expect(page.locator("#lean")).to_have_attribute("readonly", "")
+    print("Pinned RH proof: Chinese reading, scoped InfoTree evidence, and exact original source jump.")
+
+
+def formalize_tychonoff(page):
+    document = (ROOT / "research/tychonoff/CoverContradiction.md").read_text(encoding="utf-8")
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    editor = page.locator("#mathDocument")
+    # Exercise an edit that changes the chosen coordinate consistently across
+    # the witness introduction, the dependent predicate, and the local citation.
+    document = document.replace("取 i，", "取 j，").replace("i,U", "j,U").replace("x(i)", "x(j)")
+    document = document.replace("avoid i U hc", "avoid j U hc")
+    editor.fill(document)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    generated = page.locator("#lean").input_value()
+    assert "rcases duet_exists_j with ⟨j, hi⟩" in generated, generated
+    assert "exact hn hx" in generated, generated
+    assert "sorry" not in generated and "admit" not in generated, generated
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
+    expect(page.locator("#output")).to_contain_text("Transitive axioms: none")
+    expect(editor).to_have_value(document)
+    print("Alexander fragment: edited Chinese + LaTeX, dependent witnesses, Lean passed, no axioms.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--scenario", choices=["rh", "tychonoff", "both"], default="both")
+    args = parser.parse_args()
+    with tempfile.TemporaryFile(mode="w+t") as log:
+        env = os.environ.copy()
+        for name in ("LEANDUET_AI_URL", "LEANDUET_AI_MODEL", "LEANDUET_AI_KEY"):
+            env.pop(name, None)
+        server = subprocess.Popen([sys.executable, "-u", str(ROOT / "server.py"),
+                                   "--project", str(args.project.resolve()), "--port", "0"],
+                                  cwd=ROOT, env=env, stdout=log, stderr=log)
+        try:
+            for _ in range(100):
+                log.seek(0)
+                first = log.readline().strip()
+                if first.startswith("LeanDuet: "):
+                    url = first.removeprefix("LeanDuet: ")
+                    with urlopen(url, timeout=5):
+                        break
+                if server.poll() is not None:
+                    raise RuntimeError(first + log.read())
+                time.sleep(0.1)
+            else:
+                raise RuntimeError("LeanDuet server did not start")
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=os.getenv("LEANDUET_CHROMIUM_PATH"))
+                for name, run in (
+                    ("rh", lambda page: read_riemann(page, args.project)),
+                    ("tychonoff", formalize_tychonoff),
+                ):
+                    if args.scenario not in (name, "both"):
+                        continue
+                    page = browser.new_page(viewport={"width": 1440, "height": 900})
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.on("dialog", lambda dialog: dialog.accept())
+                    page.goto(url)
+                    try:
+                        run(page)
+                    except Exception:
+                        log.seek(0)
+                        print(log.read(), file=sys.stderr)
+                        print(page.locator("#projectProgress").text_content(), file=sys.stderr)
+                        raise
+                    assert not errors, errors
+                    page.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()

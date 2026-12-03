@@ -40,6 +40,30 @@ function splitPremises(text){
  if(!parts.length||parts.length>12)throw Error('当前支持 1–12 个显式假设。');
  return parts;
 }
+// Document syntax for an explicit telescope. The proof lines belong to the
+// same scoped draft language used by the interactive proof editor.
+function scopedDocument(source){
+ const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?(?:依赖\\s+([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*)[。]\\s*)?'+mark('定理')+'\\r?\\n').exec(source);
+ if(!header)return null;
+ const lines=source.slice(header[0].length).split(/\r?\n/u);
+ const binding=rx('^(?:给定|假设)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
+ const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
+ const context=new Map();
+ while(lines.length){
+  const match=binding.exec(lines[0].trim());
+  if(!match)break;
+  const [,name,type]=match;
+  if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
+  context.set(name,compileFormula(type,{syntax:'lean'}).lean);
+  lines.shift();
+ }
+ const target=conclusion.exec(lines.shift()?.trim()||'');
+ while(lines[0]?.trim()==='')lines.shift();
+ if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
+ return {context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
+  prefix:header[1]?'import '+header[1]+'\n\n':'',
+  telescope:[...context].map(([name,type])=>'('+name+' : '+type+')').join(' ')};
+}
 export function compileMathDocument(source){
  const nodes=analyzeMathDocument(source).nodes.map(node=>({...node,id:'source:'+node.sourceRange.start+':'+node.sourceRange.end}));
  const base={schema:1,title:'数学语义转译',origin:'deterministic',sourceNodes:nodes,steps:[],declarations:[],
@@ -48,50 +72,56 @@ export function compileMathDocument(source){
   fidelityStatus:'unreviewed'};
  try{
   if(typeof source!=='string'||source.length>12000)throw Error('文档超出当前确定性语法的长度范围。');
-  const header=rx('^\\s*'+mark('定理')+'设\\s*('+math+')\\s*为命题[，,]\\s*已知\\s*(.+?)[。]\\s*则\\s*('+math+')\\s*成立[。]\\s*'+mark('证明'));
-  const found=header.exec(source);
-  if(!found)throw Error('尚未识别完整的定理陈述；保留原文，不生成猜测的命题。');
-  const variables=unquote(found[1]).split(/\s*[,，、]\s*/u).map(x=>x.trim());
-  if(!variables.length||variables.length>12||new Set(variables).size!==variables.length||
-   variables.some(x=>!/^[A-Z][A-Za-z0-9_]{0,31}$/.test(x)||['True','False','Prop','Type'].includes(x)))throw Error('命题对象名称须明确、互异。');
-  const assumptions=splitPremises(found[2]).map((text,i)=>({...checkedFormula(text,variables),name:'duet_h'+(i+1)}));
-  const goal=checkedFormula(found[3],variables);
-  const proof=source.slice(found[0].length).trim();
-  const context=new Map([...variables.map(n=>[n,'Prop']),...assumptions.map(h=>[h.name,h.lean])]);
-  const asFormula=text=>checkedFormula(text,variables);
-  const findFact=f=>unique(assumptions.filter(h=>same(h,f)),'引用假设不存在或存在多个同类型对象；需要消解歧义。');
-  const cases=rx('^由析取命题分两种(?:情形|情况)[。]\\s*若\\s*('+math+')\\s*成立[，,]\\s*由\\s*('+math+')\\s*(?:同样)?得\\s*('+math+')[。]\\s*若\\s*('+math+')\\s*成立[，,]\\s*由\\s*('+math+')\\s*(?:同样)?得\\s*('+math+')[。]\\s*故无论哪种(?:情形|情况)[，,]\\s*('+math+')\\s*均成立[。]$').exec(proof);
-  const direct=rx('^由\\s*('+math+')\\s*(?:与|和|及|、)\\s*('+math+')\\s*(?:可)?得\\s*('+math+')[。]$').exec(proof);
-  let draftText;
-  if(cases){
-   const [p,f,r,q,g,t,end]=cases.slice(1).map(asFormula);
-   if(!same(r,goal)||!same(t,goal)||!same(end,goal))throw Error('两支结论必须与原定理目标一致。');
-   const disj=unique(assumptions.filter(h=>h.ast.kind==='binary'&&h.ast.op==='∨'&&
-      equal('('+p.lean+') ∨ ('+q.lean+')',h.lean)),'析取对象缺失或不唯一。');
-   const fn=findFact(f),gn=findFact(g);
-   if(!equal(fn.lean,'('+p.lean+') → ('+goal.lean+')')||!equal(gn.lean,'('+q.lean+') → ('+goal.lean+')'))throw Error('分支引用的蕴含类型与局部假设或目标不符。');
-   draftText=['分情况讨论 '+disj.name+'，建立 duet_result : $'+goal.lean+'$',
-    '  左支 duet_left','    $'+goal.lean+'$ | '+fn.name+' duet_left',
-    '  右支 duet_right','    $'+goal.lean+'$ | '+gn.name+' duet_right',
-    '$'+goal.lean+'$ | duet_result'].join('\n');
-  }else if(direct){
-   const [a,b,c]=direct.slice(1).map(asFormula);
-   if(!same(c,goal))throw Error('推理结论与原定理目标不一致。');
-   const x=findFact(a),y=findFact(b);
-   draftText='由 '+x.name+' 与 '+y.name+' 得到 $'+goal.lean+'$';
-  }else throw Error('正文超出当前确定性语法；不跳过未识别的数学步骤。');
+  const scoped=scopedDocument(source);
+  let found,context,goal,draftText,telescope,prefix='';
+  if(scoped){
+   ({context,goal,telescope,prefix,proof:draftText}=scoped);
+  }else{
+   const header=rx('^\\s*'+mark('定理')+'设\\s*('+math+')\\s*为命题[，,]\\s*已知\\s*(.+?)[。]\\s*则\\s*('+math+')\\s*成立[。]\\s*'+mark('证明'));
+   found=header.exec(source);
+   if(!found)throw Error('尚未识别完整的定理陈述；保留原文，不生成猜测的命题。');
+   const variables=unquote(found[1]).split(/\s*[,，、]\s*/u).map(x=>x.trim());
+   if(!variables.length||variables.length>12||new Set(variables).size!==variables.length||
+    variables.some(x=>!/^[A-Z][A-Za-z0-9_]{0,31}$/.test(x)||['True','False','Prop','Type'].includes(x)))throw Error('命题对象名称须明确、互异。');
+   const assumptions=splitPremises(found[2]).map((text,i)=>({...checkedFormula(text,variables),name:'duet_h'+(i+1)}));
+   goal=checkedFormula(found[3],variables);
+   const proof=source.slice(found[0].length).trim();
+   context=new Map([...variables.map(n=>[n,'Prop']),...assumptions.map(h=>[h.name,h.lean])]);
+   const asFormula=text=>checkedFormula(text,variables);
+   const findFact=f=>unique(assumptions.filter(h=>same(h,f)),'引用假设不存在或存在多个同类型对象；需要消解歧义。');
+   const cases=rx('^由析取命题分两种(?:情形|情况)[。]\\s*若\\s*('+math+')\\s*成立[，,]\\s*由\\s*('+math+')\\s*(?:同样)?得\\s*('+math+')[。]\\s*若\\s*('+math+')\\s*成立[，,]\\s*由\\s*('+math+')\\s*(?:同样)?得\\s*('+math+')[。]\\s*故无论哪种(?:情形|情况)[，,]\\s*('+math+')\\s*均成立[。]$').exec(proof);
+   const direct=rx('^由\\s*('+math+')\\s*(?:与|和|及|、)\\s*('+math+')\\s*(?:可)?得\\s*('+math+')[。]$').exec(proof);
+   if(cases){
+    const [p,f,r,q,g,t,end]=cases.slice(1).map(asFormula);
+    if(!same(r,goal)||!same(t,goal)||!same(end,goal))throw Error('两支结论必须与原定理目标一致。');
+    const disj=unique(assumptions.filter(h=>h.ast.kind==='binary'&&h.ast.op==='∨'&&
+       equal('('+p.lean+') ∨ ('+q.lean+')',h.lean)),'析取对象缺失或不唯一。');
+    const fn=findFact(f),gn=findFact(g);
+    if(!equal(fn.lean,'('+p.lean+') → ('+goal.lean+')')||!equal(gn.lean,'('+q.lean+') → ('+goal.lean+')'))throw Error('分支引用的蕴含类型与局部假设或目标不符。');
+    draftText=['分情况讨论 '+disj.name+'，建立 duet_result : $'+goal.lean+'$',
+     '  左支 duet_left','    $'+goal.lean+'$ | '+fn.name+' duet_left',
+     '  右支 duet_right','    $'+goal.lean+'$ | '+gn.name+' duet_right',
+     '$'+goal.lean+'$ | duet_result'].join('\n');
+   }else if(direct){
+    const [a,b,c]=direct.slice(1).map(asFormula);
+    if(!same(c,goal))throw Error('推理结论与原定理目标不一致。');
+    const x=findFact(a),y=findFact(b);
+    draftText='由 '+x.name+' 与 '+y.name+' 得到 $'+goal.lean+'$';
+   }else throw Error('正文超出当前确定性语法；不跳过未识别的数学步骤。');
+   telescope='('+variables.join(' ')+' : Prop) '+assumptions.map(h=>'('+h.name+' : '+h.lean+')').join(' ');
+  }
   const compiled=compileNaturalDraft(draftText,[...context.keys()],context,{goal:goal.lean});
   if(!compiled.complete||!compiled.term||compiled.openBindings?.length||
     compiled.rows.some(row=>['open','open-obligation','depends-on-open'].includes(row.proofStatus))||
     /\b(?:sorry|admit)\b/u.test(compiled.term)||compiled.term.includes('exact?'))throw Error('存在未关闭或未确定的推理义务。');
   const name='duet_document_theorem';
-  const statement='theorem '+name+' ('+variables.join(' ')+' : Prop) '+assumptions.map(h=>'('+h.name+' : '+h.lean+')').join(' ')+' : '+goal.lean+' := ';
+  const statement=prefix+'theorem '+name+(telescope?' '+telescope:'')+' : '+goal.lean+' := ';
   const candidate=statement+compiled.term+'\n';
   // The accepted grammar consumes the whole document. Use its own exact
   // statement/proof boundary, not the independent heuristic discourse index
   // (Markdown may group both parts into one paragraph).
-  const marker=found[0].lastIndexOf('证明');
-  const boundary=found[0].slice(marker-2,marker)==='**'?marker-2:marker;
+  const marker=scoped?source.search(/^\s*(?:\*\*证明\*\*|证明)[:：]?[ \t]*$/mu):found[0].lastIndexOf('证明');
+  const boundary=!scoped&&source.slice(marker-2,marker)==='**'?marker-2:marker;
   const span=(start,end,label)=>{
     while(start<end&&/\s/u.test(source[start]))start++;
     while(end>start&&/\s/u.test(source[end-1]))end--;

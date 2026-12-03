@@ -7,6 +7,10 @@ on:
       - 'server.py'
       - 'lean/Extract.lean'
       - 'tests/riemann_project_extract.py'
+      - 'tests/scenario_browser.py'
+      - 'web/app.mjs'
+      - 'web/document-compiler.mjs'
+      - 'research/tychonoff/CoverContradiction.md'
       - '.github/workflows/riemann-project-extract.yml'
 permissions:
   contents: read
@@ -39,3 +43,29 @@ jobs:
         run: lake build +Main +New.Reduction.OneSidedBound
       - name: Extract actual imported proof terms and audit transitive axioms
         run: python tests/riemann_project_extract.py external/riemann-hypothesis
+  editor-scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 3c4390f22a75b8bb51188586c5d7b42efd908d73
+          path: external/riemann-hypothesis
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Lean and Chromium
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Restore pinned dependencies and build the original valuation proof
+        working-directory: external/riemann-hypothesis
+        run: |
+          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Basic
+          lake build +Lib.General.Algebra.ValuativeIntegrality
+      - name: Exercise both scenarios through the editor
+        run: python tests/scenario_browser.py external/riemann-hypothesis
