@@ -1,0 +1,87 @@
+import {validateJudgment} from './semantic-ir.mjs';
+import {reconstructProofIR} from './recursive-proof-ir.mjs';
+
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const fail=message=>{throw Error(message);};
+const checked=ir=>{
+ const j=validateJudgment(ir).judgment;
+ if(j.kind!=='proof'||!j.roundTrip)fail('Expected checked native proof judgment.');
+ return j;
+};
+// Structural operations use free local slots, not names. Bound variables
+// remain untouched, including those inside dependent binders.
+function visit(e,local){
+ switch(e[0]){
+  case 'local':return local(e[1]);
+  case 'app':return ['app',visit(e[1],local),visit(e[2],local)];
+  case 'pi':case 'lambda':return [e[0],e[1],e[2],visit(e[3],local),visit(e[4],local)];
+  case 'let':return ['let',e[1],visit(e[2],local),visit(e[3],local),visit(e[4],local),e[5]];
+  case 'projection':return ['projection',e[1],e[2],visit(e[3],local)];
+  default:return e;
+ }
+}
+function dependencies(j,term){
+ const declarations=new Map(j.context.map(d=>[d.slot,d])),needed=new Set();
+ function add(slot){
+  if(needed.has(slot))return ['local',slot];
+  const d=declarations.get(slot);
+  if(!d)fail('Unknown source local slot.');
+  needed.add(slot);visit(d.type,add);
+  if(d.value!==null)visit(d.value,add);
+  return ['local',slot];
+ }
+ visit(term,add);visit(j.type,add);
+ return j.context.filter(d=>needed.has(d.slot));
+}
+export function proofDependencies(proof){
+ const term=reconstructProofIR(proof).term;
+ return dependencies(proof.root.judgment,term);
+}
+// A typed injective renaming of the dependency-closed fragment of Gamma
+// into Delta. This is deliberately narrower than arbitrary substitution.
+// No matching by label, proof irrelevance, or guessed type equivalence.
+export function transportProof(proof,target,assignments){
+ const term=reconstructProofIR(proof).term;
+ const j=proof.root.judgment,t=checked(target);
+ if(!equal(proof.declaration,target.declaration)||!equal(proof.universes,target.universes))
+  fail('Different declaration or universe context.');
+ const needed=dependencies(j,term),source=new Map(needed.map(d=>[d.slot,d]));
+ const dest=new Map(t.context.map(d=>[d.slot,d]));
+ if(!Array.isArray(assignments)||assignments.length!==needed.length)fail('Map every dependency exactly once.');
+ const map=new Map(),used=new Set();
+ for(const a of assignments){
+  if(!source.has(a?.from)||!dest.has(a.to)||map.has(a.from)||used.has(a.to))
+   fail('Unknown or non-injective context assignment.');
+  map.set(a.from,a.to);used.add(a.to);
+ }
+ const rename=e=>visit(e,slot=>{
+  if(!map.has(slot))fail('Missing dependent slot.');
+  return ['local',map.get(slot)];
+ });
+ for(const s of needed){
+  const d=dest.get(map.get(s.slot));
+  if(s.internal||d.internal||s.binder!==d.binder||
+     !equal(rename(s.type),d.type)||!equal(s.value===null?null:rename(s.value),d.value))
+   fail('Dependent declaration is not preserved at slot '+s.slot+'.');
+ }
+ return {schema:1,format:'leanduet.transported-proof',term:rename(term),type:rename(j.type),
+  assignments:needed.map(d=>({from:d.slot,to:map.get(d.slot)})),
+  sourceOccurrence:proof.originOccurrence??proof.selectedPath,targetPath:target.path,
+  status:'requires-native-check'};
+}
+// Composition is a partial operation: the second map must cover the image
+// of the first. Validate the composite against the real target separately.
+export function composeProofRenamings(first,second){
+ if(!Array.isArray(first)||!Array.isArray(second))fail('Expected renaming arrays.');
+ const middle=new Map(),used=new Set();
+ for(const a of second){
+  if(!Number.isSafeInteger(a?.from)||a.from<0||!Number.isSafeInteger(a.to)||a.to<0||middle.has(a.from)||used.has(a.to))fail('Invalid second renaming.');
+  middle.set(a.from,a.to);used.add(a.to);
+ }
+ const sources=new Set(),targets=new Set();
+ return first.map(a=>{
+  if(!Number.isSafeInteger(a?.from)||a.from<0||sources.has(a.from)||!middle.has(a.to)||targets.has(a.to))fail('Renamings do not compose.');
+  sources.add(a.from);targets.add(a.to);
+  return {from:a.from,to:middle.get(a.to)};
+ });
+}
