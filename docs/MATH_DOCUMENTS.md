@@ -118,3 +118,10 @@ witness, a coordinate index. The document editor retains distinct scoped
 proof candidates for supported ambiguous citations. Select one, load the
 generated source, and run **Check in Lean** to verify that candidate in the
 original telescope.
+
+A scoped theorem heading may supply a declaration name, for example
+`**定理** alexander_finite_intersection`. This name is used in the Lean
+candidate and its axiom audit. The
+[finite-intersection document](../research/tychonoff/FiniteIntersection.md)
+and the cover contradiction use distinct names so the Mathlib integration
+test can compose their generated proofs.

@@ -1,3 +1,24 @@
+## Codex Cloud continuation (2026-12-03 UTC)
+
+[PR #143](https://github.com/Liangebra/leanduet/pull/143) remains stacked on #142. On recovery, head `6883368` passed Tests, the pinned editor scenarios, topology, the independent Alexander proof job, and release archives and container checks. The full RH extraction job [47071797596](https://github.com/Liangebra/leanduet/actions/runs/47071797596) reached its 90-minute limit during the source build, before extraction. Commit `5aa5ac6` raises that job's budget to 180 minutes and retains the source build and audit. The new run still needs confirmation.
+
+- **Finite intersection, `9c21913`.** [The independent Chinese document](../research/tychonoff/FiniteIntersection.md) takes an arbitrary coordinate and finite subfamily. The scoped compiler derives a product point outside those cylinders by classical reductio, projects to the chosen coordinate, and supplies that value as the dependent witness in all corresponding complements. Playwright renames the finite-set hypothesis in the editor before generating and checking the proof. Lean reports `propext`, `Classical.choice`, and `Quot.sound`.
+- **Composition, `4abd3c2`.** Explicit declaration names let the two generated documents participate in a single Lean file. [The integration test](../tests/alexander_composition_integration.py) invokes the same document compiler as the editor, then appends a handwritten Lean bridge. It turns the coordinate result into the closed-family finite intersection property, invokes `CompactSpace.nonempty_sInter` and `Classical.axiomOfChoice`, and applies the generated cover contradiction. Lean confirmed the three expected axiom reports. The cover contradiction alone has no axioms, while the finite-intersection and composed proofs use the three standard axioms listed above.
+- **Remaining scope.** The integration covers the contradiction for a cylinder cover under explicit compactness, openness, and no-finite-cover premises. The topological subbase reduction remains in the independently compiled Lean sample. Continue by expressing the compactness-and-choice bridge in the document editor with native declaration evidence, then connect the Alexander subbase reduction.
+
+From the LeanDuet root, follow the pinned checkout instructions below, adding `Mathlib.Data.Set.Finite.Basic Mathlib.Topology.Compactness.Compact` to the cache command. Run:
+
+```sh
+python tests/scenario_browser.py ../riemann-hypothesis --scenario finite-intersection
+python tests/alexander_composition_integration.py ../riemann-hypothesis
+python tests/scenario_browser.py ../riemann-hypothesis
+node --test tests/*.test.mjs
+python -m unittest discover -s tests -p 'test_*.py'
+gh pr checks 143
+```
+
+The four combined Playwright scenarios, the Mathlib composition, 412 Node tests, and 94 Python tests passed in Cloud.
+
 ## Codex Cloud checkpoint (2026-12-03 UTC)
 
 The cloud branch `cloud/proof-scenarios` is [PR #143](https://github.com/Liangebra/leanduet/pull/143), stacked on #142. Base `main` was `2bee4978` and already contains #135 and #136. The live heads and GitHub checks on recovery were:
