@@ -1,4 +1,4 @@
--- Appended after the two declarations emitted by the document compiler.
+-- Appended after the three declarations emitted by the document compiler.
 theorem alexander_cylinders_contradiction
     (I : Type) (X : I → Type) [∀ i, TopologicalSpace (X i)]
     [∀ i, CompactSpace (X i)] (F : ∀ i, Set (Set (X i)))
@@ -23,9 +23,7 @@ theorem alexander_cylinders_contradiction
     intro V hV
     have hVc : Vᶜ ∈ S := ⟨V, hV, rfl⟩
     exact Classical.byContradiction (hy (Vᶜ) hVc)
-  have each (i : I) : ∃ y : X i, y ∈ ⋂₀ closed i :=
-    CompactSpace.nonempty_sInter (hClosed i) (hFinite i)
-  obtain ⟨p, hp⟩ := Classical.axiomOfChoice each
+  obtain ⟨p, hp⟩ := alexander_compact_coordinate_choice I X closed hClosed hFinite
   have avoid (i : I) (U : Set (X i)) (hU : U ∈ F i) : ¬ p i ∈ U :=
     Set.mem_sInter.mp (hp i) (Uᶜ) ⟨U, hU, rfl⟩
   exact alexander_cover_contradiction I X (fun i U => U ∈ F i) p (hCover p) avoid

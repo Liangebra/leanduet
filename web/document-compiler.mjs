@@ -44,26 +44,33 @@ function splitPremises(text){
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
 function scopedDocument(source){
- const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?(?:依赖\\s+([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*)[。]\\s*)?'+'(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?([A-Za-z][A-Za-z0-9_]{0,63})?[ \\t]*\\r?\\n').exec(source);
+ const moduleName='[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*';
+ const dependency='依赖[ \\t]+('+moduleName+')[。][ \\t]*\\r?\\n';
+ const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)'+
+  '(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?([A-Za-z][A-Za-z0-9_]{0,63})?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
+ const imports=[...new Set([...header[1].matchAll(new RegExp(dependency,'gu'))].map(match=>match[1]))];
  const lines=source.slice(header[0].length).split(/\r?\n/u);
- const binding=rx('^(?:给定|假设)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
+ const binding=rx('^(给定|假设|实例)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
  const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
- const context=new Map();
+ const context=new Map(),telescope=[];
  while(lines.length){
   const match=binding.exec(lines[0].trim());
   if(!match)break;
-  const [,name,type]=match;
+  const [,kind,name,type]=match;
   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
-  context.set(name,compileFormula(type,{syntax:'lean'}).lean);
+  const leanType=compileFormula(type,{syntax:'lean'}).lean;
+  context.set(name,leanType);
+  const binder=name+' : '+leanType;
+  telescope.push(kind==='实例'?'['+binder+']':'('+binder+')');
   lines.shift();
  }
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
  if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
- return {name:header[2],context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
-  prefix:header[1]?'import '+header[1]+'\n\n':'',
-  telescope:[...context].map(([name,type])=>'('+name+' : '+type+')').join(' ')};
+ return {name:header[3],context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
+  prefix:imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'',
+  telescope:telescope.join(' ')};
 }
 export function compileMathDocument(source,choices=new Map()){
  const nodes=analyzeMathDocument(source).nodes.map(node=>({...node,id:'source:'+node.sourceRange.start+':'+node.sourceRange.end}));

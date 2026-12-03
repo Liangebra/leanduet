@@ -95,6 +95,26 @@ def check_finite_intersection(page):
     print("Alexander finite intersection: edited dependent binders and checked classical proof.")
 
 
+def check_compact_choice(page):
+    document = (ROOT / "research/tychonoff/CompactCoordinateChoice.md").read_text(encoding="utf-8")
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    editor = page.locator("#mathDocument")
+    document = document.replace("finiteHere", "atCoordinate")
+    editor.fill(document)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    generated = page.locator("#lean").input_value()
+    assert "CompactSpace.nonempty_sInter closedHere atCoordinate" in generated, generated
+    assert "Classical.axiomOfChoice each" in generated, generated
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
+    output = page.locator("#output").inner_text()
+    assert "sorryAx" not in output and "Classical.choice" in output, output
+    expect(editor).to_have_value(document)
+    print("Compactness and choice: Mathlib resolved qualified declarations and dependent instances.")
+
+
 def check_alternatives(page):
     document = "\n".join([
         "**定理**", "给定 P：$Prop$。", "假设 h：$P∧P$。", "证明目标：$P$。",
@@ -121,7 +141,7 @@ def check_alternatives(page):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "tychonoff", "finite-intersection", "alternatives", "all"], default="all")
+    parser.add_argument("--scenario", choices=["rh", "tychonoff", "finite-intersection", "compact-choice", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
@@ -149,6 +169,7 @@ def main():
                     ("rh", lambda page: read_riemann(page, args.project)),
                     ("tychonoff", formalize_tychonoff),
                     ("finite-intersection", check_finite_intersection),
+                    ("compact-choice", check_compact_choice),
                     ("alternatives", check_alternatives),
                 ):
                     if args.scenario not in (name, "all"):

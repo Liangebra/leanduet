@@ -14,6 +14,8 @@ on:
       - 'web/document-compiler.mjs'
       - 'research/tychonoff/CoverContradiction.md'
       - 'research/tychonoff/FiniteIntersection.md'
+      - 'research/tychonoff/CompactCoordinateChoice.md'
+      - 'web/natural-draft.mjs'
       - '.github/workflows/riemann-project-extract.yml'
 permissions:
   contents: read

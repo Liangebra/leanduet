@@ -48,3 +48,17 @@ test('a dependent witness can be used only after its source is opened',()=>{
   assert.equal(invalid.readyToLoad,false,invalid.candidateSource);
  }
 });
+
+test('generic imports and instance binders preserve explicit native declaration citations',()=>{
+ const source=[
+  '依赖 Mathlib.Data.Set.Basic。','依赖 Mathlib.Data.Set.Finite.Basic。',
+  '**定理** inhabited_nonempty','给定 T：$Type$。','实例 inst：$Inhabited T$。',
+  '证明目标：$Nonempty T$。','**证明**',
+  '建立 a：$T$ | default。','结论：$Nonempty(T)$ | Nonempty.intro using a。',
+ ].join('\n');
+ const result=compileMathDocument(source);
+ assert.equal(result.readyToLoad,true,result.screening.reason);
+ assert.match(result.candidateSource,/import Mathlib.Data.Set.Basic\nimport Mathlib.Data.Set.Finite.Basic/);
+ assert.match(result.candidateSource,/\[inst : \(Inhabited T\)\]/);
+ assert.match(result.candidateSource,/exact Nonempty.intro a/);
+});
