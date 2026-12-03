@@ -46,7 +46,7 @@ def run(source, scenario):
                    text=True, encoding="utf-8", cwd=ROOT, check=True)
 
 run("theorem nested (P Q : Prop) (h : P ∧ Q) : Q ∧ P := And.intro (And.right h) (And.left h)\n", "nested")
-run("theorem scoped (P : Prop) (h : P) : P → P := fun h => h\n", "shadowing")
+run("theorem scopedDemo (P : Prop) (h : P) : P → P := fun h => h\n", "shadowing")
 run("theorem localDef (P : Prop) (h : P) : P := let hh : P := h; hh\n", "local-definition")
 print("Native proof children, local binders and retained complements reconstruct the original term.")
 
