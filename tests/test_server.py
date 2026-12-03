@@ -10,6 +10,12 @@ from server import check_source, ai_request, Handler, MAX_TRACE_SOURCE
 class CheckerTests(unittest.TestCase):
     def test_rejects_incomplete_proof(self):
         self.assertEqual(check_source('theorem t : True := by sorry')['status'],'rejected')
+    @patch('server.shutil.which', return_value='/usr/bin/lean')
+    @patch('server.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='sorry\n', stderr=''))
+    def test_placeholder_words_in_documentation_or_output_are_ordinary_text(self, *_):
+        source = '-- No sorry or admit is needed.\n#eval "sorry"\ntheorem t : True := trivial'
+        self.assertEqual(check_source(source)['status'], 'passed')
+
     @patch('server.shutil.which',return_value=None)
     def test_unavailable(self,_):
         self.assertEqual(check_source('theorem t : True := by trivial')['status'],'unavailable')

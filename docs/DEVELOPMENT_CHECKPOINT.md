@@ -14,6 +14,11 @@
   across path filters. The browser regression selects proofs in different
   subdirectories, then exports them together with generated Lean files.
 
+The file checker distinguishes placeholder tokens in Lean code from the
+same words in comments and strings. The browser test checks and exports a
+manually annotated proof, and Lean 4.19.0 independently rejected an actual
+unfinished tactic while accepting the documented proof.
+
 Reproduce with `python tests/file_workspace_browser.py` and
 `node --test tests/document-compiler.test.mjs`. The pinned RH and Mathlib
 scenarios use the commands below. The current authoring grammar is bounded

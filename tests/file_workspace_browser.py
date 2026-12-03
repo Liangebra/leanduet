@@ -73,7 +73,7 @@ def exercise(page, root):
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
     checked = page.locator("#lean").input_value()
-    page.locator("#lean").fill(checked + "\n-- reviewed candidate\n")
+    page.locator("#lean").fill(checked + "\n-- reviewed candidate: no sorry or admit\n")
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
     with page.expect_download() as exported:

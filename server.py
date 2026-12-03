@@ -21,7 +21,8 @@ MAX_MATH_DOCUMENT_SOURCE = 32 * 1024
 MAX_MATH_DOCUMENT_NODES = 128
 
 def check_source(source, project=None, timeout_seconds=30, *, working_directory=None):
-    if re.search(r'\b(?:sorry|admit|sorryAx)\b', source):
+    masked = semantic._mask_project_comments_and_strings(source)
+    if re.search(r'\b(?:sorry|admit|sorryAx)\b', masked):
         return {'status':'rejected','output':'Explicit sorry/admit/sorryAx is not allowed.'}
     command = ['lake','env','lean'] if project else ['lean']
     if not shutil.which(command[0]):
@@ -32,7 +33,7 @@ def check_source(source, project=None, timeout_seconds=30, *, working_directory=
             path.write_text(source, encoding='utf-8')
             result = subprocess.run(command+[str(path)],cwd=project or working_directory or ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=timeout_seconds,check=False)
             output = result.stdout + result.stderr
-            incomplete = bool(re.search(r'\bsorry\b',output,re.I))
+            incomplete = bool(re.search(r'(?m)^.*?warning:[ \t]*declaration uses ["\']?sorry\b', output))
             return {'status':'passed' if result.returncode==0 and not incomplete else 'failed','output':output[-20000:] or '(no diagnostics)'}
     except subprocess.TimeoutExpired:
         return {'status':'timeout','output':'Lean exceeded 30 seconds.'}
