@@ -1087,7 +1087,8 @@ $('findRules').onclick=async()=>{
 $('resolveTypedConcept').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
-  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
+  const mode=$('inferConceptConclusion').checked?'infer':'check';
+  const current=()=>($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
   const target=$('ruleResults');target.replaceChildren();
   $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
@@ -1098,7 +1099,7 @@ $('resolveTypedConcept').onclick=async()=>{
     if(!current())return;
     const inventory=await api('declaration-signatures',{source,names:intent.rules});
     if(!current())return;
-    const plan=planConceptCandidates(intent,inventory,ir);
+    const plan=planConceptCandidates(intent,inventory,ir,{mode});
     const results=plan.plans.length?await api('declaration-applications',{source,path:node.path,plans:plan.plans}):
       {schema:1,format:'leanduet.declaration-application-results',results:[]};
     if(!current())return;
@@ -1106,17 +1107,17 @@ $('resolveTypedConcept').onclick=async()=>{
     $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. No automatic selection or source modification.';
     for(const c of resolved.candidates){
       const row=element('div',undefined,'ruleResult');
-      row.append(element('strong',c.rule+' · native application'),element('code',c.term),
+      row.append(element('strong',c.rule+' · native application'),element('code',c.term),element('small','Conclusion: '+c.ir.judgment.typeDisplay),
         element('small','Local slots: '+c.route.arguments.filter(a=>a.localSlot!==null).map(a=>a.index+' → '+a.localSlot).join(', ')));
       // Pretty-printed text may elaborate differently. Existing replacement
       // check is still required and the native route is retained separately.
       const use=element('button','Stage displayed text for replacement check');use.onclick=()=>{
-        if(!current())return;
+        if(!current()||mode==='infer')return;
         $('patchTerm').value=c.term;$('patchTerm').dispatchEvent(new Event('input'));
-      };row.append(use);target.append(row);
+      };if(mode==='check')row.append(use);target.append(row);
     }
     for(const u of resolved.unresolved){
-      const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));target.append(row);
+      const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));for(const o of u.obligations||[])row.append(element('code','Missing premise '+(o.index+1)+': '+o.display));target.append(row);
     }
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('resolveTypedConcept').disabled=false;$('findRules').disabled=false;}
