@@ -1,5 +1,6 @@
 import {validateJudgment} from './semantic-ir.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
+import {transportProof} from './proof-context-transport.mjs';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const exactName=(name,parts)=>parts.length===0?Array.isArray(name)&&name.length===0:
  Array.isArray(name)&&name.length===3&&name[1]==='str'&&name[2]===parts.at(-1)&&exactName(name[0],parts.slice(0,-1));
@@ -44,9 +45,13 @@ export function planDeclarationApplication(entry,ir,bindings){
    throw Error('Unknown or duplicate binder assignment.');
   if(b.proof!==undefined){
    if(b.slot!==undefined||binders[b.index].role!=='proof')throw Error('Subproof requires a proof binder.');
-   const term=reconstructProofIR(b.proof).term;
-   if(!equal(b.proof.declaration,ir.declaration)||!equal(b.proof.universes,ir.universes)||
-      !equal(b.proof.root.judgment.context,j.context))throw Error('Subproof context mismatch.');
+   let term;
+   if(b.renaming!==undefined)term=transportProof(b.proof,ir,b.renaming).term;
+   else{
+    term=reconstructProofIR(b.proof).term;
+    if(!equal(b.proof.declaration,ir.declaration)||!equal(b.proof.universes,ir.universes)||
+       !equal(b.proof.root.judgment.context,j.context))throw Error('Subproof context mismatch.');
+   }
    selected.set(b.index,{subproof:term});
    continue;
   }
@@ -56,7 +61,7 @@ export function planDeclarationApplication(entry,ir,bindings){
  }
  const args=binders.map(b=>{
   const d=selected.get(b.index);
-  if(d?.subproof)return {index:b.index,kind:'proof',term:d.subproof};
+  if(d?.subproof)return {index:b.index,kind:'proof',term:d.subproof,context:j.context};
   if(d)return {index:b.index,kind:'local',slot:d.slot,name:d.name,type:d.type};
   if(b.role==='proof')throw Error('An explicit proof argument is missing.');
   return {index:b.index,kind:b.role==='instance'?'instance':'infer'};
