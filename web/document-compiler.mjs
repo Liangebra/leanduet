@@ -12,6 +12,8 @@ const utf8=text=>new TextEncoder().encode(text).length;
 const unquote=text=>text.startsWith('$')?text.slice(1,-1):text.slice(2,-2);
 const equal=(a,b)=>sameScopedFormula(a,b,{syntax:'lean'});
 const same=(a,b)=>equal(a.lean,b.lean);
+const qualified='[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*';
+const scopedTheoremHeading='(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?';
 
 function unique(items,message){
  if(items.length!==1)throw Error(message);
@@ -44,11 +46,10 @@ function splitPremises(text){
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
 function scopedDocument(source){
- const qualified='[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*';
  const dependency='依赖[ \\t]+'+qualified+'[。][ \\t]*\\r?\\n';
  const universes='宇宙[ \\t]+([A-Za-z][A-Za-z0-9_]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_]*)*)[。][ \\t]*\\r?\\n';
  const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)(?:'+universes+'\\s*)?'+
-  '(?:\\*\\*定理\\*\\*|定理)[ \\t]*(?:[:：][ \\t]*)?('+qualified+')?[ \\t]*\\r?\\n').exec(source);
+  scopedTheoremHeading+'('+qualified+')?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
  const imports=[...new Set([...header[1].matchAll(new RegExp('依赖[ \\t]+('+qualified+')[。]','gu'))].map(match=>match[1]))];
  const levels=header[2]?.split(/\s+/u)||[];
@@ -75,7 +76,7 @@ function scopedDocument(source){
   prefix:(imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'')+(levels.length?'universe '+levels.join(' ')+'\n\n':''),
   telescope:telescope.join(' ')};
 }
-export function compileMathDocument(source,choices=new Map()){
+function compileSingleDocument(source,choices){
  const nodes=analyzeMathDocument(source).nodes.map(node=>({...node,id:'source:'+node.sourceRange.start+':'+node.sourceRange.end}));
  const base={schema:1,title:'数学语义转译',origin:'deterministic',sourceNodes:nodes,steps:[],declarations:[],
   unresolved:[],candidateSource:'',allSourceSpansAccounted:true,completeSourceCoverage:false,
@@ -162,4 +163,68 @@ export function compileMathDocument(source,choices=new Map()){
    semanticGraph:compiled.graph,readyToLoad:true,completeSourceCoverage:true,
    screening:{status:'not_checked',reason:'确定性语义图候选；未执行 Lean，也未声称原文与代码的数学忠实度已验证。'}};
  }catch(error){return {...base,...draftEvidence,unresolved:nodes.filter(n=>n.kind!=='heading').map(n=>({sourceNodeId:n.id,reason:error.message})),screening:{status:'no_candidate',reason:error.message}};}
+}
+
+function documentSections(source){
+ // Each named heading opens a scoped proof. The shared Lean prelude stays
+ // attached to the first section.
+ const headings=new RegExp('^[ \\t]*'+scopedTheoremHeading+'('+qualified+')[ \\t]*\\r?$', 'gmu');
+ const matches=[...source.matchAll(headings)];
+ return matches.map((match,index)=>{
+  const start=index===0?0:match.index;
+  const end=matches[index+1]?.index??source.length;
+  const text=source.slice(start,end);
+  const marker=/^[ \t]*(?:\*\*证明\*\*|证明)[ \t]*[:：]?[ \t]*(?:\r?\n|$)/mu.exec(text);
+  const bodyStart=start+(marker?marker.index+marker[0].length:0);
+  const proofLineOffset=source.slice(0,bodyStart).split('\n').length-1;
+  const endLine=source.slice(0,end).split('\n').length;
+  return {name:match[1],start,end,text,proofLineOffset,endLine};
+ });
+}
+
+export function compileMathDocument(source,choices=new Map()){
+ if(typeof source!=='string'||source.length>12000)return compileSingleDocument(source,choices);
+ const sections=documentSections(source);
+ if(sections.length<2)return compileSingleDocument(source,choices);
+ const drafts=sections.map(section=>{
+  const localChoices=new Map([...choices].filter(([line])=>line>section.proofLineOffset&&line<=section.endLine)
+   .map(([line,id])=>[line-section.proofLineOffset,id]));
+  return {...section,result:compileSingleDocument(section.text,localChoices)};
+ });
+ const base=drafts[0].result;
+ const sourceNodes=[],unresolved=[],alternatives=[],declarations=[],steps=[],semanticGraphs=[];
+ let candidateSource='',candidateBytes=0;
+ const seen=new Set();
+ for(const {name,start,end,text,proofLineOffset,result} of drafts){
+  const sectionId='section:'+start;
+  const ids=new Map(result.sourceNodes.map(node=>[node.id,sectionId+'/'+node.id]));
+  sourceNodes.push(...result.sourceNodes.map(node=>({...node,id:ids.get(node.id),
+   sourceRange:{start:node.sourceRange.start+start,end:node.sourceRange.end+start}})));
+  unresolved.push(...result.unresolved.map(item=>({...item,sourceNodeId:ids.get(item.sourceNodeId)})));
+  alternatives.push(...(result.alternatives||[]).map(row=>({...row,line:row.line+proofLineOffset})));
+  const duplicate=seen.has(name);
+  if(duplicate||(!result.readyToLoad&&!result.unresolved.length)){
+   sourceNodes.push({id:sectionId,kind:'prose',label:name,text,sourceRange:{start,end}});
+   unresolved.push({sourceNodeId:sectionId,reason:duplicate?'重复的 Lean 定理名称：'+name:result.screening.reason});
+  }
+  seen.add(name);
+  if(!result.readyToLoad)continue;
+  declarations.push(...result.declarations.map(item=>({...item,sourceNodeIds:item.sourceNodeIds.map(id=>ids.get(id))})));
+  semanticGraphs.push({declaration:name,graph:result.semanticGraph});
+  for(const step of result.steps){
+   const {startByte,endByte}=step.leanRange;
+   steps.push({...step,id:sectionId+'/'+step.id,sourceNodeIds:step.sourceNodeIds.map(id=>ids.get(id)),
+    leanRange:{startByte:startByte+candidateBytes,endByte:endByte+candidateBytes}});
+  }
+  candidateSource+=result.candidateSource+'\n';
+  candidateBytes+=utf8(result.candidateSource)+1;
+ }
+ const readyToLoad=unresolved.length===0;
+ return {
+  ...base,choices:new Map(choices),sourceNodes,unresolved,alternatives,semanticGraph:null,semanticGraphs,
+  absoluteProofLines:true,candidateSource:readyToLoad?candidateSource:'',readyToLoad,completeSourceCoverage:readyToLoad,
+  declarations:readyToLoad?declarations:[],steps:readyToLoad?steps:[],
+  screening:readyToLoad?{status:'not_checked',reason:'各定理均有确定性证明候选，等待 Lean 检查。'}:
+   {status:'no_candidate',reason:unresolved[0].reason},
+ };
 }

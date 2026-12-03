@@ -16,6 +16,8 @@ const rows = [
 ["Filter paths","筛选路径","パスを絞り込む"],
 ["Lean and Markdown files","Lean 与 Markdown 文件","Lean と Markdown ファイル"],
 ["Open","打开","開く"],
+["Select filtered","选择筛选结果","絞り込み結果を選択"],
+["Clear selection","清除选择","選択を解除"],
 ["Export selected","导出所选文件","選択したファイルを出力"],
 ["Cancel export","取消导出","出力を中止"],
 ["New relative path","新文件相对路径","新規ファイルの相対パス"],

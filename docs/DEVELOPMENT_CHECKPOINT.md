@@ -1,3 +1,30 @@
+## Multi-proof documents and project selections (2026-12-03 UTC)
+
+[PR #145](https://github.com/Liangebra/leanduet/pull/145) is on
+`cloud/multi-proof-documents`, stacked on [PR #144](https://github.com/Liangebra/leanduet/pull/144).
+
+- **Named proof sections, `3389153`.** Separate named scoped theorem
+  sections in one Markdown file share a Lean source file. In the browser
+  regression, the first proof offers two projections and the second cites
+  the first theorem. The editor checks and audits both named declarations.
+  Duplicate names or unresolved sections block the combined output.
+  Unit checks cover UTF-8 Lean ranges and original document ranges.
+- **Project reading and selection, `1dce61d`, `42081ee`.** The file
+  explorer reports native reading progress per file and remembers selection
+  across path filters. The browser regression selects proofs in different
+  subdirectories, then exports them together with generated Lean files.
+
+The file checker distinguishes placeholder tokens in Lean code from the
+same words in comments and strings. The browser test checks and exports a
+manually annotated proof, and Lean 4.19.0 independently rejected an actual
+unfinished tactic while accepting the documented proof.
+
+Reproduce with `python tests/file_workspace_browser.py` and
+`node --test tests/document-compiler.test.mjs`. The pinned RH and Mathlib
+scenarios use the commands below. The current authoring grammar is bounded
+to explicit proof contexts and cited inferences. Extending semantic
+coverage and full-project throughput remains open.
+
 ## Codex Cloud file workspace (2026-12-03 UTC)
 
 [PR #144](https://github.com/Liangebra/leanduet/pull/144) uses

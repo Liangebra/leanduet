@@ -137,3 +137,11 @@ and its typeclass instances when the candidate is checked.
 
 See [the local file workspace](FILE_WORKSPACE.md) for mounted documents,
 side-by-side counterparts, and directory-preserving export.
+
+One Markdown file may contain several named scoped theorem sections. Put
+shared dependency and universe declarations above the first heading. Start
+each section with its own named theorem heading and telescope. The generated
+Lean declarations appear in document order, so a later proof can cite an
+earlier theorem by its exact name. The combined candidate is available when
+every section is complete and theorem names are distinct. Candidate choices
+point to document line numbers, and the Lean check audits every theorem.

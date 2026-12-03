@@ -34,6 +34,12 @@ DOC_AMBIGUOUS = (
 )
 
 
+DOC_SEQUENCE = DOC_AMBIGUOUS.replace("Choice.selected", "Section.first") + (
+    "\n**定理** Section.second\n给定 Q：$Prop$。\n假设 hq：$Q∧Q$。\n"
+    "证明目标：$Q$。\n\n**证明**\n结论：$Q$ | Section.first using Q, hq。\n"
+)
+
+
 def exercise(page, root):
     page.locator("#fileWorkspace summary").click()
     connect = page.locator("#workspaceConnect")
@@ -45,6 +51,21 @@ def exercise(page, root):
         page.locator("#workspaceOpen").click()
         expect(page.locator("#workspaceActive")).to_have_attribute("title", path)
 
+    open_file("notes/Sequence.md")
+    expect(page.locator("#mathDocument")).to_have_value(DOC_SEQUENCE)
+    page.locator("#compileMathDocument").click()
+    expect(page.locator("#applyMathFormalization")).to_be_hidden()
+    page.locator(".mathProofChoice").filter(has_text="And.left h").click()
+    page.locator("#applyMathFormalization").click()
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    output = page.locator("#output").inner_text()
+    assert "Section.first" in output and "Section.second" in output, output
+    with page.expect_download() as sequence:
+        page.locator("#workspaceConvert").click()
+    code = Path(sequence.value.path()).read_text(encoding="utf-8")
+    assert "exact And.left h" in code and "exact Section.first Q hq" in code, code
+
     open_file("notes/Proof.md")
     expect(page.locator("#mathDocument")).to_have_value(DOCUMENT)
     page.locator("#compileMathDocument").click()
@@ -52,7 +73,7 @@ def exercise(page, root):
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
     checked = page.locator("#lean").input_value()
-    page.locator("#lean").fill(checked + "\n-- reviewed candidate\n")
+    page.locator("#lean").fill(checked + "\n-- reviewed candidate: no sorry or admit\n")
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
     with page.expect_download() as exported:
@@ -77,6 +98,7 @@ def exercise(page, root):
     page.locator("#workspaceCreate").click()
     expect(page.locator("#workspaceActive")).to_have_text("notes/New.md")
     page.locator("#mathDocument").fill("# Draft with $x^2$\n")
+    expect(page.locator("#saveState")).to_have_text("Unsaved file")
     open_file("Work/A.lean")
     original = (root / "Work/A.lean").read_text(encoding="utf-8")
     expect(page.locator("#lean")).to_have_value(original)
@@ -84,8 +106,9 @@ def exercise(page, root):
     expect(page.locator("#mathDocument")).to_have_attribute("readonly", "")
     open_file("notes/New.md")
     expect(page.locator("#mathDocument")).to_have_value("# Draft with $x^2$\n")
-    page.locator("#workspaceSave").click()
+    page.locator("#mathDocument").press("Control+s")
     expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved notes/New.md")
+    expect(page.locator("#saveState")).to_have_text("Saved to disk")
     assert (root / "notes/New.md").read_text(encoding="utf-8") == "# Draft with $x^2$\n"
 
     page.locator("#workspaceNewPath").fill("Work/New.lean")
@@ -133,6 +156,18 @@ def exercise(page, root):
     expect(page.locator("#mathDocument")).to_have_value("# Existing counterpart\n")
     expect(page.locator("#lean")).to_have_value(original + "-- external change\n")
     expect(page.locator("#lean")).to_have_attribute("readonly", "")
+
+    search = page.locator("#workspaceFilter")
+    page.locator("#workspaceClearSelection").click()
+    search.fill("Work/A.lean")
+    page.locator("#workspaceSelectVisible").click()
+    search.fill("Nested/B.lean")
+    page.locator("#workspaceSelectVisible").click()
+    search.fill("")
+    expect(page.locator("#workspaceSelectedCount")).to_have_text("2")
+    assert files.locator("option:checked").evaluate_all("items => items.map(item => item.value)") == [
+        "Work/A.lean", "Work/Nested/B.lean",
+    ]
 
     files.select_option([
         "Work/A.lean", "Work/Nested/B.lean", "Work/Unfinished.lean", "notes/Proof.md", "notes/New.md",
@@ -190,6 +225,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / "Work/Nested/DocB.md").write_text(DOC_CONSUMER, encoding="utf-8")
     (root / "Work/A.md").write_text("# Existing counterpart\n", encoding="utf-8")
     (root / "notes/Proof.md").write_text(DOCUMENT, encoding="utf-8")
+    (root / "notes/Sequence.md").write_text(DOC_SEQUENCE, encoding="utf-8")
     (root / "notes/Ambiguous.md").write_text(DOC_AMBIGUOUS, encoding="utf-8")
     with tempfile.TemporaryFile(mode="w+t") as log:
         server = subprocess.Popen(

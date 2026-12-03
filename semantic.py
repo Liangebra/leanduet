@@ -911,9 +911,13 @@ def _trace_adapter(*, meta_helpers=False):
     return adapter
 
 
+def _proof_adapter():
+    return (ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8")
+
+
 def _adapter():
-    return ((ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8") + "\n" +
-            _trace_adapter())
+    return _proof_adapter() + "\n" + _trace_adapter()
+
 
 def extract_file_readings(source, declarations, project=None, *, relative_path=None,
                           expected_sha256=None, working_directory=None):
@@ -946,7 +950,7 @@ def extract_file_readings(source, declarations, project=None, *, relative_path=N
 
     commands = "\n".join(f"#duet_extract_fast {name}\n#print axioms {name}" for name in declarations)
     marker = "LEANDUET_FILE_READINGS_BEGIN"
-    text = prefix + "\n\n" + _adapter() + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
+    text = prefix + "\n\n" + _proof_adapter() + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
     output = _run_lean(text, project, marker=marker, allow_sorry_output=True,
                        timeout_seconds=180, working_directory=working_directory)
     lines = output.splitlines()
