@@ -89,3 +89,15 @@ export function reconstructProofIR(ir){
  const term=visit(ir.root,'proof');
  return {status:'exact-native-structure',term,nodes:count,opaque,steps};
 }
+
+// Extract an occurrence as a composable subproof without changing its
+// native local context. Internal paths are rebased; provenance is retained.
+export function proofSubtree(ir,path){
+ reconstructProofIR(ir);
+ function find(n){if(n.path===path)return n;for(const e of n.edges){const r=find(e.node);if(r)return r;}}
+ const root=find(ir.root);
+ if(!root)throw Error('Unknown proof occurrence.');
+ function rebase(n){return {...n,path:'proof'+n.path.slice(path.length),
+  edges:n.edges.map(e=>({...e,node:rebase(e.node)}))};}
+ return {...ir,originOccurrence:path,root:rebase(root)};
+}
