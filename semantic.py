@@ -1707,6 +1707,26 @@ def inspect_ir(source, path, formula="", project=None):
         raise ValueError("Unexpected semantic IR format.")
     return result
 
+def discourse_applications(source, path, premises, conclusion, project=None):
+    """Discover direct typed applications from explicit mathematical clauses."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(premises, list) or not 1 <= len(premises) <= 3:
+        raise ValueError("Expected one to three premises.")
+    for f in [*premises, conclusion]:
+        if not isinstance(f, str) or not f.strip() or len(f) > 3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", f):
+            raise ValueError("Expected a single mathematical proposition.")
+    payload = json.dumps(dict(premises=premises, conclusion=conclusion), ensure_ascii=False)
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, payload))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_discourse "+name+" "+args+"\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.discourse-applications":
+        raise ValueError("Unexpected discourse application result.")
+    return result
+
+
 def search(source, path, rule="", project=None, required=None, formula=""):
     """Discover locally closed proof candidates from Lean's loaded environment."""
     name = _name(source)
