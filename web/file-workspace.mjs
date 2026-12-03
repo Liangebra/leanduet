@@ -117,7 +117,7 @@ function describeLeanExport(artifact){
   return origin+' · passed in editor · axioms '+(verification.axioms?.join(', ')||'[]');
 }
 
-export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,captureDocument,restoreDocument,download,language,jumpTo}){
+export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,captureDocument,restoreDocument,showState,download,language,jumpTo}){
   const byId=id=>document.getElementById(id);
   const files=byId('workspaceFiles'),filter=byId('workspaceFilter'),status=byId('fileWorkspaceStatus');
   const drafts=new Map(),selection=new Set();
@@ -154,6 +154,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     const pair=active&&existingPair(active.path,paths);
     byId('workspacePairPath').textContent=pair?'Counterpart · '+pair:'';
     byId('workspacePairPath').title=pair||'';
+    if(active)showState(isLean(active.path),active.content!==active.saved);
   }
   function render(){
     files.replaceChildren();
@@ -381,7 +382,14 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   });
   window.addEventListener('beforeunload',event=>{
     capture();
-    if([...drafts.values()].some(record=>record.content!==record.saved))event.preventDefault();
+    const unsaved=[...drafts.values()].some(record=>{
+      if(record.content!==record.saved)return true;
+      const proof=record.formalization;
+      if(!proof?.loaded||proof.leanSource===proof.result.candidateSource)return false;
+      const path=existingPair(record.path,paths);
+      return !path||drafts.get(path)?.saved!==proof.leanSource;
+    });
+    if(unsaved){event.preventDefault();event.returnValue=true;}
   });
   render();
   return {

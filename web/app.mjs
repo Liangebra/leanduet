@@ -490,7 +490,8 @@ function openEditableFile(path,source,{mounted=false,pair=null}={}){
   dirty();
   setView('document');
   setMathDocumentMode('split');
-  if(!mounted)persist();
+  if(mounted)notice('');
+  else persist();
 }
 
 function download(content,filename,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
@@ -1349,6 +1350,10 @@ if(local){
         dirty();
       }
       renderMathFormalization(result);
+    },
+    showState(leanFile,unsaved){
+      state('saveState',unsaved?'Unsaved file':'Saved to disk',unsaved?'dirty':'pass');
+      state(leanFile?'leanDirty':'proseDirty',unsaved?'Edited':'Saved',unsaved?'dirty':'pass');
     },
     download,
     jumpTo(leanFile,line){

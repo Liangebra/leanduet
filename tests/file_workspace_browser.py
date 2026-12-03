@@ -98,6 +98,7 @@ def exercise(page, root):
     page.locator("#workspaceCreate").click()
     expect(page.locator("#workspaceActive")).to_have_text("notes/New.md")
     page.locator("#mathDocument").fill("# Draft with $x^2$\n")
+    expect(page.locator("#saveState")).to_have_text("Unsaved file")
     open_file("Work/A.lean")
     original = (root / "Work/A.lean").read_text(encoding="utf-8")
     expect(page.locator("#lean")).to_have_value(original)
@@ -105,8 +106,9 @@ def exercise(page, root):
     expect(page.locator("#mathDocument")).to_have_attribute("readonly", "")
     open_file("notes/New.md")
     expect(page.locator("#mathDocument")).to_have_value("# Draft with $x^2$\n")
-    page.locator("#workspaceSave").click()
+    page.locator("#mathDocument").press("Control+s")
     expect(page.locator("#fileWorkspaceStatus")).to_have_text("Saved notes/New.md")
+    expect(page.locator("#saveState")).to_have_text("Saved to disk")
     assert (root / "notes/New.md").read_text(encoding="utf-8") == "# Draft with $x^2$\n"
 
     page.locator("#workspaceNewPath").fill("Work/New.lean")
