@@ -73,3 +73,44 @@ and reusable upstream symbol tables (check license and version first),
 integrate discourse frames into the existing document compiler, add
 context extension and reference resolution, and build a common
 recognition/generation relation instead of additional ad hoc grammars.
+
+
+## Ordered discourse extension (same PR, second research pass)
+
+Ganesalingam's book is subscription-only; the public chapter abstracts
+(Theoretical Framework, pp.39–85 and Typed Parsing, pp.157–173) support
+adaptive unified text/symbol syntax and combined typing/parsing. The
+2009 thesis URL could not be accessed. Do not claim full-book reading.
+The full open paper by Cramer, Kühlwein and Schröder,
+[Presupposition Projection and Accommodation in Mathematical Texts](https://icr.uni.lu/mcramer/downloads/konvens10.pdf),
+especially sections 3–5, distinguishes ordered discourse conditions,
+accessible referents and proof obligations; asserted information is
+checked before it is available. Mathematical presuppositions can create
+obligations rather than freely adding global assumptions. The paper
+uses first-order provers and Skolemization; do not import those mechanisms
+into a dependent Lean proof context. Existential witness introduction
+requires native elimination and appropriate scope restrictions.
+
+The implementation now parses a straight-line passage of up to three
+inference sentences. Each continuation must explicitly refer once to
+the immediately preceding conclusion, e.g. 上述结论 or the preceding
+conclusion. The reference carries the antecedent's original source span.
+The native service evaluates sequentially in a fixed existing local
+context and feeds the preceding step's checked candidate expressions
+into the existing declaration application builder as explicit proof
+arguments. No intermediate proposition is added as an unproved hypothesis.
+If a step has no candidate, stop and return incomplete; no final proof
+is exported. All retained previous proof candidates may be reused,
+subject to the existing search bounds, and the argument row keeps its
+antecedent step and exact proof expression. This uses recursive proof
+arguments from #147 rather than a new theorem-proving system.
+
+Acceptance examples: compact union then intersection with a closed set,
+and nested conjunction; the intermediate result does not exist as a local
+hypothesis. Tests compare the actual composite native term and reject
+a passage whose initial premise is not available. No new theorem rule
+or predicate vocabulary is required. This remains a bounded reference
+grammar, not general DRT, automatic presupposition repair, arbitrary
+pronoun resolution, context introduction, or full textbook formalization.
+The earlier description of single-sentence scope applies to the initial
+implementation, not this extension. CI is required before acceptance.
