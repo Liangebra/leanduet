@@ -5,6 +5,16 @@ existing ARCHITECTURE.md rather than declaring a completed implementation.
 Keep the two public language projections and one mathematical source of
 truth. Do not implement a second Lean kernel or require an LLM.
 
+**Scope correction after architectural review.** CwF and contextual type theory
+are correctness guides, not implementation deliverables by themselves. Lean
+owns expression representation, substitution, type inference, unification,
+metavariable assignments and instance synthesis. LeanDuet owns discourse
+occurrences, source/route correspondence, semantic constraints and persistent
+obligations. Prefer native calls over parallel algorithms; a browser
+projection is a cache/preview, not a second authority. Measure fewer
+hand-authored theorem-specific rules and better conversion coverage on
+unseen declarations; no claim of improvement based on a diagram or theorem count.
+
 ## Research and actual source audit
 
 LeanDuet pins Lean v4.19.0. Inspect that version, not master:
@@ -170,18 +180,20 @@ or changed route. A user choice is not automatically a proof.
 
 Phase 0: resolve CI failures and merge conflicts in #147–149 in dependency
 order, with real integration tests. Do not build on unverified semantics.
-Phase 1: one context and expression identity/codec contract; native
-replaceFVars/abstract/instantiateRev as reference for substitution; test
+Phase 1: repair the current implementation and use native replaceFVars as
+the reference for substitution. Keep the existing codec; do not make a
+new abstract storage format a prerequisite for language work. Test
 both object-valued and proof-valued assignments, let preservation,
 non-injective images, nested binders, composition, cross-revision rejection.
 Phase 2: contextual obligations and a native bidirectional declaration
 solver. First solve implicit and explicit object arguments; preserve
 missing proof obligations; test ambiguity, dependent predicates and
 instance constraints with snapshots and no proof search.
-Phase 3: migrate controlled proof graphs to typed occurrences and holes,
-remove duplicate hardcoded rule engines only after feature parity.
-Prove syntax substitution laws on a faithful subset and establish a
-relation between model and codec, not merely proof-irrelevant equality.
+Phase 3: drive integration from end-to-end language cases; migrate the
+controlled proof graphs incrementally to typed occurrences and holes.
+Remove duplicate hardcoded rule engines only after feature parity. Add
+formal laws where they resolve concrete conversion/identity problems,
+not as an independent type theory research programme.
 Phase 4: assertion-level recovery with term/InfoTree evidence, source
 complements, shared compositional grammar, faithful edit transactions.
 Phase 5: cache by environment/revision, batch and reuse contexts, persistent
