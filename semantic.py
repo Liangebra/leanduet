@@ -1494,10 +1494,12 @@ def _validated_declaration_plan(plan, path):
     if plan.get("path") != path or not isinstance(plan.get("goal"), list) or not isinstance(rows, list) or len(rows) > 128:
         raise ValueError("Invalid goal or telescope.")
     for i, row in enumerate(rows):
-        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance"):
+        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance", "proof"):
             raise ValueError("Invalid binder assignment.")
         if row["kind"] == "local" and (type(row.get("slot")) is not int or row["slot"] < 0 or not isinstance(row.get("name"), list) or not isinstance(row.get("type"), list)):
             raise ValueError("Invalid local identity.")
+        if row["kind"] == "proof" and not isinstance(row.get("term"), list):
+            raise ValueError("Expected a structural subproof term.")
     return {"rule": rule, "goal": plan["goal"], "arguments": rows}
 
 
