@@ -124,4 +124,41 @@ example (n : Nat) : ∃ x : Nat, x = n :=
   compile (.exI (A := fun _ : Nat => Nat) (P := fun γ x => x = γ)
     (fun γ => γ) (.known (fun _ => rfl))) n
 
+
+/-- A context morphism extends by a dependent section over its source.
+    This is the semantic model of a sequential, typed substitution tuple. -/
+def extendMorphism {Γ Δ : Type u} {A : Family Γ}
+    (σ : Δ → Γ) (a : (δ : Δ) → A (σ δ)) : Δ → Extend A :=
+  fun δ => ⟨σ δ, a δ⟩
+
+/-- Lift a substitution underneath a new dependent binder. -/
+def liftMorphism {Γ Δ : Type u} {A : Family Γ} (σ : Δ → Γ) :
+    Extend (fun δ => A (σ δ)) → Extend A :=
+  fun d => ⟨σ d.1, d.2⟩
+
+theorem extendMorphism_comp {Γ Δ Θ : Type u} {A : Family Γ}
+    (σ : Δ → Γ) (a : (δ : Δ) → A (σ δ)) (τ : Θ → Δ) :
+    (fun θ => extendMorphism σ a (τ θ)) =
+      extendMorphism (fun θ => σ (τ θ)) (fun θ => a (τ θ)) := rfl
+
+theorem liftMorphism_comp {Γ Δ Θ : Type u} {A : Family Γ}
+    (σ : Δ → Γ) (τ : Θ → Δ) :
+    (fun (s : Extend (fun θ => A (σ (τ θ)))) =>
+      liftMorphism (A := A) σ (liftMorphism (A := fun δ => A (σ δ)) τ s)) =
+      liftMorphism (A := A) (fun θ => σ (τ θ)) := rfl
+
+/-- Reindexing sections commutes with dependent application, as a
+    definitional equality of data-valued terms, not proof irrelevance. -/
+theorem dependentApplication_comp {Γ Δ : Type u} {A : Family Γ}
+    {B : (γ : Γ) → A γ → Type u}
+    (f : (γ : Γ) → (a : A γ) → B γ a)
+    (a : Section A) (σ : Δ → Γ) :
+    (fun δ => f (σ δ) (a (σ δ))) =
+      (fun δ => (fun x => f (σ δ) x) (a (σ δ))) := rfl
+
+theorem compile_pull_comp {Γ Δ Θ : Type u} {P : Predicate Γ}
+    (d : Narrative Γ P) (σ : Δ → Γ) (τ : Θ → Δ) :
+    compile (.pull τ (.pull σ d)) =
+      compile (.pull (fun θ => σ (τ θ)) d) := rfl
+
 end LeanDuet.Dependent
