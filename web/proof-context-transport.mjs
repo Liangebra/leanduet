@@ -85,3 +85,51 @@ export function composeProofRenamings(first,second){
   return {from:a.from,to:middle.get(a.to)};
  });
 }
+
+
+// General simultaneous substitution: each source slot maps to a closed-in-
+// Delta expression, possibly a nonlocal object, proof, lambda, or constant.
+// The input terms have no loose bound indices (validated as native judgments
+// in the target scope); inserting them under binders cannot capture locals.
+export function planProofSubstitution(proof,target,assignments){
+ const term=reconstructProofIR(proof).term,j=proof.root.judgment,t=checked(target);
+ if(!equal(proof.declaration,target.declaration)||!equal(proof.universes,target.universes))
+  fail('Different declaration or universe context.');
+ const needed=dependencies(j,term),source=new Map(needed.map(d=>[d.slot,d]));
+ if(!Array.isArray(assignments)||assignments.length!==needed.length)fail('Map every dependency exactly once.');
+ const map=new Map();
+ for(const a of assignments){
+  if(!source.has(a?.from)||map.has(a.from)||!Array.isArray(a.term))fail('Invalid substitution assignment.');
+  // Validate expression shape and scoping, not its claimed mathematical type.
+  validateJudgment({...target,judgment:{...t,term:a.term,formula:null,roundTrip:undefined}});
+  map.set(a.from,a.term);
+ }
+ const subst=e=>visit(e,slot=>{
+  if(!map.has(slot))fail('Missing dependent slot.');
+  // Do not recurse into the inserted expression: it lives in Delta.
+  return map.get(slot);
+ });
+ return {schema:1,format:'leanduet.dependent-proof-substitution',
+  source:{context:needed,term,type:j.type},assignments:needed.map(d=>({from:d.slot,term:map.get(d.slot)})),
+  targetContext:t.context,term:subst(term),type:subst(j.type),status:'requires-native-check'};
+}
+
+// Composition is simultaneous, not sequential within an assignment list.
+// The caller must validate the resulting context morphism in Lean.
+export function composeProofSubstitutions(first,second){
+ if(!Array.isArray(first)||!Array.isArray(second))fail('Expected substitution arrays.');
+ const map=new Map();
+ for(const a of second){
+  if(!Number.isSafeInteger(a?.from)||a.from<0||map.has(a.from)||!Array.isArray(a.term))fail('Invalid second substitution.');
+  map.set(a.from,a.term);
+ }
+ const seen=new Set();
+ return first.map(a=>{
+  if(!Number.isSafeInteger(a?.from)||a.from<0||seen.has(a.from)||!Array.isArray(a.term))fail('Invalid first substitution.');
+  seen.add(a.from);
+  return {from:a.from,term:visit(a.term,slot=>{
+   if(!map.has(slot))fail('Missing intermediate slot.');
+   return map.get(slot);
+  })};
+ });
+}
