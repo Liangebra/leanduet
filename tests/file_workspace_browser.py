@@ -155,6 +155,18 @@ def exercise(page, root):
     expect(page.locator("#lean")).to_have_value(original + "-- external change\n")
     expect(page.locator("#lean")).to_have_attribute("readonly", "")
 
+    search = page.locator("#workspaceFilter")
+    page.locator("#workspaceClearSelection").click()
+    search.fill("Work/A.lean")
+    page.locator("#workspaceSelectVisible").click()
+    search.fill("Nested/B.lean")
+    page.locator("#workspaceSelectVisible").click()
+    search.fill("")
+    expect(page.locator("#workspaceSelectedCount")).to_have_text("2")
+    assert files.locator("option:checked").evaluate_all("items => items.map(item => item.value)") == [
+        "Work/A.lean", "Work/Nested/B.lean",
+    ]
+
     files.select_option([
         "Work/A.lean", "Work/Nested/B.lean", "Work/Unfinished.lean", "notes/Proof.md", "notes/New.md",
         "Work/DocA.md", "Work/Nested/DocB.md", "notes/Ambiguous.md",

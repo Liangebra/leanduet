@@ -120,9 +120,9 @@ function describeLeanExport(artifact){
 export function connectFileWorkspace({api,element,editor,activate,showReading,markdownCandidate,captureDocument,restoreDocument,download,language,jumpTo}){
   const byId=id=>document.getElementById(id);
   const files=byId('workspaceFiles'),filter=byId('workspaceFilter'),status=byId('fileWorkspaceStatus');
-  const drafts=new Map();
+  const drafts=new Map(),selection=new Set();
   let active=null,paths=[],pending=false,job=null,connected=false;
-  const selected=()=>Array.from(files.selectedOptions,option=>option.value);
+  const visibleSelected=()=>Array.from(files.selectedOptions,option=>option.value);
   const field=record=>editor(isLean(record.path));
   function capture(){
     if(!active)return;
@@ -132,8 +132,12 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   }
   function controls(){
     const busy=pending||!!job;
-    const selection=selected();
-    byId('workspaceOpen').disabled=busy||selection.length!==1;
+    byId('workspaceOpen').disabled=busy||visibleSelected().length!==1;
+    byId('workspaceSelectVisible').disabled=busy||!files.options.length;
+    byId('workspaceClearSelection').disabled=busy||!selection.size;
+    const count=byId('workspaceSelectedCount');
+    count.textContent=selection.size?String(selection.size):'';
+    count.setAttribute('aria-label',selection.size+' selected files');
     byId('workspaceCreate').disabled=busy||!connected;
     byId('workspaceReload').disabled=busy||!active;
     byId('workspaceSave').disabled=busy||!active||active.content===active.saved;
@@ -143,7 +147,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     byId('workspaceRead').disabled=busy||!convertible||!isLean(active.path);
     byId('workspaceConvert').disabled=busy||!convertible;
     byId('workspaceCreatePair').disabled=busy||!convertible||!!existingPair(active.path,paths);
-    byId('workspaceExport').disabled=busy||!selection.length;
+    byId('workspaceExport').disabled=busy||!selection.size;
     byId('workspaceCancel').hidden=!job;
     byId('workspaceActive').textContent=active?active.path+(active.content!==active.saved?' *':''):'';
     byId('workspaceActive').title=active?.path||'';
@@ -152,14 +156,14 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     byId('workspacePairPath').title=pair||'';
   }
   function render(){
-    const previous=new Set(selected());
     files.replaceChildren();
     const query=filter.value.trim().toLowerCase();
     for(const path of paths){
       if(!path.toLowerCase().includes(query))continue;
       const option=element('option',path);
       option.value=path;
-      option.selected=previous.has(path);
+      option.selected=selection.has(path);
+      option.title=path;
       files.append(option);
     }
     controls();
@@ -168,6 +172,8 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     const result=await api('files/list',{});
     connected=true;
     paths=result.paths;
+    const available=new Set(paths);
+    for(const path of selection)if(!available.has(path))selection.delete(path);
     byId('workspaceRoot').textContent=result.root;
     render();
   }
@@ -209,9 +215,24 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   byId('workspaceConnect').onclick=()=>perform(async()=>{
     await refresh();status.textContent=paths.length+' Lean and Markdown files';
   });
-  byId('workspaceOpen').onclick=()=>perform(()=>open(selected()[0]));
-  files.ondblclick=()=>{if(selected().length===1)byId('workspaceOpen').click();};
-  files.onchange=controls;
+  byId('workspaceOpen').onclick=()=>perform(()=>open(visibleSelected()[0]));
+  files.ondblclick=()=>{if(visibleSelected().length===1)byId('workspaceOpen').click();};
+  files.onchange=()=>{
+    for(const option of files.options){
+      if(option.selected)selection.add(option.value);
+      else selection.delete(option.value);
+    }
+    controls();
+  };
+  byId('workspaceSelectVisible').onclick=()=>{
+    for(const option of files.options){option.selected=true;selection.add(option.value);}
+    controls();
+  };
+  byId('workspaceClearSelection').onclick=()=>{
+    selection.clear();
+    for(const option of files.options)option.selected=false;
+    controls();
+  };
   filter.oninput=render;
   byId('workspaceReload').onclick=()=>perform(()=>open(active.path,{reload:true}));
   byId('workspacePair').onclick=()=>perform(()=>open(existingPair(active.path,paths)));
@@ -295,21 +316,21 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     status.textContent='Created '+path;
   });
   byId('workspaceExport').onclick=async()=>{
-    const selection=selected();
-    if(pending||job||!selection.length)return;
-    if(selection.length>256){status.textContent='Select at most 256 files per export.';return;}
+    const chosen=[...selection].sort();
+    if(pending||job||!chosen.length)return;
+    if(chosen.length>256){status.textContent='Select at most 256 files per export.';return;}
     capture();
-    if(selection.some(path=>isLean(path)&&drafts.has(path)&&drafts.get(path).content!==drafts.get(path).saved)){
+    if(chosen.some(path=>isLean(path)&&drafts.has(path)&&drafts.get(path).content!==drafts.get(path).saved)){
       status.textContent='Save selected Lean drafts before extracting their proofs.';return;
     }
-    if(selection.some(isLean)&&!confirm('Run Lean on the selected trusted files to generate Markdown readings?'))return;
+    if(chosen.some(isLean)&&!confirm('Run Lean on the selected trusted files to generate Markdown readings?'))return;
     job=new AbortController();
     controls();
     const {signal}=job,entries=[],outputs=new Set(),report=['# Conversion results',''];
     const requestedLanguage=language();
     try{
-      for(const [index,path] of selection.entries()){
-        status.textContent=`Converting ${index+1}/${selection.length} · ${path}`;
+      for(const [index,path] of chosen.entries()){
+        status.textContent=`Converting ${index+1}/${chosen.length} · ${path}`;
         try{
           const output=counterpart(path);
           const key=output.toLowerCase();
@@ -319,7 +340,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
             const matchingDraft=drafts.get(path);
             const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{
               signal,onProgress:(done,total)=>{
-                status.textContent='Converting '+(index+1)+'/'+selection.length+' · '+path+' · '+done+'/'+total+' declarations';
+                status.textContent='Converting '+(index+1)+'/'+chosen.length+' · '+path+' · '+done+'/'+total+' declarations';
               }
             });
             entries.push({path:output,content:reading.content,reading});
