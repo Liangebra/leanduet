@@ -242,3 +242,64 @@ export function analyzeMathDocument(source){
       cueCount:nodes.reduce((n,node)=>n+node.acts.length,0),unresolvedObligations:nodes.reduce((n,node)=>n+node.obligations.length,0),
       formalized:0,leanChecked:0}};
 }
+
+
+// One compositional clause grammar, independent of the theorem used.
+// Predicate lexical realizations name concepts, not inference rules.
+// Formula-only clauses require no predicate lexicon entry.
+const predicateLexicon=[
+ {language:'zh',labels:['紧集'],declaration:'IsCompact'},
+ {language:'zh',labels:['开集'],declaration:'IsOpen'},
+ {language:'zh',labels:['闭集'],declaration:'IsClosed'},
+ {language:'zh',labels:['连续映射','连续函数','连续的'],declaration:'Continuous'},
+ {language:'en',labels:['compact','a compact set'],declaration:'IsCompact'},
+ {language:'en',labels:['open','an open set'],declaration:'IsOpen'},
+ {language:'en',labels:['closed','a closed set'],declaration:'IsClosed'},
+ {language:'en',labels:['continuous','a continuous map'],declaration:'Continuous'}
+];
+function clauseCandidate(formula,tail,language){
+ const math=compileFormula(formula,{qualifiedNames:true}).lean;
+ const text=tail.trim();
+ if(!text)return {lean:math,kind:'formula'};
+ const copula=language==='zh'?/^(?:是|为)\s*(.+)$/u:/^is\s+(.+)$/iu;
+ const label=copula.exec(text)?.[1]?.trim().toLowerCase();
+ const entries=predicateLexicon.filter(e=>e.language===language&&e.labels.includes(label));
+ if(entries.length!==1)throw Error('Unsupported or ambiguous predicate wording: '+text);
+ return {lean:entries[0].declaration+' ('+math+')',kind:'predicate',concept:entries[0].declaration};
+}
+/**
+ * Parse a restricted complete inference, not a keyword classifier. Every
+ * word outside formulas must be accounted for. Unknown modifiers, negation,
+ * extra conclusions and unmatched delimiters are rejected, not dropped.
+ * Native Lean resolves referents by proposition type in the live scope.
+ */
+export function parseDiscourseInference(source){
+ if(typeof source!=='string'||source.length>3000)throw Error('Expected a bounded mathematical inference.');
+ const matches=[...source.matchAll(formulaPattern)];
+ if(matches.length<2||matches.length>4)throw Error('Use one to three premises and one conclusion, with explicit mathematical formulas.');
+ const prefix=source.slice(0,matches[0].index).trim();
+ const language=/^(由|由于|因为)$/u.test(prefix)?'zh':/^since$/iu.test(prefix)?'en':null;
+ if(!language)throw Error('Unsupported inference introduction.');
+ const connector=language==='zh'?/^(.*?)\s*(?:[,，]\s*)?(?:并且|且|和)\s*$/u:/^(.*?)\s+(?:and)\s*$/iu;
+ const conclude=language==='zh'?/^(.*?)\s*[,，]\s*(?:可知|可得|得到|得|则|因此|故|从而)\s*$/u:/^(.*?)\s*,\s*(?:therefore|we obtain|it follows that)\s*$/iu;
+ const clauses=[];let boundary=-1;
+ for(let i=0;i<matches.length;i++){
+  const m=matches[i],end=m.index+m[0].length,next=matches[i+1];
+  const body=m[1]??m[2]??m[3]??m[4];
+  let tail=source.slice(end,next?.index??source.length);
+  if(next){
+   const b=conclude.exec(tail);
+   if(b){if(boundary!==-1)throw Error('Multiple conclusions.');boundary=i+1;tail=b[1];}
+   else{
+    const c=connector.exec(tail);
+    if(!c||boundary!==-1)throw Error('Unsupported discourse connector: '+tail);
+    tail=c[1];
+   }
+  }else tail=tail.trimEnd().replace(/[。.]\s*$/u,'');
+  const clause=clauseCandidate(body,tail,language);
+  clauses.push({...clause,sourceRange:{start:m.index,end:end+tail.length},source:source.slice(m.index,end+tail.length)});
+ }
+ if(boundary!==matches.length-1)throw Error('Expected one explicit concluding clause.');
+ return {schema:1,format:'leanduet.discourse-inference',source,language,
+  premises:clauses.slice(0,boundary),conclusion:clauses[boundary],status:'requires-native-check'};
+}
