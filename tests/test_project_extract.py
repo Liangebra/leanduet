@@ -233,6 +233,36 @@ end Outer
         self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
         build.assert_called_once_with(self.root, "Topology.Compact")
 
+    def test_reading_batch_correlates_axiom_reports_with_each_declaration(self):
+        source = "theorem a : True := trivial\ntheorem b : True := by sorry\n"
+        records = [
+            {"declaration": name, "tree": {"kind": "reference", "term": name}}
+            for name in ("b", "a")
+        ]
+        output = "'a' does not depend on any axioms\nLEANDUET_FILE_READINGS_BEGIN\n"
+        output += "\n".join("LEANDUET_JSON:" + json.dumps(record) for record in records)
+        output += "\n'a' does not depend on any axioms\n'b' depends on axioms: [sorryAx]\n"
+        with patch("semantic._run_lean", return_value=output) as lean:
+            result = semantic.extract_file_readings(source, ["a", "b"])
+        self.assertEqual([(row["declaration"], row["axioms"]) for row in result],
+                         [("a", []), ("b", ["sorryAx"])])
+        lean.assert_called_once()
+        self.assertIn("#duet_extract_fast a\n#print axioms a", lean.call_args.args[0])
+        self.assertIn("#duet_extract_fast b\n#print axioms b", lean.call_args.args[0])
+
+    def test_declaration_discovery_recognizes_inline_attributes_and_scope_exits(self):
+        source = (
+            'namespace Outer\nsection Local\n'
+            '@[simp] @[deprecated foo (since := "a ] boundary")] theorem inner : True := trivial\n'
+            'end Local\n'
+            'theorem _root_.different : True := trivial\n'
+            'end\n'
+            'public theorem outside : True := trivial\n'
+        )
+        self.assertEqual(
+            semantic._project_declaration_names(source), ["Outer.inner", "different", "outside"]
+        )
+
     def test_trace_command_starts_before_attached_attributes_and_doc_comment(self):
         source = (
             'namespace Topology\n/-- Attributed declaration. -/\n'

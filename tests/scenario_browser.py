@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -52,6 +53,24 @@ def read_riemann(page, project):
     print("Pinned RH proof: Chinese reading, scoped InfoTree evidence, and exact original source jump.")
 
 
+def export_riemann_readings(page):
+    page.locator("#fileWorkspace summary").click()
+    page.locator("#workspaceConnect").click()
+    page.locator("#workspaceFiles").select_option([RH_PATH, "src/Statements.lean"])
+    with page.expect_download(timeout=240_000) as exported:
+        page.locator("#workspaceExport").click()
+    with ZipFile(exported.value.path()) as archive:
+        assert set(archive.namelist()) == {
+            RH_PATH.removesuffix(".lean") + ".md", "src/Statements.md", "Conversion report.md",
+        }
+        proof = archive.read(RH_PATH.removesuffix(".lean") + ".md").decode()
+        statements = archive.read("src/Statements.md").decode()
+        report = archive.read("Conversion report.md").decode()
+        assert RH_DECL in proof and "Classical.choice" in proof and "1/1 extracted" in report, report
+        assert "No supported public theorems or lemmas" in statements and "0/0 extracted" in report
+    print("Pinned RH workspace exported one verified proof reading and the definitions-only file status.")
+
+
 def formalize_tychonoff(page):
     document = (ROOT / "research/tychonoff/CoverContradiction.md").read_text(encoding="utf-8")
     page.locator('[data-view="document"]').click()
@@ -95,6 +114,26 @@ def check_finite_intersection(page):
     print("Alexander finite intersection: edited dependent binders and checked classical proof.")
 
 
+def check_compact_choice(page):
+    document = (ROOT / "research/tychonoff/CompactCoordinateChoice.md").read_text(encoding="utf-8")
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    editor = page.locator("#mathDocument")
+    document = document.replace("finiteHere", "atCoordinate")
+    editor.fill(document)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    generated = page.locator("#lean").input_value()
+    assert "CompactSpace.nonempty_sInter closedHere atCoordinate" in generated, generated
+    assert "Classical.axiomOfChoice each" in generated, generated
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
+    output = page.locator("#output").inner_text()
+    assert "sorryAx" not in output and "Classical.choice" in output, output
+    expect(editor).to_have_value(document)
+    print("Compactness and choice: Mathlib resolved qualified declarations and dependent instances.")
+
+
 def check_alternatives(page):
     document = "\n".join([
         "**定理**", "给定 P：$Prop$。", "假设 h：$P∧P$。", "证明目标：$P$。",
@@ -121,14 +160,15 @@ def check_alternatives(page):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "tychonoff", "finite-intersection", "alternatives", "all"], default="all")
+    parser.add_argument("--scenario", choices=["rh", "rh-archive", "tychonoff", "finite-intersection", "compact-choice", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
         for name in ("LEANDUET_AI_URL", "LEANDUET_AI_MODEL", "LEANDUET_AI_KEY"):
             env.pop(name, None)
         server = subprocess.Popen([sys.executable, "-u", str(ROOT / "server.py"),
-                                   "--project", str(args.project.resolve()), "--port", "0"],
+                                   "--project", str(args.project.resolve()),
+                                   "--workspace", str(args.project.resolve()), "--port", "0"],
                                   cwd=ROOT, env=env, stdout=log, stderr=log)
         try:
             for _ in range(100):
@@ -147,8 +187,10 @@ def main():
                 browser = playwright.chromium.launch(executable_path=os.getenv("LEANDUET_CHROMIUM_PATH"))
                 for name, run in (
                     ("rh", lambda page: read_riemann(page, args.project)),
+                    ("rh-archive", export_riemann_readings),
                     ("tychonoff", formalize_tychonoff),
                     ("finite-intersection", check_finite_intersection),
+                    ("compact-choice", check_compact_choice),
                     ("alternatives", check_alternatives),
                 ):
                     if args.scenario not in (name, "all"):
