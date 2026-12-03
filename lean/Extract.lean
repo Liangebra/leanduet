@@ -1092,6 +1092,16 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       let some x := found | throwError "Unknown or unavailable local slot"
       unless ← isDefEq (← inferType x) domain do throwError "Local argument has wrong dependent type"
       pure x
+    else if kind == "proof" && roles[i]! == "proof" then do
+      -- A recursively constructed proof is an explicit argument, not a
+      -- request to search. Decode in the live context and check its type.
+      let mut slots : Array (Nat × Expr) := #[]
+      for d in (← getLCtx) do
+        slots := slots.push (d.index, mkFVar d.fvarId)
+      let p ← decodeChecked slots (← jsonField row "term")
+      unless ← isDefEq (← inferType p) domain do
+        throwError "Subproof has the wrong dependent type"
+      pure p
     else if kind == "infer" && roles[i]! == "infer" then
       mkFreshExprMVar domain
     else if kind == "instance" && roles[i]! == "instance" then do
