@@ -55,13 +55,12 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             formula_page=browser.new_page(viewport={"width":1440,"height":900})
             formula_page.on("pageerror",lambda error:errors.append(str(error)))
             formula_page.goto(url)
-            formula_source="""theorem browser_formula (P Q : Prop) (x : Nat)
-    (h : (Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x)) :
-    (Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x) := h
-"""
+            formula_goal="(Nat.succ x = x) ∧ (P ∨ Q) ∧ (Nat.succ x = x)"
+            formula_source=f"theorem browser_formula (P Q : Prop) (x : Nat) (h : {formula_goal}) : {formula_goal} := by\n  exact h\n"
             formula_page.locator("#lean").fill(formula_source)
             formula_page.once("dialog",lambda d:d.accept())
             formula_page.locator("#adopt").click()
+            expect(formula_page.locator("#leanDirty")).to_have_text("Synced")
             formula_page.locator('[data-view="typed"]').click()
             formula_page.locator("#extractTerm").click()
             expect(formula_page.locator("#typedStatus")).to_contain_text("Extracted from Lean elaboration",timeout=60000)
