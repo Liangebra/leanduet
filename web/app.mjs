@@ -115,6 +115,24 @@ function renderMathFormalization(result){
   if(!(result.steps||[]).length&&screening.status==='no_candidate')steps.append(element('li','没有可加载的 Lean 证明步骤。原文保留在左侧，未解决内容见下方。','mathFormalizationWarning'));
   const unresolved=$('mathFormalizationUnresolved');unresolved.replaceChildren();
   for(const item of result.unresolved||[]){const node=sourceNodes.get(item.sourceNodeId);const row=element('div',undefined,'mathFormalizationStep mathFormalizationWarning');row.append(element('span',item.reason));if(node){const jump=element('button',`查看未解决原文：${node.text.slice(0,52)}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};row.append(jump);}unresolved.append(row);}
+  for(const row of result.alternatives||[]){
+    const item=element('li',undefined,'mathFormalizationStep');
+    item.append(element('span',`证明第 ${row.line} 行 · ${row.wording}`));
+    const links=element('div',undefined,'mathFormalizationLinks');
+    for(const alternative of row.candidates){
+      const choice=element('button',alternative.term+(alternative.type?' : '+alternative.type:''),'mathProofChoice');
+      choice.type='button';choice.disabled=!sourceCurrent;
+      choice.setAttribute('aria-pressed',String(alternative.id===row.selected));
+      choice.onclick=()=>{
+        if(result!==mathFormalizationResult||$('mathDocument').value!==mathFormalizationSourceSnapshot)return;
+        const selections=new Map([...result.choices].filter(([line])=>line<row.line));
+        selections.set(row.line,alternative.id);
+        renderMathFormalization(compileMathDocument(mathFormalizationSourceSnapshot,selections));
+      };
+      links.append(choice);
+    }
+    item.append(links);steps.append(item);
+  }
   $('applyMathFormalization').hidden=!(sourceCurrent&&result.readyToLoad&&!loaded);
 }
 function compileDocumentLocally(){
@@ -277,7 +295,19 @@ function showProjectDeclaration(row){
     if(!local)extract.title='Run the local server with --project /path/to/the/same/project';
     extract.onclick=()=>extractProjectDeclaration(row,extract);target.append(extract);
     const readLocally=element('button','结构化中文阅读 · 无 AI / Read structurally in Chinese','primary');readLocally.type='button';
-    readLocally.onclick=async()=>{if(!local){$('projectProgress').textContent='Start the local LeanDuet server with this project.';return;}const generation=projectGeneration;readLocally.disabled=true;try{if(projectExtracted?.row!==row)await extractProjectDeclaration(row,extract);if(generation!==projectGeneration||projectExtracted?.row!==row||projectSelection?.declaration!==row)return;$('typedLanguage').value='zh';showProjectTypedNarrative();setView('typed');}finally{readLocally.disabled=false;}};
+    readLocally.onclick=async()=>{
+      if(!local){$('projectProgress').textContent='Start the local LeanDuet server with this project.';return;}
+      const generation=projectGeneration;
+      readLocally.disabled=true;
+      try{
+        if(projectExtracted?.row!==row)await extractProjectDeclaration(row,extract);
+        if(generation!==projectGeneration||projectExtracted?.row!==row)return;
+        $('typedLanguage').value='zh';
+        showProjectTypedNarrative();
+        setView('typed');
+        if(!projectSourceTrace)await traceProjectDeclaration(row,readLocally);
+      }finally{readLocally.disabled=false;}
+    };
     target.append(readLocally);
     const readChinese=element('button','阅读中文证明 Read Chinese proof');readChinese.type='button';
     readChinese.title='Optional AI narrative; sends selected proof evidence to a configured provider after consent. / 可选 AI 辅助叙述';
@@ -389,6 +419,7 @@ async function traceProjectDeclaration(row,button){
     projectSourceTrace=result;
     const panel=$('projectTracePanel');if(!panel)throw Error('The selected declaration panel is no longer open.');
     renderProjectSourceTrace(row,result,panel);
+    if(projectExtracted?.row===row)showProjectTypedNarrative();
     $('projectProgress').textContent=`Captured ${result.tacticObservationCount??result.tactics.length} InfoTree observations for ${row.qualifiedName}; source ranges map to ${row.path}.`;
   }catch(error){if(generation===projectGeneration)$('projectProgress').textContent=error.message;}
   finally{button.disabled=false;}
@@ -709,7 +740,7 @@ function showTypedNarrative(){
 function showProjectTypedNarrative(){
   const {row,result}=projectExtracted,target=$('typedNarrative'),lang=$('typedLanguage').value;target.replaceChildren();
   target.append(element('div','LEAN-ELABORATED IMPORTED DECLARATION · READ-ONLY','eyebrow'));
-  target.append(element('p',`从 ${result.source.module} 的 Lean elaboration 读取 ${row.qualifiedName} 的实际证明项。下列叙述按类型与证明项结构生成；tactic 代码通常已被 elaborator 展开或压缩，不能据此恢复作者原来的逐步论述。源码只定位到定理声明，尚无可靠的段落级 / tactic 级映射。`,'hint'));
+  target.append(element('p',`从 ${result.source.module} 的 Lean elaboration 读取 ${row.qualifiedName} 的实际证明项。下列叙述按类型与证明项结构生成；tactic 代码通常已被 elaborator 展开或压缩，不能据此恢复作者原来的逐步论述。下方的源码观察来自 Lean InfoTree，独立于证明项的结构化解读。`,'hint'));
   if(result.proofStatus==='contains_sorryAx')target.append(element('p','未完成证明义务：传递公理列表含 sorryAx。该声明不能表述为已完成的实质证明。','projectWarning'));
   const axioms=element('details',undefined,'projectAxioms');const summary=element('summary',`Lean 报告的传递公理 (${result.axioms.length})`);axioms.append(summary);
   axioms.append(element('code',result.axioms.length?result.axioms.join(', '):'[]'));target.append(axioms);
@@ -732,6 +763,7 @@ function showProjectTypedNarrative(){
     for(const limitation of draft.limitations||[])section.append(element('small',limitation,'projectNarrativeLimitation'));
     target.append(section);
   }
+  if(lang==='zh'&&projectSourceTrace)appendProjectTraceReading(target,projectSourceTrace);
   for(const step of narrate(result.tree,lang,{style:$('narrativeStyle').value})){
     const line=element('div',undefined,'derivedStep');line.style.marginLeft=Math.min(step.depth,6)*9+'px';
     line.append(document.createTextNode(step.phrase+' '));formula(line,step.expr);
@@ -740,6 +772,51 @@ function showProjectTypedNarrative(){
     if(step.truncated||step.omittedProofArguments)line.append(element('span',phrase(lang,'limited'),'foldCount'));
     target.append(line);
   }
+}
+function appendProjectTraceReading(target,trace){
+  const tactics=trace.tactics.filter(tactic=>tactic.sourceRange&&tactic.goalsBefore?.length);
+  if(!tactics.length)return;
+  const section=element('section',undefined,'projectTraceReading');
+  section.append(element('h3','原源码中的目标与局部上下文'));
+  const seen=new Set();
+  for(const tactic of tactics){
+    const range=tactic.sourceRange;
+    const key=range.startByte+':'+range.endByte;
+    if(seen.has(key))continue;
+    seen.add(key);
+    const step=element('details',undefined,'derivedStep');
+    const snippet=(tactic.syntax||'').trim().split('\n')[0].slice(0,100);
+    step.append(element('summary',`第 ${range.start.line} 行 · ${snippet}`));
+    const jump=element('button','定位原 Lean','projectTraceLink');
+    jump.type='button';
+    jump.onclick=()=>selectProjectTraceRange(range);
+    step.append(jump);
+    for(const goal of tactic.goalsBefore){
+      const before=element('p','当前目标：');
+      formula(before,goal.target);
+      step.append(before);
+      if(goal.localContext?.length){
+        const locals=element('details');
+        locals.append(element('summary','此目标的局部上下文'));
+        for(const entry of goal.localContext){
+          const binding=element('div',entry.name+'：');
+          formula(binding,entry.type);
+          locals.append(binding);
+        }
+        step.append(locals);
+      }
+    }
+    const after=tactic.goalsAfter||[];
+    if(after.length){
+      const remaining=element('div','执行后剩余目标：');
+      for(const goal of after){const line=element('div');formula(line,goal.target);remaining.append(line);}
+      step.append(remaining);
+    }else step.append(element('p','执行后没有剩余目标。'));
+    const refs=[...(tactic.referencedDeclarations||[]),...(tactic.referencedLocals||[]).map(local=>local.name)];
+    if(refs.length)step.append(element('p','Lean 记录的引用：'+refs.join('、')));
+    section.append(step);
+  }
+  target.append(section);
 }
 function narrativeEvidenceLabel(ref){
   if(ref.kind==='selected-source')return `定理源码 ${ref.path||''}`;

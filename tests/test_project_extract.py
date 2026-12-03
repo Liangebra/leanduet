@@ -233,6 +233,16 @@ end Outer
         self.assertEqual(result["tactics"][0]["sourceMappingStatus"], "mapped_to_original_source")
         build.assert_called_once_with(self.root, "Topology.Compact")
 
+    def test_trace_command_starts_before_attached_attributes_and_doc_comment(self):
+        source = (
+            'namespace Topology\n/-- Attributed declaration. -/\n'
+            '@[stacks 090P "a ] in the label"]\n'
+            '@[simp]\nlemma compact : True := by trivial\n'
+        )
+        [(offset, name)] = semantic._project_declaration_records(source)
+        self.assertEqual(name, "Topology.compact")
+        self.assertEqual(semantic._trace_command_start(source, offset), source.index("/--"))
+
     def test_source_trace_rejects_source_changes_during_reelaboration(self):
         digest = hashlib.sha256(self.source.encode()).hexdigest()
 

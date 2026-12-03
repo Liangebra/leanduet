@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {compileMathDocument} from '../web/document-compiler.mjs';
 
@@ -29,5 +30,21 @@ test('unknown, changed or ambiguous statements never silently fall back to AI or
   assert.equal(r.readyToLoad,false,source);
   assert.equal(r.candidateSource,'');
   assert.ok(r.unresolved.length);
+ }
+});
+
+test('a dependent witness can be used only after its source is opened',()=>{
+ const source=readFileSync(new URL('../research/tychonoff/CoverContradiction.md',import.meta.url),'utf8');
+ const result=compileMathDocument(source);
+ assert.equal(result.readyToLoad,true,result.screening.reason);
+ assert.match(result.candidateSource,/rcases duet_exists_U with ⟨U, hU⟩/);
+ assert.match(result.candidateSource,/change \(Set \(X i\)\) at U/);
+ for(const changed of [
+  source.replace('由 hi 取 U','由 cover 取 U'),
+  source.replace('avoid i U hc','avoid j U hc'),
+  source.replace(' | hn hx',' | ?'),
+ ]){
+  const invalid=compileMathDocument(changed);
+  assert.equal(invalid.readyToLoad,false,invalid.candidateSource);
  }
 });
