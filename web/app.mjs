@@ -24,7 +24,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
-import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
@@ -1111,10 +1111,11 @@ $('checkWitnessDiscourse').onclick=async()=>{
   const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('discourseInference').value===input;
   const target=$('ruleResults');target.replaceChildren();$('checkWitnessDiscourse').disabled=true;
   try{
-    const request=parseWitnessDiscourse(input);
-    const output=await api('witness-discourse',{source,path:node.path,request});
+    const intro=/^(任取|假设)/u.test(input.trim());
+    const request=intro?parseIntroDiscourse(input):parseWitnessDiscourse(input);
+    const output=await api(intro?'intro-discourse':'witness-discourse',{source,path:node.path,request});
     if(!current())return;
-    if(output?.schema!==1||output.format!=='leanduet.witness-discourse')throw Error('Invalid scoped witness result.');
+    if(output?.schema!==1||output.format!==(intro?'leanduet.intro-discourse':'leanduet.witness-discourse'))throw Error('Invalid scoped witness result.');
     $('ruleStatus').textContent=output.complete?output.candidates.length+' checked closed proof(s); no automatic selection.':'Witness branch unresolved; no proof exported.';
     for(const j of output.candidates){
       const row=element('div',undefined,'ruleResult');
