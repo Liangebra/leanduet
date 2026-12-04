@@ -1426,6 +1426,43 @@ elab "#duet_discourse " n:ident path:str payload:str : command => do
 
 /-- A discourse reference imports checked evidence, not a new assumption.
     Branches are retained as separate proof arguments in the same scope. -/
+def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Name) : TermElabM Json := do
+  unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
+  let mut previous : Array Json := #[]
+  let mut output : Array Json := #[]
+  for i in [:steps.size] do
+    let step := steps[i]!
+    let text ← fromDecoded (← jsonField step "conclusion").getStr?
+    let goal ← elaborateProposition text
+    if i + 1 == steps.size then
+      unless ← isDefEq goal expected do throwError "Final discourse conclusion does not match the selected goal"
+    let inputs ← fromDecoded (← jsonField step "premises").getArr?
+    unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
+    let mut domains : Array (Array Json) := #[]
+    for input in inputs do
+      let kind ← fromDecoded (← jsonField input "kind").getStr?
+      if kind == "previous-conclusion" then
+        unless i > 0 do throwError "Missing preceding conclusion"
+        let mut evidence : Array Json := #[]
+        for candidate in previous do
+          let j ← jsonField candidate "judgment"
+          evidence := evidence.push (Json.mkObj [
+            ("kind", toJson "proof"), ("term", ← jsonField j "term"),
+            ("context", ← jsonField j "context"), ("discourseStep", toJson (i-1))])
+        domains := domains.push evidence
+      else if kind == "formula" then
+        let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
+        domains := domains.push (← discoursePremiseRows p)
+      else throwError "Unknown discourse premise kind"
+    let row ← discoverDiscourseDomains goal forbidden domains
+    output := output.push row
+    previous ← fromDecoded (← jsonField row "candidates").getArr?
+    if previous.isEmpty then break
+  return Json.mkObj [("schema", toJson (1 : Nat)),
+    ("format", toJson "leanduet.discourse-passage-results"),
+    ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+
+
 elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
   liftTermElabM do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
@@ -1435,41 +1472,68 @@ elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
     unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
     let result ← withNodeAt v.value (parts.drop 1) fun e => do
       let expected ← inferType e
-      let mut previous : Array Json := #[]
-      let mut output : Array Json := #[]
-      for i in [:steps.size] do
-        let step := steps[i]!
-        let text ← fromDecoded (← jsonField step "conclusion").getStr?
-        let goal ← elaborateProposition text
-        if i + 1 == steps.size then
-          unless ← isDefEq goal expected do throwError "Final discourse conclusion does not match the selected goal"
-        let inputs ← fromDecoded (← jsonField step "premises").getArr?
-        unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
-        let mut domains : Array (Array Json) := #[]
-        for input in inputs do
-          let kind ← fromDecoded (← jsonField input "kind").getStr?
-          if kind == "previous-conclusion" then
-            unless i > 0 do throwError "Missing preceding conclusion"
-            let mut evidence : Array Json := #[]
-            for candidate in previous do
-              let j ← jsonField candidate "judgment"
-              evidence := evidence.push (Json.mkObj [
-                ("kind", toJson "proof"), ("term", ← jsonField j "term"),
-                ("context", ← jsonField j "context"), ("discourseStep", toJson (i-1))])
-            domains := domains.push evidence
-          else if kind == "formula" then
-            let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
-            domains := domains.push (← discoursePremiseRows p)
-          else throwError "Unknown discourse premise kind"
-        let row ← discoverDiscourseDomains goal n.getId domains
-        output := output.push row
-        previous ← fromDecoded (← jsonField row "candidates").getArr?
-        if previous.isEmpty then break
-      return Json.mkObj [("schema", toJson (1 : Nat)),
-        ("format", toJson "leanduet.discourse-passage-results"),
-        ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+      checkDiscoursePassage steps expected n.getId
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+
+
+/-- Open a witness only inside the continuation of Exists.elim.
+    No name or proof is introduced in the surrounding context. -/
+elab "#duet_witness_discourse " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let sourceName ← fromDecoded (← jsonField data "source").getStr?
+    let witnessName ← fromDecoded (← jsonField data "witness").getStr?
+    let propertyName ← fromDecoded (← jsonField data "propertyName").getStr?
+    let propertyText ← fromDecoded (← jsonField data "property").getStr?
+    let steps ← fromDecoded (← jsonField data "steps").getArr?
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let expected ← inferType e
+      unless ← isProp expected do throwError "Expected an outer proof goal"
+      unless witnessName != propertyName do throwError "Duplicate introduced names"
+      for d in (← getLCtx) do
+        if d.userName.toString == witnessName || d.userName.toString == propertyName then
+          throwError "Introduced name shadows a live declaration"
+      let [sourceId] ← resolveRequired sourceName | throwError "Expected one existing existence proof"
+      let evidence := mkFVar sourceId
+      let existsType ← whnf (← inferType evidence)
+      let args := existsType.getAppArgs
+      unless existsType.getAppFn.isConstOf `Exists && args.size == 2 do
+        throwError "Expected a checked existential premise"
+      let carrier := args[0]!
+      let predicate := args[1]!
+      let (inner, closed) ← withLocalDeclD witnessName.toName carrier fun x => do
+        let property := mkApp predicate x
+        withLocalDeclD propertyName.toName property fun hx => do
+          let stated ← elaborateProposition propertyText
+          unless ← isDefEq stated property do throwError "Stated witness property does not match the existential predicate"
+          let checked ← checkDiscoursePassage steps expected n.getId
+          let complete ← fromDecoded (← jsonField checked "complete").getBool?
+          -- Close the branch over its two introduced local variables.
+          let mut terms : Array Expr := #[]
+          if complete then
+            let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
+            let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
+            let mut slots : Array (Nat × Expr) := #[]
+            for d in (← getLCtx) do
+              slots := slots.push (d.index, mkFVar d.fvarId)
+            for candidate in candidates do
+              let p ← decodeChecked slots (← jsonField (← jsonField candidate "judgment") "term")
+              let continuation ← mkLambdaFVars #[x, hx] p
+              terms := terms.push (← mkAppM `Exists.elim #[evidence, continuation])
+          return (checked, terms)
+      let mut candidates : Array Json := #[]
+      for proof in closed do
+        let p ← finishDeclarationApplication proof n.getId (some expected)
+        let (j, _) ← (encodeJudgment p expected none).run 12000
+        candidates := candidates.push j
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.witness-discourse"),
+        ("branch", inner), ("candidates", Json.arr candidates),
+        ("complete", toJson (!candidates.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- The expected type and the supplied ordinary arguments instantiate the
     native telescope. Omitted proof binders become explicit obligations.
