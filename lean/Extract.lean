@@ -1336,7 +1336,8 @@ def discourseOrders (n : Nat) : Array (Array Nat) :=
     declaration application engine then checks each direct application.
     No tactic search, solveByElim, or theorem-specific inference table. -/
 def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
-    (domains : Array (Array Json)) : MetaM Json := do
+    (domains : Array (Array Json)) (rule : Option Name := none)
+    (objectNames : Array String := #[]) : MetaM Json := do
   let premiseCount := domains.size
   let mut combinations : Array (Array Json) := #[#[]]
   let mut truncated := false
@@ -1353,7 +1354,9 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
   let mut scanned := 0
   let mut attempts := 0
   if !combinations.isEmpty then
-    let candidates ← LibrarySearch.libSearchFindDecls goal
+    let candidates ← match rule with
+      | some name => pure #[(name, LibrarySearch.DeclMod.none)]
+      | none => LibrarySearch.libSearchFindDecls goal
     let mut seen : Array Name := #[]
     for (n, direction) in candidates do
       if scanned >= 256 || attempts >= 96 || results.size >= 6 then
@@ -1370,6 +1373,21 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
       saved.restore
       let some roles := roles? | continue
       if roles.size > 128 || (roles.filter (· == "proof")).size != premiseCount then continue
+      let mut objects : Array (Nat × Json) := #[]
+      if !objectNames.isEmpty then
+        let info ← getConstInfo n
+        let explicitFlags ← forallTelescope info.type fun xs _ => xs.mapM fun x => do
+          pure ((← x.fvarId!.getDecl).binderInfo == .default)
+        let mut indices : Array Nat := #[]
+        for i in [:roles.size] do
+          if roles[i]! == "infer" && explicitFlags[i]! then indices := indices.push i
+        if indices.size != objectNames.size then continue
+        for i in [:indices.size] do
+          let [id] ← resolveRequired objectNames[i]! | throwError "Expected exactly one explicit object"
+          let d ← id.getDecl
+          let (ty, _) ← (checkedEncode d.type).run 12000
+          objects := objects.push (indices[i]!, Json.mkObj [("kind", toJson "local"),
+            ("slot", toJson d.index), ("name", encodeName d.userName), ("type", ty)])
       for order in discourseOrders premiseCount do
         for selected in combinations do
           if attempts >= 96 || results.size >= 6 then
@@ -1378,8 +1396,11 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
           attempts := attempts + 1
           let mut rows := #[]
           let mut proofIndex := 0
-          for role in roles do
-            if role == "proof" then
+          for i in [:roles.size] do
+            let role := roles[i]!
+            if let some (_, row) := objects.find? (fun pair => pair.1 == i) then
+              rows := rows.push row
+            else if role == "proof" then
               rows := rows.push selected[order[proofIndex]!]!
               proofIndex := proofIndex + 1
             else
@@ -1454,7 +1475,13 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
         let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
         domains := domains.push (← discoursePremiseRows p)
       else throwError "Unknown discourse premise kind"
-    let row ← discoverDiscourseDomains goal forbidden domains
+    let rule ← match step.getObjVal? "rule" with
+      | .ok j => some <$> ((fun (v : String) => v.toName) <$> fromDecoded j.getStr?)
+      | .error _ => pure none
+    let objectNames ← match step.getObjVal? "objects" with
+      | .ok j => (← fromDecoded j.getArr?).mapM (fun v => fromDecoded v.getStr?)
+      | .error _ => pure #[]
+    let row ← discoverDiscourseDomains goal forbidden domains rule objectNames
     output := output.push row
     previous ← fromDecoded (← jsonField row "candidates").getArr?
     if previous.isEmpty then break
