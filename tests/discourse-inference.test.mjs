@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseDiscourseInference,parseDiscoursePassage} from '../web/math-discourse.mjs';
+import {parseDiscourseInference,parseDiscoursePassage,parseObjectConstructionRequest} from '../web/math-discourse.mjs';
 
 test('one clause grammar builds typed proposition requests without theorem names',()=>{
  const source='由 $s$ 为紧集且 $t$ 为紧集，得 $s \\cup t$ 为紧集。';
@@ -43,4 +43,10 @@ test('preceding conclusion is a source-ranged reference, not a new fact',()=>{
  assert.deepEqual(ref.antecedent,p.steps[0].conclusion.sourceRange);
  assert.equal(source.slice(ref.sourceRange.start,ref.sourceRange.end),ref.source);
  assert.throws(()=>parseDiscoursePassage('由上述结论，得 $P$。'),/Unresolved/);
+});
+
+test('index realization supplies objects but does not invent a validity predicate',()=>{
+ assert.deepEqual(parseObjectConstructionRequest('取 $xs[i]$：$Nat$。'),{rule:'GetElem.getElem',expected:'Nat',objects:['xs','i'],proofs:[]});
+ assert.deepEqual(parseObjectConstructionRequest('Fin.mk | Fin n | i | ?'),{rule:'Fin.mk',expected:'Fin n',objects:['i'],proofs:['?']});
+ assert.throws(()=>parseObjectConstructionRequest('取 $xs[i]$，且假设下标合法。'));
 });
