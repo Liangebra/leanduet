@@ -14,7 +14,8 @@
 **证明**
 任取 y。
 假设 hy。
-建立 hex：\(\exists x : A, x \in S \land f(x) = y\) | Set.mem_image.mp using hy。
+建立 sourceImage：\(y \in (f '' S) \iff \exists x : A, x \in S \land f(x) = y\) | Set.mem_image using f, S, y。
+建立 hex：\(\exists x : A, x \in S \land f(x) = y\) | sourceImage.mp using hy。
 由 hex 取 x，记 hx。
 建立 hs：\(x \in S\) | hx.left。
 建立 heq：\(f(x) = y\) | hx.right。
@@ -28,4 +29,5 @@
             结论：\(x \in T\) | ht。
           第二子目标
             结论：\(f(x) = y\) | heq。
-结论：\(y \in (f '' T)\) | Set.mem_image.mpr using imageWitness。
+建立 targetImage：\(y \in (f '' T) \iff \exists z : A, z \in T \land f(z) = y\) | Set.mem_image using f, T, y。
+结论：\(y \in (f '' T)\) | targetImage.mpr using imageWitness。
