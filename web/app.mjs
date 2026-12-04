@@ -24,7 +24,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
-import {analyzeMathDocument,parseDiscoursePassage} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest} from './math-discourse.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
@@ -1090,10 +1090,8 @@ $('inspectObjectConstruction').onclick=async()=>{
   const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('objectConstruction').value===input;
   const target=$('ruleResults');target.replaceChildren();$('inspectObjectConstruction').disabled=true;
   try{
-    const fields=input.split('|').map(s=>s.trim());
-    if(fields.length<3||fields.length>4||!fields[0]||!fields[1])throw Error('Expected declaration | type | objects | optional proofs.');
-    const list=s=>s?s.split(/[,\\s]+/u).filter(Boolean):[];
-    const result=await api('object-obligations',{source,path:node.path,rule:fields[0],expected:fields[1],objects:list(fields[2]),proofs:list(fields[3])});
+    const request=parseObjectConstructionRequest(input);
+    const result=await api('object-obligations',{source,path:node.path,...request});
     if(!current())return;
     if(result?.schema!==1||result.format!=='leanduet.object-obligations')throw Error('Invalid object construction result.');
     $('ruleStatus').textContent=result.status==='locally-checked'?'Object locally checked; no source change.':'Object construction blocked; no object introduced.';
