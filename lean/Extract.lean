@@ -1582,10 +1582,10 @@ partial def checkIntroductions (introductions : List Json) (steps : Array Json)
         let j ← jsonField candidate "judgment"
         terms := terms.push (← decodeChecked slots (← jsonField j "term"))
     return (checked, terms)
-  | intro :: rest =>
-    let name ← fromDecoded (← jsonField intro "name").getStr?
-    let kind ← fromDecoded (← jsonField intro "kind").getStr?
-    let typeText ← fromDecoded (← jsonField intro "type").getStr?
+  | introduction :: rest =>
+    let name ← fromDecoded (← jsonField introduction "name").getStr?
+    let kind ← fromDecoded (← jsonField introduction "kind").getStr?
+    let typeText ← fromDecoded (← jsonField introduction "type").getStr?
     for d in (← getLCtx) do
       if d.userName.toString == name then throwError "Introduced name shadows a live declaration"
     let .forallE _ domain body bi ← whnf goal | throwError "Expected a dependent function or implication goal"
