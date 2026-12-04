@@ -1753,7 +1753,15 @@ def _validated_discourse_steps(steps):
                 raise ValueError("Unresolved discourse reference.")
         if i and sum(p["kind"] == "previous-conclusion" for p in premises) != 1:
             raise ValueError("Each continuation must reference the preceding conclusion exactly once.")
-        payload.append({"premises": premises, "conclusion": formula(step.get("conclusion"))})
+        row = {"premises": premises, "conclusion": formula(step.get("conclusion"))}
+        if "rule" in step or "objects" in step:
+            rule, objects = step.get("rule"), step.get("objects", [])
+            if not isinstance(rule,str) or len(rule)>160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*",rule):
+                raise ValueError("Expected exact declaration name.")
+            if not isinstance(objects,list) or len(objects)>8 or any(not isinstance(x,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",x) for x in objects):
+                raise ValueError("Expected explicit local object names.")
+            row.update(rule=rule,objects=objects)
+        payload.append(row)
     return payload
 
 
