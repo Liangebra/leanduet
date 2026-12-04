@@ -29,3 +29,25 @@ than a separate scope calculus. See OBJECT_PRESUPPOSITIONS.md for the
 related research on presuppositions. Tests cover actual local evidence,
 dependent predicates, closed context, invalid evidence, name collision,
 and an unresolved branch. CI must pass before merging.
+
+
+## Dependent introductions and explicit witness reuse
+
+The initial dependent-witness regression exhausted the declaration search
+budget during existential reintroduction. Keep the selected witness
+explicit: a discourse step can supply an exact declaration and ordered
+explicit object names. The language realization "以 $n$ 为见证，" selects
+Exists.intro with n, while the native telescope and existing builder
+check its predicate and evidence. No enlargement of search limits or
+unchecked witness assignment. The API also allows other exact declarations
+with their explicit object operands.
+
+The same passage checker now supports one to three goal-driven introductions
+via /api/intro-discourse. An arbitrary object or assumed proposition must
+match the next actual Pi domain of the selected goal. Its body is
+instantiated with the fresh native local; the rest of the passage is
+checked recursively, then closed with mkLambdaFVars. Neither arbitrary
+objects nor assumptions are introduced globally. Negative tests reject
+wrong domains and mismatched introduction roles. This is bounded and
+goal-directed; nested mixed eliminations and full document compilation
+remain future work. CI required.
