@@ -342,3 +342,17 @@ export function parseObjectConstructionRequest(source){
  const list=s=>s?s.split(/[,\s]+/u).filter(Boolean):[];
  return {rule:fields[0],expected:fields[1],objects:list(fields[2]),proofs:list(fields[3])};
 }
+
+
+/** A single scoped existential introduction followed by the existing
+ * straight-line proof grammar. The witness is not a new global fact. */
+export function parseWitnessDiscourse(source){
+ if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded witness passage.');
+ const intro=/^由\s*([A-Za-z_][A-Za-z0-9_']*)\s*[,，]\s*取\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*[,，]\s*使\s*\$([^$\r\n]+)\$\s*[,，]\s*记证据为\s*([A-Za-z_][A-Za-z0-9_']*)\s*。/u.exec(source.trim());
+ if(!intro)throw Error('Expected 由 h，取 $x$，使 $P$，记证据为 hx。 followed by inference sentences.');
+ if(new Set([intro[1],intro[2],intro[4]]).size!==3)throw Error('Distinct local names required.');
+ const text=source.trim();
+ const passage=parseDiscoursePassage(text.slice(intro[0].length));
+ return {source:intro[1],witness:intro[2],propertyName:intro[4],property:compileFormula(intro[3],{qualifiedNames:true}).lean,
+  steps:passage.steps.map(s=>({conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
+}
