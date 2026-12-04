@@ -134,6 +134,43 @@ def check_compact_choice(page):
     print("Compactness and choice: Mathlib resolved qualified declarations and dependent instances.")
 
 
+def check_image_monotonicity(page):
+    document = (ROOT / "research/sets/ImageMonotonicity.md").read_text(encoding="utf-8")
+    # Change identifiers to ensure the compiler processes the actual editor input.
+    document = document.replace("imageWitness", "targetWitness").replace("hsub", "subsetProof")
+    page.locator('[data-view="document"]').click()
+    page.locator("#newDoc").click()
+    editor = page.locator("#mathDocument")
+    editor.fill(document)
+    page.locator("#compileMathDocument").click()
+    page.locator("#applyMathFormalization").click()
+    generated = page.locator("#lean").input_value()
+    assert "Set.mem_image.mp hy" in generated and "Set.mem_image.mpr targetWitness" in generated
+    assert "subsetProof x hs" in generated and "image_mono" not in generated
+    page.locator("#check").click()
+    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
+    assert "sorryAx" not in page.locator("#output").inner_text()
+    expect(editor).to_have_value(document)
+
+    # Recover a reading from the actual newly elaborated code, not the input
+    # Markdown or a hand-authored narration. This is not a claim of prose round-trip.
+    result = page.request.post(page.url.rstrip("/") + "/api/structure",
+                               data={"source": generated, "profile": "reading"}, timeout=120_000)
+    assert result.ok, result.text()
+    evidence = result.json()
+    assert evidence["declaration"] == "image_monotone_by_witness", evidence
+    reading = page.evaluate("""async tree => {
+      const {narrate} = await import('./typed-narrative.mjs');
+      return narrate(tree,'zh',{style:'argument'});
+    }""", evidence["tree"])
+    assert any(row["kind"] == "assume" for row in reading), reading
+    assert any(row["kind"] == "apply" for row in reading), reading
+    assert any(row.get("path") for row in reading), reading
+    expect(editor).to_have_value(document)
+    expect(page.locator("#lean")).to_have_value(generated)
+    print("Set image monotonicity: edited Chinese, generated Lean, native check and term-derived Chinese reading.")
+
+
 def check_alternatives(page):
     document = "\n".join([
         "**定理**", "给定 P：$Prop$。", "假设 h：$P∧P$。", "证明目标：$P$。",
@@ -160,7 +197,7 @@ def check_alternatives(page):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scenario", choices=["rh", "rh-archive", "tychonoff", "finite-intersection", "compact-choice", "alternatives", "all"], default="all")
+    parser.add_argument("--scenario", choices=["rh", "rh-archive", "tychonoff", "finite-intersection", "compact-choice", "image-monotonicity", "alternatives", "all"], default="all")
     args = parser.parse_args()
     with tempfile.TemporaryFile(mode="w+t") as log:
         env = os.environ.copy()
@@ -191,6 +228,7 @@ def main():
                     ("tychonoff", formalize_tychonoff),
                     ("finite-intersection", check_finite_intersection),
                     ("compact-choice", check_compact_choice),
+                    ("image-monotonicity", check_image_monotonicity),
                     ("alternatives", check_alternatives),
                 ):
                     if args.scenario not in (name, "all"):
