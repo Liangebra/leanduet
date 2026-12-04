@@ -360,3 +360,20 @@ export function parseWitnessDiscourse(source){
  return {source:intro[1],witness:intro[2],propertyName:intro[4],property:compileFormula(intro[3],{qualifiedNames:true}).lean,
   steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
 }
+
+
+/** Controlled introductions are checked against the actual goal telescope. */
+export function parseIntroDiscourse(source){
+ if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded introduction passage.');
+ let rest=source.trim();const introductions=[];
+ const pattern=/^(任取|假设)\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*[：:]\s*\$([^$\r\n]+)\$\s*。/u;
+ while(true){
+  const m=pattern.exec(rest);if(!m)break;
+  if(introductions.length>=3)throw Error('At most three introductions.');
+  introductions.push({kind:m[1]==='任取'?'arbitrary':'assume',name:m[2],type:compileFormula(m[3],{qualifiedNames:true}).lean});
+  rest=rest.slice(m[0].length).trimStart();
+ }
+ if(!introductions.length)throw Error('Expected 任取 $x$：$A$。 or 假设 $h$：$P$。');
+ const passage=parseDiscoursePassage(rest);
+ return {introductions,steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
+}
