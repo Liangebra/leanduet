@@ -320,10 +320,14 @@ export function parseDiscoursePassage(source){
  const steps=[];
  for(const range of ranges){
   const previous=steps.at(-1)?.conclusion??null;
-  const frame=parseDiscourseInference(source.slice(range.start,range.end),{previous});
+  const text=source.slice(range.start,range.end);
+  const witness=/^以\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*为见证\s*[,，]\s*/u.exec(text);
+  const offset=witness?.[0].length??0;
+  const frame=parseDiscourseInference(text.slice(offset),{previous});
+  if(witness){frame.rule='Exists.intro';frame.objects=[witness[1]];}
   if(steps.length&&frame.premises.filter(p=>p.kind==='previous-conclusion').length!==1)
    throw Error('Each subsequent step must explicitly reference the preceding conclusion exactly once.');
-  const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start,end:c.sourceRange.end+range.start}});
+  const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start+offset,end:c.sourceRange.end+range.start+offset}});
   steps.push({...frame,premises:frame.premises.map(global),conclusion:global(frame.conclusion),sourceRange:range});
  }
  return {schema:1,format:'leanduet.discourse-passage',source,steps,status:'requires-native-check'};
@@ -354,5 +358,5 @@ export function parseWitnessDiscourse(source){
  const text=source.trim();
  const passage=parseDiscoursePassage(text.slice(intro[0].length));
  return {source:intro[1],witness:intro[2],propertyName:intro[4],property:compileFormula(intro[3],{qualifiedNames:true}).lean,
-  steps:passage.steps.map(s=>({conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
+  steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
 }
