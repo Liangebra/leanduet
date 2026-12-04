@@ -8,6 +8,10 @@
 
 ---
 
+### Try a proof in two minutes
+
+Open the [online editor](https://liangebra.github.io/leanduet/) and select **Try guided proof**. Edit a small Chinese proof by cases, compile it without AI, and inspect the generated Lean candidate. To verify it, run the local editor. For the real Mathlib topology and RH reading scenarios, see the [research preview guide](docs/RESEARCH_PREVIEW.md).
+
 Installation and research-preview release policy: [Distribution guide](docs/DISTRIBUTION.md). The first alpha release is in preparation.
 
 ### Install
