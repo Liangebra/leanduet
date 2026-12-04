@@ -24,7 +24,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
-import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse} from './math-discourse.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
@@ -1104,6 +1104,27 @@ $('inspectObjectConstruction').onclick=async()=>{
     if(result.judgment)target.append(element('code',result.judgment.termDisplay));
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('inspectObjectConstruction').disabled=false;}
+};
+$('checkWitnessDiscourse').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
+  const node=patchNode,revision=rev,source=lean.value,input=$('discourseInference').value;
+  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('discourseInference').value===input;
+  const target=$('ruleResults');target.replaceChildren();$('checkWitnessDiscourse').disabled=true;
+  try{
+    const request=parseWitnessDiscourse(input);
+    const output=await api('witness-discourse',{source,path:node.path,request});
+    if(!current())return;
+    if(output?.schema!==1||output.format!=='leanduet.witness-discourse')throw Error('Invalid scoped witness result.');
+    $('ruleStatus').textContent=output.complete?output.candidates.length+' checked closed proof(s); no automatic selection.':'Witness branch unresolved; no proof exported.';
+    for(const j of output.candidates){
+      const row=element('div',undefined,'ruleResult');
+      row.append(element('code',j.termDisplay));
+      const use=element('button','Stage displayed text for replacement check');
+      use.onclick=()=>{if(!current())return;$('patchTerm').value=j.termDisplay;$('patchTerm').dispatchEvent(new Event('input'));};
+      row.append(use);target.append(row);
+    }
+  }catch(e){if(current())$('ruleStatus').textContent=e.message;}
+  finally{$('checkWitnessDiscourse').disabled=false;}
 };
 $('discoverDiscourse').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
