@@ -1084,6 +1084,29 @@ $('findRules').onclick=async()=>{
   }catch(e){if(snapshotRev===rev&&patchNode===node)$('ruleStatus').textContent=e.message;}
   finally{$('findRules').disabled=false;}
 };
+$('inspectObjectConstruction').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
+  const node=patchNode,revision=rev,source=lean.value,input=$('objectConstruction').value;
+  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('objectConstruction').value===input;
+  const target=$('ruleResults');target.replaceChildren();$('inspectObjectConstruction').disabled=true;
+  try{
+    const fields=input.split('|').map(s=>s.trim());
+    if(fields.length<3||fields.length>4||!fields[0]||!fields[1])throw Error('Expected declaration | type | objects | optional proofs.');
+    const list=s=>s?s.split(/[,\\s]+/u).filter(Boolean):[];
+    const result=await api('object-obligations',{source,path:node.path,rule:fields[0],expected:fields[1],objects:list(fields[2]),proofs:list(fields[3])});
+    if(!current())return;
+    if(result?.schema!==1||result.format!=='leanduet.object-obligations')throw Error('Invalid object construction result.');
+    $('ruleStatus').textContent=result.status==='locally-checked'?'Object locally checked; no source change.':'Object construction blocked; no object introduced.';
+    target.append(element('strong',result.rule+' : '+result.expected));
+    for(const o of result.obligations){
+      const row=element('div',undefined,'ruleResult');
+      row.append(element('code',o.display),element('small',o.choices.length?'Matching local proof slots: '+o.choices.map(c=>c.slot).join(', '):'No matching local proof identified.'));
+      target.append(row);
+    }
+    if(result.judgment)target.append(element('code',result.judgment.termDisplay));
+  }catch(e){if(current())$('ruleStatus').textContent=e.message;}
+  finally{$('inspectObjectConstruction').disabled=false;}
+};
 $('discoverDiscourse').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,input=$('discourseInference').value;
