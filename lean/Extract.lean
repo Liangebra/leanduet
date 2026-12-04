@@ -1462,7 +1462,7 @@ elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
 def objectConstructionRows (rule : Name) (objects proofs : Array String) : MetaM (Array Json) := do
   let roles ← declarationApplicationRoles rule false
   let ci ← getConstInfo rule
-  let explicit ← forallTelescope ci.type fun xs _ => xs.mapM fun x => do
+  let explicitFlags ← forallTelescope ci.type fun xs _ => xs.mapM fun x => do
     pure ((← x.fvarId!.getDecl).binderInfo == .default)
   do
     let mut rows : Array Json := #[]
@@ -1474,7 +1474,7 @@ def objectConstructionRows (rule : Name) (objects proofs : Array String) : MetaM
       if role == "proof" then
         selected := proofs[proofIndex]?
         proofIndex := proofIndex + 1
-      else if role == "infer" && explicit[i]! then
+      else if role == "infer" && explicitFlags[i]! then
         selected := objects[objIndex]?
         unless selected.isSome do throwError "Missing explicit object argument at binder {i}"
         objIndex := objIndex + 1
