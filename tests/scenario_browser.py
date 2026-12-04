@@ -145,7 +145,8 @@ def check_image_monotonicity(page):
     page.locator("#compileMathDocument").click()
     page.locator("#applyMathFormalization").click()
     generated = page.locator("#lean").input_value()
-    assert "Set.mem_image.mp hy" in generated and "Set.mem_image.mpr targetWitness" in generated
+    assert "sourceImage.mp hy" in generated and "targetImage.mpr targetWitness" in generated
+    assert "Set.mem_image f S y" in generated and "Set.mem_image f T y" in generated
     assert "subsetProof x hs" in generated and "image_mono" not in generated
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
