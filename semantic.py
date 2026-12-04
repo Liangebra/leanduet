@@ -1707,6 +1707,29 @@ def inspect_ir(source, path, formula="", project=None):
         raise ValueError("Unexpected semantic IR format.")
     return result
 
+def object_obligations(source, path, rule, expected, objects, proofs=None, project=None):
+    """Check a data-valued declaration and expose its missing proof conditions."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(rule, str) or len(rule) > 160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", rule):
+        raise ValueError("Expected an exact declaration name.")
+    if not isinstance(expected, str) or not expected.strip() or len(expected)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", expected):
+        raise ValueError("Expected a single object type expression.")
+    proofs = [] if proofs is None else proofs
+    for values, allow_hole in [(objects, False), (proofs, True)]:
+        if not isinstance(values, list) or len(values)>8 or any(not isinstance(x,str) or not (re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",x) or (allow_hole and x=="?")) for x in values):
+            raise ValueError("Use up to eight local argument names; ? marks a missing proof.")
+    payload = json.dumps(dict(rule=rule, expected=expected, objects=objects, proofs=proofs), ensure_ascii=False)
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, payload))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_object_obligations "+name+" "+args+"\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.object-obligations":
+        raise ValueError("Unexpected object construction result.")
+    return result
+
+
 def discourse_passage(source, path, steps, project=None):
     """Validate ordered discourse with explicit preceding-proof dependencies."""
     name = _name(source)
