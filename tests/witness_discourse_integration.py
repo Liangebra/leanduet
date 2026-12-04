@@ -100,3 +100,19 @@ for wrong in [
     else:
         raise AssertionError("Invalid introduction accepted")
 print("Dependent universal and implication introduction closes the native outer judgment.")
+
+# The same native application must accept an explicit dependent argument
+# and reject an unrelated object; it may not infer a different predicate
+# merely to accommodate the supplied proof.
+from semantic import discourse_passage
+fixed = """theorem fixedWitness (P : Nat → Prop) (n m : Nat) (hp : P n) : ∃ k : Nat, P k :=
+  Exists.intro n hp
+"""
+fixed_path = "root/body/body/body/body"
+step = {"premises":[{"kind":"formula","text":"P n"}],
+        "conclusion":"∃ k : Nat, P k","rule":"Exists.intro","objects":["n"]}
+valid = discourse_passage(fixed,fixed_path,[step])
+assert valid["complete"] and valid["steps"][0]["candidates"],valid
+invalid = discourse_passage(fixed,fixed_path,[{**step,"objects":["m"]}])
+assert not invalid["complete"] and not invalid["steps"][0]["candidates"],invalid
+print("Expected-result constraints preserve the selected witness and reject mismatched dependent evidence.")
