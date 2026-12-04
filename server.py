@@ -624,6 +624,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/ir': return self.send_json(200,semantic.inspect_ir(source,data.get('path'),data.get('formula',''),self.project))
             if self.path=='/api/interpret': return self.send_json(200,semantic.interpret(source,data.get('path'),data.get('alternatives'),self.project))
             if self.path=='/api/object-obligations': return self.send_json(200,semantic.object_obligations(source,data.get('path'),data.get('rule'),data.get('expected'),data.get('objects'),data.get('proofs'),self.project))
+            if self.path=='/api/intro-discourse': return self.send_json(200,semantic.intro_discourse(source,data.get('path'),data.get('request'),self.project))
             if self.path=='/api/witness-discourse': return self.send_json(200,semantic.witness_discourse(source,data.get('path'),data.get('request'),self.project))
             if self.path=='/api/discourse-passage': return self.send_json(200,semantic.discourse_passage(source,data.get('path'),data.get('steps'),self.project))
             if self.path=='/api/discourse-applications': return self.send_json(200,semantic.discourse_applications(source,data.get('path'),data.get('premises'),data.get('conclusion'),self.project))
