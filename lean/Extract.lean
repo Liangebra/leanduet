@@ -1054,6 +1054,60 @@ elab "#duet_signatures " names:str : command => do
       ("format", toJson "leanduet.declaration-signatures"), ("entries", Json.arr entries)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
+/-- Check a simultaneous substitution in telescope order, using Lean's own
+    expression decoder and type checker. Source slots are mapped to arbitrary
+    checked target expressions, not necessarily free variables. -/
+def checkProofSubstitution (plan : Json) : MetaM Expr := do
+  let source ← jsonField plan "source"
+  let declarations ← fromDecoded (← jsonField source "context").getArr?
+  let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
+  unless declarations.size == assignments.size && declarations.size ≤ 128 do
+    throwError "Invalid substitution telescope"
+  let sourceTerm ← jsonField source "term"
+  let sourceType ← jsonField source "type"
+  -- Establish that the source really is a well-typed open proof.
+  let (originalTerm, originalType, sourceSlots) ← withLCtx {} #[] do
+    withDecodedContext declarations.toList #[] fun slots => do
+      let d ← decodeChecked slots sourceTerm
+      let p ← decodeChecked slots sourceType
+      unless (← isProp p) && (← isDefEq (← inferType d) p) do
+        throwError "Invalid source proof judgment"
+      pure (d, p, slots)
+  let mut targetSlots : Array (Nat × Expr) := #[]
+  for d in (← getLCtx) do
+    targetSlots := targetSlots.push (d.index, mkFVar d.fvarId)
+  let mut images : Array (Nat × Expr) := #[]
+  for i in [:declarations.size] do
+    let decl := declarations[i]!
+    let assignment := assignments[i]!
+    let slot ← fromDecoded (← jsonField decl "slot").getNat?
+    let fromSlot ← fromDecoded (← jsonField assignment "from").getNat?
+    unless slot == fromSlot do throwError "Substitution order mismatch"
+    let expected ← decodeChecked images (← jsonField decl "type")
+    let image ← decodeChecked targetSlots (← jsonField assignment "term")
+    unless ← isDefEq (← inferType image) expected do
+      throwError "Ill-typed dependent substitution image at slot {slot}"
+    let value ← jsonField decl "value"
+    if value != Json.null then
+      let expectedValue ← decodeChecked images value
+      unless ← isDefEq image expectedValue do
+        throwError "Substitution does not preserve local definition at slot {slot}"
+    images := images.push (slot, image)
+  -- Reference implementation: Lean's capture-avoiding native substitution.
+  let oldVars := sourceSlots.map Prod.snd
+  let newTerms := images.map Prod.snd
+  let p := originalTerm.replaceFVars oldVars newTerms
+  let ty := originalType.replaceFVars oldVars newTerms
+  Lean.Meta.check p
+  Lean.Meta.check ty
+  unless (← isProp ty) && (← isDefEq (← inferType p) ty) do
+    throwError "Substituted proof has the wrong type"
+  let (termIR, _) ← (checkedEncode p).run 12000
+  let (typeIR, _) ← (checkedEncode ty).run 12000
+  unless termIR == (← jsonField plan "term") && typeIR == (← jsonField plan "type") do
+    throwError "Substitution changed the native expression structure"
+  return p
+
 /-- Apply an exact environment declaration to selected local slots. Lean
     solves dependent type/universe constraints; only instances are searched. -/
 def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) : MetaM Expr := do
@@ -1098,7 +1152,11 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       let mut slots : Array (Nat × Expr) := #[]
       for d in (← getLCtx) do
         slots := slots.push (d.index, mkFVar d.fvarId)
-      let p ← decodeChecked slots (← jsonField row "term")
+      let p ← match row.getObjVal? "substitution" with
+        | .ok plan => checkProofSubstitution plan
+        | .error _ => decodeChecked slots (← jsonField row "term")
+      let (proofIR, _) ← (checkedEncode p).run 12000
+      unless proofIR == (← jsonField row "term") do throwError "Subproof plan term mismatch"
       let actualType ← inferType p
       let (actualJudgment, _) ← (encodeJudgment p actualType none).run 12000
       unless (← jsonField actualJudgment "context") == (← jsonField row "context") do

@@ -188,3 +188,48 @@ for row in plan["arguments"]:
         assert args[row["index"]] == row["term"], result
 assert result["ir"]["judgment"]["type"] == target["judgment"]["type"], result
 print("Transport preserves bound variables inside a composite dependent proof.")
+
+
+# General substitution, not renaming: x maps to Nat.succ y. Two distinct source variables may
+# also map to the same target term.
+source = """theorem substitutionDemo (P : Nat → Prop) (x z y : Nat) :
+    (P x → P z → P x ∧ P z) ∧ (P (Nat.succ y) → (P (Nat.succ y) ∧ P (Nat.succ y)) ∧ (P (Nat.succ y) ∧ P (Nat.succ y))) :=
+  And.intro (fun h hx => And.intro h hx) (fun k => And.intro (And.intro k k) (And.intro k k))
+"""
+reading = list(walk(extract(source)["tree"]))
+outer = next(n["path"] for n in reading if n.get("reference") == "And.intro")
+source_path = outer + "/arg2/body/body"
+target_path = outer + "/arg3/body"
+proof = inspect_recursive_proof(source,source_path)
+target = inspect_ir(source,target_path)
+entry = declaration_signatures(["And.intro"],source=source)["entries"][0]
+script = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {proofDependencies,planProofSubstitution,composeProofSubstitutions} from './web/proof-context-transport.mjs';
+import {planDeclarationApplication} from './web/declaration-application.mjs';
+const {proof,target,entry}=JSON.parse(fs.readFileSync(0,'utf8'));
+const needed=proofDependencies(proof);
+const slot=name=>target.judgment.context.find(d=>d.display===name).slot;
+const local=name=>['local',slot(name)];
+const succ=['app',['const',[[[],'str','Nat'],'str','succ'],[]],local('y')];
+const images={P:local('P'),x:succ,z:succ,h:local('k'),hx:local('k')};
+const assignments=needed.map(d=>({from:d.slot,term:images[d.display]}));
+const moved=planProofSubstitution(proof,target,assignments);
+assert.equal(assignments.filter(a=>JSON.stringify(a.term)===JSON.stringify(succ)).length,2);
+const identity=target.judgment.context.map(d=>({from:d.slot,term:['local',d.slot]}));
+assert.deepEqual(composeProofSubstitutions(assignments,identity),assignments);
+const binders=entry.binders.filter(b=>b.role==='proof');
+const make=xs=>planDeclarationApplication(entry,target,binders.map(b=>({index:b.index,proof,substitution:xs})));
+const valid=make(assignments);
+const wrong=make(assignments.map(a=>a.from===needed.find(d=>d.display==='x').slot?{...a,term:local('y')}:a));
+console.log(JSON.stringify([valid,wrong]));
+"""
+plans = json.loads(subprocess.run(["node","--input-type=module","-e",script],
+    input=json.dumps(dict(proof=proof,target=target,entry=entry)),
+    text=True,encoding="utf-8",cwd=ROOT,stdout=subprocess.PIPE,check=True).stdout)
+results = apply_declaration_plans(source,target_path,plans)["results"]
+assert results[0]["status"] == "locally-checked", results
+assert results[0]["ir"]["judgment"]["term"] == target["judgment"]["term"], results
+assert results[1]["status"] == "not-validated", results
+print("General simultaneous substitution accepts compound object terms and noninjective images, rejects invalid dependent types.")
