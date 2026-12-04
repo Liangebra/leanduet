@@ -1099,7 +1099,11 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       for d in (← getLCtx) do
         slots := slots.push (d.index, mkFVar d.fvarId)
       let p ← decodeChecked slots (← jsonField row "term")
-      unless ← isDefEq (← inferType p) domain do
+      let actualType ← inferType p
+      let (actualJudgment, _) ← (encodeJudgment p actualType none).run 12000
+      unless (← jsonField actualJudgment "context") == (← jsonField row "context") do
+        throwError "Stale subproof target context"
+      unless ← isDefEq actualType domain do
         throwError "Subproof has the wrong dependent type"
       pure p
     else if kind == "infer" && roles[i]! == "infer" then
