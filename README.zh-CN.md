@@ -8,6 +8,10 @@
 
 ---
 
+### 两分钟体验数学证明
+
+打开[在线编辑器](https://liangebra.github.io/leanduet/)，选择 **体验引导证明**。修改一个中文分类讨论证明，使用确定性转译生成 Lean 候选并审阅。在线版不执行 Lean，真实验证需要本地服务。拓扑与黎曼猜想阅读案例、复现方法见[研究预览指南](docs/RESEARCH_PREVIEW.md)（英文）。
+
 安装及研究预览发行说明：[软件分发文档](docs/DISTRIBUTION.md)。目前仍在准备首个 Alpha 版本。
 
 ### 安装
