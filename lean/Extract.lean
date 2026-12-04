@@ -1110,12 +1110,9 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
 
 /-- Apply an exact environment declaration to selected local slots. Lean
     solves dependent type/universe constraints; only instances are searched. -/
-def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
-    (allowHoles : Bool := false) : MetaM (Expr × Array (Nat × Expr)) := do
-  if forbidden.isPrefixOf n || n == `sorryAx then
-    throwError "Circular or invalid rule"
+def declarationApplicationRoles (n : Name) : MetaM (Array String) := do
   let ci ← getConstInfo n
-  let roles ← forallTelescope ci.type fun xs result => do
+  forallTelescope ci.type fun xs result => do
     unless ← isProp result do throwError "Expected a proposition-valued declaration"
     let mut roles : Array String := #[]
     for x in xs do
@@ -1125,6 +1122,12 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
         else pure "infer"
       roles := roles.push role
     return roles
+
+def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool := false) : MetaM (Expr × Array (Nat × Expr)) := do
+  if forbidden.isPrefixOf n || n == `sorryAx then
+    throwError "Circular or invalid rule"
+  let roles ← declarationApplicationRoles n
   unless rows.size == roles.size && rows.size ≤ 128 do throwError "Wrong telescope arity"
   let mut term ← mkConstWithFreshMVarLevels n
   let mut ty ← inferType term
@@ -1282,6 +1285,169 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
       ("format", toJson "leanduet.declaration-application-results"), ("results", Json.arr results)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
+
+
+/-- Resolve a stated proposition to existing proof occurrences, not to an
+    automatically invented proof. Equal-typed local slots stay distinct. -/
+def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
+  let mut choices := #[]
+  for d in (← getLCtx) do
+    if !d.isImplementationDetail && d.value?.isNone then
+      let saved ← Meta.saveState
+      let equal ← observing? (isDefEq d.type p)
+      saved.restore
+      if equal == some true then
+        let (ty, _) ← (checkedEncode d.type).run 12000
+        choices := choices.push (Json.mkObj [
+          ("kind", toJson "local"), ("slot", toJson d.index),
+          ("name", encodeName d.userName), ("type", ty)])
+  return choices
+
+/-- Only bounded permutations of the explicitly supplied premise occurrences.
+    The index list records which source clause feeds each proof binder. -/
+def discourseOrders (n : Nat) : Array (Array Nat) :=
+  if n == 1 then #[#[0]]
+  else if n == 2 then #[#[0,1], #[1,0]]
+  else if n == 3 then #[#[0,1,2], #[0,2,1], #[1,0,2], #[1,2,0], #[2,0,1], #[2,1,0]]
+  else #[]
+
+/-- The native declaration index retrieves possible conclusions. The same
+    declaration application engine then checks each direct application.
+    No tactic search, solveByElim, or theorem-specific inference table. -/
+def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
+    (domains : Array (Array Json)) : MetaM Json := do
+  let premiseCount := domains.size
+  let mut combinations : Array (Array Json) := #[#[]]
+  let mut truncated := false
+  for domain in domains do
+    let mut next := #[]
+    for partialRows in combinations do
+      for choice in domain do
+        if next.size < 16 then
+          next := next.push (partialRows.push choice)
+        else
+          truncated := true
+    combinations := next
+  let mut results : Array Json := #[]
+  let mut scanned := 0
+  let mut attempts := 0
+  if !combinations.isEmpty then
+    let candidates ← LibrarySearch.libSearchFindDecls goal
+    let mut seen : Array Name := #[]
+    for (n, direction) in candidates do
+      if scanned >= 256 || attempts >= 96 || results.size >= 6 then
+        truncated := true
+        break
+      scanned := scanned + 1
+      match direction with
+      | .none => pure ()
+      | _ => continue
+      if seen.contains n || forbidden.isPrefixOf n || n == `sorryAx then continue
+      seen := seen.push n
+      let saved ← Meta.saveState
+      let roles? ← observing? (declarationApplicationRoles n)
+      saved.restore
+      let some roles := roles? | continue
+      if roles.size > 128 || (roles.filter (· == "proof")).size != premiseCount then continue
+      for order in discourseOrders premiseCount do
+        for selected in combinations do
+          if attempts >= 96 || results.size >= 6 then
+            truncated := true
+            break
+          attempts := attempts + 1
+          let mut rows := #[]
+          let mut proofIndex := 0
+          for role in roles do
+            if role == "proof" then
+              rows := rows.push selected[order[proofIndex]!]!
+              proofIndex := proofIndex + 1
+            else
+              rows := rows.push (Json.mkObj [("kind", toJson role)])
+          let saved ← Meta.saveState
+          let attempt ← observing? do
+            let p ← applyDeclarationPlan n forbidden rows goal
+            let (j, _) ← (encodeJudgment p goal none).run 12000
+            return Json.mkObj [
+              ("rule", toJson n.toString), ("judgment", j),
+              ("premiseOrder", toJson order), ("arguments", Json.arr rows)]
+          saved.restore
+          if let some row := attempt then
+            unless results.contains row do results := results.push row
+  return Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("format", toJson "leanduet.discourse-applications"),
+    ("premiseDomains", toJson domains), ("candidates", Json.arr results),
+    ("scanned", toJson scanned), ("attempts", toJson attempts),
+    ("truncated", toJson truncated)]
+
+def discoverDiscourseApplications (goal : Expr) (forbidden : Name)
+    (premises : Array Expr) : MetaM Json := do
+  discoverDiscourseDomains goal forbidden (← premises.mapM discoursePremiseRows)
+
+elab "#duet_discourse " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let texts ← fromDecoded (← jsonField data "premises").getArr?
+    unless texts.size > 0 && texts.size ≤ 3 do throwError "Expected one to three premises"
+    let conclusion ← fromDecoded (← jsonField data "conclusion").getStr?
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let goal ← inferType e
+      let stated ← elaborateProposition conclusion
+      unless ← isDefEq stated goal do throwError "Discourse conclusion does not match the selected goal"
+      let mut premises := #[]
+      for text in texts do
+        premises := premises.push (← elaborateProposition (← fromDecoded text.getStr?))
+      discoverDiscourseApplications goal n.getId premises
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+
+/-- A discourse reference imports checked evidence, not a new assumption.
+    Branches are retained as separate proof arguments in the same scope. -/
+elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let steps ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
+    unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let expected ← inferType e
+      let mut previous : Array Json := #[]
+      let mut output : Array Json := #[]
+      for i in [:steps.size] do
+        let step := steps[i]!
+        let text ← fromDecoded (← jsonField step "conclusion").getStr?
+        let goal ← elaborateProposition text
+        if i + 1 == steps.size then
+          unless ← isDefEq goal expected do throwError "Final discourse conclusion does not match the selected goal"
+        let inputs ← fromDecoded (← jsonField step "premises").getArr?
+        unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
+        let mut domains : Array (Array Json) := #[]
+        for input in inputs do
+          let kind ← fromDecoded (← jsonField input "kind").getStr?
+          if kind == "previous-conclusion" then
+            unless i > 0 do throwError "Missing preceding conclusion"
+            let mut evidence : Array Json := #[]
+            for candidate in previous do
+              let j ← jsonField candidate "judgment"
+              evidence := evidence.push (Json.mkObj [
+                ("kind", toJson "proof"), ("term", ← jsonField j "term"),
+                ("context", ← jsonField j "context"), ("discourseStep", toJson (i-1))])
+            domains := domains.push evidence
+          else if kind == "formula" then
+            let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
+            domains := domains.push (← discoursePremiseRows p)
+          else throwError "Unknown discourse premise kind"
+        let row ← discoverDiscourseDomains goal n.getId domains
+        output := output.push row
+        previous ← fromDecoded (← jsonField row "candidates").getArr?
+        if previous.isEmpty then break
+      return Json.mkObj [("schema", toJson (1 : Nat)),
+        ("format", toJson "leanduet.discourse-passage-results"),
+        ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- A recursive proof projection of the native judgment, not a second type
     checker. Every child is checked in its actual local context. Retain the
