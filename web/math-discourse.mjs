@@ -328,3 +328,17 @@ export function parseDiscoursePassage(source){
  }
  return {schema:1,format:'leanduet.discourse-passage',source,steps,status:'requires-native-check'};
 }
+
+
+// Surface realization only: indexing notation identifies the native
+// GetElem operation, never its mathematical validity predicate.
+// The native telescope, result type and typeclass instance determine that.
+export function parseObjectConstructionRequest(source){
+ if(typeof source!=='string'||source.length>3000)throw Error('Expected a bounded object construction request.');
+ const natural=/^取\s*\$\s*([A-Za-z_][A-Za-z0-9_']*)\s*\[\s*([A-Za-z_][A-Za-z0-9_']*)\s*\]\s*\$\s*[：:]\s*\$([^$\r\n]+)\$\s*。?$/u.exec(source.trim());
+ if(natural)return {rule:'GetElem.getElem',expected:natural[3].trim(),objects:[natural[1],natural[2]],proofs:[]};
+ const fields=source.split('|').map(s=>s.trim());
+ if(fields.length<3||fields.length>4||!fields[0]||!fields[1])throw Error('Expected declaration | type | objects | optional proofs, or 取 $xs[i]$：$Nat$。');
+ const list=s=>s?s.split(/[,\s]+/u).filter(Boolean):[];
+ return {rule:fields[0],expected:fields[1],objects:list(fields[2]),proofs:list(fields[3])};
+}
