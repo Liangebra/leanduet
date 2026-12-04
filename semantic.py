@@ -1618,7 +1618,7 @@ def _validated_declaration_plan(plan, path):
     if plan.get("path") != path or not isinstance(plan.get("goal"), list) or not isinstance(rows, list) or len(rows) > 128:
         raise ValueError("Invalid goal or telescope.")
     for i, row in enumerate(rows):
-        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance", "proof"):
+        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance", "proof", "hole"):
             raise ValueError("Invalid binder assignment.")
         if row["kind"] == "local" and (type(row.get("slot")) is not int or row["slot"] < 0 or not isinstance(row.get("name"), list) or not isinstance(row.get("type"), list)):
             raise ValueError("Invalid local identity.")
@@ -1631,7 +1631,10 @@ def _validated_declaration_plan(plan, path):
                     or not isinstance(p.get("assignments"), list) or len(p["assignments"]) > 128
                     or p.get("targetContext") != row["context"] or p.get("term") != row["term"]):
                 raise ValueError("Invalid dependent proof substitution.")
-    return {"rule": rule, "goal": plan["goal"], "arguments": rows}
+    mode, allow_holes = plan.get("mode", "check"), plan.get("allowHoles", False)
+    if mode not in ("check", "infer") or type(allow_holes) is not bool or (not allow_holes and any(r["kind"] == "hole" for r in rows)):
+        raise ValueError("Invalid application mode or proof obligation.")
+    return {"rule": rule, "goal": plan["goal"], "arguments": rows, "mode": mode, "allowHoles": allow_holes}
 
 
 def apply_declaration_plans(source, path, plans, project=None):
@@ -1663,6 +1666,8 @@ def apply_declaration_plan(source, path, plan, project=None):
     if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
         raise ValueError("Invalid proof node path.")
     validated = _validated_declaration_plan(plan, path)
+    if validated["mode"] != "check" or validated["allowHoles"]:
+        raise ValueError("Use batched application for inference or open obligations.")
     rule, rows = validated["rule"], validated["arguments"]
     payload = json.dumps({"goal": plan["goal"], "arguments": rows}, ensure_ascii=False)
     if len(payload.encode("utf-8")) > 200000:

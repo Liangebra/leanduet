@@ -27,7 +27,7 @@ function splitRuleIntent(value,{ordered=false}={}){
   const premises=split?t.slice(split.index+split[0].length).replace(/^[、，,]\s*/,'').trim():'';
   if(split&&!premises)throw Error('Specify local premise names.');
   const required=premises?premises.split(new RegExp('\\s*(?:,|，|、|'+group('join')+')\\s*','i')).map(x=>x.trim()):[];
-  if(required.length>8||required.some(x=>!/^[A-Za-z_][A-Za-z0-9_']{0,63}$/.test(x))||(!ordered&&new Set(required).size!==required.length))throw Error('Use up to eight local premise names; search premises must be distinct.');
+  if(required.length>8||required.some(x=>!(ordered&&x==='?')&&!/^[A-Za-z_][A-Za-z0-9_']{0,63}$/.test(x))||(!ordered&&new Set(required).size!==required.length))throw Error('Use up to eight local premise names; ordered typed applications allow ? for an explicit missing premise.');
   return {ruleText,required};
 }
 export function parseRuleIntent(value,options={}){

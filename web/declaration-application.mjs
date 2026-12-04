@@ -35,7 +35,8 @@ function context(ir){
  return j;
 }
 // Plan only: Lean must check every dependent constraint.
-export function planDeclarationApplication(entry,ir,bindings){
+export function planDeclarationApplication(entry,ir,bindings,{mode='check',allowHoles=false}={}){
+ if(!['check','infer'].includes(mode)||typeof allowHoles!=='boolean')throw Error('Invalid declaration application mode.');
  const binders=signature(entry),j=context(ir);
  if(!Array.isArray(bindings))throw Error('Expected binder assignments.');
  const selected=new Map();
@@ -67,11 +68,14 @@ export function planDeclarationApplication(entry,ir,bindings){
   const d=selected.get(b.index);
   if(d?.subproof)return {index:b.index,kind:'proof',term:d.subproof,context:j.context,...(d.substitution?{substitution:d.substitution}:{})};
   if(d)return {index:b.index,kind:'local',slot:d.slot,name:d.name,type:d.type};
-  if(b.role==='proof')throw Error('An explicit proof argument is missing.');
+  if(b.role==='proof'){
+   if(allowHoles)return {index:b.index,kind:'hole'};
+   throw Error('An explicit proof argument is missing.');
+  }
   return {index:b.index,kind:b.role==='instance'?'instance':'infer'};
  });
  return {schema:1,format:'leanduet.declaration-application-plan',rule:entry.name,path:ir.path,
-  goal:j.type,arguments:args,status:'requires-native-check'};
+  goal:j.type,arguments:args,mode,allowHoles,status:'requires-native-check'};
 }
 // Preserve original arguments, including implicit nonlocal ones.
 export function recoverDeclarationApplication(entry,ir){
