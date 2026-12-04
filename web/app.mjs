@@ -1134,7 +1134,7 @@ $('discoverDiscourse').onclick=async()=>{
   try{
     const passage=parseDiscoursePassage(input);
     $('ruleStatus').textContent='Resolving proposition references and retrieving direct native declarations…';
-    const checked=await api('discourse-passage',{source,path:node.path,steps:passage.steps.map(frame=>({premises:frame.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean}),conclusion:frame.conclusion.lean}))});
+    const checked=await api('discourse-passage',{source,path:node.path,steps:passage.steps.map(frame=>({...(frame.rule?{rule:frame.rule,objects:frame.objects}:{}),premises:frame.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean}),conclusion:frame.conclusion.lean}))});
     if(!current())return;
     if(checked?.schema!==1||checked.format!=='leanduet.discourse-passage-results'||!checked.steps.length)throw Error('Invalid discourse result.');
     const output=checked.steps.at(-1),frame=passage.steps[checked.steps.length-1];
