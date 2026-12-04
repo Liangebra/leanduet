@@ -1110,10 +1110,13 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
 
 /-- Apply an exact environment declaration to selected local slots. Lean
     solves dependent type/universe constraints; only instances are searched. -/
-def declarationApplicationRoles (n : Name) : MetaM (Array String) := do
+def declarationApplicationRoles (n : Name) (requireProof : Bool := true) : MetaM (Array String) := do
   let ci ← getConstInfo n
   forallTelescope ci.type fun xs result => do
-    unless ← isProp result do throwError "Expected a proposition-valued declaration"
+    if requireProof then
+      unless ← isProp result do throwError "Expected a proposition-valued declaration"
+    else if ← isProp result then
+      throwError "Expected an object-valued declaration"
     let mut roles : Array String := #[]
     for x in xs do
       let d ← x.fvarId!.getDecl
@@ -1124,10 +1127,10 @@ def declarationApplicationRoles (n : Name) : MetaM (Array String) := do
     return roles
 
 def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
-    (allowHoles : Bool := false) : MetaM (Expr × Array (Nat × Expr)) := do
+    (allowHoles : Bool := false) (requireProof : Bool := true) : MetaM (Expr × Array (Nat × Expr)) := do
   if forbidden.isPrefixOf n || n == `sorryAx then
     throwError "Circular or invalid rule"
-  let roles ← declarationApplicationRoles n
+  let roles ← declarationApplicationRoles n requireProof
   unless rows.size == roles.size && rows.size ≤ 128 do throwError "Wrong telescope arity"
   let mut term ← mkConstWithFreshMVarLevels n
   let mut ty ← inferType term
@@ -1192,12 +1195,15 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
   let p ← instantiateMVars term
   return (p, holes)
 
-def finishDeclarationApplication (p : Expr) (forbidden : Name) (goal : Option Expr) : MetaM Expr := do
+def finishDeclarationApplication (p : Expr) (forbidden : Name) (goal : Option Expr)
+    (requireProof : Bool := true) : MetaM Expr := do
   if p.hasMVar || p.hasLevelMVar || mentions p forbidden || mentions p `sorryAx then
     throwError "Unresolved or invalid declaration application"
   Lean.Meta.check p
   let ty ← inferType p
-  unless ← isProp ty do throwError "Expected a proof conclusion"
+  if requireProof then
+    unless ← isProp ty do throwError "Expected a proof conclusion"
+  else if ← isProp ty then throwError "Expected an object result"
   if let some expected := goal then
     unless ← isDefEq ty expected do throwError "Wrong application type"
   return p
@@ -1447,6 +1453,91 @@ elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
       return Json.mkObj [("schema", toJson (1 : Nat)),
         ("format", toJson "leanduet.discourse-passage-results"),
         ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+
+/-- The expected type and the supplied ordinary arguments instantiate the
+    native telescope. Omitted proof binders become explicit obligations.
+    This is an object-construction request, not a proof search request. -/
+def objectConstructionRows (rule : Name) (objects proofs : Array String) : MetaM (Array Json) := do
+  let roles ← declarationApplicationRoles rule false
+  let ci ← getConstInfo rule
+  let explicit ← forallTelescope ci.type fun xs _ => xs.mapM fun x => do
+    pure ((← x.fvarId!.getDecl).binderInfo == .default)
+  do
+    let mut rows : Array Json := #[]
+    let mut objIndex := 0
+    let mut proofIndex := 0
+    for i in [:roles.size] do
+      let role := roles[i]!
+      let mut selected : Option String := none
+      if role == "proof" then
+        selected := proofs[proofIndex]?
+        proofIndex := proofIndex + 1
+      else if role == "infer" && explicit[i]! then
+        selected := objects[objIndex]?
+        unless selected.isSome do throwError "Missing explicit object argument at binder {i}"
+        objIndex := objIndex + 1
+      let row ← if let some name := selected then do
+        if name == "?" && role == "proof" then
+          pure (Json.mkObj [("kind", toJson "hole")])
+        else
+          let ids ← resolveRequired name
+          let [id] := ids | throwError "Expected exactly one local argument"
+          let localDecl ← id.getDecl
+          let (ty, _) ← (checkedEncode localDecl.type).run 12000
+          pure (Json.mkObj [("kind", toJson "local"), ("slot", toJson localDecl.index),
+            ("name", encodeName localDecl.userName), ("type", ty)])
+      else if role == "proof" then
+        pure (Json.mkObj [("kind", toJson "hole")])
+      else pure (Json.mkObj [("kind", toJson role)])
+      rows := rows.push row
+    unless objIndex == objects.size && proofs.size ≤ proofIndex do
+      throwError "Too many supplied object or proof arguments"
+    return rows
+
+elab "#duet_object_obligations " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let rule ← fromDecoded (← jsonField data "rule").getStr?
+    let expectedText ← fromDecoded (← jsonField data "expected").getStr?
+    let objects ← (← fromDecoded (← jsonField data "objects").getArr?).mapM (fun j => fromDecoded j.getStr?)
+    let proofs ← (← fromDecoded (← jsonField data "proofs").getArr?).mapM (fun j => fromDecoded j.getStr?)
+    let result ← withNodeAt v.value (parts.drop 1) fun _ => do
+      let stx ← match Parser.runParserCategory (← getEnv) `term expectedText with
+        | .ok stx => pure stx
+        | .error err => throwError "{err}"
+      let expected ← Term.elabType stx
+      Term.synthesizeSyntheticMVarsNoPostponing
+      let expected ← instantiateMVars expected
+      if expected.hasMVar || expected.hasLevelMVar || (← isProp expected) then
+        throwError "Expected a determined non-proposition object type"
+      let rows ← objectConstructionRows rule.toName objects proofs
+      let (p, holes) ← buildDeclarationApplication rule.toName n.getId rows (some expected) true false
+      let mut obligations : Array Json := #[]
+      for (index, h) in holes do
+        let ty ← instantiateMVars (← inferType h)
+        let (encoded, choices) ← if ty.hasMVar || ty.hasLevelMVar then
+            pure (Json.null, #[])
+          else do
+            let (j, _) ← (checkedEncode ty).run 12000
+            let choices ← discoursePremiseRows ty
+            pure (j, choices)
+        obligations := obligations.push (Json.mkObj [
+          ("index", toJson index), ("type", encoded),
+          ("display", toJson (← ppExpr ty).pretty), ("choices", Json.arr choices)])
+      let judgment ← if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then do
+          let p ← finishDeclarationApplication p n.getId (some expected) false
+          let (j, _) ← (encodeJudgment p expected none).run 12000
+          pure j
+        else pure Json.null
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.object-obligations"),
+        ("rule", toJson rule), ("status", toJson (if judgment == Json.null then "blocked" else "locally-checked")),
+        ("expected", toJson (← ppExpr expected).pretty), ("judgment", judgment),
+        ("obligations", Json.arr obligations)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- A recursive proof projection of the native judgment, not a second type
