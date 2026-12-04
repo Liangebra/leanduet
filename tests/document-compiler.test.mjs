@@ -106,8 +106,10 @@ test('set-image monotonicity compiles the whole witness argument rather than a t
   assert.equal(result.readyToLoad,true,result.screening.reason);
   assert.equal(result.completeSourceCoverage,true);
   assert.equal(result.verification.status,'not_checked');
-  assert.match(result.candidateSource,/Set\.mem_image\.mp hy/);
-  assert.match(result.candidateSource,/Set\.mem_image\.mpr (imageWitness|targetWitness)/);
+  assert.match(result.candidateSource,/sourceImage\.mp hy/);
+  assert.match(result.candidateSource,/Set\.mem_image f S y/);
+  assert.match(result.candidateSource,/Set\.mem_image f T y/);
+  assert.match(result.candidateSource,/targetImage\.mpr (imageWitness|targetWitness)/);
   assert.match(result.candidateSource,/(hsub|subsetProof) x hs/);
   assert.doesNotMatch(result.candidateSource,/\b(sorry|admit|image_mono)\b/);
  }
