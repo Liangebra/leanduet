@@ -1126,8 +1126,8 @@ def declarationApplicationRoles (n : Name) (requireProof : Bool := true) : MetaM
       roles := roles.push role
     return roles
 
-def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
-    (allowHoles : Bool := false) (requireProof : Bool := true) : MetaM (Expr × Array (Nat × Expr)) := do
+def buildDeclarationApplicationCore (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool) (requireProof : Bool) (stageSelectedProofs : Bool) : MetaM (Expr × Array (Nat × Expr)) := do
   if forbidden.isPrefixOf n || n == `sorryAx then
     throwError "Circular or invalid rule"
   let roles ← declarationApplicationRoles n requireProof
@@ -1153,7 +1153,7 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
             throwError "Stale local declaration"
           found := some (mkFVar d.fvarId)
       let some x := found | throwError "Unknown or unavailable local slot"
-      if roles[i]! == "proof" && (!requireProof || goal.isSome) then
+      if roles[i]! == "proof" && (!requireProof || stageSelectedProofs) then
         -- Expected-result constraints may determine a dependent predicate
         -- that the proof type alone does not determine uniquely. Retain the
         -- selected evidence rigidly until the result and instances constrain it.
@@ -1178,7 +1178,7 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
       let (actualJudgment, _) ← (encodeJudgment p actualType none).run 12000
       unless (← jsonField actualJudgment "context") == (← jsonField row "context") do
         throwError "Stale subproof target context"
-      if goal.isSome then
+      if stageSelectedProofs then
         -- The same staging applies to recursively checked evidence, not just
         -- a local hypothesis. The native telescope remains the source of types.
         let placeholder ← mkFreshExprMVar domain .syntheticOpaque
@@ -1216,6 +1216,22 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
     placeholder.mvarId!.assign evidence
   let p ← instantiateMVars term
   return (p, holes)
+
+/-- Two constraint orders for the same explicit telescope assignment. Some
+    implicit parameters are determined by premise types (including instance
+    types); others are determined by the expected result. A failed order
+    contributes no metavariable assignments to the other. Neither order
+    searches for additional proof evidence. -/
+def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool := false) (requireProof : Bool := true) : MetaM (Expr × Array (Nat × Expr)) := do
+  if requireProof && goal.isSome then
+    let saved ← Meta.saveState
+    let attempt ← observing? (buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof false)
+    if let some result := attempt then return result
+    saved.restore
+    buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof true
+  else
+    buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof false
 
 def finishDeclarationApplication (p : Expr) (forbidden : Name) (goal : Option Expr)
     (requireProof : Bool := true) : MetaM Expr := do
