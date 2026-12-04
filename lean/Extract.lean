@@ -1136,6 +1136,7 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
   let mut ty ← inferType term
   let mut instances : Array (Expr × Expr) := #[]
   let mut holes : Array (Nat × Expr) := #[]
+  let mut deferredProofs : Array (Expr × Expr × Expr) := #[]
   for i in [:rows.size] do
     let row := rows[i]!
     let kind ← fromDecoded (← jsonField row "kind").getStr?
@@ -1152,8 +1153,16 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
             throwError "Stale local declaration"
           found := some (mkFVar d.fvarId)
       let some x := found | throwError "Unknown or unavailable local slot"
-      unless ← isDefEq (← inferType x) domain do throwError "Local argument has wrong dependent type"
-      pure x
+      if !requireProof && roles[i]! == "proof" then
+        -- The predicate may depend on a not-yet-synthesized instance.
+        -- Keep the explicitly selected evidence rigid, checking it after
+        -- ordinary arguments, result constraints and instance synthesis.
+        let placeholder ← mkFreshExprMVar domain .syntheticOpaque
+        deferredProofs := deferredProofs.push (placeholder, x, domain)
+        pure placeholder
+      else
+        unless ← isDefEq (← inferType x) domain do throwError "Local argument has wrong dependent type"
+        pure x
     else if kind == "proof" && roles[i]! == "proof" then do
       -- A recursively constructed proof is an explicit argument, not a
       -- request to search. Decode in the live context and check its type.
@@ -1192,6 +1201,12 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
   for (x, domain) in instances do
     let inst ← synthInstance (← instantiateMVars domain)
     unless ← isDefEq x inst do throwError "Incompatible instance"
+  for (placeholder, evidence, domain) in deferredProofs do
+    unless ← isDefEq (← inferType evidence) (← instantiateMVars domain) do
+      throwError "Local argument has wrong dependent type after instance synthesis"
+    if ← placeholder.mvarId!.isAssigned then
+      throwError "Selected proof placeholder assigned before validation"
+    placeholder.mvarId!.assign evidence
   let p ← instantiateMVars term
   return (p, holes)
 
