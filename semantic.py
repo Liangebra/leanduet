@@ -1780,6 +1780,30 @@ def discourse_passage(source, path, steps, project=None):
     return result
 
 
+def intro_discourse(source, path, request, project=None):
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(request,dict) or not isinstance(request.get("introductions"),list) or not 1 <= len(request["introductions"]) <= 3:
+        raise ValueError("Expected one to three introductions.")
+    introductions = []
+    for row in request["introductions"]:
+        if not isinstance(row,dict) or row.get("kind") not in ("arbitrary","assume") or not isinstance(row.get("name"),str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",row["name"]):
+            raise ValueError("Invalid introduction.")
+        ty = row.get("type")
+        if not isinstance(ty,str) or not ty.strip() or len(ty)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",ty):
+            raise ValueError("Expected a single introduction type.")
+        introductions.append(dict(kind=row["kind"],name=row["name"],type=ty))
+    payload = dict(introductions=introductions,steps=_validated_discourse_steps(request.get("steps")))
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_intro_discourse "+name+" "+args+"\n",project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.intro-discourse":
+        raise ValueError("Unexpected introduction discourse result.")
+    return result
+
+
 def witness_discourse(source, path, request, project=None):
     """Open a local existential witness, check a passage, then close the scope."""
     name = _name(source)
