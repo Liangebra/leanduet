@@ -70,3 +70,33 @@ except ValueError:
 else:
     raise AssertionError("Dependent witness property mismatch was accepted")
 print("Dependent witness predicates are instantiated and the closed result has no escaping local witness.")
+
+
+# The actual goal dictates the type of an arbitrary object and an assumption.
+from semantic import intro_discourse
+source = """theorem introDemo (P : Nat → Prop) : ∀ n : Nat, P n → P n ∧ P n :=
+  fun n hp => And.intro hp hp
+"""
+path = "root/body"
+req = {"introductions":[{"kind":"arbitrary","name":"n","type":"Nat"},
+                         {"kind":"assume","name":"hp","type":"P n"}],
+       "steps":[{"premises":[{"kind":"formula","text":"P n"},{"kind":"formula","text":"P n"}],
+                 "conclusion":"P n ∧ P n"}]}
+result = intro_discourse(source,path,req)
+original = inspect_ir(source,path)["judgment"]
+assert result["complete"],result
+assert all(j["context"]==original["context"] and j["type"]==original["type"]
+           and j["term"][0]=="lambda" and j["roundTrip"]["freshContextChecked"]
+           for j in result["candidates"]),result
+for wrong in [
+    [{"kind":"arbitrary","name":"n","type":"Bool"},req["introductions"][1]],
+    [req["introductions"][0],{"kind":"assume","name":"hp","type":"True"}],
+    [{"kind":"assume","name":"n","type":"Nat"},req["introductions"][1]]
+]:
+    try:
+        intro_discourse(source,path,{**req,"introductions":wrong})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid introduction accepted")
+print("Dependent universal and implication introduction closes the native outer judgment.")
