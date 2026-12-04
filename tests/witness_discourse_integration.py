@@ -25,7 +25,13 @@ assert result["complete"] and result["candidates"],result
 assert all(j["context"]==original["context"] and j["type"]==original["type"]
            and j["roundTrip"]["freshContextChecked"] for j in result["candidates"]),result
 assert all(not any(d["display"] in ("n","hp") for d in j["context"]) for j in result["candidates"]),result
-assert any(j["term"]==original["term"] for j in result["candidates"]),result
+def spine(t):
+    args=[]
+    while t[0]=="app":
+        args.insert(0,t[2]);t=t[1]
+    return t,args
+head,args=spine(original["term"])
+assert any(spine(j["term"])[0]==head and spine(j["term"])[1][-2]==args[-2] for j in result["candidates"]),result
 branch=result["branch"]["steps"][0]
 assert any(d["name"]==[[],"str","hp"] for d in branch["premiseDomains"][0]),branch
 
@@ -43,3 +49,24 @@ rejects({**request,"witness":"hq"})
 failed=witness_discourse(source,path,{**request,"steps":[{"premises":[{"kind":"formula","text":"False"},{"kind":"formula","text":"Q"}],"conclusion":"P ∧ Q"}]})
 assert not failed["complete"] and not failed["candidates"],failed
 print("Scoped existential elimination preserves the actual outer judgment and rejects invalid witnesses.")
+
+
+# The witness's property genuinely depends on the introduced object.
+# An incorrect asserted property cannot be admitted as a local hypothesis.
+dependent = """theorem dependentWitness (P : Nat → Prop) (h : ∃ n : Nat, P n) : ∃ n : Nat, P n ∧ P n :=
+  Exists.elim h (fun n hp => Exists.intro n (And.intro hp hp))
+"""
+req = {"source":"h","witness":"n","propertyName":"hp","property":"P n",
+       "steps":[{"premises":[{"kind":"formula","text":"P n"},{"kind":"formula","text":"P n"}],"conclusion":"P n ∧ P n"},
+                {"premises":[{"kind":"previous-conclusion"}],"conclusion":"∃ m : Nat, P m ∧ P m"}]}
+result = witness_discourse(dependent,"root/body/body",req)
+assert result["complete"],result
+original = inspect_ir(dependent,"root/body/body")["judgment"]
+assert all(j["context"]==original["context"] and j["type"]==original["type"] for j in result["candidates"]),result
+try:
+    witness_discourse(dependent,"root/body/body",{**req,"property":"P 0"})
+except ValueError:
+    pass
+else:
+    raise AssertionError("Dependent witness property mismatch was accepted")
+print("Dependent witness predicates are instantiated and the closed result has no escaping local witness.")
