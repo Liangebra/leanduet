@@ -620,6 +620,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/abstract': return self.send_json(200,semantic.abstract_preview(source,data.get('path'),self.project))
             if self.path=='/api/declaration-signatures': return self.send_json(200,semantic.declaration_signatures(data.get('names'),project=self.project,source=source))
             if self.path=='/api/declaration-applications': return self.send_json(200,semantic.apply_declaration_plans(source,data.get('path'),data.get('plans'),self.project))
+            if self.path=='/api/recursive-proof-ir': return self.send_json(200,semantic.inspect_recursive_proof(source,data.get('path'),self.project))
             if self.path=='/api/ir': return self.send_json(200,semantic.inspect_ir(source,data.get('path'),data.get('formula',''),self.project))
             if self.path=='/api/interpret': return self.send_json(200,semantic.interpret(source,data.get('path'),data.get('alternatives'),self.project))
             if self.path=='/api/search': return self.send_json(200,semantic.search(source,data.get('path'),data.get('rule',''),self.project,data.get('required'),data.get('formula','')))

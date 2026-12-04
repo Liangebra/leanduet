@@ -1618,10 +1618,12 @@ def _validated_declaration_plan(plan, path):
     if plan.get("path") != path or not isinstance(plan.get("goal"), list) or not isinstance(rows, list) or len(rows) > 128:
         raise ValueError("Invalid goal or telescope.")
     for i, row in enumerate(rows):
-        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance"):
+        if not isinstance(row, dict) or row.get("index") != i or row.get("kind") not in ("local", "infer", "instance", "proof"):
             raise ValueError("Invalid binder assignment.")
         if row["kind"] == "local" and (type(row.get("slot")) is not int or row["slot"] < 0 or not isinstance(row.get("name"), list) or not isinstance(row.get("type"), list)):
             raise ValueError("Invalid local identity.")
+        if row["kind"] == "proof" and not isinstance(row.get("term"), list):
+            raise ValueError("Expected a structural subproof term.")
     return {"rule": rule, "goal": plan["goal"], "arguments": rows}
 
 
@@ -1663,6 +1665,19 @@ def apply_declaration_plan(source, path, plan, project=None):
                        "\n#duet_apply_plan "+name+" "+args+"\n", project)
     if result.get("format") != "leanduet.kernel-judgment" or result.get("schema") != 1:
         raise ValueError("Unexpected declaration application result.")
+    return result
+
+
+def inspect_recursive_proof(source, path, project=None):
+    """Read a bounded recursive proof projection in one native Lean session."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_proof_ir "+name+" "+json.dumps(path)+"\n",project)
+    if result.get("schema")!=1 or result.get("format")!="leanduet.recursive-proof-ir" or result.get("selectedPath")!=path:
+        raise ValueError("Unexpected recursive proof IR.")
     return result
 
 

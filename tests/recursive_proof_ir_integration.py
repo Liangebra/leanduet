@@ -1,0 +1,89 @@
+"""Native recursive proof projection, exact reconstruction and scope checks."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from semantic import inspect_recursive_proof, inspect_ir
+
+SCRIPT = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {reconstructProofIR} from './web/recursive-proof-ir.mjs';
+const {ir,original,scenario}=JSON.parse(fs.readFileSync(0,'utf8'));
+const result=reconstructProofIR(ir);
+assert.deepEqual(result.term,original.judgment.term);
+assert.equal(result.status,'exact-native-structure');
+const apps=result.steps.filter(s=>s.kind==='application');
+if(scenario==='nested'){
+ assert.ok(apps.length>=3, result);
+ assert.ok(apps.some(s=>s.children.some(p=>apps.some(a=>a.path===p))));
+}
+const bad=structuredClone(ir);
+function nodes(n){return [n,...n.edges.flatMap(e=>nodes(e.node))];}
+const binder=nodes(bad.root).find(n=>n.kind==='lambda');
+assert.ok(binder);
+binder.binderSlot+=1000;
+assert.throws(()=>reconstructProofIR(bad),/Binder identity/);
+const badArg=structuredClone(ir);
+const app=nodes(badArg.root).find(n=>n.kind==='application'&&n.edges.some(e=>e.role==='argument'));
+if(app){
+ const edge=app.edges.find(e=>e.role==='argument');
+ edge.index=999;
+ assert.throws(()=>reconstructProofIR(badArg),/proof argument/);
+}
+console.log(JSON.stringify({scenario,nodes:result.nodes,opaque:result.opaque}));
+"""
+
+def run(source, scenario):
+    ir = inspect_recursive_proof(source, "root")
+    original = inspect_ir(source, "root")
+    assert ir["root"]["judgment"]["roundTrip"]["freshContextChecked"]
+    subprocess.run(["node", "--input-type=module", "-e", SCRIPT],
+                   input=json.dumps(dict(ir=ir, original=original, scenario=scenario)),
+                   text=True, encoding="utf-8", cwd=ROOT, check=True)
+
+run("theorem nested (P Q : Prop) (h : P ∧ Q) : Q ∧ P := And.intro (And.right h) (And.left h)\n", "nested")
+run("theorem scopedDemo (P : Prop) (h : P) : P → P := fun h => h\n", "shadowing")
+run("theorem localDef (P : Prop) (h : P) : P := let hh : P := h; hh\n", "local-definition")
+print("Native proof children, local binders and retained complements reconstruct the original term.")
+
+# Exercise the existing declaration application engine with actual nested
+# proof terms, rather than artificially replacing each subproof with a name.
+from semantic import declaration_signatures, apply_declaration_plans, extract
+
+def walk(n):
+    yield n
+    for c in n["children"]:
+        yield from walk(c)
+
+source = "theorem nested_replay (P Q : Prop) (h : P ∧ Q) : Q ∧ P := And.intro (And.right h) (And.left h)\n"
+path = next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference") == "And.intro")
+tree = inspect_recursive_proof(source, path)
+original = inspect_ir(source, path)
+entry = declaration_signatures(["And.intro"], source=source)["entries"][0]
+script = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {proofSubtree} from './web/recursive-proof-ir.mjs';
+import {planDeclarationApplication} from './web/declaration-application.mjs';
+const {tree,original,entry}=JSON.parse(fs.readFileSync(0,'utf8'));
+const args=tree.root.edges.filter(e=>e.role==='argument');
+assert.equal(args.length,2);
+const slots=entry.binders.filter(b=>b.role==='proof');
+const sub=args.map(e=>proofSubtree(tree,e.node.path));
+const plan=xs=>planDeclarationApplication(entry,original,slots.map((b,i)=>({index:b.index,proof:xs[i]})));
+const plans=[plan(sub),plan([...sub].reverse())];
+assert.equal(plans[0].arguments.filter(a=>a.kind==='proof').length,2);
+console.log(JSON.stringify(plans));
+"""
+plans = json.loads(subprocess.run(["node", "--input-type=module", "-e", script],
+    input=json.dumps(dict(tree=tree, original=original, entry=entry)),
+    text=True, encoding="utf-8", cwd=ROOT, capture_output=True, check=True).stdout)
+results = apply_declaration_plans(source, path, plans)["results"]
+assert results[0]["status"] == "locally-checked", results
+assert results[0]["ir"]["judgment"]["term"] == original["judgment"]["term"], results
+assert results[1]["status"] == "not-validated", results
+print("Existing declaration application accepts recursive proof arguments and rejects swapped incompatible types.")

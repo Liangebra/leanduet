@@ -1,4 +1,5 @@
 import {validateJudgment} from './semantic-ir.mjs';
+import {reconstructProofIR} from './recursive-proof-ir.mjs';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const exactName=(name,parts)=>parts.length===0?Array.isArray(name)&&name.length===0:
  Array.isArray(name)&&name.length===3&&name[1]==='str'&&name[2]===parts.at(-1)&&exactName(name[0],parts.slice(0,-1));
@@ -39,14 +40,23 @@ export function planDeclarationApplication(entry,ir,bindings){
  const selected=new Map();
  for(const b of bindings){
   if(!Number.isSafeInteger(b?.index)||b.index<0||b.index>=binders.length||selected.has(b.index)||
-     !Number.isSafeInteger(b.slot)||b.slot<0)
+     (b.proof===undefined&&(!Number.isSafeInteger(b.slot)||b.slot<0)))
    throw Error('Unknown or duplicate binder assignment.');
+  if(b.proof!==undefined){
+   if(b.slot!==undefined||binders[b.index].role!=='proof')throw Error('Subproof requires a proof binder.');
+   const term=reconstructProofIR(b.proof).term;
+   if(!equal(b.proof.declaration,ir.declaration)||!equal(b.proof.universes,ir.universes)||
+      !equal(b.proof.root.judgment.context,j.context))throw Error('Subproof context mismatch.');
+   selected.set(b.index,{subproof:term});
+   continue;
+  }
   const d=j.context.find(x=>x.slot===b.slot);
   if(!d||d.internal||d.value!==null)throw Error('Local slot unavailable.');
   selected.set(b.index,d);
  }
  const args=binders.map(b=>{
   const d=selected.get(b.index);
+  if(d?.subproof)return {index:b.index,kind:'proof',term:d.subproof};
   if(d)return {index:b.index,kind:'local',slot:d.slot,name:d.name,type:d.type};
   if(b.role==='proof')throw Error('An explicit proof argument is missing.');
   return {index:b.index,kind:b.role==='instance'?'instance':'infer'};

@@ -1092,6 +1092,16 @@ def applyDeclarationPlan (n forbidden : Name) (rows : Array Json) (goal : Expr) 
       let some x := found | throwError "Unknown or unavailable local slot"
       unless ← isDefEq (← inferType x) domain do throwError "Local argument has wrong dependent type"
       pure x
+    else if kind == "proof" && roles[i]! == "proof" then do
+      -- A recursively constructed proof is an explicit argument, not a
+      -- request to search. Decode in the live context and check its type.
+      let mut slots : Array (Nat × Expr) := #[]
+      for d in (← getLCtx) do
+        slots := slots.push (d.index, mkFVar d.fvarId)
+      let p ← decodeChecked slots (← jsonField row "term")
+      unless ← isDefEq (← inferType p) domain do
+        throwError "Subproof has the wrong dependent type"
+      pure p
     else if kind == "infer" && roles[i]! == "infer" then
       mkFreshExprMVar domain
     else if kind == "instance" && roles[i]! == "instance" then do
@@ -1168,5 +1178,78 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
     let output := Json.mkObj [("schema", toJson (1 : Nat)),
       ("format", toJson "leanduet.declaration-application-results"), ("results", Json.arr results)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
+
+
+/-- A recursive proof projection of the native judgment, not a second type
+    checker. Every child is checked in its actual local context. Retain the
+    complete native expression as the complement of the proof projection.
+    Paths here address raw kernel applications, not the pretty reading tree. -/
+partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) :
+    MetaM (Json × Nat) := do
+  if fuel == 0 || budget == 0 then
+    throwError "Recursive proof IR exceeds its inspection budget"
+  if let .mdata _ body := e then
+    return ← recursiveProofNode body path (fuel - 1) budget
+  let ty ← inferType e
+  unless ← isProp ty do throwError "Expected a proof at this node"
+  let (judgment, _) ← (encodeJudgment e ty none).run 12000
+  let mut remaining := budget - 1
+  let mut edges : Array Json := #[]
+  let mut kind := "opaque"
+  let mut binderSlot := Json.null
+  match e with
+  | .app .. =>
+    kind := "application"
+    let head := e.getAppFn
+    if ← isProp (← inferType head) then
+      let (child, rest) ← recursiveProofNode head (path ++ "/head") (fuel - 1) remaining
+      remaining := rest
+      edges := edges.push (Json.mkObj [("role", toJson "head"), ("node", child)])
+    let args := e.getAppArgs
+    for i in [:args.size] do
+      let a := args[i]!
+      if ← isProp (← inferType a) then
+        let (child, rest) ← recursiveProofNode a (path ++ "/arg" ++ toString i) (fuel - 1) remaining
+        remaining := rest
+        edges := edges.push (Json.mkObj [("role", toJson "argument"), ("index", toJson i), ("node", child)])
+  | .lam n t b bi =>
+    kind := "lambda"
+    let (child, rest, slot) ← withLocalDecl n bi t fun x => do
+      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining
+      let decl ← x.fvarId!.getDecl
+      return (child, rest, decl.index)
+    remaining := rest
+    binderSlot := toJson slot
+    edges := edges.push (Json.mkObj [("role", toJson "body"), ("node", child)])
+  | .letE n t v b _ =>
+    kind := "let"
+    if ← isProp t then
+      let (child, rest) ← recursiveProofNode v (path ++ "/value") (fuel - 1) remaining
+      remaining := rest
+      edges := edges.push (Json.mkObj [("role", toJson "value"), ("node", child)])
+    let (child, rest, slot) ← withLetDecl n t v fun x => do
+      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining
+      let decl ← x.fvarId!.getDecl
+      return (child, rest, decl.index)
+    remaining := rest
+    binderSlot := toJson slot
+    edges := edges.push (Json.mkObj [("role", toJson "body"), ("node", child)])
+  | .fvar _ => kind := "hypothesis"
+  | .const .. => kind := "reference"
+  | _ => pure ()
+  return (Json.mkObj [("path", toJson path), ("kind", toJson kind),
+    ("judgment", judgment), ("binderSlot", binderSlot), ("edges", Json.arr edges)], remaining)
+
+elab "#duet_proof_ir " n:ident path:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let (root, _) ← recursiveProofNode e "proof" 24 48
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.recursive-proof-ir"),
+        ("declaration", encodeName n.getId), ("universes", Json.arr (v.levelParams.toArray.map encodeName)),
+        ("selectedPath", toJson path.getString), ("root", root)]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
 
 end LeanDuetExtract
