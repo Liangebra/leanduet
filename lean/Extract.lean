@@ -1153,10 +1153,10 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
             throwError "Stale local declaration"
           found := some (mkFVar d.fvarId)
       let some x := found | throwError "Unknown or unavailable local slot"
-      if !requireProof && roles[i]! == "proof" then
-        -- The predicate may depend on a not-yet-synthesized instance.
-        -- Keep the explicitly selected evidence rigid, checking it after
-        -- ordinary arguments, result constraints and instance synthesis.
+      if roles[i]! == "proof" && (!requireProof || goal.isSome) then
+        -- Expected-result constraints may determine a dependent predicate
+        -- that the proof type alone does not determine uniquely. Retain the
+        -- selected evidence rigidly until the result and instances constrain it.
         let placeholder ← mkFreshExprMVar domain .syntheticOpaque
         deferredProofs := deferredProofs.push (placeholder, x, domain)
         pure placeholder
@@ -1178,9 +1178,16 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
       let (actualJudgment, _) ← (encodeJudgment p actualType none).run 12000
       unless (← jsonField actualJudgment "context") == (← jsonField row "context") do
         throwError "Stale subproof target context"
-      unless ← isDefEq actualType domain do
-        throwError "Subproof has the wrong dependent type"
-      pure p
+      if goal.isSome then
+        -- The same staging applies to recursively checked evidence, not just
+        -- a local hypothesis. The native telescope remains the source of types.
+        let placeholder ← mkFreshExprMVar domain .syntheticOpaque
+        deferredProofs := deferredProofs.push (placeholder, p, domain)
+        pure placeholder
+      else
+        unless ← isDefEq actualType domain do
+          throwError "Subproof has the wrong dependent type"
+        pure p
     else if kind == "hole" && roles[i]! == "proof" && allowHoles then do
       -- An explicitly missing proof must remain an obligation, not be searched.
       let h ← mkFreshExprMVar domain .syntheticOpaque
@@ -1203,7 +1210,7 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
     unless ← isDefEq x inst do throwError "Incompatible instance"
   for (placeholder, evidence, domain) in deferredProofs do
     unless ← isDefEq (← inferType evidence) (← instantiateMVars domain) do
-      throwError "Local argument has wrong dependent type after instance synthesis"
+      throwError "Selected proof has wrong dependent type after result constraints and instance synthesis"
     if ← placeholder.mvarId!.isAssigned then
       throwError "Selected proof placeholder assigned before validation"
     placeholder.mvarId!.assign evidence
