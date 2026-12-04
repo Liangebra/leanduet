@@ -1562,6 +1562,72 @@ elab "#duet_witness_discourse " n:ident path:str payload:str : command => do
         ("complete", toJson (!candidates.isEmpty))]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+
+/-- Introduce only binders actually present in the expected proposition.
+    Each explicit mathematical type must agree with the native domain. -/
+partial def checkIntroductions (introductions : List Json) (steps : Array Json)
+    (goal : Expr) (forbidden : Name) : TermElabM (Json × Array Expr) := do
+  match introductions with
+  | [] =>
+    let checked ← checkDiscoursePassage steps goal forbidden
+    let complete ← fromDecoded (← jsonField checked "complete").getBool?
+    let mut terms : Array Expr := #[]
+    if complete then
+      let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
+      let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
+      let mut slots : Array (Nat × Expr) := #[]
+      for d in (← getLCtx) do
+        slots := slots.push (d.index, mkFVar d.fvarId)
+      for candidate in candidates do
+        let j ← jsonField candidate "judgment"
+        terms := terms.push (← decodeChecked slots (← jsonField j "term"))
+    return (checked, terms)
+  | intro :: rest =>
+    let name ← fromDecoded (← jsonField intro "name").getStr?
+    let kind ← fromDecoded (← jsonField intro "kind").getStr?
+    let typeText ← fromDecoded (← jsonField intro "type").getStr?
+    for d in (← getLCtx) do
+      if d.userName.toString == name then throwError "Introduced name shadows a live declaration"
+    let .forallE _ domain body bi ← whnf goal | throwError "Expected a dependent function or implication goal"
+    let proofBinder ← isProp domain
+    unless (kind == "assume" && proofBinder) || (kind == "arbitrary" && !proofBinder) do
+      throwError "Introduction kind does not match the goal binder"
+    let stx ← match Parser.runParserCategory (← getEnv) `term typeText with
+      | .ok stx => pure stx
+      | .error err => throwError "{err}"
+    let stated ← Term.elabType stx
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let stated ← instantiateMVars stated
+    unless !stated.hasMVar && !stated.hasLevelMVar && (← isDefEq stated domain) do
+      throwError "Stated introduction type does not match the goal domain"
+    withLocalDecl name.toName bi domain fun x => do
+      let (checked, terms) ← checkIntroductions rest steps (body.instantiate1 x) forbidden
+      let closed ← terms.mapM fun p => mkLambdaFVars #[x] p
+      return (checked, closed)
+
+elab "#duet_intro_discourse " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let introductions ← fromDecoded (← jsonField data "introductions").getArr?
+    let steps ← fromDecoded (← jsonField data "steps").getArr?
+    unless introductions.size > 0 && introductions.size ≤ 3 do throwError "Expected one to three introductions"
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let expected ← inferType e
+      unless ← isProp expected do throwError "Expected an outer proof goal"
+      let (inner, closed) ← checkIntroductions introductions.toList steps expected n.getId
+      let mut candidates : Array Json := #[]
+      for proof in closed do
+        let p ← finishDeclarationApplication proof n.getId (some expected)
+        let (j, _) ← (encodeJudgment p expected none).run 12000
+        candidates := candidates.push j
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.intro-discourse"),
+        ("branch", inner), ("candidates", Json.arr candidates),
+        ("complete", toJson (!candidates.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
 /-- The expected type and the supplied ordinary arguments instantiate the
     native telescope. Omitted proof binders become explicit obligations.
     This is an object-construction request, not a proof search request. -/
