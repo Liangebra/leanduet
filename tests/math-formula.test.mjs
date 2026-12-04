@@ -307,3 +307,13 @@ test('context reindexing rejects changed identity sets, malformed projections, a
  assert.throws(()=>reindexScopedSemanticsContext({...source,version:2},{context:source.context}),
   error=>error?.name==='ScopedSemanticsError'&&error.code==='unsupported-context-projection');
 });
+
+test('equivalence accepts relational propositions without accepting chained comparisons',()=>{
+ const formula=compileFormula(String.raw`y \in S \iff \exists x : A, x \in T \land f(x) = y`,{syntax:'lean'});
+ assert.equal(formula.ast.op,'↔');
+ assert.equal(formula.ast.left.op,'∈');
+ assert.equal(formula.ast.right.op,'∃');
+ assert.deepEqual(compileFormula(formula.lean,{syntax:'lean'}).scoped,formula.scoped);
+ assert.throws(()=>compileFormula('a < b < c'),/Chained relations/);
+ assert.throws(()=>compileFormula('P ↔ Q ↔ R'),/Chained relations/);
+});
