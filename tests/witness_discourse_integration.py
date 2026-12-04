@@ -58,7 +58,7 @@ dependent = """theorem dependentWitness (P : Nat → Prop) (h : ∃ n : Nat, P n
 """
 req = {"source":"h","witness":"n","propertyName":"hp","property":"P n",
        "steps":[{"premises":[{"kind":"formula","text":"P n"},{"kind":"formula","text":"P n"}],"conclusion":"P n ∧ P n"},
-                {"premises":[{"kind":"previous-conclusion"}],"conclusion":"∃ m : Nat, P m ∧ P m"}]}
+                {"premises":[{"kind":"previous-conclusion"}],"conclusion":"∃ m : Nat, P m ∧ P m","rule":"Exists.intro","objects":["n"]}]}
 result = witness_discourse(dependent,"root/body/body",req)
 assert result["complete"],result
 original = inspect_ir(dependent,"root/body/body")["judgment"]
