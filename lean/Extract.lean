@@ -1529,60 +1529,62 @@ elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
 
 /-- Open a witness only inside the continuation of Exists.elim.
     No name or proof is introduced in the surrounding context. -/
+def checkWitnessDiscourse (data : Json) (expected : Expr) (forbidden : Name) : TermElabM Json := do
+  let sourceName ← fromDecoded (← jsonField data "source").getStr?
+  let witnessName ← fromDecoded (← jsonField data "witness").getStr?
+  let propertyName ← fromDecoded (← jsonField data "propertyName").getStr?
+  let propertyText ← fromDecoded (← jsonField data "property").getStr?
+  let steps ← fromDecoded (← jsonField data "steps").getArr?
+  unless ← isProp expected do throwError "Expected an outer proof goal"
+  unless witnessName != propertyName do throwError "Duplicate introduced names"
+  for d in (← getLCtx) do
+    if d.userName.toString == witnessName || d.userName.toString == propertyName then
+      throwError "Introduced name shadows a live declaration"
+  let [sourceId] ← resolveRequired sourceName | throwError "Expected one existing existence proof"
+  let evidence := mkFVar sourceId
+  let existsType ← whnf (← inferType evidence)
+  let args := existsType.getAppArgs
+  unless existsType.getAppFn.isConstOf `Exists && args.size == 2 do
+    throwError "Expected a checked existential premise"
+  let carrier := args[0]!
+  let predicate := args[1]!
+  let (inner, closed) ← withLocalDeclD witnessName.toName carrier fun x => do
+    let property := mkApp predicate x
+    withLocalDeclD propertyName.toName property fun hx => do
+      let stated ← elaborateProposition propertyText
+      unless ← isDefEq stated property do throwError "Stated witness property does not match the existential predicate"
+      let checked ← checkDiscoursePassage steps expected forbidden
+      let complete ← fromDecoded (← jsonField checked "complete").getBool?
+      -- Close the branch over its two introduced local variables.
+      let mut terms : Array Expr := #[]
+      if complete then
+        let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
+        let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
+        let mut slots : Array (Nat × Expr) := #[]
+        for d in (← getLCtx) do
+          slots := slots.push (d.index, mkFVar d.fvarId)
+        for candidate in candidates do
+          let p ← decodeChecked slots (← jsonField (← jsonField candidate "judgment") "term")
+          let continuation ← mkLambdaFVars #[x, hx] p
+          terms := terms.push (← mkAppM `Exists.elim #[evidence, continuation])
+      return (checked, terms)
+  let mut candidates : Array Json := #[]
+  for proof in closed do
+    let p ← finishDeclarationApplication proof forbidden (some expected)
+    let (j, _) ← (encodeJudgment p expected none).run 12000
+    candidates := candidates.push j
+  return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.witness-discourse"),
+    ("branch", inner), ("candidates", Json.arr candidates),
+    ("complete", toJson (!candidates.isEmpty))]
+
 elab "#duet_witness_discourse " n:ident path:str payload:str : command => do
   liftTermElabM do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
     let parts := path.getString.splitOn "/"
     unless parts.head? == some "root" do throwError "Invalid root path"
     let data ← fromDecoded (Json.parse payload.getString)
-    let sourceName ← fromDecoded (← jsonField data "source").getStr?
-    let witnessName ← fromDecoded (← jsonField data "witness").getStr?
-    let propertyName ← fromDecoded (← jsonField data "propertyName").getStr?
-    let propertyText ← fromDecoded (← jsonField data "property").getStr?
-    let steps ← fromDecoded (← jsonField data "steps").getArr?
     let result ← withNodeAt v.value (parts.drop 1) fun e => do
-      let expected ← inferType e
-      unless ← isProp expected do throwError "Expected an outer proof goal"
-      unless witnessName != propertyName do throwError "Duplicate introduced names"
-      for d in (← getLCtx) do
-        if d.userName.toString == witnessName || d.userName.toString == propertyName then
-          throwError "Introduced name shadows a live declaration"
-      let [sourceId] ← resolveRequired sourceName | throwError "Expected one existing existence proof"
-      let evidence := mkFVar sourceId
-      let existsType ← whnf (← inferType evidence)
-      let args := existsType.getAppArgs
-      unless existsType.getAppFn.isConstOf `Exists && args.size == 2 do
-        throwError "Expected a checked existential premise"
-      let carrier := args[0]!
-      let predicate := args[1]!
-      let (inner, closed) ← withLocalDeclD witnessName.toName carrier fun x => do
-        let property := mkApp predicate x
-        withLocalDeclD propertyName.toName property fun hx => do
-          let stated ← elaborateProposition propertyText
-          unless ← isDefEq stated property do throwError "Stated witness property does not match the existential predicate"
-          let checked ← checkDiscoursePassage steps expected n.getId
-          let complete ← fromDecoded (← jsonField checked "complete").getBool?
-          -- Close the branch over its two introduced local variables.
-          let mut terms : Array Expr := #[]
-          if complete then
-            let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
-            let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
-            let mut slots : Array (Nat × Expr) := #[]
-            for d in (← getLCtx) do
-              slots := slots.push (d.index, mkFVar d.fvarId)
-            for candidate in candidates do
-              let p ← decodeChecked slots (← jsonField (← jsonField candidate "judgment") "term")
-              let continuation ← mkLambdaFVars #[x, hx] p
-              terms := terms.push (← mkAppM `Exists.elim #[evidence, continuation])
-          return (checked, terms)
-      let mut candidates : Array Json := #[]
-      for proof in closed do
-        let p ← finishDeclarationApplication proof n.getId (some expected)
-        let (j, _) ← (encodeJudgment p expected none).run 12000
-        candidates := candidates.push j
-      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.witness-discourse"),
-        ("branch", inner), ("candidates", Json.arr candidates),
-        ("complete", toJson (!candidates.isEmpty))]
+      checkWitnessDiscourse data (← inferType e) n.getId
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 
@@ -1649,6 +1651,70 @@ elab "#duet_intro_discourse " n:ident path:str payload:str : command => do
       return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.intro-discourse"),
         ("branch", inner), ("candidates", Json.arr candidates),
         ("complete", toJson (!candidates.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Check a new mathematical draft in a native dependent context, without
+    inventing a theorem or assuming its goal. The same continuation checker
+    serves existing proof occurrences and new drafts. -/
+partial def checkDraftContext (bindings : List Json) (data : Json)
+    (forbidden : Name) : TermElabM Json := do
+  match bindings with
+  | binding :: rest =>
+    let name ← fromDecoded (← jsonField binding "name").getStr?
+    let kind ← fromDecoded (← jsonField binding "kind").getStr?
+    let text ← fromDecoded (← jsonField binding "type").getStr?
+    for d in (← getLCtx) do
+      if d.userName.toString == name then throwError "Duplicate context name"
+    let stx ← match Parser.runParserCategory (← getEnv) `term text with
+      | .ok stx => pure stx
+      | .error err => throwError "{err}"
+    let ty ← Term.elabType stx
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let ty ← instantiateMVars ty
+    if ty.hasMVar || ty.hasLevelMVar || mentions ty `sorryAx then
+      throwError "Context type is not determined"
+    if kind == "assume" then
+      unless ← isProp ty do throwError "An assumption must be a proposition"
+    else unless kind == "given" || kind == "instance" do
+      throwError "Unknown context binder kind"
+    let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
+    withLocalDecl name.toName bi ty fun _ =>
+      checkDraftContext rest data forbidden
+  | [] =>
+    let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
+    let mode ← fromDecoded (← jsonField data "mode").getStr?
+    let request ← jsonField data "request"
+    let (branch, judgments) ← if mode == "witness" then do
+        let checked ← checkWitnessDiscourse request expected forbidden
+        pure (← jsonField checked "branch", ← fromDecoded (← jsonField checked "candidates").getArr?)
+      else do
+        let steps ← fromDecoded (← jsonField request "steps").getArr?
+        let introductions ← if mode == "intro" then
+            fromDecoded (← jsonField request "introductions").getArr?
+          else if mode == "passage" then pure #[]
+          else throwError "Unknown draft mode"
+        let (checked, terms) ← checkIntroductions introductions.toList steps expected forbidden
+        let mut candidates : Array Json := #[]
+        for proof in terms do
+          let p ← finishDeclarationApplication proof forbidden (some expected)
+          let (j, _) ← (encodeJudgment p expected none).run 12000
+          unless candidates.contains j do candidates := candidates.push j
+        pure (checked, candidates)
+    let mut unique : Array Json := #[]
+    for j in judgments do
+      unless unique.contains j do unique := unique.push j
+    return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
+      ("branch", branch), ("candidates", Json.arr unique),
+      ("complete", toJson (!unique.isEmpty))]
+
+elab "#duet_draft_discourse " payload:str : command => do
+  liftTermElabM do
+    let data ← fromDecoded (Json.parse payload.getString)
+    let name ← fromDecoded (← jsonField data "name").getStr?
+    if (← getEnv).contains name.toName then throwError "Draft declaration name already exists"
+    let bindings ← fromDecoded (← jsonField data "bindings").getArr?
+    unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
+    let result ← checkDraftContext bindings.toList data name.toName
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- The expected type and the supplied ordinary arguments instantiate the
