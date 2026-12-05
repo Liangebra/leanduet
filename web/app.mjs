@@ -26,7 +26,7 @@ import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
-import {validateOpenObligations,resolveDraftObligation} from './contextual-obligations.mjs';
+import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
@@ -140,6 +140,13 @@ function renderMathFormalization(result){
       links.append(choice);
     }
     item.append(links);steps.append(item);
+  }
+  if(result.nativeOpenApplication){
+    const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning');
+    const detail=element('details');detail.append(element('summary','未完成的原生证明结构 / Open application'));
+    detail.append(element('small','保留已经确定的应用参数与开放义务引用；不是已检查的证明。'));
+    detail.append(element('code',JSON.stringify(result.nativeOpenApplication.term)));
+    item.append(detail);steps.append(item);
   }
   for(const obligation of result.nativeObligations||[]){
     const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning nativeOpenObligation');
@@ -1170,6 +1177,7 @@ $('inspectObjectConstruction').onclick=async()=>{
     if(result?.schema!==1||result.format!=='leanduet.object-obligations')throw Error('Invalid object construction result.');
     $('ruleStatus').textContent=result.status==='locally-checked'?'Object locally checked; no source change.':'Object construction blocked; no object introduced.';
     target.append(element('strong',result.rule+' : '+result.expected));
+    validateOpenApplication(result.openApplication,result.obligations);
     for(const o of validateOpenObligations(result.obligations)){
       const row=element('div',undefined,'ruleResult');
       row.append(element('code',o.display),element('small',o.choices.length?'Matching local proof slots: '+o.choices.map(c=>c.slot).join(', '):'No matching local proof identified.'));
