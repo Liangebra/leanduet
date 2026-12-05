@@ -159,7 +159,10 @@ async function compileDocumentLocally(){
     catch(error){notice(error.message,true);}
     return;
   }
+  mathFormalizationResult=null;
   $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  for(const id of ['mathFormalizationSteps','mathFormalizationUnresolved'])$(id).replaceChildren();
+  for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
   $('mathFormalizationStatus').textContent='在原生类型化上下文中检查论述；未调用 AI。';
   try{
     const checked=await api('draft-discourse',{plan});
@@ -1456,7 +1459,13 @@ if(local){
       setView('document');
       setMathDocumentMode('preview');
     },
-    markdownCandidate:deterministicExport,
+    async markdownCandidate(source,{signal}={}){
+      const plan=nativeDraftPlan(source);
+      if(!plan)return deterministicExport(source);
+      const checked=await api('draft-discourse',{plan},{signal});
+      const result=nativeDraftResult(source,plan,checked);
+      return result.readyToLoad?result.candidateSource:null;
+    },
     captureDocument(){
       if(!mathFormalizationResult||mathFormalizationSourceSnapshot!==$('mathDocument').value)return null;
       const loaded=mathFormalizationResult===mathFormalizationLoadedResult;
