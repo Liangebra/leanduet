@@ -1847,11 +1847,11 @@ def draft_discourse(plan, project=None):
         raise ValueError("Expected a draft context.")
     name, bindings, goal = plan.get("name"), plan.get("bindings"), plan.get("goal")
     ident = r"[A-Za-z_][A-Za-z0-9_']{0,63}"
-    qualified = r"[A-Za-z_][A-Za-z0-9_']*(?:\\.[A-Za-z_][A-Za-z0-9_']*)*"
+    qualified = r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*"
     def valid_name(value, pattern=ident):
         return isinstance(value, str) and len(value) <= 160 and re.fullmatch(pattern, value)
     def expression(value):
-        if not isinstance(value, str) or not value.strip() or len(value) > 3000 or re.search(r"[\\r\\n;{}]|/-|--|:=|\\b(?:by|sorry|admit|sorryAx)\\b", value):
+        if not isinstance(value, str) or not value.strip() or len(value) > 3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", value):
             raise ValueError("Expected a single mathematical expression.")
         return value
     if not valid_name(name, qualified) or not isinstance(bindings, list) or len(bindings) > 32:
@@ -1877,9 +1877,9 @@ def draft_discourse(plan, project=None):
     if plan.get("universes"):
         raise ValueError("Explicit universe parameters are not yet supported in native draft contexts.")
     payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
-    source = "import Lean\\n" + "".join("import " + m + "\\n" for m in imports if m != "Lean")
+    source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
-    result = _run_lean(source + "\\n" + _adapter() + "\\n#duet_draft_discourse " + args + "\\n", project)
+    result = _run_lean(source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n", project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
         raise ValueError("Unexpected native draft result.")
     return result
