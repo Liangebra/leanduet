@@ -1780,11 +1780,7 @@ def discourse_passage(source, path, steps, project=None):
     return result
 
 
-def intro_discourse(source, path, request, project=None):
-    name = _name(source)
-    _safe_proof(source)
-    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
-        raise ValueError("Invalid proof node path.")
+def _validated_intro_request(request):
     if not isinstance(request,dict) or not isinstance(request.get("introductions"),list) or not 1 <= len(request["introductions"]) <= 3:
         raise ValueError("Expected one to three introductions.")
     introductions = []
@@ -1796,6 +1792,15 @@ def intro_discourse(source, path, request, project=None):
             raise ValueError("Expected a single introduction type.")
         introductions.append(dict(kind=row["kind"],name=row["name"],type=ty))
     payload = dict(introductions=introductions,steps=_validated_discourse_steps(request.get("steps")))
+    return payload
+
+
+def intro_discourse(source, path, request, project=None):
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_intro_request(request)
     args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
                        "\n#duet_intro_discourse "+name+" "+args+"\n",project)
@@ -1804,12 +1809,7 @@ def intro_discourse(source, path, request, project=None):
     return result
 
 
-def witness_discourse(source, path, request, project=None):
-    """Open a local existential witness, check a passage, then close the scope."""
-    name = _name(source)
-    _safe_proof(source)
-    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
-        raise ValueError("Invalid proof node path.")
+def _validated_witness_request(request):
     if not isinstance(request,dict):
         raise ValueError("Expected a witness request.")
     payload = {}
@@ -1823,11 +1823,65 @@ def witness_discourse(source, path, request, project=None):
         raise ValueError("Expected a witness property proposition.")
     payload["property"] = prop
     payload["steps"] = _validated_discourse_steps(request.get("steps"))
+    return payload
+
+
+def witness_discourse(source, path, request, project=None):
+    """Open a local existential witness, check a passage, then close the scope."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_witness_request(request)
     args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
                        "\n#duet_witness_discourse "+name+" "+args+"\n",project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.witness-discourse":
         raise ValueError("Unexpected witness discourse result.")
+    return result
+
+
+def draft_discourse(plan, project=None):
+    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+    if not isinstance(plan, dict):
+        raise ValueError("Expected a draft context.")
+    name, bindings, goal = plan.get("name"), plan.get("bindings"), plan.get("goal")
+    ident = r"[A-Za-z_][A-Za-z0-9_']{0,63}"
+    qualified = r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*"
+    def valid_name(value, pattern=ident):
+        return isinstance(value, str) and len(value) <= 160 and re.fullmatch(pattern, value)
+    def expression(value):
+        if not isinstance(value, str) or not value.strip() or len(value) > 3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", value):
+            raise ValueError("Expected a single mathematical expression.")
+        return value
+    if not valid_name(name, qualified) or not isinstance(bindings, list) or len(bindings) > 32:
+        raise ValueError("Invalid declaration name or context length.")
+    context, seen = [], set()
+    for row in bindings:
+        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance"):
+            raise ValueError("Expected distinct, typed context binders.")
+        seen.add(row["name"])
+        context.append(dict(name=row["name"], kind=row["kind"], type=expression(row.get("type"))))
+    imports = plan.get("imports", [])
+    if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
+        raise ValueError("Invalid imported module names.")
+    mode, request = plan.get("mode"), plan.get("request")
+    if mode == "intro":
+        request = _validated_intro_request(request)
+    elif mode == "witness":
+        request = _validated_witness_request(request)
+    elif mode == "passage" and isinstance(request, dict):
+        request = dict(steps=_validated_discourse_steps(request.get("steps")))
+    else:
+        raise ValueError("Unsupported draft operation.")
+    if plan.get("universes"):
+        raise ValueError("Explicit universe parameters are not yet supported in native draft contexts.")
+    payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
+    source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
+    args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
+    result = _run_lean(source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
+        raise ValueError("Unexpected native draft result.")
     return result
 
 

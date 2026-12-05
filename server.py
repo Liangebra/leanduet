@@ -595,6 +595,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/math-formalize':
                 return self.send_json(200,ai_formalize_math_document(
                     data.get('source'),data.get('discourse'),self.project))
+            if self.path=='/api/draft-discourse': return self.send_json(200,semantic.draft_discourse(data.get('plan'),self.project))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')
             if self.path=='/api/completion': return self.send_json(200,lean_lsp.complete(source,data.get('line'),data.get('character'),self.project))

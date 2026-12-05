@@ -115,6 +115,37 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             page.on("console", lambda message: console_errors.append({"text": message.text, "location": message.location}) if message.type == "error" else None)
             page.on("requestfailed", lambda request: failed_requests.append({"url": request.url, "failure": request.failure}))
             page.on("dialog", lambda dialog: dialog.accept())
+            native_page = browser.new_page(viewport={"width": 1440, "height": 900})
+            native_page.on("dialog", lambda dialog: dialog.accept())
+            native_page.goto(url)
+            native_page.locator("#newDoc").click()
+            draft = (
+                "**定理** nativeBrowser\n给定 P：$Prop$。\n给定 Q：$Prop$。\n"
+                "假设 hp：$P$。\n假设 hq：$Q$。\n证明目标：$P \\land Q$。\n\n"
+                "**证明**\n由 $P$ 且 $Q$，得 $P \\land Q$。"
+            )
+            field = native_page.locator("#mathDocument")
+            field.fill(draft)
+            with native_page.expect_response("**/api/draft-discourse", timeout=90000) as request:
+                native_page.locator("#compileMathDocument").click()
+            assert request.value.ok, request.value.text()
+            expect(native_page.locator("#mathFormalizationStatus")).to_contain_text("原生语义求解")
+            choices = native_page.locator(".mathProofChoice")
+            expect(choices.first).to_be_visible()
+            choices.first.click()
+            native_page.locator("#applyMathFormalization").click()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
+            expect(field).to_have_value(draft)
+            prior = native_page.locator("#lean").input_value()
+            field.fill(draft.replace("假设 hq：$Q$。\n", ""))
+            native_page.locator("#compileMathDocument").click()
+            expect(native_page.locator("#mathFormalizationDiagnostics")).to_contain_text("原生求解未获得完整证明", timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            expect(native_page.locator("#lean")).to_have_value(prior)
+            assert ProviderHandler.request_count == 0
+            native_page.close()
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "
                                 f"console_errors={console_errors}; failed_requests={failed_requests}")

@@ -25,7 +25,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
-import {compileMathDocument} from './document-compiler.mjs';
+import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
@@ -99,8 +99,8 @@ function renderMathFormalization(result){
   const verification=result.verification||{},screening=result.screening||{};
   const sourceCurrent=$('mathDocument').value===mathFormalizationSourceSnapshot,loaded=result===mathFormalizationLoadedResult,codeCurrent=loaded&&lean.value===result.candidateSource;
   const statusLabels={not_checked:'Lean 尚未运行。生成过程没有执行候选代码。',no_candidate:'当前无法可靠转换为 Lean 候选。',rejected:`候选被静态筛除：${screening.reason||'包含占位符或自声明公理。'}`,passed:'Lean 接受该候选。传递公理见 Lean 面板诊断；中文忠实度仍未验证。',passed_with_axioms:'Lean 接受该候选，但依赖传递公理；详见 Lean 面板诊断。',passed_with_sorryAx:'Lean 接受该代码，但传递依赖含 sorryAx，证明仍未完成。',failed:'Lean 未能编译候选；诊断保留在 Lean 面板。',audit_failed:'Lean 编译结果可用，但传递公理审计未完成。'};
-  const lead=screening.status==='no_candidate'?statusLabels.no_candidate:screening.status==='rejected'?statusLabels.rejected:(statusLabels[verification.status]||verification.status||'未验证');
-  let status=(result.origin==='deterministic'?'确定性转译 · 未调用 AI。 ':'AI 辅助候选 · ')+`${lead} `;
+  const lead=result.nativeDraft&&verification.status==='not_checked'&&result.readyToLoad?'已在原生上下文检查证明项，导出文本尚未独立编译。':screening.status==='no_candidate'?statusLabels.no_candidate:screening.status==='rejected'?statusLabels.rejected:(statusLabels[verification.status]||verification.status||'未验证');
+  let status=(result.nativeDraft?'原生语义求解 · 未调用 AI。 ':result.origin==='deterministic'?'确定性转译 · 未调用 AI。 ':'AI 辅助候选 · ')+`${lead} `;
   status+=result.completeSourceCoverage?'原文片段均有对应结构候选。':result.allSourceSpansAccounted?'所有数学原文片段均已对应到候选或明确未解决项，但转换尚不完整。':'有未解决或未覆盖的原文片段，转换结果不完整。';
   if(screening.status==='no_candidate')status+=' 数学内容已逐段列为未解决项；左侧原文和右侧 Lean 均保持原样。';
   else if(loaded&&!codeCurrent)status+=' 右侧 Lean 已人工修改；原候选的代码位置映射失效。可直接检查当前 Lean 版本并重新审计公理，不能据此确认原文忠实度。';
@@ -112,7 +112,7 @@ function renderMathFormalization(result){
   const sourceNodes=new Map((result.sourceNodes||[]).map(node=>[node.id,node]));
   const steps=$('mathFormalizationSteps');steps.replaceChildren();
   for(const [index,step] of (result.steps||[]).entries()){
-    const item=element('li',undefined,'mathFormalizationStep');item.append(element('strong',`${index+1}. ${step.role} · ${result.origin==='deterministic'?'deterministic graph':'model interpretation'}; source fidelity not checked`));item.append(element('span',step.mathematicalExplanation));
+    const item=element('li',undefined,'mathFormalizationStep');item.append(element('strong',`${index+1}. ${step.role} · ${result.nativeDraft?'native typed judgment':result.origin==='deterministic'?'deterministic graph':'model interpretation'}; source fidelity not checked`));item.append(element('span',step.mathematicalExplanation));
     const links=element('div',undefined,'mathFormalizationLinks');
     for(const id of step.sourceNodeIds||[]){const node=sourceNodes.get(id);if(!node)continue;const excerpt=node.text.length>44?node.text.slice(0,44)+'…':node.text;const jump=element('button',`原文：${excerpt}`);jump.type='button';jump.disabled=!sourceCurrent;jump.onclick=()=>{if(result===mathFormalizationResult&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectMathSourceSpan(node.sourceRange);};links.append(jump);}
     const range=step.leanRange;if(range&&sourceCurrent&&codeCurrent){const codeJump=element('button','Lean 候选代码 · 跳转');codeJump.type='button';codeJump.onclick=()=>{if(result===mathFormalizationLoadedResult&&lean.value===result.candidateSource&&$('mathDocument').value===mathFormalizationSourceSnapshot)selectProjectTraceRange(range);};links.append(codeJump);}
@@ -140,15 +140,40 @@ function renderMathFormalization(result){
     }
     item.append(links);steps.append(item);
   }
+  for(const alternative of result.nativeAlternatives||[]){
+    const choice=element('button',alternative.term+' : '+alternative.type,'mathProofChoice');
+    choice.type='button';choice.disabled=!sourceCurrent||loaded;
+    choice.setAttribute('aria-pressed',String(alternative.index===result.nativeSelected));
+    choice.onclick=()=>{if(result!==mathFormalizationResult||$('mathDocument').value!==mathFormalizationSourceSnapshot)return;
+      renderMathFormalization(nativeDraftResult(mathFormalizationSourceSnapshot,result.nativePlan,result.nativeEvidence,alternative.index));};
+    const item=element('li',undefined,'mathFormalizationStep');item.append(choice);steps.append(item);
+  }
   $('applyMathFormalization').hidden=!(sourceCurrent&&result.readyToLoad&&!loaded);
 }
-function compileDocumentLocally(){
+async function compileDocumentLocally(){
   const source=$('mathDocument').value;
-  mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;
+  const generation=++mathFormalizationGeneration;$('formalizeMathDocument').disabled=!local;
+  const plan=local?nativeDraftPlan(source):null;
+  if(!plan){
+    try{const result=compileMathDocument(source);mathFormalizationSourceSnapshot=source;renderMathFormalization(result);}
+    catch(error){notice(error.message,true);}
+    return;
+  }
+  mathFormalizationResult=null;
+  $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  for(const id of ['mathFormalizationSteps','mathFormalizationUnresolved'])$(id).replaceChildren();
+  for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
+  $('mathFormalizationStatus').textContent='在原生类型化上下文中检查论述；未调用 AI。';
   try{
-    const result=compileMathDocument(source);
-    mathFormalizationSourceSnapshot=source;renderMathFormalization(result);
-  }catch(error){notice(error.message,true);}
+    const checked=await api('draft-discourse',{plan});
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    mathFormalizationSourceSnapshot=source;renderMathFormalization(nativeDraftResult(source,plan,checked));
+  }catch(error){
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    mathFormalizationSourceSnapshot=source;
+    const result=nativeDraftResult(source,plan,{schema:1,format:'leanduet.draft-discourse',candidates:[],branch:{steps:[]}});
+    result.screening.reason=error.message;result.unresolved[0].reason=error.message;renderMathFormalization(result);
+  }
 }
 async function formalizeMathDocument(){
   if(!local){notice('启动本地 python server.py；Tychonoff 等 Mathlib 定理还需要以 Mathlib 项目作为 Lean 环境。',true);return;}
@@ -1434,7 +1459,13 @@ if(local){
       setView('document');
       setMathDocumentMode('preview');
     },
-    markdownCandidate:deterministicExport,
+    async markdownCandidate(source,{signal}={}){
+      const plan=nativeDraftPlan(source);
+      if(!plan)return deterministicExport(source);
+      const checked=await api('draft-discourse',{plan},{signal});
+      const result=nativeDraftResult(source,plan,checked);
+      return result.readyToLoad?result.candidateSource:null;
+    },
     captureDocument(){
       if(!mathFormalizationResult||mathFormalizationSourceSnapshot!==$('mathDocument').value)return null;
       const loaded=mathFormalizationResult===mathFormalizationLoadedResult;
