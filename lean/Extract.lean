@@ -1888,7 +1888,19 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
     let mut unique : Array Json := #[]
     for j in judgments do
       unless unique.contains j do unique := unique.push j
-    let projections ← unique.mapM (fun j => draftProofProjection j forbidden)
+    -- Bound additional serialized evidence; the original judgments remain
+    -- available when a recursive view would exceed the service budget.
+    let mut projections : Array Json := #[]
+    let mut remainingBytes : Nat := 96 * 1024
+    for j in unique do
+      let projection ← if remainingBytes > 0 then draftProofProjection j forbidden
+        else pure (Json.mkObj [("status", toJson "unavailable"), ("ir", Json.null)])
+      let bytes := projection.compress.utf8ByteSize
+      if bytes > remainingBytes then
+        projections := projections.push (Json.mkObj [("status", toJson "unavailable"), ("ir", Json.null)])
+      else
+        projections := projections.push projection
+        remainingBytes := remainingBytes - bytes
     return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
       ("branch", branch), ("candidates", Json.arr unique), ("projections", Json.arr projections),
       ("complete", toJson (!unique.isEmpty))]
