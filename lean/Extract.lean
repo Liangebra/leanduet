@@ -1302,7 +1302,7 @@ def contextualObligation (id origin : String) (index : Nat) (ty : Expr)
   let (encoded, choices) ← if known then do
       Lean.Meta.check ty
       let (j, _) ← (checkedEncode ty).run 12000
-      let _ ← roundTripExpr slots ty j
+      let _ ← (roundTripExpr slots ty j).run 12000
       let choices ← if ← isProp ty then discoursePremiseRows ty else pure #[]
       pure (j, choices)
     else pure (Json.null, #[])
@@ -1516,6 +1516,7 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
   unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
   let mut previous : Array Json := #[]
   let mut output : Array Json := #[]
+  let mut obligations : Array Json := #[]
   for i in [:steps.size] do
     let step := steps[i]!
     let text ← fromDecoded (← jsonField step "conclusion").getStr?
@@ -1525,7 +1526,8 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
     let inputs ← fromDecoded (← jsonField step "premises").getArr?
     unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
     let mut domains : Array (Array Json) := #[]
-    for input in inputs do
+    for k in [:inputs.size] do
+      let input := inputs[k]!
       let kind ← fromDecoded (← jsonField input "kind").getStr?
       if kind == "previous-conclusion" then
         unless i > 0 do throwError "Missing preceding conclusion"
@@ -1538,7 +1540,11 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
         domains := domains.push evidence
       else if kind == "formula" then
         let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
-        domains := domains.push (← discoursePremiseRows p)
+        let domain ← discoursePremiseRows p
+        domains := domains.push domain
+        if domain.isEmpty then
+          let id := "step:" ++ toString i ++ "/premise:" ++ toString k
+          obligations := obligations.push (← contextualObligation id "discourse-premise" k p)
       else throwError "Unknown discourse premise kind"
     let rule ← match step.getObjVal? "rule" with
       | .ok j => some <$> ((fun (v : String) => v.toName) <$> fromDecoded j.getStr?)
@@ -1549,10 +1555,14 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
     let row ← discoverDiscourseDomains goal forbidden domains rule objectNames
     output := output.push row
     previous ← fromDecoded (← jsonField row "candidates").getArr?
-    if previous.isEmpty then break
+    if previous.isEmpty then
+      let deps ← obligations.mapM (fun o => fromDecoded (← jsonField o "id").getStr?)
+      obligations := obligations.push (← contextualObligation ("step:" ++ toString i ++ "/conclusion") "discourse-conclusion" i goal deps)
+      break
   return Json.mkObj [("schema", toJson (1 : Nat)),
     ("format", toJson "leanduet.discourse-passage-results"),
-    ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+    ("steps", Json.arr output), ("obligations", Json.arr obligations),
+    ("remainingSteps", toJson (steps.size - output.size)), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
 
 
 elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
@@ -1901,7 +1911,21 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
     let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
     let mode ← fromDecoded (← jsonField data "mode").getStr?
     let request ← jsonField data "request"
-    let (branch, judgments) ← if mode == "witness" then do
+    let (branch, judgments) ← if mode == "application" then do
+        let rule ← fromDecoded (← jsonField request "rule").getStr?
+        let objects ← (← fromDecoded (← jsonField request "objects").getArr?).mapM (fun j => fromDecoded j.getStr?)
+        let proofs ← (← fromDecoded (← jsonField request "proofs").getArr?).mapM (fun j => fromDecoded j.getStr?)
+        let rows ← objectConstructionRows rule.toName objects proofs true
+        let (p, holes) ← buildDeclarationApplication rule.toName forbidden rows (some expected) true
+        let obligations ← applicationObligations rule.toName holes "draft/application"
+        let mut candidates : Array Json := #[]
+        if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then
+          let p ← finishDeclarationApplication p forbidden (some expected)
+          let (j, _) ← (encodeJudgment p expected none).run 12000
+          candidates := candidates.push j
+        pure (Json.mkObj [("steps", Json.arr #[]), ("obligations", Json.arr obligations),
+          ("rule", toJson rule), ("complete", toJson (!candidates.isEmpty))], candidates)
+      else if mode == "witness" then do
         let checked ← checkWitnessDiscourse request expected forbidden
         pure (← jsonField checked "branch", ← fromDecoded (← jsonField checked "candidates").getArr?)
       else do
@@ -1920,6 +1944,10 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
     let mut unique : Array Json := #[]
     for j in judgments do
       unless unique.contains j do unique := unique.push j
+    let mut obligations ← fromDecoded (← jsonField branch "obligations").getArr?
+    if unique.isEmpty then
+      let deps ← obligations.mapM (fun o => fromDecoded (← jsonField o "id").getStr?)
+      obligations := obligations.push (← contextualObligation "draft/goal" "draft-goal" 0 expected deps)
     -- Bound additional serialized evidence; the original judgments remain
     -- available when a recursive view would exceed the service budget.
     let mut projections : Array Json := #[]
@@ -1935,6 +1963,7 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
         remainingBytes := remainingBytes - bytes
     return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
       ("branch", branch), ("candidates", Json.arr unique), ("projections", Json.arr projections),
+      ("obligations", Json.arr obligations),
       ("complete", toJson (!unique.isEmpty))]
 
 elab "#duet_draft_discourse " payload:str : command => do
