@@ -147,7 +147,8 @@ def check_image_monotonicity(page):
     generated = page.locator("#lean").input_value()
     assert "sourceImage.mp hy" in generated and "targetImage.mpr targetWitness" in generated
     assert "Set.mem_image f S y" in generated and "Set.mem_image f T y" in generated
-    assert "subsetProof x hs" in generated and "image_mono" not in generated
+    import re
+    assert "subsetProof x hs" in generated and not re.search(r"\bimage_mono\b", generated), generated
     page.locator("#check").click()
     expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
     assert "sorryAx" not in page.locator("#output").inner_text()
