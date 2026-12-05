@@ -626,7 +626,7 @@ def checkFreshContext (context : Array Json) (oldSlots : Array (Nat × Expr))
           sameShape (originalType.abstract oldVars) (ty.abstract newVars) do
         throwError "Fresh-context round trip changed variable binding structure"
 
-def encodeJudgment (e ty : Expr) (proposed : Option Expr) : StateT Nat MetaM Json := do
+def encodeLocalContext : StateT Nat MetaM (Array Json × Array (Nat × Expr)) := do
   let mut context : Array Json := #[]
   let mut slots : Array (Nat × Expr) := #[]
   for d in (← getLCtx) do
@@ -644,6 +644,10 @@ def encodeJudgment (e ty : Expr) (proposed : Option Expr) : StateT Nat MetaM Jso
       ("binder", toJson (binderTag d.binderInfo)), ("internal", toJson d.isImplementationDetail),
       ("type", encodedType), ("value", value)])
     slots := slots.push (d.index, mkFVar d.fvarId)
+  return (context, slots)
+
+def encodeJudgment (e ty : Expr) (proposed : Option Expr) : StateT Nat MetaM Json := do
+  let (context, slots) ← encodeLocalContext
   let formula ← match proposed with
     | none => pure Json.null
     | some p => do
@@ -1273,6 +1277,66 @@ elab "#duet_apply_plan " n:ident path:str rule:str payload:str : command => do
 
 /-- Check independent interpretations in one selected local context. A failed
     attempt never contributes metavariable assignments to the next one. -/
+def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
+  let mut choices := #[]
+  for d in (← getLCtx) do
+    if !d.isImplementationDetail && d.value?.isNone then
+      let saved ← Meta.saveState
+      let equal ← observing? (isDefEq d.type p)
+      saved.restore
+      if equal == some true then
+        let (ty, _) ← (checkedEncode d.type).run 12000
+        choices := choices.push (Json.mkObj [
+          ("kind", toJson "local"), ("slot", toJson d.index),
+          ("name", encodeName d.userName), ("type", ty)])
+  return choices
+
+/-- An open obligation is a contextual expected type, never an encoded
+    proof. Its identity and identity substitution are local to this result.
+    A dependent type with unsolved metavariables stays explicitly unresolved. -/
+def contextualObligation (id origin : String) (index : Nat) (ty : Expr)
+    (requires : Array String := #[]) (proofIndex : Option Nat := none) : MetaM Json := do
+  let ty ← instantiateMVars ty
+  let ((context, slots), _) ← encodeLocalContext.run 12000
+  let known := !ty.hasMVar && !ty.hasLevelMVar
+  let (encoded, choices) ← if known then do
+      Lean.Meta.check ty
+      let (j, _) ← (checkedEncode ty).run 12000
+      let _ ← roundTripExpr slots ty j
+      let choices ← if ← isProp ty then discoursePremiseRows ty else pure #[]
+      pure (j, choices)
+    else pure (Json.null, #[])
+  let substitution := slots.map fun (slot, _) =>
+    Json.mkObj [("from", toJson slot), ("term", Json.arr #[toJson "local", toJson slot])]
+  return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.contextual-obligation"),
+    ("id", toJson id), ("origin", toJson origin), ("index", toJson index),
+    ("proofIndex", toJson proofIndex), ("status", toJson "open"),
+    ("context", Json.arr context), ("type", encoded),
+    ("typeStatus", toJson (if known then "determined" else "unresolved")),
+    ("display", toJson (← ppExpr ty).pretty), ("choices", Json.arr choices),
+    ("requires", toJson requires), ("substitution", Json.arr substitution)]
+
+/-- Inspect the actual creation context of each missing proof argument.
+    Detect dependencies on other missing arguments from the native Expr.
+    Never persist MVarId names or export a metavariable as checked evidence. -/
+def applicationObligations (rule : Name) (holes : Array (Nat × Expr))
+    (prefix : String) (requireProof : Bool := true) : MetaM (Array Json) := do
+  let roles ← declarationApplicationRoles rule requireProof
+  let mut result : Array Json := #[]
+  for (index, h) in holes do
+    let ty ← instantiateMVars (← inferType h)
+    let mvars := (ty.collectMVars {}).result
+    let dependencies := (holes.filter fun (_, other) => mvars.contains other.mvarId!).map
+      fun (i, _) => prefix ++ "/binder:" ++ toString i
+    let mut proofIndex := 0
+    for i in [:index] do
+      if roles[i]! == "proof" then proofIndex := proofIndex + 1
+    let row ← h.mvarId!.withContext do
+      contextualObligation (prefix ++ "/binder:" ++ toString index) "application-premise"
+        index ty dependencies (some proofIndex)
+    result := result.push row
+  return result
+
 elab "#duet_apply_plans " n:ident path:str payload:str : command => do
   liftTermElabM do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
@@ -1303,15 +1367,7 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
           let (p, holes) ← buildDeclarationApplication rule.toName n.getId rows expected allowHoles
           if p.hasMVar || p.hasLevelMVar || !holes.isEmpty then
             if !allowHoles && mode == "check" then throwError "Unresolved declaration application"
-            let mut obligations := #[]
-            for (index, h) in holes do
-              let ty ← instantiateMVars (← inferType h)
-              let encoded ← if ty.hasMVar || ty.hasLevelMVar then pure Json.null
-                else do
-                  let (j, _) ← (checkedEncode ty).run 12000
-                  pure j
-              obligations := obligations.push (Json.mkObj [("index", toJson index),
-                ("type", encoded), ("display", toJson (← ppExpr ty).pretty)])
+            let obligations ← applicationObligations rule.toName holes ("application:" ++ toString i)
             return ("blocked", Json.null, Json.arr obligations)
           let p ← finishDeclarationApplication p n.getId expected
           let ty ← if mode == "infer" then inferType p else pure goal
@@ -1333,20 +1389,6 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
 
 /-- Resolve a stated proposition to existing proof occurrences, not to an
     automatically invented proof. Equal-typed local slots stay distinct. -/
-def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
-  let mut choices := #[]
-  for d in (← getLCtx) do
-    if !d.isImplementationDetail && d.value?.isNone then
-      let saved ← Meta.saveState
-      let equal ← observing? (isDefEq d.type p)
-      saved.restore
-      if equal == some true then
-        let (ty, _) ← (checkedEncode d.type).run 12000
-        choices := choices.push (Json.mkObj [
-          ("kind", toJson "local"), ("slot", toJson d.index),
-          ("name", encodeName d.userName), ("type", ty)])
-  return choices
-
 /-- Only bounded permutations of the explicitly supplied premise occurrences.
     The index list records which source clause feeds each proof binder. -/
 def discourseOrders (n : Nat) : Array (Array Nat) :=
@@ -1656,8 +1698,9 @@ elab "#duet_intro_discourse " n:ident path:str payload:str : command => do
 /-- The expected type and the supplied ordinary arguments instantiate the
     native telescope. Omitted proof binders become explicit obligations.
     This is an object-construction request, not a proof search request. -/
-def objectConstructionRows (rule : Name) (objects proofs : Array String) : MetaM (Array Json) := do
-  let roles ← declarationApplicationRoles rule false
+def objectConstructionRows (rule : Name) (objects proofs : Array String)
+    (requireProof : Bool := false) : MetaM (Array Json) := do
+  let roles ← declarationApplicationRoles rule requireProof
   let ci ← getConstInfo rule
   let explicitFlags ← forallTelescope ci.type fun xs _ => xs.mapM fun x => do
     pure ((← x.fvarId!.getDecl).binderInfo == .default)
@@ -1714,18 +1757,7 @@ elab "#duet_object_obligations " n:ident path:str payload:str : command => do
         throwError "Expected a determined non-proposition object type"
       let rows ← objectConstructionRows rule.toName objects proofs
       let (p, holes) ← buildDeclarationApplication rule.toName n.getId rows (some expected) true false
-      let mut obligations : Array Json := #[]
-      for (index, h) in holes do
-        let ty ← instantiateMVars (← inferType h)
-        let (encoded, choices) ← if ty.hasMVar || ty.hasLevelMVar then
-            pure (Json.null, #[])
-          else do
-            let (j, _) ← (checkedEncode ty).run 12000
-            let choices ← discoursePremiseRows ty
-            pure (j, choices)
-        obligations := obligations.push (Json.mkObj [
-          ("index", toJson index), ("type", encoded),
-          ("display", toJson (← ppExpr ty).pretty), ("choices", Json.arr choices)])
+      let obligations ← applicationObligations rule.toName holes "object" false
       let judgment ← if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then do
           let p ← finishDeclarationApplication p n.getId (some expected) false
           let (j, _) ← (encodeJudgment p expected none).run 12000
