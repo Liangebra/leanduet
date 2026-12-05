@@ -151,6 +151,27 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
             expect(native_page.locator("#lean")).to_have_value(prior)
             assert ProviderHandler.request_count == 0
+            open_draft = (
+                "**定理** nativeOpenBrowser\n给定 P：$Prop$。\n给定 Q：$Prop$。\n"
+                "假设 hp：$P$。\n假设 hq：$Q$。\n假设 hq2：$Q$。\n"
+                "证明目标：$P \\land Q$。\n\n**证明**\n应用 And.intro | | hp ?"
+            )
+            field.fill(open_draft)
+            native_page.locator("#compileMathDocument").click()
+            open_rows = native_page.locator(".nativeOpenObligation")
+            expect(open_rows).to_have_count(2, timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            expect(native_page.locator(".nativeObligationChoice")).to_have_count(2)
+            native_page.locator(".nativeObligationChoice").filter(has_text="hq2 #").click()
+            expect(native_page.locator("#applyMathFormalization")).to_be_visible(timeout=90000)
+            expect(open_rows).to_have_count(0)
+            native_page.locator("#applyMathFormalization").click()
+            assert "hq2" in native_page.locator("#lean").input_value()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
+            expect(field).to_have_value(open_draft)
+            assert ProviderHandler.request_count == 0
             native_page.close()
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "

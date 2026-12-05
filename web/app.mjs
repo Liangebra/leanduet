@@ -26,6 +26,7 @@ import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
+import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
@@ -140,6 +141,38 @@ function renderMathFormalization(result){
     }
     item.append(links);steps.append(item);
   }
+  if(result.nativeOpenApplication){
+    const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning');
+    const detail=element('details');detail.append(element('summary','未完成的原生证明结构 / Open application'));
+    detail.append(element('small','保留已经确定的应用参数与开放义务引用；不是已检查的证明。'));
+    detail.append(element('code',JSON.stringify(result.nativeOpenApplication.term)));
+    item.append(detail);steps.append(item);
+  }
+  for(const obligation of result.nativeObligations||[]){
+    const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning nativeOpenObligation');
+    item.append(element('strong','开放数学义务 · '+obligation.id),element('code',obligation.display),
+      element('small',obligation.typeStatus==='determined'?'类型已确定 · 尚未证明':'类型仍有未解约束'));
+    if(obligation.requires.length)item.append(element('small','依赖开放义务：'+obligation.requires.join(', ')));
+    const details=element('details');details.append(element('summary','创建上下文 / Creation context'));
+    for(const d of obligation.context)details.append(element('small',d.display+' #'+d.slot));
+    item.append(details);
+    if(result.nativePlan?.mode==='application'&&obligation.origin==='application-premise'){
+      for(const evidence of obligation.choices){
+        const d=obligation.context.find(d=>d.slot===evidence.slot);
+        const choice=element('button','使用 '+d.display+' #'+d.slot,'nativeObligationChoice');
+        choice.type='button';choice.disabled=!sourceCurrent||loaded;
+        choice.onclick=()=>{
+          if(result!==mathFormalizationResult||$('mathDocument').value!==mathFormalizationSourceSnapshot)return;
+          try{
+            const next=resolveDraftObligation(result.nativePlan,result.nativeObligations,obligation.id,evidence.slot);
+            checkNativeDraft(mathFormalizationSourceSnapshot,next,result);
+          }catch(error){notice(error.message,true);}
+        };
+        item.append(choice);
+      }
+    }
+    steps.append(item);
+  }
   if(result.nativeOccurrences){
     const view=result.nativeOccurrences,item=element('li',undefined,'mathFormalizationStep');
     const detail=element('details');detail.className='nativeDraftOccurrences';
@@ -170,13 +203,17 @@ function renderMathFormalization(result){
 }
 async function compileDocumentLocally(){
   const source=$('mathDocument').value;
-  const generation=++mathFormalizationGeneration;$('formalizeMathDocument').disabled=!local;
+  ++mathFormalizationGeneration;$('formalizeMathDocument').disabled=!local;
   const plan=local?nativeDraftPlan(source):null;
   if(!plan){
     try{const result=compileMathDocument(source);mathFormalizationSourceSnapshot=source;renderMathFormalization(result);}
     catch(error){notice(error.message,true);}
     return;
   }
+  await checkNativeDraft(source,plan);
+}
+async function checkNativeDraft(source,plan,previous=null){
+  const generation=++mathFormalizationGeneration;
   mathFormalizationResult=null;
   $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
   for(const id of ['mathFormalizationSteps','mathFormalizationUnresolved'])$(id).replaceChildren();
@@ -188,6 +225,7 @@ async function compileDocumentLocally(){
     mathFormalizationSourceSnapshot=source;renderMathFormalization(nativeDraftResult(source,plan,checked));
   }catch(error){
     if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    if(previous){renderMathFormalization(previous);notice(error.message,true);return;}
     mathFormalizationSourceSnapshot=source;
     const result=nativeDraftResult(source,plan,{schema:1,format:'leanduet.draft-discourse',candidates:[],branch:{steps:[]}});
     result.screening.reason=error.message;result.unresolved[0].reason=error.message;renderMathFormalization(result);
@@ -1139,7 +1177,8 @@ $('inspectObjectConstruction').onclick=async()=>{
     if(result?.schema!==1||result.format!=='leanduet.object-obligations')throw Error('Invalid object construction result.');
     $('ruleStatus').textContent=result.status==='locally-checked'?'Object locally checked; no source change.':'Object construction blocked; no object introduced.';
     target.append(element('strong',result.rule+' : '+result.expected));
-    for(const o of result.obligations){
+    validateOpenApplication(result.openApplication,result.obligations);
+    for(const o of validateOpenObligations(result.obligations)){
       const row=element('div',undefined,'ruleResult');
       row.append(element('code',o.display),element('small',o.choices.length?'Matching local proof slots: '+o.choices.map(c=>c.slot).join(', '):'No matching local proof identified.'));
       target.append(row);
@@ -1231,7 +1270,7 @@ $('resolveTypedConcept').onclick=async()=>{
       };if(mode==='check')row.append(use);target.append(row);
     }
     for(const u of resolved.unresolved){
-      const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));for(const o of u.obligations||[])row.append(element('code','Missing premise '+(o.index+1)+': '+o.display));target.append(row);
+      const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));for(const o of validateOpenObligations(u.obligations||[]))row.append(element('code','Missing premise '+(o.index+1)+': '+o.display));target.append(row);
     }
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('resolveTypedConcept').disabled=false;$('findRules').disabled=false;}
