@@ -141,7 +141,7 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             prior = native_page.locator("#lean").input_value()
             field.fill(draft.replace("假设 hq：$Q$。\n", ""))
             native_page.locator("#compileMathDocument").click()
-            expect(native_page.locator("#mathFormalizationStatus")).to_contain_text("原生求解未获得完整证明", timeout=90000)
+            expect(native_page.locator("#mathFormalizationDiagnostics")).to_contain_text("原生求解未获得完整证明", timeout=90000)
             expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
             expect(native_page.locator("#lean")).to_have_value(prior)
             assert ProviderHandler.request_count == 0
