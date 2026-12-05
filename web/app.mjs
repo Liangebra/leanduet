@@ -140,6 +140,24 @@ function renderMathFormalization(result){
     }
     item.append(links);steps.append(item);
   }
+  if(result.nativeOccurrences){
+    const view=result.nativeOccurrences,item=element('li',undefined,'mathFormalizationStep');
+    const detail=element('details');detail.className='nativeDraftOccurrences';
+    detail.append(element('summary',view.status==='projected'?'共享证明结构 · '+view.nodes+' 个证明出现 / Shared proof occurrences':'原生证明已检查，递归结构暂不可用 / Projection unavailable'));
+    if(view.status==='projected'){
+      detail.append(element('small','依赖上下文槽位：'+(view.dependencies.map(d=>d.display+' #'+d.slot).join(', ')||'—')));
+      const list=element('ol');
+      for(const occurrence of view.steps){
+        const row=element('li');
+        row.append(element('strong',occurrence.path+' · '+occurrence.kind));
+        row.append(element('div',occurrence.term+' : '+occurrence.type));
+        list.append(row);
+      }
+      detail.append(list);
+      detail.append(element('small','这些是原生证明项的出现位置，并非逐句中文原文映射。'));
+    }
+    item.append(detail);steps.append(item);
+  }
   for(const alternative of result.nativeAlternatives||[]){
     const choice=element('button',alternative.term+' : '+alternative.type,'mathProofChoice');
     choice.type='button';choice.disabled=!sourceCurrent||loaded;
