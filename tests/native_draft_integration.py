@@ -41,6 +41,24 @@ for j in checked["candidates"]:
 choice=next(i for i,j in enumerate(checked["candidates"]) if "hp" in j["termDisplay"] and "hq" in j["termDisplay"])
 result=browser(source,checked,choice)
 assert result["readyToLoad"] and result["nativeDraft"],result
+view=result["nativeOccurrences"]
+assert view["status"]=="projected" and view["nodes"]>=3,view
+assert {d["display"] for d in view["dependencies"]}=={"P","Q","hp","hq"},view
+assert view["ir"]["root"]["judgment"]["term"]==checked["candidates"][choice]["term"]
+# A graph from another candidate must never silently replace selected evidence.
+tampered=copy.deepcopy(checked)
+tampered["projections"][choice]["ir"]["root"]["judgment"]["term"]=["local",999999]
+try:
+    browser(source,tampered,choice)
+except subprocess.CalledProcessError:
+    pass
+else:
+    raise AssertionError("Malformed shared proof structure accepted")
+# An unavailable bounded projection is distinct from an invalid proof.
+opaque=copy.deepcopy(checked)
+opaque["projections"][choice]={"status":"unavailable","ir":None}
+without_view=browser(source,opaque,choice)
+assert without_view["readyToLoad"] and without_view["nativeOccurrences"]["status"]=="unavailable"
 assert result["verification"]["status"]=="not_checked"
 assert server.check_source_with_axioms(result["candidateSource"],[plan["name"]])["status"]=="passed",result
 for step in result["steps"]:
@@ -77,6 +95,7 @@ witness=dict(name="nativeDraftWitness",imports=[],bindings=[
 w=semantic.draft_discourse(witness)
 assert w["complete"] and w["candidates"],w
 assert all([d["display"] for d in j["context"]]==["P","h"] for j in w["candidates"]),w
+assert any(p["status"]=="projected" for p in w["projections"]),w
 wrong=copy.deepcopy(witness)
 wrong["request"]["property"]="P 0"
 try:
@@ -102,6 +121,7 @@ intro=dict(name="nativeDraftIntro",imports=[],bindings=[
 i=semantic.draft_discourse(intro)
 assert i["complete"] and i["candidates"],i
 assert all([d["display"] for d in j["context"]]==["P"] and j["term"][0]=="lambda" for j in i["candidates"]),i
+assert any(p["status"]=="projected" and p["ir"]["root"]["kind"]=="lambda" for p in i["projections"]),i
 wrong=copy.deepcopy(intro)
 wrong["request"]["introductions"][0]["type"]="Bool"
 try:
@@ -111,3 +131,20 @@ except ValueError:
 else:
     raise AssertionError("A mismatched universal introduction was accepted")
 print("Dependent introductions use the native goal and discharge their local context.")
+
+# Compare the same explicit application reconstructed from the independently
+# elaborated exported Lean declaration. A matching type alone is insufficient.
+native=semantic.inspect_recursive_proof(result["candidateSource"],"root/body/body/body/body")
+check_code="""
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {reconstructProofIR} from './web/recursive-proof-ir.mjs';
+import {proofDependencies} from './web/proof-context-transport.mjs';
+const {draft,native}=JSON.parse(fs.readFileSync(0,'utf8'));
+assert.deepEqual(reconstructProofIR(draft).term,reconstructProofIR(native).term);
+assert.deepEqual(proofDependencies(draft).map(d=>d.display),proofDependencies(native).map(d=>d.display));
+"""
+subprocess.run(["node","--input-type=module","-e",check_code],
+    input=json.dumps(dict(draft=view["ir"],native=native)),cwd=ROOT,
+    text=True,encoding="utf-8",check=True)
+print("Existing Lean and newly authored mathematical documents share exact native occurrence reconstruction.")
