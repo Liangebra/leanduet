@@ -141,7 +141,9 @@ export function parseFormula(input,{syntax='math',preimageNotation=false,qualifi
    }
    if(t.kind!=='op'||!Object.hasOwn(bin,t.value)||bin[t.value][0]<min)break;
    i++;const op=t.value;
-   if(relation.has(op)&&left.kind==='binary'&&relation.has(left.op))throw Error('Chained relations require explicit conjunction.');
+   // Iff connects propositions, including relational propositions such as
+   // membership. It is not a second comparison of the relation's operands.
+   if(relation.has(op)&&left.kind==='binary'&&relation.has(left.op)&&!(op==='↔'&&left.op!=='↔'))throw Error('Chained relations require explicit conjunction.');
    left={kind:'binary',op,left,right:expr(bin[op][1],depth+1)};
   }
   return left;
