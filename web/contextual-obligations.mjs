@@ -1,4 +1,4 @@
-import {validateJudgment} from './semantic-ir.mjs';
+import {validateJudgment,validateOpenExpression} from './semantic-ir.mjs';
 
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fail=message=>{throw Error('Invalid contextual obligation: '+message);};
@@ -41,6 +41,16 @@ export function validateOpenObligations(records){
   if(o.type===null&&o.choices.length)fail('undetermined expected type has checked choices');
   map.set(o.id,o);
  }
+ for(const o of records){
+  validateOpenExpression(o.context,o.partialType,map.keys());
+  if(o.typeStatus==='determined'&&!eq(o.partialType,o.type))fail('determined type differs from partial type');
+  const refs=holeRefs(o.partialType);
+  for(const id of refs){
+   if(!eq(map.get(id)?.context,o.context))fail('hole occurrence context mismatch');
+   if(!o.requires.includes(id))fail('unrecorded type dependency');
+  }
+  if(o.origin==='application-premise'&&o.requires.some(id=>!refs.has(id)))fail('missing dependent hole occurrence');
+ }
  const done=new Set(),active=new Set();
  function visit(id){
   if(done.has(id))return;
@@ -65,4 +75,25 @@ export function resolveDraftObligation(plan,records,id,slot){
  if(proofs[o.proofIndex]!=='?')fail('obligation is no longer open');
  proofs[o.proofIndex]=d.display;
  return {...plan,request:{...plan.request,proofs}};
+}
+
+function holeRefs(e,out=new Set()){
+ if(Array.isArray(e)){
+  if(e[0]==='hole')out.add(e[1]);
+  else for(const child of e)holeRefs(child,out);
+ }
+ return out;
+}
+export function validateOpenApplication(application,records){
+ if(application==null)return null;
+ const map=new Map(validateOpenObligations(records).map(o=>[o.id,o]));
+ if(application.schema!==1||application.format!=='leanduet.open-application'||application.status!=='open'||
+  !Array.isArray(application.holes)||new Set(application.holes).size!==application.holes.length||
+  !Array.isArray(application.context)||application.holes.some(id=>map.get(id)?.origin!=='application-premise'||
+   !eq(map.get(id).context,application.context)))fail('partial application context');
+ for(const expr of [application.term,application.type]){
+  validateOpenExpression(application.context,expr,application.holes);
+  for(const ref of holeRefs(expr))if(!application.holes.includes(ref))fail('unknown partial application hole');
+ }
+ return application;
 }
