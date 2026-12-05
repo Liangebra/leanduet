@@ -107,3 +107,36 @@ assert o["status"]=="blocked" and o["judgment"] is None,o
 assert o["obligations"][0]["format"]=="leanduet.contextual-obligation",o
 assert o["obligations"][0]["typeStatus"]=="determined" and o["obligations"][0]["choices"],o
 print("Contextual obligations share native types, preserve local proof identity and support explicit replay without assumptions.")
+
+# Genuine dependent missing proof types, not merely separate checklist items.
+# The second proposition R ?h cannot be encoded as a closed native type
+# until the first proof parameter has been selected.
+source_dep = """def depPremise (P : Prop) (R : P → Prop) (h : P) (_ : R h) : P := h
+theorem depContext (P : Prop) (R : P → Prop) (hp : P) (hr : R hp) : P := hp
+"""
+path="root/body/body/body/body"
+judgment=semantic.inspect_ir(source_dep,path)["judgment"]
+def local(i,name):
+    d=next(d for d in judgment["context"] if d["display"]==name)
+    return dict(index=i,kind="local",slot=d["slot"],name=d["name"],type=d["type"])
+application=dict(schema=1,format="leanduet.declaration-application-plan",
+    rule="depPremise",path=path,goal=judgment["type"],mode="check",allowHoles=True,
+    arguments=[local(0,"P"),local(1,"R"),dict(index=2,kind="hole"),dict(index=3,kind="hole")])
+def apply(p):
+    return semantic.apply_declaration_plans(source_dep,path,[p])["results"][0]
+opened=apply(application)
+assert opened["status"]=="blocked" and opened["ir"] is None,opened
+first,second=opened["obligations"]
+assert first["typeStatus"]=="determined",first
+assert second["typeStatus"]=="unresolved" and second["type"] is None,second
+assert second["requires"]==[first["id"]],opened
+application["arguments"][2]=local(2,"hp")
+part=apply(application)
+assert part["status"]=="blocked",part
+assert len(part["obligations"])==1 and part["obligations"][0]["typeStatus"]=="determined",part
+assert not part["obligations"][0]["requires"],part
+assert part["obligations"][0]["choices"][0]["slot"]==local(3,"hr")["slot"],part
+application["arguments"][3]=local(3,"hr")
+closed=apply(application)
+assert closed["status"]=="locally-checked" and not closed["obligations"],closed
+print("A dependent hole type becomes determined only after replaying the earlier evidence.")
