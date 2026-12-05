@@ -2,6 +2,8 @@ import {analyzeMathDocument,parseDiscoursePassage,parseWitnessDiscourse,parseInt
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
 import {candidateChoice} from './proposition-constraints.mjs';
+import {reconstructProofIR} from './recursive-proof-ir.mjs';
+import {proofDependencies} from './proof-context-transport.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -259,6 +261,21 @@ export function nativeDraftResult(source,plan,checked,selected=null){
  if(checked?.schema!==1||checked.format!=='leanduet.draft-discourse'||!Array.isArray(checked.candidates))throw Error('Invalid native draft result.');
  const valid=checked.candidates.filter(j=>j.kind==='proof'&&j.roundTrip?.freshContextChecked===true&&typeof j.termDisplay==='string'&&Array.isArray(j.context));
  if(valid.length!==checked.candidates.length)throw Error('Unchecked native candidate.');
+ // The backend emits a common occurrence IR alongside the checked judgment.
+ // Validate structural correspondence, not mathematical types in JavaScript.
+ const projections=checked.projections??valid.map(()=>({status:'unavailable',ir:null}));
+ if(!Array.isArray(projections)||projections.length!==valid.length)throw Error('Invalid native proof projections.');
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const occurrenceViews=projections.map((projection,index)=>{
+  if(projection?.status==='unavailable'&&projection.ir===null)return {status:'unavailable',ir:null};
+  if(projection?.status!=='projected'||projection.ir?.selectedPath!=='draft')throw Error('Invalid draft proof projection.');
+  const ir=projection.ir,root=ir.root?.judgment;
+  const reconstructed=reconstructProofIR(ir);
+  if(!equal(root.context,valid[index].context)||!equal(reconstructed.term,valid[index].term))
+   throw Error('Native draft and occurrence graph disagree.');
+  return {status:'projected',ir,steps:reconstructed.steps,nodes:reconstructed.nodes,opaque:reconstructed.opaque,
+   dependencies:proofDependencies(ir).map(d=>({slot:d.slot,display:d.display}))};
+ });
  const boundary=source.search(/^[ \t]*(?:\*\*证明\*\*|证明)[:：]?[ \t]*$/mu);
  if(boundary<0)throw Error('Missing proof heading.');
  const span=(start,end,label)=>({id:'source:'+start+':'+end,kind:'prose',label,text:source.slice(start,end),sourceRange:{start,end}});
@@ -273,6 +290,7 @@ export function nativeDraftResult(source,plan,checked,selected=null){
    leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:reason});
  return {schema:1,title:'Native mathematical draft',origin:'deterministic',nativeDraft:true,
   nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,
+  nativeOccurrences:candidate?occurrenceViews[valid.indexOf(candidate)]:null,
   nativeAlternatives:valid.map((j,index)=>({index,term:j.termDisplay,type:j.typeDisplay})),
   sourceNodes:nodes,steps:candidate?[link('statement','statement',nodes[0],plan.statement,0),link('proof','proof',nodes[1],term,utf8(plan.statement))]:[],
   declarations:candidate?[{name:plan.name,sourceNodeIds:nodes.map(n=>n.id)}]:[],
