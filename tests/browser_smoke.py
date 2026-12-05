@@ -53,6 +53,7 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             page.on("pageerror",lambda error:errors.append(str(error)))
             tour=browser.new_page(viewport={"width":1440,"height":900})
             tour.on("pageerror",lambda error:errors.append(str(error)))
+            tour.on("dialog",lambda dialog:dialog.accept())
             tour.goto(url)
             tour.locator("#guidedPreview").click()
             field=tour.locator("#mathDocument")
