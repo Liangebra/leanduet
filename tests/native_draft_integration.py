@@ -90,3 +90,24 @@ bad=copy.deepcopy(plan)
 bad["bindings"]=[dict(name="P",kind="given",type="Prop"),dict(name="Q",kind="given",type="Prop")]
 assert not semantic.draft_discourse(bad)["complete"]
 print("New draft contexts use the native solver without seed proofs, preserve identity and independently check exported Lean.")
+
+# The initial telescope and goal introductions are different scopes.
+intro=dict(name="nativeDraftIntro",imports=[],bindings=[
+    dict(name="P",kind="given",type="Nat → Prop")],
+    goal="∀ n : Nat, P n → P n ∧ P n",mode="intro",request={
+    "introductions":[dict(kind="arbitrary",name="n",type="Nat"),
+                     dict(kind="assume",name="hp",type="P n")],
+    "steps":[dict(rule="And.intro",premises=[
+        dict(kind="formula",text="P n"),dict(kind="formula",text="P n")],conclusion="P n ∧ P n")]})
+i=semantic.draft_discourse(intro)
+assert i["complete"] and i["candidates"],i
+assert all([d["display"] for d in j["context"]]==["P"] and j["term"][0]=="lambda" for j in i["candidates"]),i
+wrong=copy.deepcopy(intro)
+wrong["request"]["introductions"][0]["type"]="Bool"
+try:
+    semantic.draft_discourse(wrong)
+except ValueError:
+    pass
+else:
+    raise AssertionError("A mismatched universal introduction was accepted")
+print("Dependent introductions use the native goal and discharge their local context.")
