@@ -9,6 +9,8 @@ const rows = [
 ["About","关于","概要"],
 ["✓ Check in Lean","✓ 在 Lean 中验证","✓ Lean で検証"],
 ["EXPLORER","资源管理器","エクスプローラー"],
+["Try guided proof","体验引导证明","ガイド付き証明を試す"],
+["Guided proof: edit the Chinese argument, compile locally, then load the candidate. The online demo cannot verify it in Lean.","引导证明：编辑中文论证，确定性转译，再载入候选。在线演示不能执行 Lean 验证。","ガイド付き証明：中文の論証を編集し、ローカル変換して候補を読み込めます。オンライン版では Lean 検証はできません。"],
 ["＋ New math document","＋ 新建数学文档","＋ 新規数学文書"],
 ["＋ Open document","＋ 打开 Lean / Markdown 文档","＋ Lean / Markdown 文書を開く"],
 ["Local files","本地文件","ローカルファイル"],

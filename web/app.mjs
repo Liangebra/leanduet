@@ -261,7 +261,10 @@ function cursorLink(){
 }
 for(const evt of ['click','keyup'])lean.addEventListener(evt,cursorLink);
 $('focusMode').onclick=()=>{const active=$('focusMode').getAttribute('aria-pressed')!=='true';$('focusMode').setAttribute('aria-pressed',String(active));$('focusMode').textContent=active?'Show Lean':'Focus reading';document.body.classList.toggle('focus-reading',active);setView('reading');};
-$('newDoc').onclick=()=>{if(!mayReplace())return;fileWorkspace?.detach();name='Untitled math document';notes.value='';exploration=emptyExploration();wording=[];$('mathDocument').value='';mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem my_theorem : True := by\n  ?_\n'));refreshMathDocument();setView('document');$('mathDocument').focus();};
+function startMathDocument(source='',title='Untitled math document'){if(!mayReplace())return false;fileWorkspace?.detach();name=title;notes.value='';exploration=emptyExploration();wording=[];$('mathDocument').value=source;mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem my_theorem : True := by\n  ?_\n'));refreshMathDocument();setView('document');setMathDocumentMode('split');$('mathDocument').focus();return true;}
+$('newDoc').onclick=()=>startMathDocument();
+const guidedProof="**定理** 设 \\(P,Q,R\\) 为命题，已知 \\(P\\lor Q\\)、\\(P\\implies R\\) 和 \\(Q\\implies R\\)。则 \\(R\\) 成立。\n\n**证明** 由析取命题分两种情形。若 \\(P\\) 成立，由 \\(P\\implies R\\) 得 \\(R\\)。若 \\(Q\\) 成立，由 \\(Q\\implies R\\) 同样得 \\(R\\)。故无论哪种情形，\\(R\\) 均成立。";
+$('guidedPreview').onclick=()=>{if(startMathDocument(guidedProof,'Guided proof'))notice('Guided proof: edit the Chinese argument, compile locally, then load the candidate. The online demo cannot verify it in Lean.');};
 $('stepInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('applyStep').click();}if(e.key==='Escape')$('cancelStep').click();});
 $('fromLean').onclick=()=>sync('lean');$('fromProse').onclick=()=>sync('prose');
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='project'&&!projectActive){$('projectDirectory').click();return;}setView(b.dataset.view);});
