@@ -1126,8 +1126,8 @@ def declarationApplicationRoles (n : Name) (requireProof : Bool := true) : MetaM
       roles := roles.push role
     return roles
 
-def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
-    (allowHoles : Bool := false) (requireProof : Bool := true) : MetaM (Expr × Array (Nat × Expr)) := do
+def buildDeclarationApplicationCore (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool) (requireProof : Bool) (stageSelectedProofs : Bool) : MetaM (Expr × Array (Nat × Expr)) := do
   if forbidden.isPrefixOf n || n == `sorryAx then
     throwError "Circular or invalid rule"
   let roles ← declarationApplicationRoles n requireProof
@@ -1153,10 +1153,10 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
             throwError "Stale local declaration"
           found := some (mkFVar d.fvarId)
       let some x := found | throwError "Unknown or unavailable local slot"
-      if !requireProof && roles[i]! == "proof" then
-        -- The predicate may depend on a not-yet-synthesized instance.
-        -- Keep the explicitly selected evidence rigid, checking it after
-        -- ordinary arguments, result constraints and instance synthesis.
+      if roles[i]! == "proof" && (!requireProof || stageSelectedProofs) then
+        -- Expected-result constraints may determine a dependent predicate
+        -- that the proof type alone does not determine uniquely. Retain the
+        -- selected evidence rigidly until the result and instances constrain it.
         let placeholder ← mkFreshExprMVar domain .syntheticOpaque
         deferredProofs := deferredProofs.push (placeholder, x, domain)
         pure placeholder
@@ -1178,9 +1178,16 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
       let (actualJudgment, _) ← (encodeJudgment p actualType none).run 12000
       unless (← jsonField actualJudgment "context") == (← jsonField row "context") do
         throwError "Stale subproof target context"
-      unless ← isDefEq actualType domain do
-        throwError "Subproof has the wrong dependent type"
-      pure p
+      if stageSelectedProofs then
+        -- The same staging applies to recursively checked evidence, not just
+        -- a local hypothesis. The native telescope remains the source of types.
+        let placeholder ← mkFreshExprMVar domain .syntheticOpaque
+        deferredProofs := deferredProofs.push (placeholder, p, domain)
+        pure placeholder
+      else
+        unless ← isDefEq actualType domain do
+          throwError "Subproof has the wrong dependent type"
+        pure p
     else if kind == "hole" && roles[i]! == "proof" && allowHoles then do
       -- An explicitly missing proof must remain an obligation, not be searched.
       let h ← mkFreshExprMVar domain .syntheticOpaque
@@ -1203,12 +1210,28 @@ def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal :
     unless ← isDefEq x inst do throwError "Incompatible instance"
   for (placeholder, evidence, domain) in deferredProofs do
     unless ← isDefEq (← inferType evidence) (← instantiateMVars domain) do
-      throwError "Local argument has wrong dependent type after instance synthesis"
+      throwError "Selected proof has wrong dependent type after result constraints and instance synthesis"
     if ← placeholder.mvarId!.isAssigned then
       throwError "Selected proof placeholder assigned before validation"
     placeholder.mvarId!.assign evidence
   let p ← instantiateMVars term
   return (p, holes)
+
+/-- Two constraint orders for the same explicit telescope assignment. Some
+    implicit parameters are determined by premise types (including instance
+    types); others are determined by the expected result. A failed order
+    contributes no metavariable assignments to the other. Neither order
+    searches for additional proof evidence. -/
+def buildDeclarationApplication (n forbidden : Name) (rows : Array Json) (goal : Option Expr)
+    (allowHoles : Bool := false) (requireProof : Bool := true) : MetaM (Expr × Array (Nat × Expr)) := do
+  if requireProof && goal.isSome then
+    let saved ← Meta.saveState
+    let attempt ← observing? (buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof false)
+    if let some result := attempt then return result
+    saved.restore
+    buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof true
+  else
+    buildDeclarationApplicationCore n forbidden rows goal allowHoles requireProof false
 
 def finishDeclarationApplication (p : Expr) (forbidden : Name) (goal : Option Expr)
     (requireProof : Bool := true) : MetaM Expr := do
@@ -1336,7 +1359,8 @@ def discourseOrders (n : Nat) : Array (Array Nat) :=
     declaration application engine then checks each direct application.
     No tactic search, solveByElim, or theorem-specific inference table. -/
 def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
-    (domains : Array (Array Json)) : MetaM Json := do
+    (domains : Array (Array Json)) (rule : Option Name := none)
+    (objectNames : Array String := #[]) : MetaM Json := do
   let premiseCount := domains.size
   let mut combinations : Array (Array Json) := #[#[]]
   let mut truncated := false
@@ -1353,7 +1377,9 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
   let mut scanned := 0
   let mut attempts := 0
   if !combinations.isEmpty then
-    let candidates ← LibrarySearch.libSearchFindDecls goal
+    let candidates ← match rule with
+      | some name => pure #[(name, LibrarySearch.DeclMod.none)]
+      | none => LibrarySearch.libSearchFindDecls goal
     let mut seen : Array Name := #[]
     for (n, direction) in candidates do
       if scanned >= 256 || attempts >= 96 || results.size >= 6 then
@@ -1370,6 +1396,21 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
       saved.restore
       let some roles := roles? | continue
       if roles.size > 128 || (roles.filter (· == "proof")).size != premiseCount then continue
+      let mut objects : Array (Nat × Json) := #[]
+      if !objectNames.isEmpty then
+        let info ← getConstInfo n
+        let explicitFlags ← forallTelescope info.type fun xs _ => xs.mapM fun x => do
+          pure ((← x.fvarId!.getDecl).binderInfo == .default)
+        let mut indices : Array Nat := #[]
+        for i in [:roles.size] do
+          if roles[i]! == "infer" && explicitFlags[i]! then indices := indices.push i
+        if indices.size != objectNames.size then continue
+        for i in [:indices.size] do
+          let [id] ← resolveRequired objectNames[i]! | throwError "Expected exactly one explicit object"
+          let d ← id.getDecl
+          let (ty, _) ← (checkedEncode d.type).run 12000
+          objects := objects.push (indices[i]!, Json.mkObj [("kind", toJson "local"),
+            ("slot", toJson d.index), ("name", encodeName d.userName), ("type", ty)])
       for order in discourseOrders premiseCount do
         for selected in combinations do
           if attempts >= 96 || results.size >= 6 then
@@ -1378,8 +1419,11 @@ def discoverDiscourseDomains (goal : Expr) (forbidden : Name)
           attempts := attempts + 1
           let mut rows := #[]
           let mut proofIndex := 0
-          for role in roles do
-            if role == "proof" then
+          for i in [:roles.size] do
+            let role := roles[i]!
+            if let some (_, row) := objects.find? (fun pair => pair.1 == i) then
+              rows := rows.push row
+            else if role == "proof" then
               rows := rows.push selected[order[proofIndex]!]!
               proofIndex := proofIndex + 1
             else
@@ -1426,6 +1470,49 @@ elab "#duet_discourse " n:ident path:str payload:str : command => do
 
 /-- A discourse reference imports checked evidence, not a new assumption.
     Branches are retained as separate proof arguments in the same scope. -/
+def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Name) : TermElabM Json := do
+  unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
+  let mut previous : Array Json := #[]
+  let mut output : Array Json := #[]
+  for i in [:steps.size] do
+    let step := steps[i]!
+    let text ← fromDecoded (← jsonField step "conclusion").getStr?
+    let goal ← elaborateProposition text
+    if i + 1 == steps.size then
+      unless ← isDefEq goal expected do throwError "Final discourse conclusion does not match the selected goal"
+    let inputs ← fromDecoded (← jsonField step "premises").getArr?
+    unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
+    let mut domains : Array (Array Json) := #[]
+    for input in inputs do
+      let kind ← fromDecoded (← jsonField input "kind").getStr?
+      if kind == "previous-conclusion" then
+        unless i > 0 do throwError "Missing preceding conclusion"
+        let mut evidence : Array Json := #[]
+        for candidate in previous do
+          let j ← jsonField candidate "judgment"
+          evidence := evidence.push (Json.mkObj [
+            ("kind", toJson "proof"), ("term", ← jsonField j "term"),
+            ("context", ← jsonField j "context"), ("discourseStep", toJson (i-1))])
+        domains := domains.push evidence
+      else if kind == "formula" then
+        let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
+        domains := domains.push (← discoursePremiseRows p)
+      else throwError "Unknown discourse premise kind"
+    let rule ← match step.getObjVal? "rule" with
+      | .ok j => some <$> ((fun (v : String) => v.toName) <$> fromDecoded j.getStr?)
+      | .error _ => pure none
+    let objectNames ← match step.getObjVal? "objects" with
+      | .ok j => (← fromDecoded j.getArr?).mapM (fun v => fromDecoded v.getStr?)
+      | .error _ => pure #[]
+    let row ← discoverDiscourseDomains goal forbidden domains rule objectNames
+    output := output.push row
+    previous ← fromDecoded (← jsonField row "candidates").getArr?
+    if previous.isEmpty then break
+  return Json.mkObj [("schema", toJson (1 : Nat)),
+    ("format", toJson "leanduet.discourse-passage-results"),
+    ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+
+
 elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
   liftTermElabM do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
@@ -1435,41 +1522,134 @@ elab "#duet_discourse_passage " n:ident path:str payload:str : command => do
     unless steps.size > 0 && steps.size ≤ 3 do throwError "Expected one to three discourse steps"
     let result ← withNodeAt v.value (parts.drop 1) fun e => do
       let expected ← inferType e
-      let mut previous : Array Json := #[]
-      let mut output : Array Json := #[]
-      for i in [:steps.size] do
-        let step := steps[i]!
-        let text ← fromDecoded (← jsonField step "conclusion").getStr?
-        let goal ← elaborateProposition text
-        if i + 1 == steps.size then
-          unless ← isDefEq goal expected do throwError "Final discourse conclusion does not match the selected goal"
-        let inputs ← fromDecoded (← jsonField step "premises").getArr?
-        unless inputs.size > 0 && inputs.size ≤ 3 do throwError "Invalid premise count"
-        let mut domains : Array (Array Json) := #[]
-        for input in inputs do
-          let kind ← fromDecoded (← jsonField input "kind").getStr?
-          if kind == "previous-conclusion" then
-            unless i > 0 do throwError "Missing preceding conclusion"
-            let mut evidence : Array Json := #[]
-            for candidate in previous do
-              let j ← jsonField candidate "judgment"
-              evidence := evidence.push (Json.mkObj [
-                ("kind", toJson "proof"), ("term", ← jsonField j "term"),
-                ("context", ← jsonField j "context"), ("discourseStep", toJson (i-1))])
-            domains := domains.push evidence
-          else if kind == "formula" then
-            let p ← elaborateProposition (← fromDecoded (← jsonField input "text").getStr?)
-            domains := domains.push (← discoursePremiseRows p)
-          else throwError "Unknown discourse premise kind"
-        let row ← discoverDiscourseDomains goal n.getId domains
-        output := output.push row
-        previous ← fromDecoded (← jsonField row "candidates").getArr?
-        if previous.isEmpty then break
-      return Json.mkObj [("schema", toJson (1 : Nat)),
-        ("format", toJson "leanduet.discourse-passage-results"),
-        ("steps", Json.arr output), ("complete", toJson (output.size == steps.size && !previous.isEmpty))]
+      checkDiscoursePassage steps expected n.getId
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+
+
+/-- Open a witness only inside the continuation of Exists.elim.
+    No name or proof is introduced in the surrounding context. -/
+elab "#duet_witness_discourse " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let sourceName ← fromDecoded (← jsonField data "source").getStr?
+    let witnessName ← fromDecoded (← jsonField data "witness").getStr?
+    let propertyName ← fromDecoded (← jsonField data "propertyName").getStr?
+    let propertyText ← fromDecoded (← jsonField data "property").getStr?
+    let steps ← fromDecoded (← jsonField data "steps").getArr?
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let expected ← inferType e
+      unless ← isProp expected do throwError "Expected an outer proof goal"
+      unless witnessName != propertyName do throwError "Duplicate introduced names"
+      for d in (← getLCtx) do
+        if d.userName.toString == witnessName || d.userName.toString == propertyName then
+          throwError "Introduced name shadows a live declaration"
+      let [sourceId] ← resolveRequired sourceName | throwError "Expected one existing existence proof"
+      let evidence := mkFVar sourceId
+      let existsType ← whnf (← inferType evidence)
+      let args := existsType.getAppArgs
+      unless existsType.getAppFn.isConstOf `Exists && args.size == 2 do
+        throwError "Expected a checked existential premise"
+      let carrier := args[0]!
+      let predicate := args[1]!
+      let (inner, closed) ← withLocalDeclD witnessName.toName carrier fun x => do
+        let property := mkApp predicate x
+        withLocalDeclD propertyName.toName property fun hx => do
+          let stated ← elaborateProposition propertyText
+          unless ← isDefEq stated property do throwError "Stated witness property does not match the existential predicate"
+          let checked ← checkDiscoursePassage steps expected n.getId
+          let complete ← fromDecoded (← jsonField checked "complete").getBool?
+          -- Close the branch over its two introduced local variables.
+          let mut terms : Array Expr := #[]
+          if complete then
+            let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
+            let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
+            let mut slots : Array (Nat × Expr) := #[]
+            for d in (← getLCtx) do
+              slots := slots.push (d.index, mkFVar d.fvarId)
+            for candidate in candidates do
+              let p ← decodeChecked slots (← jsonField (← jsonField candidate "judgment") "term")
+              let continuation ← mkLambdaFVars #[x, hx] p
+              terms := terms.push (← mkAppM `Exists.elim #[evidence, continuation])
+          return (checked, terms)
+      let mut candidates : Array Json := #[]
+      for proof in closed do
+        let p ← finishDeclarationApplication proof n.getId (some expected)
+        let (j, _) ← (encodeJudgment p expected none).run 12000
+        candidates := candidates.push j
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.witness-discourse"),
+        ("branch", inner), ("candidates", Json.arr candidates),
+        ("complete", toJson (!candidates.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+
+/-- Introduce only binders actually present in the expected proposition.
+    Each explicit mathematical type must agree with the native domain. -/
+partial def checkIntroductions (introductions : List Json) (steps : Array Json)
+    (goal : Expr) (forbidden : Name) : TermElabM (Json × Array Expr) := do
+  match introductions with
+  | [] =>
+    let checked ← checkDiscoursePassage steps goal forbidden
+    let complete ← fromDecoded (← jsonField checked "complete").getBool?
+    let mut terms : Array Expr := #[]
+    if complete then
+      let allSteps ← fromDecoded (← jsonField checked "steps").getArr?
+      let candidates ← fromDecoded (← jsonField allSteps.back! "candidates").getArr?
+      let mut slots : Array (Nat × Expr) := #[]
+      for d in (← getLCtx) do
+        slots := slots.push (d.index, mkFVar d.fvarId)
+      for candidate in candidates do
+        let j ← jsonField candidate "judgment"
+        terms := terms.push (← decodeChecked slots (← jsonField j "term"))
+    return (checked, terms)
+  | introduction :: rest =>
+    let name ← fromDecoded (← jsonField introduction "name").getStr?
+    let kind ← fromDecoded (← jsonField introduction "kind").getStr?
+    let typeText ← fromDecoded (← jsonField introduction "type").getStr?
+    for d in (← getLCtx) do
+      if d.userName.toString == name then throwError "Introduced name shadows a live declaration"
+    let .forallE _ domain body bi ← whnf goal | throwError "Expected a dependent function or implication goal"
+    let proofBinder ← isProp domain
+    unless (kind == "assume" && proofBinder) || (kind == "arbitrary" && !proofBinder) do
+      throwError "Introduction kind does not match the goal binder"
+    let stx ← match Parser.runParserCategory (← getEnv) `term typeText with
+      | .ok stx => pure stx
+      | .error err => throwError "{err}"
+    let stated ← Term.elabType stx
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let stated ← instantiateMVars stated
+    unless !stated.hasMVar && !stated.hasLevelMVar && (← isDefEq stated domain) do
+      throwError "Stated introduction type does not match the goal domain"
+    withLocalDecl name.toName bi domain fun x => do
+      let (checked, terms) ← checkIntroductions rest steps (body.instantiate1 x) forbidden
+      let closed ← terms.mapM fun p => mkLambdaFVars #[x] p
+      return (checked, closed)
+
+elab "#duet_intro_discourse " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let data ← fromDecoded (Json.parse payload.getString)
+    let introductions ← fromDecoded (← jsonField data "introductions").getArr?
+    let steps ← fromDecoded (← jsonField data "steps").getArr?
+    unless introductions.size > 0 && introductions.size ≤ 3 do throwError "Expected one to three introductions"
+    let result ← withNodeAt v.value (parts.drop 1) fun e => do
+      let expected ← inferType e
+      unless ← isProp expected do throwError "Expected an outer proof goal"
+      let (inner, closed) ← checkIntroductions introductions.toList steps expected n.getId
+      let mut candidates : Array Json := #[]
+      for proof in closed do
+        let p ← finishDeclarationApplication proof n.getId (some expected)
+        let (j, _) ← (encodeJudgment p expected none).run 12000
+        candidates := candidates.push j
+      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.intro-discourse"),
+        ("branch", inner), ("candidates", Json.arr candidates),
+        ("complete", toJson (!candidates.isEmpty))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- The expected type and the supplied ordinary arguments instantiate the
     native telescope. Omitted proof binders become explicit obligations.

@@ -320,10 +320,14 @@ export function parseDiscoursePassage(source){
  const steps=[];
  for(const range of ranges){
   const previous=steps.at(-1)?.conclusion??null;
-  const frame=parseDiscourseInference(source.slice(range.start,range.end),{previous});
+  const text=source.slice(range.start,range.end);
+  const witness=/^以\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*为见证\s*[,，]\s*/u.exec(text);
+  const offset=witness?.[0].length??0;
+  const frame=parseDiscourseInference(text.slice(offset),{previous});
+  if(witness){frame.rule='Exists.intro';frame.objects=[witness[1]];}
   if(steps.length&&frame.premises.filter(p=>p.kind==='previous-conclusion').length!==1)
    throw Error('Each subsequent step must explicitly reference the preceding conclusion exactly once.');
-  const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start,end:c.sourceRange.end+range.start}});
+  const global=c=>({...c,sourceRange:{start:c.sourceRange.start+range.start+offset,end:c.sourceRange.end+range.start+offset}});
   steps.push({...frame,premises:frame.premises.map(global),conclusion:global(frame.conclusion),sourceRange:range});
  }
  return {schema:1,format:'leanduet.discourse-passage',source,steps,status:'requires-native-check'};
@@ -341,4 +345,35 @@ export function parseObjectConstructionRequest(source){
  if(fields.length<3||fields.length>4||!fields[0]||!fields[1])throw Error('Expected declaration | type | objects | optional proofs, or 取 $xs[i]$：$Nat$。');
  const list=s=>s?s.split(/[,\s]+/u).filter(Boolean):[];
  return {rule:fields[0],expected:fields[1],objects:list(fields[2]),proofs:list(fields[3])};
+}
+
+
+/** A single scoped existential introduction followed by the existing
+ * straight-line proof grammar. The witness is not a new global fact. */
+export function parseWitnessDiscourse(source){
+ if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded witness passage.');
+ const intro=/^由\s*([A-Za-z_][A-Za-z0-9_']*)\s*[,，]\s*取\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*[,，]\s*使\s*\$([^$\r\n]+)\$\s*[,，]\s*记证据为\s*([A-Za-z_][A-Za-z0-9_']*)\s*。/u.exec(source.trim());
+ if(!intro)throw Error('Expected 由 h，取 $x$，使 $P$，记证据为 hx。 followed by inference sentences.');
+ if(new Set([intro[1],intro[2],intro[4]]).size!==3)throw Error('Distinct local names required.');
+ const text=source.trim();
+ const passage=parseDiscoursePassage(text.slice(intro[0].length));
+ return {source:intro[1],witness:intro[2],propertyName:intro[4],property:compileFormula(intro[3],{qualifiedNames:true}).lean,
+  steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
+}
+
+
+/** Controlled introductions are checked against the actual goal telescope. */
+export function parseIntroDiscourse(source){
+ if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded introduction passage.');
+ let rest=source.trim();const introductions=[];
+ const pattern=/^(任取|假设)\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*[：:]\s*\$([^$\r\n]+)\$\s*。/u;
+ while(true){
+  const m=pattern.exec(rest);if(!m)break;
+  if(introductions.length>=3)throw Error('At most three introductions.');
+  introductions.push({kind:m[1]==='任取'?'arbitrary':'assume',name:m[2],type:compileFormula(m[3],{qualifiedNames:true}).lean});
+  rest=rest.slice(m[0].length).trimStart();
+ }
+ if(!introductions.length)throw Error('Expected 任取 $x$：$A$。 or 假设 $h$：$P$。');
+ const passage=parseDiscoursePassage(rest);
+ return {introductions,steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
 }

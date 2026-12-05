@@ -24,7 +24,7 @@ import {indexProof} from './proof-index.mjs';
 import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
-import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
@@ -1105,6 +1105,28 @@ $('inspectObjectConstruction').onclick=async()=>{
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('inspectObjectConstruction').disabled=false;}
 };
+$('checkWitnessDiscourse').onclick=async()=>{
+  if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
+  const node=patchNode,revision=rev,source=lean.value,input=$('discourseInference').value;
+  const current=()=>revision===rev&&patchNode===node&&lean.value===source&&$('discourseInference').value===input;
+  const target=$('ruleResults');target.replaceChildren();$('checkWitnessDiscourse').disabled=true;
+  try{
+    const intro=/^(任取|假设)/u.test(input.trim());
+    const request=intro?parseIntroDiscourse(input):parseWitnessDiscourse(input);
+    const output=await api(intro?'intro-discourse':'witness-discourse',{source,path:node.path,request});
+    if(!current())return;
+    if(output?.schema!==1||output.format!==(intro?'leanduet.intro-discourse':'leanduet.witness-discourse'))throw Error('Invalid scoped witness result.');
+    $('ruleStatus').textContent=output.complete?output.candidates.length+' checked closed proof(s); no automatic selection.':'Witness branch unresolved; no proof exported.';
+    for(const j of output.candidates){
+      const row=element('div',undefined,'ruleResult');
+      row.append(element('code',j.termDisplay));
+      const use=element('button','Stage displayed text for replacement check');
+      use.onclick=()=>{if(!current())return;$('patchTerm').value=j.termDisplay;$('patchTerm').dispatchEvent(new Event('input'));};
+      row.append(use);target.append(row);
+    }
+  }catch(e){if(current())$('ruleStatus').textContent=e.message;}
+  finally{$('checkWitnessDiscourse').disabled=false;}
+};
 $('discoverDiscourse').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,input=$('discourseInference').value;
@@ -1113,7 +1135,7 @@ $('discoverDiscourse').onclick=async()=>{
   try{
     const passage=parseDiscoursePassage(input);
     $('ruleStatus').textContent='Resolving proposition references and retrieving direct native declarations…';
-    const checked=await api('discourse-passage',{source,path:node.path,steps:passage.steps.map(frame=>({premises:frame.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean}),conclusion:frame.conclusion.lean}))});
+    const checked=await api('discourse-passage',{source,path:node.path,steps:passage.steps.map(frame=>({...(frame.rule?{rule:frame.rule,objects:frame.objects}:{}),premises:frame.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean}),conclusion:frame.conclusion.lean}))});
     if(!current())return;
     if(checked?.schema!==1||checked.format!=='leanduet.discourse-passage-results'||!checked.steps.length)throw Error('Invalid discourse result.');
     const output=checked.steps.at(-1),frame=passage.steps[checked.steps.length-1];

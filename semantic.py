@@ -1730,12 +1730,7 @@ def object_obligations(source, path, rule, expected, objects, proofs=None, proje
     return result
 
 
-def discourse_passage(source, path, steps, project=None):
-    """Validate ordered discourse with explicit preceding-proof dependencies."""
-    name = _name(source)
-    _safe_proof(source)
-    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
-        raise ValueError("Invalid proof node path.")
+def _validated_discourse_steps(steps):
     if not isinstance(steps, list) or not 1 <= len(steps) <= 3:
         raise ValueError("Expected one to three discourse steps.")
     def formula(f):
@@ -1758,12 +1753,81 @@ def discourse_passage(source, path, steps, project=None):
                 raise ValueError("Unresolved discourse reference.")
         if i and sum(p["kind"] == "previous-conclusion" for p in premises) != 1:
             raise ValueError("Each continuation must reference the preceding conclusion exactly once.")
-        payload.append({"premises": premises, "conclusion": formula(step.get("conclusion"))})
+        row = {"premises": premises, "conclusion": formula(step.get("conclusion"))}
+        if "rule" in step or "objects" in step:
+            rule, objects = step.get("rule"), step.get("objects", [])
+            if not isinstance(rule,str) or len(rule)>160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*",rule):
+                raise ValueError("Expected exact declaration name.")
+            if not isinstance(objects,list) or len(objects)>8 or any(not isinstance(x,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",x) for x in objects):
+                raise ValueError("Expected explicit local object names.")
+            row.update(rule=rule,objects=objects)
+        payload.append(row)
+    return payload
+
+
+def discourse_passage(source, path, steps, project=None):
+    """Validate ordered discourse with explicit preceding-proof dependencies."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_discourse_steps(steps)
     args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, json.dumps(payload, ensure_ascii=False)))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
                        "\n#duet_discourse_passage "+name+" "+args+"\n", project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.discourse-passage-results":
         raise ValueError("Unexpected discourse passage result.")
+    return result
+
+
+def intro_discourse(source, path, request, project=None):
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(request,dict) or not isinstance(request.get("introductions"),list) or not 1 <= len(request["introductions"]) <= 3:
+        raise ValueError("Expected one to three introductions.")
+    introductions = []
+    for row in request["introductions"]:
+        if not isinstance(row,dict) or row.get("kind") not in ("arbitrary","assume") or not isinstance(row.get("name"),str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",row["name"]):
+            raise ValueError("Invalid introduction.")
+        ty = row.get("type")
+        if not isinstance(ty,str) or not ty.strip() or len(ty)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",ty):
+            raise ValueError("Expected a single introduction type.")
+        introductions.append(dict(kind=row["kind"],name=row["name"],type=ty))
+    payload = dict(introductions=introductions,steps=_validated_discourse_steps(request.get("steps")))
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_intro_discourse "+name+" "+args+"\n",project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.intro-discourse":
+        raise ValueError("Unexpected introduction discourse result.")
+    return result
+
+
+def witness_discourse(source, path, request, project=None):
+    """Open a local existential witness, check a passage, then close the scope."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    if not isinstance(request,dict):
+        raise ValueError("Expected a witness request.")
+    payload = {}
+    for key in ("source","witness","propertyName"):
+        value = request.get(key)
+        if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",value):
+            raise ValueError("Expected exact local names.")
+        payload[key] = value
+    prop = request.get("property")
+    if not isinstance(prop,str) or not prop.strip() or len(prop)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",prop):
+        raise ValueError("Expected a witness property proposition.")
+    payload["property"] = prop
+    payload["steps"] = _validated_discourse_steps(request.get("steps"))
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_witness_discourse "+name+" "+args+"\n",project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.witness-discourse":
+        raise ValueError("Unexpected witness discourse result.")
     return result
 
 
