@@ -1870,6 +1870,15 @@ def draft_discourse(plan, project=None):
         request = _validated_intro_request(request)
     elif mode == "witness":
         request = _validated_witness_request(request)
+    elif mode == "application" and isinstance(request, dict):
+        rule, objects, proofs = request.get("rule"), request.get("objects"), request.get("proofs")
+        if not valid_name(rule, qualified):
+            raise ValueError("Expected an exact native declaration name.")
+        for values, allow_hole in ((objects, False), (proofs, True)):
+            if not isinstance(values, list) or len(values) > 8 or any(
+                    not (valid_name(v) or (allow_hole and v == "?")) for v in values):
+                raise ValueError("Use up to eight local arguments; ? is a missing proof.")
+        request = dict(rule=rule, objects=objects, proofs=proofs)
     elif mode == "passage" and isinstance(request, dict):
         request = dict(steps=_validated_discourse_steps(request.get("steps")))
     else:
