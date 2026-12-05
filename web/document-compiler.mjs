@@ -1,4 +1,4 @@
-import {analyzeMathDocument} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
 import {candidateChoice} from './proposition-constraints.mjs';
@@ -57,7 +57,7 @@ function scopedDocument(source){
  const lines=source.slice(header[0].length).split(/\r?\n/u);
  const binding=rx('^(给定|假设|实例)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
  const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
- const context=new Map(),telescope=[];
+ const context=new Map(),telescope=[],bindings=[];
  while(lines.length){
   const match=binding.exec(lines[0].trim());
   if(!match)break;
@@ -65,6 +65,7 @@ function scopedDocument(source){
   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
   const leanType=compileFormula(type,{syntax:'lean'}).lean;
   context.set(name,leanType);
+  bindings.push({name,type:leanType,kind:({给定:'given',假设:'assume',实例:'instance'})[kind]});
   const binder=name+' : '+leanType;
   telescope.push(kind==='实例'?'['+binder+']':'('+binder+')');
   lines.shift();
@@ -72,7 +73,7 @@ function scopedDocument(source){
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
  if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
- return {name:header[3],context,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
+ return {name:header[3],context,bindings,imports,levels,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
   prefix:(imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'')+(levels.length?'universe '+levels.join(' ')+'\n\n':''),
   telescope:telescope.join(' ')};
 }
@@ -227,4 +228,56 @@ export function compileMathDocument(source,choices=new Map()){
   screening:readyToLoad?{status:'not_checked',reason:'各定理均有确定性证明候选，等待 Lean 检查。'}:
    {status:'no_candidate',reason:unresolved[0].reason},
  };
+}
+
+// Native draft admission is syntactic only. Once admitted, a failed native
+// check must not silently fall back to the browser proof-rule engine.
+export function nativeDraftPlan(source){
+ if(typeof source!=='string'||source.length>12000||documentSections(source).length>1)return null;
+ try{
+  const d=scopedDocument(source);
+  if(!d||d.levels.length||d.bindings.length>32)return null;
+  const proof=d.proof.trim();
+  let mode,request;
+  if(/^由\s*[A-Za-z_][A-Za-z0-9_']*\s*[,，]\s*取/u.test(proof)){
+   mode='witness';request=parseWitnessDiscourse(proof);
+  }else if(/^(任取|假设)\s*\$/u.test(proof)){
+   mode='intro';request=parseIntroDiscourse(proof);
+  }else{
+   mode='passage';
+   const passage=parseDiscoursePassage(proof);
+   request={steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),
+    conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
+  }
+  const name=d.name||'duet_document_theorem';
+  return {name,bindings:d.bindings,imports:d.imports,goal:d.goal.lean,mode,request,
+   statement:d.prefix+'theorem '+name+(d.telescope?' '+d.telescope:'')+' : '+d.goal.lean+' := '};
+ }catch{return null;}
+}
+
+export function nativeDraftResult(source,plan,checked,selected=null){
+ if(checked?.schema!==1||checked.format!=='leanduet.draft-discourse'||!Array.isArray(checked.candidates))throw Error('Invalid native draft result.');
+ const valid=checked.candidates.filter(j=>j.kind==='proof'&&j.roundTrip?.freshContextChecked===true&&typeof j.termDisplay==='string'&&Array.isArray(j.context));
+ if(valid.length!==checked.candidates.length)throw Error('Unchecked native candidate.');
+ const boundary=source.search(/^[ \t]*(?:\*\*证明\*\*|证明)[:：]?[ \t]*$/mu);
+ if(boundary<0)throw Error('Missing proof heading.');
+ const span=(start,end,label)=>({id:'source:'+start+':'+end,kind:'prose',label,text:source.slice(start,end),sourceRange:{start,end}});
+ const nodes=[span(0,boundary,'定理陈述'),span(boundary,source.length,'证明')];
+ const truncated=checked.branch?.steps?.some(s=>s.truncated)===true;
+ const candidate=selected===null?(valid.length===1&&!truncated?valid[0]:null):valid[selected];
+ if(selected!==null&&!candidate)throw Error('Invalid native proof choice.');
+ const term=candidate?'\n  '+candidate.termDisplay.trim().replaceAll('\n','\n  ')+'\n':'';
+ const reason=candidate?'原生上下文中已检查证明项；导出的 Lean 文本仍需独立编译与公理审计。':
+   valid.length?'存在多个候选或搜索达到预算，请显式选择证明。':'原生求解未获得完整证明；保留原文及未解决论述。';
+ const link=(id,role,node,excerpt,start)=>({id,role,sourceNodeIds:[node.id],leanExcerpt:excerpt,
+   leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:reason});
+ return {schema:1,title:'Native mathematical draft',origin:'deterministic',nativeDraft:true,
+  nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,
+  nativeAlternatives:valid.map((j,index)=>({index,term:j.termDisplay,type:j.typeDisplay})),
+  sourceNodes:nodes,steps:candidate?[link('statement','statement',nodes[0],plan.statement,0),link('proof','proof',nodes[1],term,utf8(plan.statement))]:[],
+  declarations:candidate?[{name:plan.name,sourceNodeIds:nodes.map(n=>n.id)}]:[],
+  unresolved:candidate?[]:[{sourceNodeId:nodes[1].id,reason}],
+  candidateSource:candidate?plan.statement+term:'',readyToLoad:!!candidate,completeSourceCoverage:!!candidate,
+  allSourceSpansAccounted:true,screening:{status:candidate?'not_checked':'no_candidate',reason},
+  verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
 }
