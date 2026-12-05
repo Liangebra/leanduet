@@ -1653,70 +1653,6 @@ elab "#duet_intro_discourse " n:ident path:str payload:str : command => do
         ("complete", toJson (!candidates.isEmpty))]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
-/-- Check a new mathematical draft in a native dependent context, without
-    inventing a theorem or assuming its goal. The same continuation checker
-    serves existing proof occurrences and new drafts. -/
-partial def checkDraftContext (bindings : List Json) (data : Json)
-    (forbidden : Name) : TermElabM Json := do
-  match bindings with
-  | binding :: rest =>
-    let name ← fromDecoded (← jsonField binding "name").getStr?
-    let kind ← fromDecoded (← jsonField binding "kind").getStr?
-    let text ← fromDecoded (← jsonField binding "type").getStr?
-    for d in (← getLCtx) do
-      if d.userName.toString == name then throwError "Duplicate context name"
-    let stx ← match Parser.runParserCategory (← getEnv) `term text with
-      | .ok stx => pure stx
-      | .error err => throwError "{err}"
-    let ty ← Term.elabType stx
-    Term.synthesizeSyntheticMVarsNoPostponing
-    let ty ← instantiateMVars ty
-    if ty.hasMVar || ty.hasLevelMVar || mentions ty `sorryAx then
-      throwError "Context type is not determined"
-    if kind == "assume" then
-      unless ← isProp ty do throwError "An assumption must be a proposition"
-    else unless kind == "given" || kind == "instance" do
-      throwError "Unknown context binder kind"
-    let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
-    withLocalDecl name.toName bi ty fun _ =>
-      checkDraftContext rest data forbidden
-  | [] =>
-    let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
-    let mode ← fromDecoded (← jsonField data "mode").getStr?
-    let request ← jsonField data "request"
-    let (branch, judgments) ← if mode == "witness" then do
-        let checked ← checkWitnessDiscourse request expected forbidden
-        pure (← jsonField checked "branch", ← fromDecoded (← jsonField checked "candidates").getArr?)
-      else do
-        let steps ← fromDecoded (← jsonField request "steps").getArr?
-        let introductions ← if mode == "intro" then
-            fromDecoded (← jsonField request "introductions").getArr?
-          else if mode == "passage" then pure #[]
-          else throwError "Unknown draft mode"
-        let (checked, terms) ← checkIntroductions introductions.toList steps expected forbidden
-        let mut candidates : Array Json := #[]
-        for proof in terms do
-          let p ← finishDeclarationApplication proof forbidden (some expected)
-          let (j, _) ← (encodeJudgment p expected none).run 12000
-          unless candidates.contains j do candidates := candidates.push j
-        pure (checked, candidates)
-    let mut unique : Array Json := #[]
-    for j in judgments do
-      unless unique.contains j do unique := unique.push j
-    return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
-      ("branch", branch), ("candidates", Json.arr unique),
-      ("complete", toJson (!unique.isEmpty))]
-
-elab "#duet_draft_discourse " payload:str : command => do
-  liftTermElabM do
-    let data ← fromDecoded (Json.parse payload.getString)
-    let name ← fromDecoded (← jsonField data "name").getStr?
-    if (← getEnv).contains name.toName then throwError "Draft declaration name already exists"
-    let bindings ← fromDecoded (← jsonField data "bindings").getArr?
-    unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
-    let result ← checkDraftContext bindings.toList data name.toName
-    logInfo m!"LEANDUET_JSON:{result.compress}"
-
 /-- The expected type and the supplied ordinary arguments instantiate the
     native telescope. Omitted proof binders become explicit obligations.
     This is an object-construction request, not a proof search request. -/
@@ -1861,16 +1797,110 @@ partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) :
   return (Json.mkObj [("path", toJson path), ("kind", toJson kind),
     ("judgment", judgment), ("binderSlot", binderSlot), ("edges", Json.arr edges)], remaining)
 
+/-- One occurrence projection for checked draft terms and existing Lean proofs.
+    Failure to inspect a large term does not turn a checked judgment into an
+    unchecked proof. The caller retains the native judgment as complement. -/
+def projectRecursiveProof (e : Expr) (decl : Name) (levels : List Name)
+    (path : String) : MetaM Json := do
+  let (root, _) ← recursiveProofNode e "proof" 24 48
+  return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.recursive-proof-ir"),
+    ("declaration", encodeName decl), ("universes", Json.arr (levels.toArray.map encodeName)),
+    ("selectedPath", toJson path), ("root", root)]
+
+def draftProofProjection (j : Json) (decl : Name) : MetaM Json := do
+  let mut slots : Array (Nat × Expr) := #[]
+  for d in (← getLCtx) do
+    slots := slots.push (d.index, mkFVar d.fvarId)
+  let saved ← Meta.saveState
+  let result ← observing? do
+    let p ← decodeChecked slots (← jsonField j "term")
+    let ir ← projectRecursiveProof p decl [] "draft"
+    let root ← jsonField ir "root"
+    let recovered ← jsonField root "judgment"
+    for field in ["context", "term"] do
+      unless (← jsonField recovered field) == (← jsonField j field) do
+        throwError "Draft occurrence projection changed its checked evidence"
+    let expected ← decodeChecked slots (← jsonField j "type")
+    unless ← isDefEq (← inferType p) expected do
+      throwError "Draft occurrence projection changed its conclusion"
+    return ir
+  saved.restore
+  match result with
+  | some ir => return Json.mkObj [("status", toJson "projected"), ("ir", ir)]
+  | none => return Json.mkObj [("status", toJson "unavailable"), ("ir", Json.null)]
+
 elab "#duet_proof_ir " n:ident path:str : command => do
   liftTermElabM do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
     let parts := path.getString.splitOn "/"
     unless parts.head? == some "root" do throwError "Invalid root path"
     let result ← withNodeAt v.value (parts.drop 1) fun e => do
-      let (root, _) ← recursiveProofNode e "proof" 24 48
-      return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.recursive-proof-ir"),
-        ("declaration", encodeName n.getId), ("universes", Json.arr (v.levelParams.toArray.map encodeName)),
-        ("selectedPath", toJson path.getString), ("root", root)]
+      projectRecursiveProof e n.getId v.levelParams path.getString
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Check a new mathematical draft in a native dependent context, without
+    inventing a theorem or assuming its goal. The same continuation checker
+    serves existing proof occurrences and new drafts. -/
+partial def checkDraftContext (bindings : List Json) (data : Json)
+    (forbidden : Name) : TermElabM Json := do
+  match bindings with
+  | binding :: rest =>
+    let name ← fromDecoded (← jsonField binding "name").getStr?
+    let kind ← fromDecoded (← jsonField binding "kind").getStr?
+    let text ← fromDecoded (← jsonField binding "type").getStr?
+    for d in (← getLCtx) do
+      if d.userName.toString == name then throwError "Duplicate context name"
+    let stx ← match Parser.runParserCategory (← getEnv) `term text with
+      | .ok stx => pure stx
+      | .error err => throwError "{err}"
+    let ty ← Term.elabType stx
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let ty ← instantiateMVars ty
+    if ty.hasMVar || ty.hasLevelMVar || mentions ty `sorryAx then
+      throwError "Context type is not determined"
+    if kind == "assume" then
+      unless ← isProp ty do throwError "An assumption must be a proposition"
+    else unless kind == "given" || kind == "instance" do
+      throwError "Unknown context binder kind"
+    let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
+    withLocalDecl name.toName bi ty fun _ =>
+      checkDraftContext rest data forbidden
+  | [] =>
+    let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
+    let mode ← fromDecoded (← jsonField data "mode").getStr?
+    let request ← jsonField data "request"
+    let (branch, judgments) ← if mode == "witness" then do
+        let checked ← checkWitnessDiscourse request expected forbidden
+        pure (← jsonField checked "branch", ← fromDecoded (← jsonField checked "candidates").getArr?)
+      else do
+        let steps ← fromDecoded (← jsonField request "steps").getArr?
+        let introductions ← if mode == "intro" then
+            fromDecoded (← jsonField request "introductions").getArr?
+          else if mode == "passage" then pure #[]
+          else throwError "Unknown draft mode"
+        let (checked, terms) ← checkIntroductions introductions.toList steps expected forbidden
+        let mut candidates : Array Json := #[]
+        for proof in terms do
+          let p ← finishDeclarationApplication proof forbidden (some expected)
+          let (j, _) ← (encodeJudgment p expected none).run 12000
+          unless candidates.contains j do candidates := candidates.push j
+        pure (checked, candidates)
+    let mut unique : Array Json := #[]
+    for j in judgments do
+      unless unique.contains j do unique := unique.push j
+    let projections ← unique.mapM (fun j => draftProofProjection j forbidden)
+    return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
+      ("branch", branch), ("candidates", Json.arr unique), ("projections", Json.arr projections),
+      ("complete", toJson (!unique.isEmpty))]
+
+elab "#duet_draft_discourse " payload:str : command => do
+  liftTermElabM do
+    let data ← fromDecoded (Json.parse payload.getString)
+    let name ← fromDecoded (← jsonField data "name").getStr?
+    if (← getEnv).contains name.toName then throwError "Draft declaration name already exists"
+    let bindings ← fromDecoded (← jsonField data "bindings").getArr?
+    unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
+    let result ← checkDraftContext bindings.toList data name.toName
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 end LeanDuetExtract
