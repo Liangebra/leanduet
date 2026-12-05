@@ -4,7 +4,7 @@ import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
 import {candidateChoice} from './proposition-constraints.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
-import {validateOpenObligations} from './contextual-obligations.mjs';
+import {validateOpenObligations,validateOpenApplication} from './contextual-obligations.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -266,6 +266,7 @@ export function nativeDraftPlan(source){
 export function nativeDraftResult(source,plan,checked,selected=null){
  if(checked?.schema!==1||checked.format!=='leanduet.draft-discourse'||!Array.isArray(checked.candidates))throw Error('Invalid native draft result.');
  const obligations=validateOpenObligations(checked.obligations??[]);
+ const openApplication=validateOpenApplication(checked.branch?.openApplication,obligations);
  if(checked.candidates.length&&obligations.length)throw Error('Checked proof cannot have open obligations.');
  const valid=checked.candidates.filter(j=>j.kind==='proof'&&j.roundTrip?.freshContextChecked===true&&typeof j.termDisplay==='string'&&Array.isArray(j.context));
  if(valid.length!==checked.candidates.length)throw Error('Unchecked native candidate.');
@@ -297,7 +298,7 @@ export function nativeDraftResult(source,plan,checked,selected=null){
  const link=(id,role,node,excerpt,start)=>({id,role,sourceNodeIds:[node.id],leanExcerpt:excerpt,
    leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:reason});
  return {schema:1,title:'Native mathematical draft',origin:'deterministic',nativeDraft:true,
-  nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,nativeObligations:obligations,
+  nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,nativeObligations:obligations,nativeOpenApplication:openApplication,
   nativeOccurrences:candidate?occurrenceViews[valid.indexOf(candidate)]:null,
   nativeAlternatives:valid.map((j,index)=>({index,term:j.termDisplay,type:j.typeDisplay})),
   sourceNodes:nodes,steps:candidate?[link('statement','statement',nodes[0],plan.statement,0),link('proof','proof',nodes[1],term,utf8(plan.statement))]:[],
