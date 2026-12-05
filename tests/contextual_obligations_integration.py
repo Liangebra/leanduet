@@ -14,7 +14,7 @@ JS = """
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {nativeDraftPlan,nativeDraftResult} from './web/document-compiler.mjs';
-import {validateOpenObligations,resolveDraftObligation} from './web/contextual-obligations.mjs';
+import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './web/contextual-obligations.mjs';
 const {source,plan,checked,choice}=JSON.parse(fs.readFileSync(0,'utf8'));
 if(!checked){console.log(JSON.stringify(nativeDraftPlan(source)));process.exit(0);}
 const o=validateOpenObligations(checked.obligations);
@@ -26,6 +26,8 @@ if(choice){
  assert.throws(()=>resolveDraftObligation(plan,o,hole.id,999999));
  const bad=structuredClone(o);bad[0].substitution[0].term=['local',999999];
  assert.throws(()=>validateOpenObligations(bad));
+ const graph=structuredClone(checked.branch.openApplication);graph.term=['hole','nonexistent'];
+ assert.throws(()=>validateOpenApplication(graph,o));
  const cycle=structuredClone(o);cycle[0].requires=[cycle[0].id];
  assert.throws(()=>validateOpenObligations(cycle));
  console.log(JSON.stringify({next,result}));
@@ -57,6 +59,9 @@ assert hole["typeStatus"]=="determined" and hole["proofIndex"]==1,hole
 assert [d["display"] for d in hole["context"]]==["P","Q","hp","hq","hq2"],hole
 assert {d["display"] for d in hole["context"] if d["slot"] in {c["slot"] for c in hole["choices"]}}=={"hq","hq2"},hole
 assert root["requires"]==[hole["id"]],root
+partial=opened["branch"]["openApplication"]
+assert partial["format"]=="leanduet.open-application" and partial["holes"]==[hole["id"]],partial
+assert partial["term"][0]=="app" and partial["term"][2]==["hole",hole["id"]],partial
 replayed=js(source,plan,opened,"hq2")
 assert not replayed["result"]["readyToLoad"] and not replayed["result"]["candidateSource"]
 assert replayed["next"]["request"]["proofs"]==["hp","hq2"],replayed
@@ -130,6 +135,8 @@ first,second=opened["obligations"]
 assert first["typeStatus"]=="determined",first
 assert second["typeStatus"]=="unresolved" and second["type"] is None,second
 assert second["requires"]==[first["id"]],opened
+assert second["partialType"][0]=="app" and second["partialType"][2]==["hole",first["id"]],second
+assert opened["openApplication"]["holes"]==[first["id"],second["id"]],opened
 application["arguments"][2]=local(2,"hp")
 part=apply(application)
 assert part["status"]=="blocked",part
