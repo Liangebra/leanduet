@@ -1975,7 +1975,7 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
       unless unique.contains j do unique := unique.push j
     let mut obligations ← fromDecoded (← jsonField branch "obligations").getArr?
     if unique.isEmpty then
-      let deps ← obligations.mapM (fun o => fromDecoded (← jsonField o "id").getStr?)
+      let deps ← obligations.mapM (fun o => do fromDecoded (← jsonField o "id").getStr?)
       obligations := obligations.push (← contextualObligation "draft/goal" "draft-goal" 0 expected deps)
     -- Bound additional serialized evidence; the original judgments remain
     -- available when a recursive view would exceed the service budget.
