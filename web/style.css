@@ -211,3 +211,9 @@ body.document-first .codewrap{min-height:200px}
  .codebar #codeFilename{max-width:100%}
 }
 body.notebook-layout.document-first .mathDocumentWorkspace{min-height:360px;height:55dvh;flex:none}
+
+.mathPaneOptions{display:flex;align-items:center;gap:9px;min-width:0}
+.mathPaneOptions .narrative-language{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.mathPaneOptions select{max-width:130px;min-width:0;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+.mathPaneOptions #proseDirty{display:none}
+@media(max-width:800px){.mathPaneOptions .narrative-language label{font-size:10px}.mathPaneOptions select{max-width:105px}.top .actions{row-gap:3px}}

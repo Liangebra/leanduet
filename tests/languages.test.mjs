@@ -6,6 +6,7 @@ import {compileChain} from '../web/proof-chain.mjs';
 import {narrate} from '../web/typed-narrative.mjs';
 import fs from 'node:fs';
 import {translate} from '../web/interface-language.mjs';
+import {COMMUNITY_PACKS} from '../web/builtin-languages.mjs';
 
 const p=JSON.parse(fs.readFileSync(new URL('../examples/language-fr.json',import.meta.url),'utf8'));
 const ur=JSON.parse(fs.readFileSync(new URL('../examples/language-ur.json',import.meta.url),'utf8'));
@@ -96,4 +97,9 @@ test('shared lexical retrieval retains ambiguity rather than selecting a declara
   assert.deepEqual(new Set(matches.map(entry=>entry.rule)),new Set(['Eq.symm','Eq.trans']));
   assert.equal(matches.length,3);
   assert.throws(()=>parseRuleIntent(label),/Ambiguous concept/);
+});
+
+test('bundled community samples match the contributed source files exactly',()=>{
+ assert.deepEqual(COMMUNITY_PACKS,[p,ur]);
+ for(const pack of COMMUNITY_PACKS)assert.equal(validatePack(pack).id,pack.id);
 });
