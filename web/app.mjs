@@ -90,12 +90,12 @@ function selectMathFormula(range){mathFormulaSelection=range;$('mathFormulaEdito
 function editMathFormula(value){if(!mathFormulaSelection||$('mathDocument').readOnly)return;const range=mathFormulaSelection,source=$('mathDocument').value,replacement=range.open+value+range.close;$('mathDocument').value=source.slice(0,range.start)+replacement+source.slice(range.end);mathFormulaSelection={...range,end:range.start+replacement.length,contentStart:range.start+range.open.length,contentEnd:range.start+range.open.length+value.length,source:value};updatingMathFormula=true;$('mathDocument').dispatchEvent(new Event('input'));updatingMathFormula=false;}
 function setMathDocumentMode(mode){$('mathDocumentWorkspace').dataset.mode=mode;for(const [id,value] of [['documentSourceMode','source'],['documentSplitMode','split'],['documentPreviewMode','preview']])$(id).setAttribute('aria-pressed',String(mode===value));}
 function setMathDocumentStatus(){refreshMathDocument();state('saveState','Edited','dirty');persistSoon();}
-function initMathDocument(){if(!$('mathDocument').value)$('mathDocument').value=STARTER_DOCUMENT;refreshMathDocument();setMathDocumentMode('source');}
+function initMathDocument(){if(!$('mathDocument').value)$('mathDocument').value=STARTER_DOCUMENT;refreshMathDocument();setMathDocumentMode(local?'split':'source');}
 function compactMathDiscourse(analysis){return {format:analysis.format,version:analysis.version,nodes:analysis.nodes.map(node=>({kind:node.kind,text:node.text,sourceRange:node.sourceRange,acts:node.acts.map(act=>({kind:act.kind,marker:act.marker,query:act.query,interpretations:act.interpretations})),formulas:node.formulas.map(formula=>({latex:formula.latex,leanCandidate:formula.leanCandidate,status:formula.status}))}))};}
-function selectMathSourceSpan(span){if(!span)return;setView('document');setMathDocumentMode('source');const field=$('mathDocument');field.focus();field.setSelectionRange(span.start,span.end);}
+function selectMathSourceSpan(span){if(!span)return;setView('document');setMathDocumentMode(local?'split':'source');const field=$('mathDocument');field.focus();field.setSelectionRange(span.start,span.end);}
 function applyMathFormalizationCandidate(){if(/\.lean$/i.test(fileWorkspace?.activePath()||'')){notice('Open the Markdown counterpart for editing before loading its generated Lean.',true);return;}lean.readOnly=false;const result=mathFormalizationResult;if(!result?.readyToLoad)return;if($('mathDocument').value!==mathFormalizationSourceSnapshot){$('mathFormalizationStatus').textContent='文档已修改；此 Lean 候选对应较早版本，请重新生成。 / The document changed; regenerate before loading.';return;}mathFormalizationLoadedResult=result;result.appliedToEditor=true;const mountedPath=fileWorkspace?.activePath();if(mountedPath)$('codeFilename').textContent=mountedPath.replace(/\.[^.]+$/u,'.lean')+' (candidate)';lean.value=result.candidateSource;lean.dispatchEvent(new Event('input',{bubbles:true}));$('applyMathFormalization').hidden=true;state('verifyState',result.origin==='deterministic'?'Not checked · deterministic candidate':'Not checked · AI candidate');$('output').textContent='Unverified source loaded. Review it, then click Check in Lean; generation did not execute this code.';notice('Unverified Lean candidate loaded. Review the source before running Lean.');renderMathFormalization(result);}
 function renderMathFormalization(result){
-  mathFormalizationResult=result;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  mathFormalizationResult=result;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=local||result!==mathFormalizationLoadedResult;
   const verification=result.verification||{},screening=result.screening||{};
   const sourceCurrent=$('mathDocument').value===mathFormalizationSourceSnapshot,loaded=result===mathFormalizationLoadedResult,codeCurrent=loaded&&lean.value===result.candidateSource;
   const statusLabels={not_checked:'Lean 尚未运行。生成过程没有执行候选代码。',no_candidate:'当前无法可靠转换为 Lean 候选。',rejected:`候选被静态筛除：${screening.reason||'包含占位符或自声明公理。'}`,passed:'Lean 接受该候选。传递公理见 Lean 面板诊断；中文忠实度仍未验证。',passed_with_axioms:'Lean 接受该候选，但依赖传递公理；详见 Lean 面板诊断。',passed_with_sorryAx:'Lean 接受该代码，但传递依赖含 sorryAx，证明仍未完成。',failed:'Lean 未能编译候选；诊断保留在 Lean 面板。',audit_failed:'Lean 编译结果可用，但传递公理审计未完成。'};
@@ -251,7 +251,7 @@ function describe(n){
   const labels={intro:'Introduce',exact:'Conclude using',have:'Establish',apply:'Apply',rw:'Rewrite using',simp:'Simplify',show:'Show',refine:'Refine using',change:'Change the goal to',cases:'Split into cases on',induction:'Proceed by induction on',opaque:'Formal step'};
   return labels[n.kind]||n.label;
 }
-function setView(next){if(projectActive&&next!=='project'&&!(next==='typed'&&projectExtracted)){notice('Extract this imported declaration first, or close the project reader to return to the proof workspace.',true);return;}view=next;document.body.classList.toggle('document-first',next==='document');if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
+function setView(next){if(projectActive&&next!=='project'&&!(next==='typed'&&projectExtracted)){notice('Extract this imported declaration first, or close the project reader to return to the proof workspace.',true);return;}view=next;document.body.classList.toggle('document-first',!local&&next==='document');if(next==='notes')refreshStage();for(const key of ['reading','document','project','prose','typed','notes']){$(key==='document'?'mathDocumentView':key+'View').hidden=key!==view;}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));}
 function selection(id,locate=false){
   if(!clean()){notice('Synchronize edits before navigating or editing a step.',true);return;}
   const n=ir.nodes.find(x=>x.id===id&&x.kind!=='blank');if(!n)return;
@@ -294,10 +294,11 @@ $('mathDocument').addEventListener('keydown',event=>{
 $('documentSourceMode').onclick=()=>setMathDocumentMode('source');$('documentSplitMode').onclick=()=>setMathDocumentMode('split');$('documentPreviewMode').onclick=()=>setMathDocumentMode('preview');
 $('editorTools').onclick=()=>{const active=document.body.classList.toggle('show-editor-tools');$('editorTools').setAttribute('aria-pressed',String(active));};
 $('compileMathDocument').onclick=async()=>{
+  if(local){await compileDocumentLocally();return;}
   if(lean.readOnly){notice('The Lean editor is read-only. Open an editable document first.',true);return;}
   const source=$('mathDocument').value;
   if(!source.trim()){notice('Write some mathematics first.',true);return;}
-  if(lean.value!==base.lean&&lean.value.trim()&&!confirm('Replace the current Lean draft with the new candidate?'))return;
+  if(lean.value!==base.lean&&lean.value!==mathFormalizationLoadedResult?.candidateSource&&lean.value.trim()&&!confirm('Replace the current Lean draft with the new candidate?'))return;
   const match=/^\$\$([\s\S]+?)\$\$$|^\$([^$\n]+)\$$/.exec(source.trim());
   if(match){
     try{
@@ -305,6 +306,7 @@ $('compileMathDocument').onclick=async()=>{
       mathFormalizationResult=null;$('mathFormalizationResults').hidden=true;
       mathFormalizationLoadedResult={rawFile:true,verification:{status:'not_checked'}};
       lean.value='-- Expression candidate; supply context for unresolved names.\n#check '+compiled.lean+'\n';
+      mathFormalizationLoadedResult.candidateSource=lean.value;
       lean.dispatchEvent(new Event('input',{bubbles:true}));
       $('codeFilename').textContent='expression.lean';
       state('verifyState','Not checked');
@@ -312,8 +314,10 @@ $('compileMathDocument').onclick=async()=>{
       return;
     }catch(error){notice('Formula not supported: '+error.message,true);return;}
   }
+  const before=lean.value;
   await compileDocumentLocally();
   if(source!==$('mathDocument').value)return;
+  if(lean.value!==before){notice('Lean changed during conversion. Review the candidate before loading.',true);return;}
   if(mathFormalizationResult?.readyToLoad&&mathFormalizationSourceSnapshot===source){
     applyMathFormalizationCandidate();
     if(mathFormalizationResult===mathFormalizationLoadedResult){
@@ -335,7 +339,7 @@ for(const evt of ['click','keyup'])lean.addEventListener(evt,cursorLink);
 $('focusMode').onclick=()=>{const active=$('focusMode').getAttribute('aria-pressed')!=='true';$('focusMode').setAttribute('aria-pressed',String(active));$('focusMode').textContent=active?'Show Lean':'Focus reading';document.body.classList.toggle('focus-reading',active);setView('reading');};
 $('newDoc').onclick=()=>{if(!mayReplace())return;fileWorkspace?.detach();name='Untitled math document';notes.value='';exploration=emptyExploration();wording=[];$('mathDocument').value='';mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(parseLean('theorem my_theorem : True := by\n  ?_\n'));refreshMathDocument();setView('document');$('mathDocument').focus();};
 $('stepInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('applyStep').click();}if(e.key==='Escape')$('cancelStep').click();});
-$('fromLean').onclick=()=>view==='document'?convertLeanToMarkdown():sync('lean');$('fromProse').onclick=()=>sync('prose');
+$('fromLean').onclick=()=>!local&&view==='document'?convertLeanToMarkdown():sync('lean');$('fromProse').onclick=()=>sync('prose');
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view==='project'&&!projectActive){$('projectDirectory').click();return;}setView(b.dataset.view);});
 $('editStep').onclick=startEdit;$('cancelStep').onclick=()=>{$('stepEditor').hidden=true;};
 $('stepMode').onchange=resetStepInput;
@@ -558,7 +562,7 @@ for(const id of ['file','markdownFile','leanFile'])$(id).onchange=async()=>{
     const source=await f.text();
     if(/\.json$/i.test(f.name)){loadWorkspace(JSON.parse(source));setView('document');}
     else if(/\.(md|markdown)$/i.test(f.name)){if(source.length>262144)throw Error('Math document exceeds 256 KiB.');openEditableFile(f.name,source);notice('Markdown opened. Convert to Lean when ready.');}
-    else if(/\.lean$/i.test(f.name)){openEditableFile(f.name,source);notice('Lean opened with a Markdown reading. Local Lean is required for full proof extraction.');}
+    else if(/\.lean$/i.test(f.name)){if(local&&id==='file'){try{const parsed=parseLean(source.replace(/\r\n/g,'\n'));name=f.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();install(parsed);setView('reading');return;}catch{}}openEditableFile(f.name,source);notice('Lean opened with a Markdown reading. Local Lean is required for full proof extraction.');}
     else throw Error('Choose a .lean, .md or .json file.');
   }catch(error){notice(error.message,true);}finally{input.value='';}
 };
@@ -592,7 +596,7 @@ function openEditableFile(path,source,{mounted=false,pair=null}={}){
   refreshMathDocument();
   dirty();
   setView('document');
-  setMathDocumentMode('source');
+  setMathDocumentMode(local?'split':'source');
   if(mounted)notice('');
   else persist();
 }
@@ -1520,8 +1524,11 @@ try{theme(localStorage.getItem(THEME)||'light');}catch{theme('light');}
 initMathDocument();
 try{const saved=localStorage.getItem(KEY);if(saved)loadWorkspace(JSON.parse(saved));else{name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source));}}catch(e){name=EXAMPLES[0].name;install(parseLean(EXAMPLES[0].source),{save:false});notice('Saved workspace could not be restored: '+e.message+'. Original storage retained until the next edit.',true);}
 
-setView('document');
+if(!local)setView('document');
 if(local){
+  $('compileMathDocument').textContent='Review Lean candidate →';
+  $('fromLean').textContent='← Sync to mathematics';
+  $('file').accept='.lean,.md,.markdown,.json,text/plain,text/markdown,application/json';
   fileWorkspace=connectFileWorkspace({
     api,element,
     editor:leanFile=>leanFile?lean:$('mathDocument'),
