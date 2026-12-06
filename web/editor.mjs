@@ -32,7 +32,7 @@ export function mountEditor(){
   function setLayout(notebook){document.body.classList.toggle('notebook-layout',notebook);layout.setAttribute('aria-pressed',String(notebook));layout.textContent=notebook?'Split view':'Notebook';storage('leanduet.layout',notebook?'notebook':'split');refresh();}
   function setExplorer(visible){document.body.classList.toggle('explorer-hidden',!visible);explorer.setAttribute('aria-pressed',String(visible));storage('leanduet.explorer',visible?'show':'hide');refresh();}
   layout.onclick=()=>setLayout(!document.body.classList.contains('notebook-layout'));explorer.onclick=()=>setExplorer(document.body.classList.contains('explorer-hidden'));
-  setLayout(storage('leanduet.layout')==='notebook');setExplorer(storage('leanduet.explorer')==='show');
+  setLayout(storage('leanduet.layout')==='notebook');setExplorer(storage('leanduet.explorer')?storage('leanduet.explorer')==='show':(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo'));
   lean.addEventListener('input',refresh);lean.addEventListener('scroll',refresh);
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(refresh).observe(lean);
   refresh();return refresh;
