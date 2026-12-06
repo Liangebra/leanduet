@@ -1662,6 +1662,35 @@ def check_open_context(source, path, plan, project=None):
     return result
 
 
+def rebuild_open_occurrence(source, path, plan, project=None):
+    """Reconstruct named metavariables in one live target context, never close a proof."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if (not isinstance(plan, dict) or plan.get("schema") != 1
+            or plan.get("format") != "leanduet.open-context-substitution"
+            or plan.get("status") != "requires-native-check" or plan.get("targetPath") != path):
+        raise ValueError("Expected an open context substitution plan for this path.")
+    payload = {key: plan.get(key) for key in ("sourceContext", "targetContext", "assignments",
+        "occurrences", "term", "type", "sourceTerm", "sourceType")}
+    if any(not isinstance(payload[k], list) or len(payload[k]) > 128
+           for k in ("sourceContext", "targetContext", "assignments", "occurrences")):
+        raise ValueError("Invalid open occurrence telescope.")
+    encoded = json.dumps(payload, ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > 200000:
+        raise ValueError("Open occurrence plan exceeds size limit.")
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, encoded))
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
+                       "\n#duet_rebuild_open_occurrence " + name + " " + args + "\n", project)
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.open-occurrence-check"
+            or result.get("status") != "open-checked" or result.get("proofChecked") is not False
+            or result.get("holes") != [row.get("id") for row in payload["occurrences"]]
+            or result.get("term") != payload["term"] or result.get("type") != payload["type"]):
+        raise ValueError("Unexpected native open occurrence check result.")
+    return result
+
+
 def apply_declaration_plans(source, path, plans, project=None):
     """Check alternatives independently in one native context; never rank by truth alone."""
     name = _name(source)
