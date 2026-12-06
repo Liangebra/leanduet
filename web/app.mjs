@@ -27,7 +27,7 @@ import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
-import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
+import {indexLeanProject,findDeclarationRange,scanLeanFile} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
 const local=(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo');
 const staticProofs=new Map();let staticToolchain='';
@@ -347,7 +347,7 @@ $('applyStep').onclick=()=>{if(!clean()){notice('Synchronize changes first.',tru
 for(const [id,el,key] of [['revertLean',lean,'lean'],['revertProse',prose,'prose']])$(id).onclick=()=>{if(fileWorkspace?.activePath()&&el===lean&&mathFormalizationLoadedResult?.rawFile){if(!lean.readOnly)$('workspaceReload').click();return;}clearTimeout(timer);if(el.value!==base[key]&&!confirm('Discard unsynchronized changes on this side?'))return;el.value=base[key];if(el===lean&&mathFormalizationLoadedResult){if(!mathFormalizationLoadedResult.rawFile)mathFormalizationLoadedResult=null;if(mathFormalizationResult){mathFormalizationResult.verification={status:'not_checked',output:'The generated code was reverted.',axioms:[],axiomsByDeclaration:{}};renderMathFormalization(mathFormalizationResult);}}invalidate();dirty();persist();notice('Reverted this side.');};
 $('adopt').onclick=()=>{try{const next=parseLean(lean.value);if(!confirm('Adopt this Lean source as a new baseline? This replaces the controlled-text draft. Export your workspace first if needed.'))return;install(next);}catch(e){notice(e.message,true);}};
 function mayReplace(){const hasMathDraft=$('mathDocument').value.trim()&&$('mathDocument').value!==STARTER_DOCUMENT;const blankDocument=name==='Untitled math document'&&!hasMathDraft;return (!hasMathDraft&&clean()&&!notes.value&&!exploration.items.length&&!wording.length&&(authoredNarrative(base.lean)!==null||blankDocument))||confirm('Replace current workspace? Export it first to preserve the math document and both Lean drafts.');}
-EXAMPLES.forEach((e,i)=>{const b=element('button',e.name,'example');b.onclick=()=>{if(!mayReplace())return;name=e.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();exampleIndex=i;install(parseLean(e.source));document.querySelectorAll('.example').forEach((x,j)=>x.classList.toggle('active',j===i));};$('examples').append(b);});
+EXAMPLES.forEach((e,i)=>{const b=element('button',e.name,'example');b.onclick=()=>{if(!mayReplace())return;name=e.name;notes.value='';exploration=emptyExploration();wording=[];drawExploration();exampleIndex=i;if(!local)$('mathDocument').value=markdownReading(e.source);install(parseLean(e.source));if(!local)refreshMathDocument();document.querySelectorAll('.example').forEach((x,j)=>x.classList.toggle('active',j===i));};$('examples').append(b);});
 function loadWorkspace(data){const r=restore(data);fileWorkspace?.detach();name=r.name;notes.value=r.notes;exploration=r.exploration;wording=r.wording;$('mathDocument').value=r.mathDocument??STARTER_DOCUMENT;mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;drawExploration();install(r.ir,{save:false});lean.value=r.drafts.lean;prose.value=r.drafts.prose;if(r.independentLean){mathFormalizationLoadedResult={candidateSource:null,declarations:[],verification:{status:'not_checked'}};state('verifyState','Not checked · restored Lean draft');}refreshMathDocument();dirty();if(r.independentLean)notice('Restored independently editable Lean draft. Check the current code directly; old evidence links are not restored.');else if(!clean())notice('Restored unsynchronized Lean drafts. Mathematical document text is separately preserved.');persist();}
 function projectRoleLabel(row){return row.role==='theorem'?'定理或引理 Theorem or lemma':row.role==='assumption'?'公理 / 假设 Axiom / assumption':'定义 Definition';}
 function renderProjectMetadata(){
@@ -539,11 +539,19 @@ function markdownReading(source){
   if(authored)return '## Theorem\n\n'+parts(authored.statement)+'\n\n**Proof.**\n\n'+Object.values(authored.steps).map(parts).join('\n\n')+'\n';
   try{
     const parsed=parseLean(source.replace(/\r\n/g,'\n'));
-    const inline=x=>{const ticks='\x60'.repeat(Math.max(1,...Array.from(x.matchAll(/\x60+/g),m=>m[0].length+1)));return ticks+' '+x+' '+ticks;};
+    const inline=x=>{const ticks='\x60'.repeat(Array.from(x.matchAll(/\x60+/g)).reduce((n,m)=>Math.max(n,m[0].length+1),1));return ticks+' '+x+' '+ticks;};
     return '## '+inline(parsed.header.replace(/\s*:= by$/,''))+'\n\n> Structural reading only; not an elaborated mathematical proof.\n\n'+parsed.nodes.filter(n=>n.kind!=='blank').map(n=>'  '.repeat(Math.max(0,Math.floor((n.indent-2)/2)))+'- '+inline(stepSentence(n))).join('\n')+'\n';
   }catch{
-    const fence='\x60'.repeat(Math.max(3,...Array.from(source.matchAll(/\x60+/g),m=>m[0].length+1)));
-    return '## Lean source\n\n> Full mathematical reading requires local Lean. Source preserved below; no proof reconstruction is claimed.\n\n'+fence+'lean\n'+source+(source.endsWith('\n')?'':'\n')+fence+'\n';
+    const fence='\x60'.repeat(Array.from(source.matchAll(/\x60+/g)).reduce((n,m)=>Math.max(n,m[0].length+1),3));
+    const index=scanLeanFile(source,'imported.lean');
+    const intro='## Lean document\n\n> Structural index only. Full mathematical reading requires local Lean; no proof reconstruction is claimed.\n\n';
+    const imports=index.imports.length?'**Imports:** '+index.imports.map(x=>'\x60'+x.module+'\x60').join(', ')+'\n\n':'';
+    const entries=index.declarations.slice(0,200).map(row=>{
+      const snippet=source.slice(row.start,row.end).trimEnd();
+      return '### '+row.kind+' '+row.qualifiedName+'\n\nLine '+row.line+(row.incomplete?' · contains sorry/admit':'')+'\n\n'+fence+'lean\n'+snippet+'\n'+fence+'\n';
+    });
+    if(!entries.length)return intro+imports+fence+'lean\n'+source+(source.endsWith('\n')?'':'\n')+fence+'\n';
+    return intro+imports+entries.join('\n')+(index.declarations.length>200?'\nAdditional declarations remain in the Lean pane.\n':'');
   }
 }
 function convertLeanToMarkdown(){
