@@ -17,6 +17,7 @@ import {createDraftSession} from './natural-draft.mjs';
 import {reconcileDraftIdentity,migrateDraftChoices} from './draft-identity.mjs';
 import {factsFromScope} from './context-grammar.mjs';
 import {languagePacks,registerPack,customPacks,phrase} from './languages.mjs';
+import {COMMUNITY_PACKS} from './builtin-languages.mjs';
 import {positionAt,completionEdit} from './completion.mjs';
 import {interpretations,rankInterpretations,mergeInterpretations} from './interpretations.mjs';
 import {wordingFor,putWording,reattachWording} from './wording.mjs';
@@ -32,7 +33,7 @@ const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$(
 const local=(location.hostname==='127.0.0.1'||location.hostname==='localhost')&&!new URLSearchParams(location.search).has('demo');
 const staticProofs=new Map();let staticToolchain='';
 let lastTacticTrace=null;
-const ui=mountInterface(()=>{if(!local)showStaticNarrative();if(lastTacticTrace)renderTacticTrace(lastTacticTrace);});
+const ui=mountInterface(lang=>{if(!local){$('narrativeLanguageControl').querySelector('label').textContent=lang==='zh'?'输出语言':lang==='ja'?'出力言語':'Output language';showStaticNarrative();}if(lastTacticTrace)renderTacticTrace(lastTacticTrace);});
 const refreshEditor=mountEditor();
 const KEY='leanduet.workspace.v1',THEME='leanduet.theme';
 let typedRoot=null, proofIndex=null, patchNode=null, patchCandidate=null;
@@ -534,9 +535,17 @@ $('open').onclick=()=>$('file').click();
 $('openMarkdown').onclick=()=>$('markdownFile').click();
 $('openLean').onclick=()=>$('leanFile').click();
 function markdownReading(source){
-  const authored=authoredNarrative(source,$('typedLanguage').value);
+  const lang=$('typedLanguage').value;
+  const cached=staticProofs.get(source);
+  if(cached&&!['en','zh','ja'].includes(lang)){
+    const rows=narrate(cached,lang,{style:'detail'});
+    const inline=x=>{const fence='\x60'.repeat(Array.from(String(x).matchAll(/\x60+/g)).reduce((n,m)=>Math.max(n,m[0].length+1),1));return fence+' '+x+' '+fence;};
+    const heading=lang==='ur'?'## ثبوت':lang==='fr'?'## Démonstration':'## Proof';
+    return heading+'\n\n'+rows.map(row=>'- '+row.phrase+(row.expr?' '+inline(row.expr):'')).join('\n')+'\n';
+  }
+  const authored=authoredNarrative(source,lang);
   const parts=xs=>xs.map(x=>typeof x==='string'?x:'$'+x.math+'$').join('');
-  if(authored)return '## Theorem\n\n'+parts(authored.statement)+'\n\n**Proof.**\n\n'+Object.values(authored.steps).map(parts).join('\n\n')+'\n';
+  if(authored)return (['en','zh','ja'].includes(lang)?'':'> English fallback: this source has no available extracted proof tree for the selected language.\n\n')+'## Theorem\n\n'+parts(authored.statement)+'\n\n**Proof.**\n\n'+Object.values(authored.steps).map(parts).join('\n\n')+'\n';
   try{
     const parsed=parseLean(source.replace(/\r\n/g,'\n'));
     const inline=x=>{const ticks='\x60'.repeat(Array.from(x.matchAll(/\x60+/g)).reduce((n,m)=>Math.max(n,m[0].length+1),1));return ticks+' '+x+' '+ticks;};
@@ -1017,8 +1026,11 @@ function refreshLanguageOptions(selected){
   $('ruleConcepts').replaceChildren();
   for(const label of conceptLabels()){const o=element('option');o.value=label;$('ruleConcepts').append(o);}
 }
+for(const p of COMMUNITY_PACKS)registerPack(p);
 try{for(const p of JSON.parse(localStorage.getItem('leanduet.languages.v1')||'[]'))registerPack(p);}catch(e){$('languageStatus').textContent='Stored language pack rejected: '+e.message;}
-refreshLanguageOptions(localStorage.getItem('leanduet.language')||ui.language());
+const requestedLanguage=new URLSearchParams(location.search).get('language');
+refreshLanguageOptions(languagePacks().some(p=>p.id===requestedLanguage)?requestedLanguage:localStorage.getItem('leanduet.language')||'en');
+if(!local){$('mathPaneOptions').prepend($('narrativeLanguageControl'));$('narrativeLanguageControl').querySelector('label').textContent=ui.t('Output language');}
 try{localStorage.setItem('leanduet.language',$('typedLanguage').value);}catch{}
 $('typedLanguage').onchange=()=>{try{localStorage.setItem('leanduet.language',$('typedLanguage').value);}catch{}refreshAuthoredReading();showTypedNarrative();};
 $('importLanguage').onclick=()=>$('languageFile').click();
