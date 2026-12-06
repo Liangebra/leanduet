@@ -1165,6 +1165,20 @@ def decodeOpen (slots : Array (Nat × Expr)) (holes : Array (String × Expr)) (j
 /-- Rebuild a single transported occurrence context. These metavariables are
     fresh, session-local representatives, not globally shared solutions of H
     in its original creation telescope. No proof is returned or assigned. -/
+-- Inspect explicit hole references before applying solutions; a solved
+-- dependency no longer appears as a native metavariable.
+partial def openHoleKeys (j : Json) : Array String :=
+  match j.getArr? with
+  | .error _ => #[]
+  | .ok a =>
+    if a.size == 2 && a[0]! == toJson "hole" then
+      match a[1]!.getStr? with
+      | .ok key => #[key]
+      | .error _ => #[]
+    else
+      a.foldl (fun acc child =>
+        (openHoleKeys child).foldl (fun xs key => if xs.contains key then xs else xs.push key) acc) #[]
+
 def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
   let declarations ← fromDecoded (← jsonField plan "sourceContext").getArr?
   let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
@@ -1175,6 +1189,11 @@ def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
   withLCtx {} #[] do
     withDecodedContext declarations.toList #[] fun _ => pure ()
   let images ← checkContextSubstitution declarations assignments
+  let solutions ← match plan.getObjVal? "solutions" with
+    | .ok data => fromDecoded data.getArr?
+    | .error _ => pure #[]
+  unless solutions.size ≤ occurrences.size do throwError "Too many solutions"
+  let mut applied : Array String := #[]
   let mut holes : Array (String × Expr) := #[]
   let mut ids : Array (MVarId × String) := #[]
   for row in occurrences do
@@ -1189,13 +1208,27 @@ def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
     unless sameShape ty targetTy do throwError "Transported expected type changed structure"
     unless (← whnf (← inferType ty)).isSort do throwError "Obligation expected type is not a type"
     let deps ← fromDecoded (← jsonField row "requires").getArr?
-    let mentioned := (ty.collectMVars {}).result
-    let actual := (ids.filter fun p => mentioned.contains p.1).map fun p => toJson p.2
+    let actual := openHoleKeys (← jsonField row "creationType")
+    let actual := actual.map toJson
     unless deps.size == actual.size && deps.all (fun d => actual.contains d) &&
         actual.all (fun d => deps.contains d) do throwError "Obligation dependency mismatch"
-    let h ← mkFreshExprMVar ty .syntheticOpaque
-    holes := holes.push (key, h)
-    ids := ids.push (h.mvarId!, key)
+    let mut matching : Array Json := #[]
+    for solution in solutions do
+      if (← jsonField solution "id") == toJson key then matching := matching.push solution
+    if matching.size > 1 then throwError "Duplicate solution"
+    if let some solution := matching[0]? then
+      if ty.hasMVar || ty.hasLevelMVar then throwError "Solution depends on unresolved type"
+      let source ← decodeChecked images (← jsonField solution "sourceTerm")
+      let target ← decodeChecked targetSlots (← jsonField solution "targetTerm")
+      unless sameShape source target do throwError "Solution transport changed structure"
+      unless ← isDefEq (← inferType target) ty do throwError "Solution has the wrong expected type"
+      holes := holes.push (key, target)
+      applied := applied.push key
+    else
+      let h ← mkFreshExprMVar ty .syntheticOpaque
+      holes := holes.push (key, h)
+      ids := ids.push (h.mvarId!, key)
+  unless applied.size == solutions.size do throwError "Unknown solution identity"
   let term ← decodeOpen targetSlots holes (← jsonField plan "term")
   let ty ← decodeOpen targetSlots holes (← jsonField plan "type")
   let sourceTerm ← decodeOpen images holes (← jsonField plan "sourceTerm")
@@ -1209,11 +1242,13 @@ def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
     unless used.contains id do throwError "Detached open obligation"
   let (encodedTerm, _) ← (encodeExpr term 96 0 (some ids)).run 12000
   let (encodedType, _) ← (encodeExpr ty 96 0 (some ids)).run 12000
-  unless encodedTerm == (← jsonField plan "term") && encodedType == (← jsonField plan "type") do
+  let expectedTerm ← if solutions.isEmpty then jsonField plan "term" else jsonField plan "resolvedTerm"
+  let expectedType ← if solutions.isEmpty then jsonField plan "type" else jsonField plan "resolvedType"
+  unless encodedTerm == expectedTerm && encodedType == expectedType do
     throwError "Open expression round trip changed syntax"
   return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.open-occurrence-check"),
-    ("status", toJson "open-checked"), ("proofChecked", toJson false),
-    ("holes", toJson (holes.map Prod.fst)), ("term", encodedTerm), ("type", encodedType)]
+    ("status", toJson (if ids.isEmpty then "closed-term-checked" else "open-checked")), ("proofChecked", toJson false),
+    ("holes", toJson (ids.map Prod.snd)), ("term", encodedTerm), ("type", encodedType)]
 
 elab "#duet_rebuild_open_occurrence " n:ident path:str payload:str : command => do
   liftTermElabM do
