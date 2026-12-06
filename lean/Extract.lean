@@ -527,14 +527,15 @@ def decodeBinder (j : Json) : Except String BinderInfo := do
   | _ => throw "Unknown binder mode"
 
 partial def decodeExpr (slots : Array (Nat × Expr)) (j : Json)
-    (fuel : Nat := 96) (depth : Nat := 0) : StateT Nat (Except String) Expr := do
+    (fuel : Nat := 96) (depth : Nat := 0)
+    (holes : Array (String × Expr) := #[]) : StateT Nat (Except String) Expr := do
   let budget ← get
   if fuel == 0 || budget == 0 then throw "Semantic IR exceeds decoding limit"
   set (budget - 1)
   let a ← j.getArr?
   if a.isEmpty then throw "Missing expression constructor"
   let tag ← a[0]!.getStr?
-  let child (i : Nat) (d : Nat := depth) := decodeExpr slots a[i]! (fuel - 1) d
+  let child (i : Nat) (d : Nat := depth) := decodeExpr slots a[i]! (fuel - 1) d holes
   match tag, a.size with
   | "bound", 2 =>
     let i ← a[1]!.getNat?
@@ -545,6 +546,11 @@ partial def decodeExpr (slots : Array (Nat × Expr)) (j : Json)
     for (k, v) in slots do
       if k == i then return v
     throw "Unknown local slot in IR"
+  | "hole", 2 =>
+    let key ← a[1]!.getStr?
+    for (id, e) in holes do
+      if id == key then return e
+    throw "Unknown or unavailable open obligation"
   | "sort", 2 => return .sort (← decodeLevel a[1]!)
   | "const", 3 =>
     let us ← a[2]!.getArr?
@@ -1147,6 +1153,79 @@ elab "#duet_check_open_context " n:ident path:str payload:str : command => do
       return Json.mkObj [("schema", toJson (1 : Nat)),
         ("format", toJson "leanduet.open-context-check"),
         ("status", toJson "context-checked"), ("proofChecked", toJson false)]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Decode only explicitly named, already rebuilt holes. The checked decoder
+    still has no hole mapping and therefore rejects all open syntax. -/
+def decodeOpen (slots : Array (Nat × Expr)) (holes : Array (String × Expr)) (j : Json) : MetaM Expr := do
+  let (e, _) ← fromDecoded ((decodeExpr slots j 96 0 holes).run 12000)
+  Lean.Meta.check e
+  return e
+
+/-- Rebuild a single transported occurrence context. These metavariables are
+    fresh, session-local representatives, not globally shared solutions of H
+    in its original creation telescope. No proof is returned or assigned. -/
+def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
+  let declarations ← fromDecoded (← jsonField plan "sourceContext").getArr?
+  let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
+  let occurrences ← fromDecoded (← jsonField plan "occurrences").getArr?
+  unless occurrences.size > 0 && occurrences.size ≤ 128 do throwError "Expected named open obligations"
+  let ((targetContext, targetSlots), _) ← encodeLocalContext.run 12000
+  unless Json.arr targetContext == (← jsonField plan "targetContext") do throwError "Stale target context"
+  withLCtx {} #[] do
+    withDecodedContext declarations.toList #[] fun _ => pure ()
+  let images ← checkContextSubstitution declarations assignments
+  let mut holes : Array (String × Expr) := #[]
+  let mut ids : Array (MVarId × String) := #[]
+  for row in occurrences do
+    let key ← fromDecoded (← jsonField row "id").getStr?
+    unless !key.isEmpty && key.length ≤ 160 && !(holes.any fun h => h.1 == key) do
+      throwError "Invalid or duplicate obligation identity"
+    unless (← jsonField row "creationContext") == Json.arr declarations &&
+        (← jsonField row "substitution") == Json.arr assignments do
+      throwError "Inconsistent obligation occurrence context"
+    let ty ← decodeOpen images holes (← jsonField row "creationType")
+    let targetTy ← decodeOpen targetSlots holes (← jsonField row "expectedType")
+    unless sameShape ty targetTy do throwError "Transported expected type changed structure"
+    unless (← whnf (← inferType ty)).isSort do throwError "Obligation expected type is not a type"
+    let deps ← fromDecoded (← jsonField row "requires").getArr?
+    let mentioned := (ty.collectMVars {}).result
+    let actual := (ids.filter fun p => mentioned.contains p.1).map fun p => toJson p.2
+    unless deps.size == actual.size && deps.all (fun d => actual.contains d) &&
+        actual.all (fun d => deps.contains d) do throwError "Obligation dependency mismatch"
+    let h ← mkFreshExprMVar ty .syntheticOpaque
+    holes := holes.push (key, h)
+    ids := ids.push (h.mvarId!, key)
+  let term ← decodeOpen targetSlots holes (← jsonField plan "term")
+  let ty ← decodeOpen targetSlots holes (← jsonField plan "type")
+  let sourceTerm ← decodeOpen images holes (← jsonField plan "sourceTerm")
+  let sourceType ← decodeOpen images holes (← jsonField plan "sourceType")
+  unless sameShape term sourceTerm && sameShape ty sourceType do
+    throwError "Transported open application changed structure"
+  unless ← isDefEq (← inferType term) ty do throwError "Open application has the wrong type"
+  let used := (term.collectMVars {}).result
+  for (id, _) in ids do
+    if ← id.isAssigned then throwError "Open validation assigned an explicit obligation"
+    unless used.contains id do throwError "Detached open obligation"
+  let (encodedTerm, _) ← (encodeExpr term 96 0 (some ids)).run 12000
+  let (encodedType, _) ← (encodeExpr ty 96 0 (some ids)).run 12000
+  unless encodedTerm == (← jsonField plan "term") && encodedType == (← jsonField plan "type") do
+    throwError "Open expression round trip changed syntax"
+  return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.open-occurrence-check"),
+    ("status", toJson "open-checked"), ("proofChecked", toJson false),
+    ("holes", toJson (holes.map Prod.fst)), ("term", encodedTerm), ("type", encodedType)]
+
+elab "#duet_rebuild_open_occurrence " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let plan ← fromDecoded (Json.parse payload.getString)
+    let result ← withNodeAt v.value (parts.drop 1) fun _ => do
+      let saved ← Meta.saveState
+      let result ← rebuildOpenOccurrence plan
+      saved.restore
+      pure result
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- Apply an exact environment declaration to selected local slots. Lean

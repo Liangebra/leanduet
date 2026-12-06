@@ -186,3 +186,29 @@ for invalid in (bad,stale):
     else:
         raise AssertionError("Ill-typed or stale context morphism was accepted")
 print("Open hole identities and dependencies survive a native-checked context morphism; no proof was certified.")
+
+
+# Native rebuilding is stronger than checking only the context morphism.
+# The expected type R ?h must refer to the very same first native hole.
+rebuilt=semantic.rebuild_open_occurrence(target_source,target_path,transport)
+assert rebuilt["status"]=="open-checked" and rebuilt["proofChecked"] is False
+assert rebuilt["holes"]==[first["id"],second["id"]]
+assert rebuilt["term"]==transport["term"] and rebuilt["type"]==transport["type"]
+wrong_dependency=copy.deepcopy(transport)
+wrong_dependency["occurrences"][1]["requires"]=[]
+wrong_order=copy.deepcopy(transport)
+wrong_order["occurrences"].reverse()
+wrong_type=copy.deepcopy(transport)
+wrong_type["type"]=["sort",["zero"]]
+wrong_shape=copy.deepcopy(transport)
+wrong_shape["sourceTerm"]=["local",target_slots["hp"]]
+detached=copy.deepcopy(transport)
+detached["term"]=["local",target_slots["hp2"]]
+for invalid in (wrong_dependency,wrong_order,wrong_type,wrong_shape,detached,bad,stale):
+    try:
+        semantic.rebuild_open_occurrence(target_source,target_path,invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid native open occurrence was accepted")
+print("Native open occurrence reconstruction preserves dependent hole identity without certifying a closed proof.")

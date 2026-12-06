@@ -143,5 +143,6 @@ export function planOpenApplicationSubstitution(application,records,target,assig
  return {schema:1,format:'leanduet.open-context-substitution',status:'requires-native-check',
   sourceContext:application.context,targetContext:t.context,targetPath:target.path,
   assignments:morphism.assignments,rule:application.rule,
+  sourceTerm:application.term,sourceType:application.type,
   term:transport(application.term),type:transport(application.type),occurrences};
 }
