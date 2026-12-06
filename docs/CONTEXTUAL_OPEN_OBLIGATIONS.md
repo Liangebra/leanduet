@@ -58,3 +58,35 @@ Unit tests cover arbitrary scoped images, capture boundaries, simultaneous
 substitution, identity preservation, anonymous unknowns and missing mappings.
 The native integration test uses the original dependent proof application,
 a larger target telescope, and both ill-typed and stale substitutions.
+
+
+## Native reconstruction of one occurrence
+
+A transported open application now includes the original term and type.
+The native adapter reconstructs the target telescope, validates the
+explicit context morphism, then decodes each named expected type in
+dependency order and creates a fresh syntheticOpaque metavariable.
+The same result-local ID is mapped to the same native Expr throughout
+the reconstructed occurrence. Source expressions are decoded with the
+checked substitution images, target expressions in the target slots;
+both must preserve structure. The native checker verifies the open term
+and expected type, checks that all explicit obligations remain unassigned
+and occur in the term, and round-trips the encoded syntax. The state is
+restored after the check. The response is open-checked, proofChecked=false,
+not a checked judgment or a proof export. No implicit proof search occurs.
+
+This is occurrence-local reconstruction only. It does not yet create
+one abstract metavariable in Gamma and instantiate it across multiple
+different substitutions, nor solve and propagate a shared assignment.
+The supported fragment has a single creation telescope, explicit named
+holes and determined universe levels. Anonymous unknowns, distinct
+creation telescopes, cycles, missing dependencies and stale contexts
+remain outside this slice. No native IDs are persisted. The Python
+entry point is an internal integration interface, not a UI or HTTP route.
+A native regression checks dependent R ?h, structural correspondence,
+wrong dependency/order/type, detached holes, and stale/ill-typed mappings.
+Full CI must pass before claiming native runtime acceptance.
+
+Reference: Lean.Meta.Basic (https://lean-lang.org/doc/api/Lean/Meta/Basic.html)
+distinguishes inferType from Meta.check; both are used here, as inference
+alone does not validate all arguments.
