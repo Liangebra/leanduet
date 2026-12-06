@@ -1186,13 +1186,35 @@ def rebuildOpenOccurrence (plan : Json) : MetaM Json := do
   unless occurrences.size > 0 && occurrences.size ≤ 128 do throwError "Expected named open obligations"
   let ((targetContext, targetSlots), _) ← encodeLocalContext.run 12000
   unless Json.arr targetContext == (← jsonField plan "targetContext") do throwError "Stale target context"
-  withLCtx {} #[] do
-    withDecodedContext declarations.toList #[] fun _ => pure ()
   let images ← checkContextSubstitution declarations assignments
   let solutions ← match plan.getObjVal? "solutions" with
     | .ok data => fromDecoded data.getArr?
     | .error _ => pure #[]
   unless solutions.size ≤ occurrences.size do throwError "Too many solutions"
+  -- Check the abstract solution in its creation telescope, before a possibly
+  -- non-injective substitution specializes the types in the target.
+  let saved ← Meta.saveState
+  withLCtx {} #[] do
+    withDecodedContext declarations.toList #[] fun slots => do
+      let mut sourceHoles : Array (String × Expr) := #[]
+      for row in occurrences do
+        let key ← fromDecoded (← jsonField row "id").getStr?
+        let ty ← decodeOpen slots sourceHoles (← jsonField row "creationType")
+        let mut selected : Option Json := none
+        for solution in solutions do
+          if (← jsonField solution "id") == toJson key then selected := some solution
+        let e ← match selected with
+          | some solution => do
+            if ty.hasMVar || ty.hasLevelMVar then throwError "Source solution depends on an unresolved type"
+            let e ← decodeChecked slots (← jsonField solution "sourceTerm")
+            unless ← isDefEq (← inferType e) ty do throwError "Ill-typed solution in creation context"
+            pure e
+          | none => mkFreshExprMVar ty .syntheticOpaque
+        sourceHoles := sourceHoles.push (key, e)
+      let e ← decodeOpen slots sourceHoles (← jsonField plan "sourceTerm")
+      let ty ← decodeOpen slots sourceHoles (← jsonField plan "sourceType")
+      unless ← isDefEq (← inferType e) ty do throwError "Wrong open source type"
+  saved.restore
   let mut applied : Array String := #[]
   let mut holes : Array (String × Expr) := #[]
   let mut ids : Array (MVarId × String) := #[]
