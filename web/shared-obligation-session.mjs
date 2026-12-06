@@ -64,26 +64,29 @@ export function sharedObligationSession(application,records){
  }
  // Each target has its own explicit context substitution. Replacing one
  // occurrence (e.g. a locally edited definition) invalidates only that view.
- function setOccurrence(key,target,images){
+ function setOccurrence(key,target,images,projection=application){
   if(typeof key!=='string'||!key)fail('Expected occurrence ID.');
-  const plan=planOpenApplicationSubstitution(application,records,clone(target),clone(images));
-  occurrences.set(key,{plan,dependencies:new Set(application.holes)});views.delete(key);revision++;
+  projection=clone(projection);
+  if(JSON.stringify(projection.context)!==JSON.stringify(application.context))fail('Different creation context.');
+  const subset=records.filter(r=>projection.holes.includes(r.id));
+  const plan=planOpenApplicationSubstitution(projection,subset,clone(target),clone(images));
+  occurrences.set(key,{plan,dependencies:new Set(projection.holes),ids:[...projection.holes]});views.delete(key);revision++;
  }
  function read(key){
   if(!occurrences.has(key))fail('Unknown occurrence '+key);
   if(views.has(key))return clone(views.get(key));
-  const {plan}=occurrences.get(key);
+  const {plan,ids}=occurrences.get(key);
   const morphism=planContextSubstitution(plan.sourceContext,plan.targetContext,plan.assignments);
   const solved=new Map(),rows=[];
-  for(const id of application.holes){
+  for(const id of ids){
    const v=evaluate(id);if(v.term!==null)solved.set(id,morphism.apply(v.term));
    rows.push({...v,expected:morphism.apply(v.expected),term:v.term===null?null:morphism.apply(v.term)});
   }
   const term=resolve(plan.term,solved),type=resolve(plan.type,solved);
-  validateOpenExpression(plan.targetContext,term,application.holes);
-  validateOpenExpression(plan.targetContext,type,application.holes);
+  validateOpenExpression(plan.targetContext,term,ids);
+  validateOpenExpression(plan.targetContext,type,ids);
   const value={key,revision,status:'requires-native-check',term,type,obligations:rows,
-   plan:{...plan,solutions:application.holes.filter(id=>evaluate(id).term!==null).map(id=>({
+   plan:{...plan,solutions:ids.filter(id=>evaluate(id).term!==null).map(id=>({
     id,sourceTerm:evaluate(id).term,targetTerm:solved.get(id)})),resolvedTerm:term,resolvedType:type}};
   counts.occurrences++;views.set(key,value);return clone(value);
  }
