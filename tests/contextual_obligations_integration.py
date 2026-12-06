@@ -147,3 +147,42 @@ application["arguments"][3]=local(3,"hr")
 closed=apply(application)
 assert closed["status"]=="locally-checked" and not closed["obligations"],closed
 print("A dependent hole type becomes determined only after replaying the earlier evidence.")
+
+
+# The same original hole identities survive a context morphism. The target
+# has additional binders and a different selected proof occurrence.
+target_source = source_dep.replace("(hr : R hp) : P := hp",
+    "(hr : R hp) (hp2 : P) (hr2 : R hp2) : P := hp2")
+target_path = "root/body/body/body/body/body/body"
+target = semantic.inspect_ir(target_source, target_path)
+target_slots = {d["display"]: d["slot"] for d in target["judgment"]["context"]}
+mapping = {"P": "P", "R": "R", "hp": "hp2", "hr": "hr2"}
+assignments = [{"from": d["slot"], "term": ["local", target_slots[mapping[d["display"]]]]}
+               for d in opened["openApplication"]["context"]]
+transport_js = """
+import fs from 'node:fs';
+import {planOpenApplicationSubstitution} from './web/contextual-obligations.mjs';
+const {app,holes,target,assignments}=JSON.parse(fs.readFileSync(0,'utf8'));
+console.log(JSON.stringify(planOpenApplicationSubstitution(app,holes,target,assignments)));
+"""
+transport = json.loads(subprocess.check_output(["node","--input-type=module","-e",transport_js],
+    input=json.dumps(dict(app=opened["openApplication"],holes=opened["obligations"],
+                          target=target,assignments=assignments),ensure_ascii=False),
+    cwd=ROOT,text=True,encoding="utf-8"))
+assert transport["status"]=="requires-native-check",transport
+assert [o["id"] for o in transport["occurrences"]]==[first["id"],second["id"]],transport
+assert transport["occurrences"][1]["requires"]==[first["id"]],transport
+checked_context=semantic.check_open_context(target_source,target_path,transport)
+assert checked_context["status"]=="context-checked" and checked_context["proofChecked"] is False
+bad=copy.deepcopy(transport)
+bad["assignments"][0]["term"]=["local",target_slots["hp2"]]
+stale=copy.deepcopy(transport)
+stale["targetContext"]=[]
+for invalid in (bad,stale):
+    try:
+        semantic.check_open_context(target_source,target_path,invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Ill-typed or stale context morphism was accepted")
+print("Open hole identities and dependencies survive a native-checked context morphism; no proof was certified.")

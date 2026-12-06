@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from '../web/contextual-obligations.mjs';
+import {validateOpenObligations,validateOpenApplication,resolveDraftObligation,planOpenApplicationSubstitution} from '../web/contextual-obligations.mjs';
 const name=s=>[[],'str',s];
 const prop=['sort',['zero']];
 const context=[{slot:0,name:name('P'),display:'P',binder:'explicit',internal:false,type:prop,value:null},
@@ -36,4 +36,32 @@ test('replay rejects a name that no longer uniquely identifies the chosen slot',
  const ctx=[...context,{...context[1],slot:2}];
  const ambiguous={...obligation,context:ctx,substitution:ctx.map(d=>({from:d.slot,term:['local',d.slot]}))};
  assert.throws(()=>resolveDraftObligation(plan,[ambiguous],'a',1));
+});
+
+const certificate={mode:'same-environment-fresh-context',checked:true,shapePreserved:true,encodingPreserved:true,typeDefEq:true,freshContextChecked:true};
+const targetOf=context=>({schema:1,format:'leanduet.kernel-judgment',path:'root',declaration:[],universes:[],
+ judgment:{kind:'proof',context,term:['const',name('True.intro'),[]],type:['const',name('True'),[]],formula:null,roundTrip:certificate}});
+test('open context transport keeps hole creation identity and substitutes dependent expected types simultaneously',()=>{
+ const targetContext=[{...context[0],slot:3},{...context[1],slot:4,type:['local',3]}];
+ const b={...obligation,id:'b',index:2,proofIndex:1,typeStatus:'unresolved',type:null,choices:[],partialType:['app',['const',name('R'),[]],['hole','a']],requires:['a']};
+ const app={...application,holes:['a','b'],term:['app',['app',['local',0],['hole','a']],['hole','b']]};
+ const assignments=[{from:1,term:['local',4]},{from:0,term:['local',3]}];
+ const plan=planOpenApplicationSubstitution(app,[obligation,b],targetOf(targetContext),assignments);
+ assert.equal(plan.status,'requires-native-check');
+ assert.deepEqual(plan.term,['app',['app',['local',3],['hole','a']],['hole','b']]);
+ assert.deepEqual(plan.occurrences[0].creationContext,context);
+ assert.deepEqual(plan.occurrences[0].expectedType,['local',3]);
+ assert.deepEqual(plan.occurrences[1].expectedType,b.partialType);
+ assert.deepEqual(plan.occurrences[1].requires,['a']);
+ assert.deepEqual(plan.occurrences[1].substitution,assignments.slice().reverse());
+ assert.deepEqual(app.term,['app',['app',['local',0],['hole','a']],['hole','b']]);
+ assert.throws(()=>planOpenApplicationSubstitution(app,[obligation,b],targetOf(targetContext),assignments.slice(1)));
+ assert.throws(()=>planOpenApplicationSubstitution(app,[obligation,b],targetOf(targetContext),[{from:0,term:['bound',0]},assignments[0]]));
+});
+test('open context transport neither captures a binder nor treats anonymous unknowns as named holes',()=>{
+ const binder=['lambda',name('x'),'explicit',prop,['bound',0]];
+ const app={...application,term:['lambda',name('x'),'explicit',['local',0],['app',['local',1],['hole','a']]]};
+ const plan=planOpenApplicationSubstitution(app,[obligation],targetOf(context),[{from:0,term:['local',0]},{from:1,term:binder}]);
+ assert.deepEqual(plan.term[4][1],binder);
+ assert.throws(()=>planOpenApplicationSubstitution({...application,type:['sort',['unresolved']]},[obligation],targetOf(context),obligation.substitution));
 });

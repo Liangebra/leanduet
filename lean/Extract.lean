@@ -1065,25 +1065,12 @@ elab "#duet_signatures " names:str : command => do
       ("format", toJson "leanduet.declaration-signatures"), ("entries", Json.arr entries)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
-/-- Check a simultaneous substitution in telescope order, using Lean's own
-    expression decoder and type checker. Source slots are mapped to arbitrary
-    checked target expressions, not necessarily free variables. -/
-def checkProofSubstitution (plan : Json) : MetaM Expr := do
-  let source ← jsonField plan "source"
-  let declarations ← fromDecoded (← jsonField source "context").getArr?
-  let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
+/-- Check a simultaneous context morphism in the live target telescope.
+    The source telescope is validated by the caller in a fresh context.
+    This operation checks images, not a proof or an open application. -/
+def checkContextSubstitution (declarations assignments : Array Json) : MetaM (Array (Nat × Expr)) := do
   unless declarations.size == assignments.size && declarations.size ≤ 128 do
     throwError "Invalid substitution telescope"
-  let sourceTerm ← jsonField source "term"
-  let sourceType ← jsonField source "type"
-  -- Establish that the source really is a well-typed open proof.
-  let (originalTerm, originalType, sourceSlots) ← withLCtx {} #[] do
-    withDecodedContext declarations.toList #[] fun slots => do
-      let d ← decodeChecked slots sourceTerm
-      let p ← decodeChecked slots sourceType
-      unless (← isProp p) && (← isDefEq (← inferType d) p) do
-        throwError "Invalid source proof judgment"
-      pure (d, p, slots)
   let mut targetSlots : Array (Nat × Expr) := #[]
   for d in (← getLCtx) do
     targetSlots := targetSlots.push (d.index, mkFVar d.fvarId)
@@ -1104,6 +1091,25 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
       unless ← isDefEq image expectedValue do
         throwError "Substitution does not preserve local definition at slot {slot}"
     images := images.push (slot, image)
+  return images
+
+def checkProofSubstitution (plan : Json) : MetaM Expr := do
+  let source ← jsonField plan "source"
+  let declarations ← fromDecoded (← jsonField source "context").getArr?
+  let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
+  unless declarations.size == assignments.size && declarations.size ≤ 128 do
+    throwError "Invalid substitution telescope"
+  let sourceTerm ← jsonField source "term"
+  let sourceType ← jsonField source "type"
+  -- Establish that the source really is a well-typed open proof.
+  let (originalTerm, originalType, sourceSlots) ← withLCtx {} #[] do
+    withDecodedContext declarations.toList #[] fun slots => do
+      let d ← decodeChecked slots sourceTerm
+      let p ← decodeChecked slots sourceType
+      unless (← isProp p) && (← isDefEq (← inferType d) p) do
+        throwError "Invalid source proof judgment"
+      pure (d, p, slots)
+  let images ← checkContextSubstitution declarations assignments
   -- Reference implementation: Lean's capture-avoiding native substitution.
   let oldVars := sourceSlots.map Prod.snd
   let newTerms := images.map Prod.snd
@@ -1118,6 +1124,30 @@ def checkProofSubstitution (plan : Json) : MetaM Expr := do
   unless termIR == (← jsonField plan "term") && typeIR == (← jsonField plan "type") do
     throwError "Substitution changed the native expression structure"
   return p
+
+/-- Validate only the context morphism of an open application plan. Open
+    terms are deliberately not decoded as checked proofs. -/
+elab "#duet_check_open_context " n:ident path:str payload:str : command => do
+  liftTermElabM do
+    let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
+    let parts := path.getString.splitOn "/"
+    unless parts.head? == some "root" do throwError "Invalid root path"
+    let plan ← fromDecoded (Json.parse payload.getString)
+    let declarations ← fromDecoded (← jsonField plan "sourceContext").getArr?
+    let assignments ← fromDecoded (← jsonField plan "assignments").getArr?
+    unless declarations.size == assignments.size && declarations.size ≤ 128 do
+      throwError "Invalid substitution telescope"
+    let result ← withNodeAt v.value (parts.drop 1) fun _ => do
+      let ((targetContext, _), _) ← encodeLocalContext.run 12000
+      unless Json.arr targetContext == (← jsonField plan "targetContext") do
+        throwError "Stale target context"
+      withLCtx {} #[] do
+        withDecodedContext declarations.toList #[] fun _ => pure ()
+      let _ ← checkContextSubstitution declarations assignments
+      return Json.mkObj [("schema", toJson (1 : Nat)),
+        ("format", toJson "leanduet.open-context-check"),
+        ("status", toJson "context-checked"), ("proofChecked", toJson false)]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- Apply an exact environment declaration to selected local slots. Lean
     solves dependent type/universe constraints; only instances are searched. -/

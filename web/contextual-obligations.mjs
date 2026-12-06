@@ -1,4 +1,5 @@
 import {validateJudgment,validateOpenExpression} from './semantic-ir.mjs';
+import {planContextSubstitution} from './proof-context-transport.mjs';
 
 // JSON object field order is not mathematical identity; array order is.
 const eq=(a,b)=>{
@@ -117,4 +118,30 @@ export function validateOpenApplication(application,records){
   for(const ref of holeRefs(expr))if(!application.holes.includes(ref))fail('unknown partial application hole');
  }
  return application;
+}
+
+// A single-context open application may be reindexed along an explicit
+// context morphism. Its holes retain their creation telescope and identity;
+// occurrences carry the morphism instead of creating fresh unrelated holes.
+// Anonymous unresolved expressions/universes have no stable identity and
+// cannot yet be transported. No checked proof or executable Lean is emitted.
+export function planOpenApplicationSubstitution(application,records,target,assignments){
+ validateOpenApplication(application,records);
+ if(!application||records.some(o=>o.origin!=='application-premise'||
+   !eq(o.context,application.context)))fail('only a single application creation context is supported');
+ const t=validateJudgment(target).judgment;
+ if(!t.roundTrip)fail('target requires native round-trip evidence');
+ const anonymous=e=>Array.isArray(e)&&(e[0]==='unresolved'||e.some(anonymous));
+ if([application.term,application.type,...records.map(o=>o.partialType)].some(anonymous))
+  fail('anonymous unresolved expressions cannot be transported');
+ const morphism=planContextSubstitution(application.context,t.context,assignments);
+ const transport=e=>validateOpenExpression(t.context,morphism.apply(e),application.holes);
+ const occurrences=records.map(o=>({
+  id:o.id,creationContext:o.context,creationType:o.partialType,
+  substitution:morphism.assignments,expectedType:transport(o.partialType),requires:[...o.requires]
+ }));
+ return {schema:1,format:'leanduet.open-context-substitution',status:'requires-native-check',
+  sourceContext:application.context,targetContext:t.context,targetPath:target.path,
+  assignments:morphism.assignments,rule:application.rule,
+  term:transport(application.term),type:transport(application.type),occurrences};
 }

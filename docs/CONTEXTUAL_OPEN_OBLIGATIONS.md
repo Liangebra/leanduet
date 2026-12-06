@@ -26,3 +26,35 @@ A controlled new document may contain the generic line `应用 And.intro | | hp 
 Native/browser regressions cover same-typed evidence choices, genuine dependent proof types (R ?h), incompatible evidence, unknown references, cycle rejection, branch-local witness contexts, no export while incomplete, and independent re-elaboration after resolution. CI acceptance is required.
 
 Not yet implemented: arbitrary context substitutions on hole occurrences, persistent cross-revision identity/reconciliation, dependency-aware incremental replay, complete partial trees for arbitrary nested discourse, editing proof evidence by arbitrary terms, general constraints between unknown types, and native sessions persisting across requests. The next slice should connect the existing checked context-transport API to open occurrences, not extend theorem-specific rules. No third-party code copied and no new dependency.
+
+
+## Context morphisms (next migration slice)
+
+The same simultaneous substitution planner now serves checked proof
+substitution and single-context open applications. For a source telescope
+Gamma and a target telescope Delta, a plan carries one explicit term per
+source slot, scoped in Delta. It retains the original hole ID and creation
+telescope; an occurrence is interpreted as H[sigma], not as a new unrelated
+metavariable. Partial expected types and the application term are transported
+structurally, preserving hole dependencies and bound indices. Substitution
+images are inserted simultaneously, never recursively substituted into
+themselves. Anonymous unresolved terms and universes are rejected until
+they have an explicit identity. Scoped discourse with several creation
+contexts is not supported by this slice.
+
+The native adapter shares the existing dependent telescope check between
+checked proof substitution and the new context-only check. The source
+telescope is reconstructed in a fresh Lean local context; the target must
+match the live target telescope exactly. Each image is checked against the
+source type after the preceding images, including definitional preservation
+of local let values. The result explicitly says context-checked and
+proofChecked=false. This does NOT yet re-elaborate H[sigma] in a native
+metavariable context or certify the transported partial term. Only structural
+plans are returned by the browser; no executable Lean output or UI flow
+is added in this slice. IDs remain result-local; callers must retain the
+environment and revision, and no cross-environment equivalence is claimed.
+
+Unit tests cover arbitrary scoped images, capture boundaries, simultaneous
+substitution, identity preservation, anonymous unknowns and missing mappings.
+The native integration test uses the original dependent proof application,
+a larger target telescope, and both ill-typed and stale substitutions.

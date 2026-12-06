@@ -1637,6 +1637,31 @@ def _validated_declaration_plan(plan, path):
     return {"rule": rule, "goal": plan["goal"], "arguments": rows, "mode": mode, "allowHoles": allow_holes}
 
 
+def check_open_context(source, path, plan, project=None):
+    """Check a context morphism, not the open term or any proof obligation."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if (not isinstance(plan, dict) or plan.get("schema") != 1
+            or plan.get("format") != "leanduet.open-context-substitution"
+            or plan.get("status") != "requires-native-check" or plan.get("targetPath") != path):
+        raise ValueError("Expected an open context substitution plan for this path.")
+    payload = {key: plan.get(key) for key in ("sourceContext", "targetContext", "assignments")}
+    if any(not isinstance(v, list) or len(v) > 128 for v in payload.values()):
+        raise ValueError("Invalid substitution telescope.")
+    encoded = json.dumps(payload, ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > 200000:
+        raise ValueError("Context substitution exceeds size limit.")
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, encoded))
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
+                       "\n#duet_check_open_context " + name + " " + args + "\n", project)
+    if result != {"schema": 1, "format": "leanduet.open-context-check",
+                  "status": "context-checked", "proofChecked": False}:
+        raise ValueError("Unexpected native context check result.")
+    return result
+
+
 def apply_declaration_plans(source, path, plans, project=None):
     """Check alternatives independently in one native context; never rank by truth alone."""
     name = _name(source)
