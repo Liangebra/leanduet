@@ -1,5 +1,23 @@
 // Presentation strings only. Never translate proof source, draft text, or user annotations.
 const rows = [
+["＋ New","＋ 新建","＋ 新規"],
+["Tools","工具","ツール"],
+["Open workspace","打开工作区","作業領域を開く"],
+["Markdown","Markdown","Markdown"],
+["Proof draft","证明草稿","証明の下書き"],
+["Project","项目","プロジェクト"],
+["Open .md","打开 .md",".md を開く"],
+["Open .lean","打开 .lean",".lean を開く"],
+["Folder","项目目录","フォルダー"],
+["Write","编辑","編集"],
+["Preview","预览","プレビュー"],
+["Both","双栏预览","両方"],
+["Convert to Lean →","转换为 Lean →","Lean に変換 →"],
+["← Convert to Markdown","← 转换为 Markdown","← Markdown に変換"],
+["Conversion details","转换详情","変換の詳細"],
+["Load unverified Lean candidate","载入未经验证的 Lean 候选","未検証の Lean 候補を読み込む"],
+["Candidate Lean source","候选 Lean 源码","Lean 候補ソース"],
+["Proof structure candidates","证明结构候选","証明構造候補"],
 ["Interface language","界面语言","表示言語"],
 ["Explorer","资源管理器","エクスプローラー"],
 ["Notebook","笔记本","ノートブック"],
@@ -209,8 +227,7 @@ const dictionaries = new Map(rows.map(([en,zh,ja])=>[en,{en,zh,ja}]));
 const key='leanduet.interface-language';
 export function preferredLanguage(saved,browser='en'){
   if(['en','zh','ja'].includes(saved))return saved;
-  const prefix=browser.toLowerCase().split('-')[0];
-  return ['zh','ja'].includes(prefix)?prefix:'en';
+  return 'en';
 }
 export function translate(text,lang){
   const trimmed=text.trim(), entry=dictionaries.get(trimmed);
