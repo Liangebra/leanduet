@@ -1065,9 +1065,6 @@ elab "#duet_signatures " names:str : command => do
       ("format", toJson "leanduet.declaration-signatures"), ("entries", Json.arr entries)]
     logInfo m!"LEANDUET_JSON:{output.compress}"
 
-/-- Check a simultaneous substitution in telescope order, using Lean's own
-    expression decoder and type checker. Source slots are mapped to arbitrary
-    checked target expressions, not necessarily free variables. -/
 /-- Check a simultaneous context morphism in the live target telescope.
     The source telescope is validated by the caller in a fresh context.
     This operation checks images, not a proof or an open application. -/
