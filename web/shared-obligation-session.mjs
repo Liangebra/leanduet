@@ -35,14 +35,15 @@ export function sharedObligationSession(application,records){
  const byId=new Map(records.map(r=>[r.id,r])),dependents=new Map(records.map(r=>[r.id,new Set()]));
  for(const r of records)for(const dep of r.requires)dependents.get(dep).add(r.id);
  const assignments=new Map(),cache=new Map(),occurrences=new Map(),views=new Map();
+ const watchers=new Map(records.map(r=>[r.id,new Set()]));
  const counts={obligations:0,occurrences:0};let revision=0;
  function invalidate(id){
   const todo=[id],seen=new Set();
   while(todo.length){const k=todo.pop();if(seen.has(k))continue;seen.add(k);
    cache.delete(k);for(const next of dependents.get(k))todo.push(next);
   }
-  // An occurrence can depend on fewer holes than the whole document.
-  for(const [key,o] of occurrences)if([...o.dependencies].some(k=>seen.has(k)))views.delete(key);
+  // Reverse occurrence edges avoid scanning unrelated projections.
+  for(const k of seen)for(const key of watchers.get(k))views.delete(key);
   return [...seen];
  }
  function evaluate(id){
@@ -70,7 +71,9 @@ export function sharedObligationSession(application,records){
   if(JSON.stringify(projection.context)!==JSON.stringify(application.context))fail('Different creation context.');
   const subset=records.filter(r=>projection.holes.includes(r.id));
   const plan=planOpenApplicationSubstitution(projection,subset,clone(target),clone(images));
-  occurrences.set(key,{plan,dependencies:new Set(projection.holes),ids:[...projection.holes]});views.delete(key);revision++;
+  for(const id of occurrences.get(key)?.ids??[])watchers.get(id).delete(key);
+  for(const id of projection.holes)watchers.get(id).add(key);
+  occurrences.set(key,{plan,ids:[...projection.holes]});views.delete(key);revision++;
  }
  function read(key){
   if(!occurrences.has(key))fail('Unknown occurrence '+key);
@@ -90,5 +93,17 @@ export function sharedObligationSession(application,records){
     id,sourceTerm:evaluate(id).term,targetTerm:solved.get(id)})),resolvedTerm:term,resolvedType:type}};
   counts.occurrences++;views.set(key,value);return clone(value);
  }
- return {setAssignment,setOccurrence,read,stats:()=>({...counts,revision}),obligation:id=>clone(evaluate(id))};
+ // A native response is usable only for the exact still-live occurrence
+ // revision and syntax. Do not accept a late check after invalidation.
+ function acceptNativeResult(key,computedRevision,result){
+  const view=views.get(key);
+  if(!view||view.revision!==computedRevision)return false;
+  const residual=view.obligations.filter(o=>o.term===null).map(o=>o.id);
+  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  if(result?.schema!==1||result.format!=='leanduet.open-occurrence-check'||result.proofChecked!==false||
+   result.status!==(residual.length?'open-checked':'closed-term-checked')||
+   !equal(result.holes,residual)||!equal(result.term,view.term)||!equal(result.type,view.type))return false;
+  view.nativeCheck=clone(result);return true;
+ }
+ return {setAssignment,setOccurrence,read,acceptNativeResult,stats:()=>({...counts,revision}),obligation:id=>clone(evaluate(id))};
 }
