@@ -1677,16 +1677,23 @@ def rebuild_open_occurrence(source, path, plan, project=None):
     if any(not isinstance(payload[k], list) or len(payload[k]) > 128
            for k in ("sourceContext", "targetContext", "assignments", "occurrences")):
         raise ValueError("Invalid open occurrence telescope.")
+    if "solutions" in plan:
+        solutions = plan["solutions"]
+        if not isinstance(solutions, list) or len(solutions) > 128 or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in solutions):
+            raise ValueError("Invalid explicit solutions.")
+        payload.update(solutions=solutions, resolvedTerm=plan.get("resolvedTerm"), resolvedType=plan.get("resolvedType"))
     encoded = json.dumps(payload, ensure_ascii=False)
     if len(encoded.encode("utf-8")) > 200000:
         raise ValueError("Open occurrence plan exceeds size limit.")
     args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, encoded))
     result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
                        "\n#duet_rebuild_open_occurrence " + name + " " + args + "\n", project)
+    solved = {row["id"] for row in payload.get("solutions", [])}
+    residual = [row.get("id") for row in payload["occurrences"] if row.get("id") not in solved]
     if (result.get("schema") != 1 or result.get("format") != "leanduet.open-occurrence-check"
-            or result.get("status") != "open-checked" or result.get("proofChecked") is not False
-            or result.get("holes") != [row.get("id") for row in payload["occurrences"]]
-            or result.get("term") != payload["term"] or result.get("type") != payload["type"]):
+            or result.get("status") != ("open-checked" if residual else "closed-term-checked") or result.get("proofChecked") is not False
+            or result.get("holes") != residual
+            or result.get("term") != (payload.get("resolvedTerm") if solved else payload["term"]) or result.get("type") != (payload.get("resolvedType") if solved else payload["type"])):
         raise ValueError("Unexpected native open occurrence check result.")
     return result
 

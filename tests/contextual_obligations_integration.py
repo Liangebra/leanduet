@@ -212,3 +212,45 @@ for invalid in (wrong_dependency,wrong_order,wrong_type,wrong_shape,detached,bad
     else:
         raise AssertionError("Invalid native open occurrence was accepted")
 print("Native open occurrence reconstruction preserves dependent hole identity without certifying a closed proof.")
+
+
+# One shared abstract solution can be projected to two actual Lean contexts.
+session_js = """
+import fs from 'node:fs';
+import {sharedObligationSession} from './web/shared-obligation-session.mjs';
+const x=JSON.parse(fs.readFileSync(0,'utf8'));
+const s=sharedObligationSession(x.app,x.holes);
+s.setOccurrence('original',x.original,x.identity);
+s.setOccurrence('transported',x.target,x.assignments);
+s.setAssignment(x.holes[0].id,['local',x.hp]);
+const partial=s.read('transported').plan;
+s.setAssignment(x.holes[1].id,['local',x.hr]);
+const closed=[s.read('original').plan,s.read('transported').plan];
+s.setAssignment(x.holes[0].id,null);
+const reopened=s.read('transported').plan;
+console.log(JSON.stringify({partial,closed,reopened}));
+"""
+identity=[dict(from_=d["slot"],term=["local",d["slot"]]) for d in opened["openApplication"]["context"]]
+identity=[{"from":d["from_"],"term":d["term"]} for d in identity]
+original=semantic.inspect_ir(source_dep,path)
+session=json.loads(subprocess.check_output(["node","--input-type=module","-e",session_js],
+ input=json.dumps(dict(app=opened["openApplication"],holes=opened["obligations"],
+ original=original,target=target,identity=identity,assignments=assignments,
+ hp=local(2,"hp")["slot"],hr=local(3,"hr")["slot"]),ensure_ascii=False),
+ cwd=ROOT,text=True,encoding="utf-8"))
+partial_check=semantic.rebuild_open_occurrence(target_source,target_path,session["partial"])
+assert partial_check["holes"]==[second["id"]],partial_check
+for src,p,plan in [(source_dep,path,session["closed"][0]),(target_source,target_path,session["closed"][1])]:
+    checked=semantic.rebuild_open_occurrence(src,p,plan)
+    assert checked["status"]=="closed-term-checked" and not checked["holes"] and not checked["proofChecked"],checked
+reopened=semantic.rebuild_open_occurrence(target_source,target_path,session["reopened"])
+assert reopened["holes"]==[first["id"],second["id"]],reopened
+bad_solution=copy.deepcopy(session["closed"][1])
+bad_solution["solutions"][0]["sourceTerm"]=["local",local(1,"R")["slot"]]
+try:
+    semantic.rebuild_open_occurrence(target_source,target_path,bad_solution)
+except ValueError:
+    pass
+else:
+    raise AssertionError("Ill-typed shared solution accepted")
+print("Explicit shared solutions propagate and retract across two native contexts.")
