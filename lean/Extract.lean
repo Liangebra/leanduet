@@ -2093,13 +2093,28 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
     let ty ← instantiateMVars ty
     if ty.hasMVar || ty.hasLevelMVar || mentions ty `sorryAx then
       throwError "Context type is not determined"
-    if kind == "assume" then
-      unless ← isProp ty do throwError "An assumption must be a proposition"
-    else unless kind == "given" || kind == "instance" do
-      throwError "Unknown context binder kind"
-    let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
-    withLocalDecl name.toName bi ty fun _ =>
-      checkDraftContext rest data forbidden
+    if kind == "define" then
+      let valueText ← fromDecoded (← jsonField binding "value").getStr?
+      let valueStx ← match Parser.runParserCategory (← getEnv) `term valueText with
+        | .ok stx => pure stx
+        | .error err => throwError "{err}"
+      let value ← Term.elabTerm valueStx (some ty)
+      Term.synthesizeSyntheticMVarsNoPostponing
+      let value ← instantiateMVars value
+      if value.hasMVar || value.hasLevelMVar || mentions value `sorryAx then
+        throwError "Context definition is not determined"
+      Lean.Meta.check value
+      unless ← isDefEq (← inferType value) ty do throwError "Definition has the wrong type"
+      withLetDecl name.toName ty value fun _ =>
+        checkDraftContext rest data forbidden
+    else
+      if kind == "assume" then
+        unless ← isProp ty do throwError "An assumption must be a proposition"
+      else unless kind == "given" || kind == "instance" do
+        throwError "Unknown context binder kind"
+      let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
+      withLocalDecl name.toName bi ty fun _ =>
+        checkDraftContext rest data forbidden
   | [] =>
     let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
     let mode ← fromDecoded (← jsonField data "mode").getStr?

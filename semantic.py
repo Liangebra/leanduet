@@ -1919,10 +1919,15 @@ def draft_discourse(plan, project=None):
         raise ValueError("Invalid declaration name or context length.")
     context, seen = [], set()
     for row in bindings:
-        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance"):
+        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance", "define"):
             raise ValueError("Expected distinct, typed context binders.")
         seen.add(row["name"])
-        context.append(dict(name=row["name"], kind=row["kind"], type=expression(row.get("type"))))
+        binding = dict(name=row["name"], kind=row["kind"], type=expression(row.get("type")))
+        if row["kind"] == "define":
+            binding["value"] = expression(row.get("value"))
+        elif "value" in row:
+            raise ValueError("Only a definition may have a value.")
+        context.append(binding)
     imports = plan.get("imports", [])
     if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
         raise ValueError("Invalid imported module names.")
