@@ -161,3 +161,53 @@ body.file-editor:not(.project-open) [data-view="prose"],
 body.file-editor:not(.project-open) [data-view="typed"],
 body.file-editor:not(.project-open) #focusMode,
 body.file-editor:not(.project-open) #adopt { display: none; }
+
+/* The default document workspace is a quiet, full-height dual editor. */
+:root{--top:48px;--rail:#f7f8fa;--line:#e1e5eb;--accent:#245cb4;--accent-soft:#e9f0fc;--soft:#eef1f6}
+html[data-theme=dark]{--rail:#252830;--line:#393e49;--accent:#89b5ff;--accent-soft:#283c59;--soft:#30343e}
+.top{background:var(--paper);padding-inline:16px}
+.brand{font-size:17px;letter-spacing:-.035em}
+button{border-radius:5px;transition:background .12s}
+button.primary{background:#245cb4;border-color:#245cb4}
+button.primary:hover{background:#194b9b}
+.panehead{padding:10px 16px;min-height:40px;border-bottom:1px solid var(--line);background:var(--paper)}
+.panehead h2{font-size:14px;letter-spacing:-.015em}
+.toolbarSpacer{flex:1;min-width:0}
+.codebar,.documentModes{min-height:40px;padding:5px 10px;gap:4px;border-bottom:1px solid var(--line);background:var(--rail);flex-wrap:wrap}
+.codebar button,.documentModes button{font:500 12px/1.4 system-ui,sans-serif;padding:5px 7px}
+.codebar #cursor{font-size:10px}
+.codebar #codeFilename{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.document-first:not(.show-editor-tools) .worktop,
+body.document-first:not(.show-editor-tools) .inspector,
+body.document-first:not(.show-editor-tools) .shell footer,
+body.document-first:not(.show-editor-tools) .advancedOnly,
+body.document-first:not(.show-editor-tools) .mathDiscourseDetails{display:none}
+body.document-first:not(.show-editor-tools) .diagnostics{min-height:0;max-height:100px;padding:5px 12px}
+body.document-first:not(.show-editor-tools) .diagnostics pre{display:none}
+body.document-first:not(.show-editor-tools) .diagnostics:focus-within pre{display:block}
+body.document-first:not(.show-editor-tools) .notice:not(.error){min-height:0;max-height:30px;padding:4px 14px}
+body.document-first .notice:empty{display:none}
+body.document-first #mathDocumentView{padding:0;gap:0}
+body.document-first .mathDocumentWorkspace{margin:0;min-height:220px;gap:0}
+body.document-first .mathDocumentSourcePane{min-height:0}
+body.document-first #mathDocument{border:0;border-radius:0;min-height:0;width:100%;padding:22px clamp(16px,3vw,36px);font:16px/1.8 Georgia,"Times New Roman",serif;background:var(--paper);color:var(--ink);outline-offset:-2px}
+body.document-first .mathDocumentPreviewPane{padding:16px 24px}
+body.document-first .mathPreview{font-size:17px}
+body.document-first #mathDocumentStatus{margin:0;padding:5px 12px;font-size:11px;border-top:1px solid var(--line)}
+body.document-first .mathFormalizationResults{flex:0 0 auto;max-height:30%;margin:0;padding:5px 12px;overflow:auto}
+body.document-first .mathFormulaEditor{margin:6px 12px}
+body.document-first .tabs{padding:3px 8px}
+body.document-first:not(.show-editor-tools) .tabs button:not([data-view="document"]):not([data-view="reading"]):not([data-view="typed"]):not([data-view="notes"]){display:none}
+body.document-first:not(.show-editor-tools) .tabs button[data-view="notes"]{display:none}
+body.document-first .panelactions{padding:6px 10px}
+body.document-first .codewrap{min-height:200px}
+@media(max-width:800px){
+ .top{padding:7px 10px}.top .actions{gap:3px}
+ body.document-first #mathDocumentView{min-height:0}
+ body.document-first .mathDocumentWorkspace{min-height:380px;height:52dvh;flex:none}
+ body.document-first #mathDocument{padding:16px;font-size:16px}
+ body.document-first .codewrap{height:48dvh;min-height:280px}
+ body.document-first .mathFormalizationResults{max-height:240px}
+ .codebar #codeFilename{max-width:100%}
+}
+body.notebook-layout.document-first .mathDocumentWorkspace{min-height:360px;height:55dvh;flex:none}
