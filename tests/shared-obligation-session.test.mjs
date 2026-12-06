@@ -51,3 +51,17 @@ test('editing one target occurrence does not recompute shared obligations or oth
  for(const key of ['left','right','independent'])s.read(key);
  const after=s.stats();assert.equal(after.obligations,before.obligations);assert.equal(after.occurrences-before.occurrences,1);
 });
+
+test('native check responses are bound to live occurrence revisions, unaffected views remain usable',()=>{
+ const s=setup(),left=s.read('left'),independent=s.read('independent');
+ const result=v=>({schema:1,format:'leanduet.open-occurrence-check',status:'open-checked',proofChecked:false,
+  holes:v.obligations.filter(o=>o.term===null).map(o=>o.id),term:v.term,type:v.type});
+ assert.equal(s.acceptNativeResult('left',left.revision,result(left)),true);
+ assert.equal(s.read('left').nativeCheck.status,'open-checked');
+ s.setAssignment('h',local(1));
+ assert.equal(s.acceptNativeResult('left',left.revision,result(left)),false);
+ assert.equal(s.acceptNativeResult('independent',independent.revision,result(independent)),true);
+ const fresh=s.read('left');
+ assert.equal(s.acceptNativeResult('left',fresh.revision,{...result(fresh),proofChecked:true}),false);
+ assert.equal(s.acceptNativeResult('left',fresh.revision,result(fresh)),true);
+});
