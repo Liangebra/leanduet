@@ -98,3 +98,22 @@ test('duplicate named declarations prevent loading the combined source',()=>{
  assert.equal(result.candidateSource,'');
  assert.ok(result.unresolved.some(item=>item.reason.includes('重复的 Lean 定理名称')));
 });
+
+test('set-image monotonicity compiles the whole witness argument rather than a theorem-name shortcut',()=>{
+ const source=readFileSync(new URL('../research/sets/ImageMonotonicity.md',import.meta.url),'utf8');
+ for(const text of [source,source.replaceAll('imageWitness','targetWitness').replaceAll('hsub','subsetProof')]){
+  const result=compileMathDocument(text);
+  assert.equal(result.readyToLoad,true,result.screening.reason);
+  assert.equal(result.completeSourceCoverage,true);
+  assert.equal(result.verification.status,'not_checked');
+  assert.match(result.candidateSource,/sourceImage\.mp hy/);
+  assert.match(result.candidateSource,/Set\.mem_image f S y/);
+  assert.match(result.candidateSource,/Set\.mem_image f T y/);
+  assert.match(result.candidateSource,/targetImage\.mpr (imageWitness|targetWitness)/);
+  assert.match(result.candidateSource,/(hsub|subsetProof) x hs/);
+  assert.doesNotMatch(result.candidateSource,/\b(sorry|admit|image_mono)\b/);
+ }
+ const incomplete=compileMathDocument(source.replace(' | hsub x hs。',' | ?。'));
+ assert.equal(incomplete.readyToLoad,false);
+ assert.equal(incomplete.candidateSource,'');
+});

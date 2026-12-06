@@ -14,6 +14,7 @@ on:
       - 'web/file-workspace.mjs'
       - 'file_workspace.py'
       - 'web/document-compiler.mjs'
+      - 'research/sets/ImageMonotonicity.md'
       - 'research/tychonoff/CoverContradiction.md'
       - 'research/tychonoff/FiniteIntersection.md'
       - 'research/tychonoff/CompactCoordinateChoice.md'
@@ -78,7 +79,7 @@ jobs:
       - name: Restore pinned dependencies and build the original valuation proof
         working-directory: external/riemann-hypothesis
         run: |
-          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Finite.Basic Mathlib.Topology.Compactness.Compact
+          lake exe mathlib/cache get Mathlib.RingTheory.Valuation.LocalSubring Mathlib.Data.Set.Finite.Basic Mathlib.Topology.Compactness.Compact Mathlib.Data.Set.Image
           lake build +Lib.General.Algebra.ValuativeIntegrality
       - name: Exercise the scenarios through the editor
         run: python tests/scenario_browser.py external/riemann-hypothesis
