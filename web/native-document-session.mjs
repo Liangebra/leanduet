@@ -62,7 +62,7 @@ export function nativeDocumentSession({environment,solve}){
   const plan=clone({...q.plan,bindings:visible(q.scope)});
   const stamp=key([environment,plan]);
   let entry=cache.get(query);
-  if(entry?.stamp===stamp){counts.reused++;return clone(await entry.promise);}
+  if(entry?.stamp===stamp){counts.reused++;const result=await entry.promise;if(cache.get(query)!==entry)fail('Stale native result.');return clone(result);}
   const token={stamp,revision,environment};counts.started++;
   entry={stamp,promise:null};
   entry.promise=Promise.resolve().then(()=>solve(clone(plan),token.environment)).then(result=>{
@@ -73,7 +73,9 @@ export function nativeDocumentSession({environment,solve}){
    return clone(result);
   }).catch(error=>{if(cache.get(query)===entry)cache.delete(query);throw error;});
   cache.set(query,entry);
-  return clone(await entry.promise);
+  const result=await entry.promise;
+  if(cache.get(query)!==entry)fail('Stale native result.');
+  return clone(result);
  }
  return {setScope,setQuery,setEnvironment,read,stats:()=>({...counts,revision})};
 }
