@@ -1325,16 +1325,16 @@ def contextualObligation (id origin : String) (index : Nat) (ty : Expr)
     ("display", toJson (← ppExpr ty).pretty), ("choices", Json.arr choices),
     ("requires", toJson requires), ("substitution", Json.arr substitution)]
 
-def applicationHoleIds (holes : Array (Nat × Expr)) (prefix : String) : Array (MVarId × String) :=
-  holes.map fun (i, h) => (h.mvarId!, prefix ++ "/binder:" ++ toString i)
+def applicationHoleIds (holes : Array (Nat × Expr)) (idPrefix : String) : Array (MVarId × String) :=
+  holes.map fun (i, h) => (h.mvarId!, idPrefix ++ "/binder:" ++ toString i)
 
 /-- The partial native application retains its exact argument positions.
     The open encoder shares the checked syntax codec but explicitly tags
     unsolved metavariables. Such expressions cannot enter decodeChecked. -/
 def openApplication (rule : Name) (p : Expr) (holes : Array (Nat × Expr))
-    (prefix : String) : MetaM Json := do
+    (idPrefix : String) : MetaM Json := do
   let ((context, _), _) ← encodeLocalContext.run 12000
-  let ids := applicationHoleIds holes prefix
+  let ids := applicationHoleIds holes idPrefix
   let (term, _) ← (encodeExpr (← instantiateMVars p) 96 0 (some ids)).run 12000
   let ty ← instantiateMVars (← inferType p)
   let (expected, _) ← (encodeExpr ty 96 0 (some ids)).run 12000
@@ -1346,20 +1346,20 @@ def openApplication (rule : Name) (p : Expr) (holes : Array (Nat × Expr))
     Detect dependencies on other missing arguments from the native Expr.
     Never persist MVarId names or export a metavariable as checked evidence. -/
 def applicationObligations (rule : Name) (holes : Array (Nat × Expr))
-    (prefix : String) (requireProof : Bool := true) : MetaM (Array Json) := do
+    (idPrefix : String) (requireProof : Bool := true) : MetaM (Array Json) := do
   let roles ← declarationApplicationRoles rule requireProof
   let mut result : Array Json := #[]
   for (index, h) in holes do
     let ty ← instantiateMVars (← inferType h)
     let mvars := (ty.collectMVars {}).result
     let dependencies := (holes.filter fun (_, other) => mvars.contains other.mvarId!).map
-      fun (i, _) => prefix ++ "/binder:" ++ toString i
+      fun (i, _) => idPrefix ++ "/binder:" ++ toString i
     let mut proofIndex := 0
     for i in [:index] do
       if roles[i]! == "proof" then proofIndex := proofIndex + 1
     let row ← h.mvarId!.withContext do
-      contextualObligation (prefix ++ "/binder:" ++ toString index) "application-premise"
-        index ty dependencies (some proofIndex) (applicationHoleIds holes prefix)
+      contextualObligation (idPrefix ++ "/binder:" ++ toString index) "application-premise"
+        index ty dependencies (some proofIndex) (applicationHoleIds holes idPrefix)
     result := result.push row
   return result
 
@@ -1394,8 +1394,8 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
           if p.hasMVar || p.hasLevelMVar || !holes.isEmpty then
             if !allowHoles && mode == "check" then throwError "Unresolved declaration application"
             let obligations ← applicationObligations rule.toName holes ("application:" ++ toString i)
-            let partial ← openApplication rule.toName p holes ("application:" ++ toString i)
-            return ("blocked", Json.null, Json.arr obligations, partial)
+            let openTerm ← openApplication rule.toName p holes ("application:" ++ toString i)
+            return ("blocked", Json.null, Json.arr obligations, openTerm)
           let p ← finishDeclarationApplication p n.getId expected
           let ty ← if mode == "infer" then inferType p else pure goal
           let (j, _) ← (encodeJudgment p ty none).run 12000
@@ -1404,9 +1404,9 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
             ("universes", Json.arr (v.levelParams.toArray.map encodeName)), ("judgment", j)]
           return ("locally-checked", ir, Json.arr #[], Json.null)
         saved.restore
-        let (status, ir, obligations, partial) := attempt.getD ("not-validated", Json.null, Json.arr #[], Json.null)
+        let (status, ir, obligations, openTerm) := attempt.getD ("not-validated", Json.null, Json.arr #[], Json.null)
         results := results.push (Json.mkObj [("index", toJson i), ("rule", toJson rule),
-          ("status", toJson status), ("ir", ir), ("obligations", obligations), ("openApplication", partial)])
+          ("status", toJson status), ("ir", ir), ("obligations", obligations), ("openApplication", openTerm)])
       return results
     let output := Json.mkObj [("schema", toJson (1 : Nat)),
       ("format", toJson "leanduet.declaration-application-results"), ("results", Json.arr results)]
@@ -1414,8 +1414,6 @@ elab "#duet_apply_plans " n:ident path:str payload:str : command => do
 
 
 
-/-- Resolve a stated proposition to existing proof occurrences, not to an
-    automatically invented proof. Equal-typed local slots stay distinct. -/
 /-- Only bounded permutations of the explicitly supplied premise occurrences.
     The index list records which source clause feeds each proof binder. -/
 def discourseOrders (n : Nat) : Array (Array Nat) :=
@@ -1583,7 +1581,7 @@ def checkDiscoursePassage (steps : Array Json) (expected : Expr) (forbidden : Na
     output := output.push row
     previous ← fromDecoded (← jsonField row "candidates").getArr?
     if previous.isEmpty then
-      let deps ← obligations.mapM (fun o => fromDecoded (← jsonField o "id").getStr?)
+      let deps ← obligations.mapM (fun o => do fromDecoded (← jsonField o "id").getStr?)
       obligations := obligations.push (← contextualObligation ("step:" ++ toString i ++ "/conclusion") "discourse-conclusion" i goal deps)
       break
   return Json.mkObj [("schema", toJson (1 : Nat)),
@@ -1795,7 +1793,7 @@ elab "#duet_object_obligations " n:ident path:str payload:str : command => do
       let rows ← objectConstructionRows rule.toName objects proofs
       let (p, holes) ← buildDeclarationApplication rule.toName n.getId rows (some expected) true false
       let obligations ← applicationObligations rule.toName holes "object" false
-      let partial ← if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then pure Json.null
+      let openTerm ← if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then pure Json.null
         else openApplication rule.toName p holes "object"
       let judgment ← if holes.isEmpty && !p.hasMVar && !p.hasLevelMVar then do
           let p ← finishDeclarationApplication p n.getId (some expected) false
@@ -1805,7 +1803,7 @@ elab "#duet_object_obligations " n:ident path:str payload:str : command => do
       return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.object-obligations"),
         ("rule", toJson rule), ("status", toJson (if judgment == Json.null then "blocked" else "locally-checked")),
         ("expected", toJson (← ppExpr expected).pretty), ("judgment", judgment),
-        ("obligations", Json.arr obligations), ("openApplication", partial)]
+        ("obligations", Json.arr obligations), ("openApplication", openTerm)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 /-- A recursive proof projection of the native judgment, not a second type
@@ -1952,9 +1950,9 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
           let p ← finishDeclarationApplication p forbidden (some expected)
           let (j, _) ← (encodeJudgment p expected none).run 12000
           candidates := candidates.push j
-        let partial ← if candidates.isEmpty then openApplication rule.toName p holes "draft/application"
+        let openTerm ← if candidates.isEmpty then openApplication rule.toName p holes "draft/application"
           else pure Json.null
-        pure (Json.mkObj [("steps", Json.arr #[]), ("obligations", Json.arr obligations), ("openApplication", partial),
+        pure (Json.mkObj [("steps", Json.arr #[]), ("obligations", Json.arr obligations), ("openApplication", openTerm),
           ("rule", toJson rule), ("complete", toJson (!candidates.isEmpty))], candidates)
       else if mode == "witness" then do
         let checked ← checkWitnessDiscourse request expected forbidden
