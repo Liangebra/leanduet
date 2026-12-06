@@ -1,6 +1,15 @@
 import {validateJudgment,validateOpenExpression} from './semantic-ir.mjs';
 
-const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// JSON object field order is not mathematical identity; array order is.
+const eq=(a,b)=>{
+ if(a===b)return true;
+ if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+ if(a&&b&&typeof a==='object'&&typeof b==='object'){
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));
+ }
+ return false;
+};
 const fail=message=>{throw Error('Invalid contextual obligation: '+message);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 
