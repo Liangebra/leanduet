@@ -43,6 +43,7 @@ export function validateOpenObligations(records){
  }
  for(const o of records){
   validateOpenExpression(o.context,o.partialType,map.keys());
+  if(o.typeStatus==='unresolved'&&!containsOpenSyntax(o.partialType))fail('unresolved type contains no open syntax');
   if(o.typeStatus==='determined'&&!eq(o.partialType,o.type))fail('determined type differs from partial type');
   const refs=holeRefs(o.partialType);
   for(const id of refs){
@@ -69,7 +70,7 @@ export function resolveDraftObligation(plan,records,id,slot){
  if(plan?.mode!=='application'||o?.origin!=='application-premise'||!natural(o.proofIndex)||
    !o.choices.some(c=>c.slot===slot))fail('choice not available for this application');
  const d=o.context.find(d=>d.slot===slot);
- if(typeof d?.display!=='string'||!d.display)fail('local proof name unavailable');
+ if(typeof d?.display!=='string'||!d.display||o.context.filter(x=>x.display===d.display).length!==1)fail('local proof name unavailable or ambiguous');
  const proofs=[...plan.request.proofs];
  while(proofs.length<=o.proofIndex)proofs.push('?');
  if(proofs[o.proofIndex]!=='?')fail('obligation is no longer open');
@@ -77,6 +78,11 @@ export function resolveDraftObligation(plan,records,id,slot){
  return {...plan,request:{...plan.request,proofs}};
 }
 
+function containsOpenSyntax(e){
+ if(!Array.isArray(e))return false;
+ if(e[0]==='hole'||e[0]==='unresolved')return true;
+ return e.some(containsOpenSyntax);
+}
 function holeRefs(e,out=new Set()){
  if(Array.isArray(e)){
   if(e[0]==='hole')out.add(e[1]);
@@ -91,6 +97,12 @@ export function validateOpenApplication(application,records){
   !Array.isArray(application.holes)||new Set(application.holes).size!==application.holes.length||
   !Array.isArray(application.context)||application.holes.some(id=>map.get(id)?.origin!=='application-premise'||
    !eq(map.get(id).context,application.context)))fail('partial application context');
+ validateScope(application.context,null);
+ const applicationRecords=records.filter(o=>o.origin==='application-premise');
+ if(applicationRecords.some(o=>!application.holes.includes(o.id)))fail('missing application obligation');
+ const termHoles=holeRefs(application.term);
+ if(application.holes.some(id=>!termHoles.has(id)))fail('declared hole has no term occurrence');
+ if(!containsOpenSyntax(application.term)&&!containsOpenSyntax(application.type))fail('open application has no open syntax');
  for(const expr of [application.term,application.type]){
   validateOpenExpression(application.context,expr,application.holes);
   for(const ref of holeRefs(expr))if(!application.holes.includes(ref))fail('unknown partial application hole');
