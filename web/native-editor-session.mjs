@@ -27,7 +27,7 @@ export function createNativeEditorSession({readEnvironment,solve}){
  }
  async function prepare(document,plan){
   const id=++ticket;
-  const env=await readEnvironment();
+  const env=await readEnvironment(plan.imports??[]);
   if(id!==ticket)throw Error('Stale document revision.');
   if(typeof env?.epoch!=='string')throw Error('Missing native environment revision.');
   const epoch=env.reusable?env.epoch:env.epoch+':uncached:'+(++nonce);
