@@ -500,7 +500,9 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
 
 def incremental_native_draft(plan, project, workspace, expected_epoch):
     """Use Lean's own snapshots when the local environment permits reuse."""
-    from native_environment import environment_revision
+    from native_environment import environment_revision, prepare_project_imports
+    if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
+    prepare_project_imports(project, plan.get("imports", []))
     before = environment_revision(project, workspace.root if workspace else None)
     if before["reusable"] and expected_epoch != before["epoch"]:
         raise ValueError("Native environment changed; refresh the document revision.")
@@ -625,7 +627,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json(200,ai_formalize_math_document(
                     data.get('source'),data.get('discourse'),self.project))
             if self.path=='/api/native-environment':
-                from native_environment import environment_revision
+                from native_environment import environment_revision, prepare_project_imports
+                prepare_project_imports(self.project, data.get('imports', []))
                 return self.send_json(200, environment_revision(self.project, self.workspace.root if self.workspace else None))
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
