@@ -11,12 +11,15 @@ from pathlib import Path
 import secrets
 import json
 import subprocess
+import re
+import sys
 import shutil
 import threading
 
 ROOT = Path(__file__).resolve().parent
 _BOOT = secrets.token_hex(16)
 _LOCK = threading.Lock()
+_BUILD_LOCK = threading.Lock()
 _CONFIG = {"lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json"}
 _SKIP = {".git", "node_modules", "__pycache__"}
 _MAX_FILES = 100000
@@ -51,6 +54,15 @@ def environment_revision(project=None, workspace=None):
                                  text=True, timeout=15, check=True).stdout.strip()
         h.update(repr((tool,version)).encode())
         tool_root = Path(tool).resolve(strict=True)
+        if project is not None:
+            search = subprocess.run(['lake','env',sys.executable,'-c','import os; print(os.environ.get("LEAN_PATH", ""))'],
+                                    cwd=project,capture_output=True,text=True,timeout=15,check=True).stdout.strip()
+            for entry in search.split(os.pathsep):
+                if entry:
+                    resolved = (root / entry).resolve()
+                    if not resolved.is_relative_to(root) and not resolved.is_relative_to(tool_root):
+                        reusable = False
+            h.update(search.encode())
     except (OSError, subprocess.SubprocessError):
         reusable = False
         tool_root = None
@@ -100,3 +112,30 @@ def environment_revision(project=None, workspace=None):
         else:
             reusable = False
     return {"epoch": h.hexdigest(), "reusable": reusable, "files": count}
+
+
+def prepare_project_imports(project, imports):
+    """Delegate cross-file rebuilds to Lake's actual dependency graph.
+
+    Only validated explicit module names are built, never the whole project.
+    Toolchain-provided modules already have their own pinned artifacts.
+    """
+    if not isinstance(imports, list) or len(imports) > 8 or any(
+        not isinstance(m, str) or len(m) > 160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", m)
+        for m in imports):
+        raise ValueError("Expected explicit Lean import modules.")
+    if project is None:
+        return
+    modules = list(dict.fromkeys(m for m in imports if m.split(".")[0] not in {"Lean", "Init", "Std", "Lake"}))
+    if not modules:
+        return
+    with _BUILD_LOCK:
+        try:
+            result = subprocess.run(["lake", "build", *("+" + m for m in modules)], cwd=project,
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                    timeout=300, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("Building the imported module dependency closure timed out.") from exc
+        if result.returncode:
+            raise ValueError("Lake could not update the imported mathematical environment:\n" +
+                             (result.stdout + result.stderr)[-8000:])
