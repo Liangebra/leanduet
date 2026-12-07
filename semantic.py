@@ -330,7 +330,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
     elaborated theorem value, and its transitive axioms are audited separately.
     """
     target, _, modules = _read_project_declaration(project, relative_path, declaration, expected_sha256)
-    adapter = _adapter()
+    adapter = _reading_adapter(project)
     failures = []
     for module in modules:
         if not LEAN_MODULE.fullmatch(module):
@@ -381,9 +381,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             # Only try another conventional module name when Lean failed to
             # resolve/import the candidate; proof extraction errors should be
             # reported as-is rather than hidden behind another import attempt.
-            message = str(exc)
-            if "unknown module" not in message.lower() and "failed to import" not in message.lower() and "unknown identifier" not in message.lower():
-                raise
+            raise ValueError(f"Lean inspection of built module {module} failed: {exc}") from exc
     raise ValueError("Could not import the selected project file. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
 
@@ -915,6 +913,15 @@ def _proof_adapter():
     return (ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8")
 
 
+def _reading_adapter(project=None):
+    """Use the native proof reader without unrelated editing/elaboration commands."""
+    adapter = _proof_adapter()
+    boundary = "/-- Rebuild exactly one expression path, elaborating the replacement in its actual scope. -/"
+    if boundary not in adapter:
+        raise ValueError("Native reading adapter boundary changed.")
+    return adapter.split(boundary, 1)[0] + "\nend LeanDuetExtract\n"
+
+
 def _adapter():
     return _proof_adapter() + "\n" + _trace_adapter()
 
@@ -950,7 +957,7 @@ def extract_file_readings(source, declarations, project=None, *, relative_path=N
 
     commands = "\n".join(f"#duet_extract_fast {name}\n#print axioms {name}" for name in declarations)
     marker = "LEANDUET_FILE_READINGS_BEGIN"
-    text = prefix + "\n\n" + _proof_adapter() + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
+    text = prefix + "\n\n" + _reading_adapter(project) + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
     output = _run_lean(text, project, marker=marker, allow_sorry_output=True,
                        timeout_seconds=180, working_directory=working_directory)
     lines = output.splitlines()
@@ -1902,7 +1909,7 @@ def witness_discourse(source, path, request, project=None):
     return result
 
 
-def draft_discourse(plan, project=None):
+def draft_discourse(plan, project=None, *, runner=None):
     """Check a new mathematical context directly; no seed theorem or goal assumption."""
     if not isinstance(plan, dict):
         raise ValueError("Expected a draft context.")
@@ -1954,7 +1961,8 @@ def draft_discourse(plan, project=None):
     payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
     source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
-    result = _run_lean(source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n", project)
+    text = source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n"
+    result = runner(text) if runner is not None else _run_lean(text, project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
         raise ValueError("Unexpected native draft result.")
     return result
