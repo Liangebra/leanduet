@@ -1529,11 +1529,24 @@ if(local){
       setView('document');
       setMathDocumentMode('preview');
     },
-    async markdownCandidate(source,{signal}={}){
+    async markdownCandidate(source,{signal,path,prior}={}){
+      if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
       const plan=nativeDraftPlan(source);
       if(!plan)return deterministicExport(source);
-      const checked=await api('draft-discourse',{plan},{signal});
-      const result=nativeDraftResult(source,plan,checked);
+      const current=await nativeEditor.check(path||nativeDocumentKey(),plan);
+      if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
+      let selected=null;
+      // Preserve an explicit prior candidate only by unique exact structural
+      // correspondence, never by its old array index or proposition alone.
+      if(prior?.nativeSelected!=null){
+        const previous=prior.nativeEvidence?.candidates?.[prior.nativeSelected];
+        const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+        const fingerprint=j=>j&&JSON.stringify(canon([j.context,j.term,j.type]));
+        const matches=current.checked.candidates.map((j,i)=>({j,i})).filter(({j})=>fingerprint(j)===fingerprint(previous));
+        if(matches.length!==1)return null;
+        selected=matches[0].i;
+      }
+      const result=nativeDraftResult(source,current.plan,current.checked,selected);
       return result.readyToLoad?result.candidateSource:null;
     },
     captureDocument(){
