@@ -9,6 +9,8 @@ import hashlib
 import os
 from pathlib import Path
 import secrets
+import json
+import subprocess
 import shutil
 import threading
 
@@ -17,7 +19,8 @@ _BOOT = secrets.token_hex(16)
 _LOCK = threading.Lock()
 _CONFIG = {"lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json"}
 _SKIP = {".git", "node_modules", "__pycache__"}
-_MAX_FILES = 250000
+_MAX_FILES = 100000
+_DIGESTS = {}
 
 
 def environment_revision(project=None, workspace=None):
@@ -31,13 +34,33 @@ def environment_revision(project=None, workspace=None):
                  ROOT / "lean-toolchain", ROOT / "semantic.py"):
         if path.is_file():
             h.update(path.read_bytes())
-    # A project may refer to packages outside its root. Without complete
-    # discovery of those roots, do not claim stable project-level reuse.
+    # Untracked path dependencies are not covered by the project walk.
     if project is not None:
+        manifest = root / 'lake-manifest.json'
+        try:
+            packages = json.loads(manifest.read_text(encoding='utf-8')).get('packages', [])
+            if any(p.get('type') != 'git' for p in packages):
+                reusable = False
+        except (OSError, ValueError, TypeError, AttributeError):
+            reusable = False
+    try:
+        command = ['lake','env','lean'] if project else ['lean']
+        tool = subprocess.run(command+['--print-prefix'], cwd=project or ROOT, capture_output=True,
+                              text=True, timeout=15, check=True).stdout.strip()
+        version = subprocess.run(command+['--version'], cwd=project or ROOT, capture_output=True,
+                                 text=True, timeout=15, check=True).stdout.strip()
+        h.update(repr((tool,version)).encode())
+        tool_root = Path(tool).resolve(strict=True)
+    except (OSError, subprocess.SubprocessError):
         reusable = False
+        tool_root = None
     count = 0
     with _LOCK:
-        for directory, dirs, files in os.walk(root, followlinks=False):
+        roots = [(root, 'project')]
+        if tool_root is not None:
+            roots.append((tool_root / 'lib' / 'lean', 'toolchain'))
+        for tree, label in roots:
+          for directory, dirs, files in os.walk(tree, followlinks=False):
             base = Path(directory)
             dirs[:] = sorted(d for d in dirs if d not in _SKIP)
             if any((base / d).is_symlink() for d in dirs):
@@ -54,10 +77,16 @@ def environment_revision(project=None, workspace=None):
                         reusable = False
                         continue
                     st = path.stat()
-                    h.update(repr((path.relative_to(root).as_posix(), st.st_ino,
+                    h.update(repr((label, path.relative_to(tree).as_posix(), st.st_ino,
                                    st.st_size, st.st_mtime_ns, st.st_ctime_ns)).encode())
                     if path.suffix == ".lean" or name in _CONFIG:
-                        h.update(path.read_bytes())
+                        identity=(st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+                        old=_DIGESTS.get(path)
+                        if old is None or old[0]!=identity:
+                            old=(identity,hashlib.sha256(path.read_bytes()).digest())
+                            if len(_DIGESTS)>=_MAX_FILES: _DIGESTS.clear()
+                            _DIGESTS[path]=old
+                        h.update(old[1])
                 except OSError:
                     reusable = False
         # A missing / changed elan toolchain must not be concealed by browser cache.
