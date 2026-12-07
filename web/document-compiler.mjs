@@ -59,10 +59,18 @@ function scopedDocument(source){
  if(new Set(levels).size!==levels.length)throw Error('宇宙层级名称须互异。');
  const lines=source.slice(header[0].length).split(/\r?\n/u);
  const binding=rx('^(给定|假设|实例)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
+ const definition=rx('^定义\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')\\s*(?::=|为)\\s*('+math+')[。]$');
  const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
  const context=new Map(),telescope=[],bindings=[];
  while(lines.length){
-  const match=binding.exec(lines[0].trim());
+  const text=lines[0].trim(),defined=definition.exec(text),match=binding.exec(text);
+  if(defined){
+   const [,name,type,value]=defined;
+   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
+   const leanType=compileFormula(type,{syntax:'lean'}).lean,leanValue=compileFormula(value,{syntax:'lean'}).lean;
+   context.set(name,leanType);bindings.push({name,type:leanType,kind:'define',value:leanValue});
+   lines.shift();continue;
+  }
   if(!match)break;
   const [,kind,name,type]=match;
   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
@@ -92,6 +100,7 @@ function compileSingleDocument(source,choices){
   const scoped=scopedDocument(source);
   let found,context,goal,draftText,telescope,prefix='';
   if(scoped){
+   if(scoped.bindings.some(b=>b.kind==='define'))throw Error('局部定义需要 Lean 原生上下文检查；不会转换成假设。');
    ({context,goal,telescope,prefix,proof:draftText}=scoped);
   }else{
    const header=rx('^\\s*'+mark('定理')+'设\\s*('+math+')\\s*为命题[，,]\\s*已知\\s*(.+?)[。]\\s*则\\s*('+math+')\\s*成立[。]\\s*'+mark('证明'));
@@ -258,8 +267,20 @@ export function nativeDraftPlan(source){
     conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
   }
   const name=d.name||'duet_document_theorem';
-  return {name,bindings:d.bindings,imports:d.imports,goal:d.goal.lean,mode,request,
-   statement:d.prefix+'theorem '+name+(d.telescope?' '+d.telescope:'')+' : '+d.goal.lean+' := '};
+  const defines=d.bindings.some(b=>b.kind==='define');
+  // A local definition is a let in both the dependent statement and the
+  // proof term, never an optional argument or a new theorem assumption.
+  let statement=d.prefix+'theorem '+name+(d.telescope?' '+d.telescope:'')+' : '+d.goal.lean+' := ';
+  if(defines){
+   if(d.bindings.some(b=>b.kind==='instance'))return null;
+   const quant=d.bindings.reduceRight((tail,b)=>b.kind==='define'?
+    'let '+b.name+' : '+b.type+' := '+b.value+'; '+tail:
+    '∀ ('+b.name+' : '+b.type+'), '+tail,d.goal.lean);
+   const body=d.bindings.map(b=>b.kind==='define'?'let '+b.name+' : '+b.type+' := '+b.value+'; ':
+    'fun ('+b.name+' : '+b.type+') => ').join('');
+   statement=d.prefix+'theorem '+name+' : '+quant+' := '+body;
+  }
+  return {name,bindings:d.bindings,imports:d.imports,goal:d.goal.lean,mode,request,statement};
  }catch{return null;}
 }
 
