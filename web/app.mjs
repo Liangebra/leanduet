@@ -27,6 +27,7 @@ import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
 import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
 import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
+import {createNativeEditorSession} from './native-editor-session.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
 import {indexLeanProject,findDeclarationRange} from './lean-project.mjs';
 const $=id=>document.getElementById(id),lean=$('lean'),prose=$('prose'),notes=$('prompt');
@@ -52,6 +53,9 @@ const clean=()=>lean.value===base.lean&&prose.value===base.prose;
 const state=(id,label,kind='')=>{$(id).textContent=label;$(id).dataset.state=kind;};
 function notice(s,error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
 let fileWorkspace=null;
+const nativeEditor=createNativeEditorSession({readEnvironment:()=>api('native-environment',{}),
+ solve:(plan,epoch)=>api('draft-incremental',{plan,epoch})});
+const nativeDocumentKey=()=>fileWorkspace?.activePath()||'scratch';
 function persist(){clearTimeout(saveTimer);if(fileWorkspace?.activePath())return;try{localStorage.setItem(KEY,JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value,!!mathFormalizationLoadedResult)));state('saveState','Saved locally','pass');}catch{state('saveState','Not saved','dirty');}}
 function persistSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,160);}
 window.addEventListener('pagehide',()=>{if(base)persist();});
@@ -141,6 +145,10 @@ function renderMathFormalization(result){
     }
     item.append(links);steps.append(item);
   }
+  if(result.nativePropagation){
+    const pending=result.nativePropagation.obligations.filter(o=>o.term===null).length;
+    steps.append(element('li',`Shared obligation update: ${pending} remaining in the local propagation plan; native replay is authoritative.`,'mathFormalizationStep'));
+  }
   if(result.nativeOpenApplication){
     const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning');
     const detail=element('details');detail.append(element('summary','未完成的原生证明结构 / Open application'));
@@ -164,8 +172,7 @@ function renderMathFormalization(result){
         choice.onclick=()=>{
           if(result!==mathFormalizationResult||$('mathDocument').value!==mathFormalizationSourceSnapshot)return;
           try{
-            const next=resolveDraftObligation(result.nativePlan,result.nativeObligations,obligation.id,evidence.slot);
-            checkNativeDraft(mathFormalizationSourceSnapshot,next,result);
+            checkNativeDraft(mathFormalizationSourceSnapshot,result.nativePlan,result,{id:obligation.id,slot:evidence.slot});
           }catch(error){notice(error.message,true);}
         };
         item.append(choice);
@@ -212,7 +219,7 @@ async function compileDocumentLocally(){
   }
   await checkNativeDraft(source,plan);
 }
-async function checkNativeDraft(source,plan,previous=null){
+async function checkNativeDraft(source,plan,previous=null,selection=null){
   const generation=++mathFormalizationGeneration;
   mathFormalizationResult=null;
   $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
@@ -220,9 +227,15 @@ async function checkNativeDraft(source,plan,previous=null){
   for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
   $('mathFormalizationStatus').textContent='在原生类型化上下文中检查论述；未调用 AI。';
   try{
-    const checked=await api('draft-discourse',{plan});
+    const basePlan=nativeDraftPlan(source);
+    if(!basePlan)throw Error('The native document no longer has a supported structure.');
+    const current=selection?await nativeEditor.choose(nativeDocumentKey(),basePlan,plan,previous.nativeEvidence,selection.id,selection.slot):
+      await nativeEditor.check(nativeDocumentKey(),basePlan);
     if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
-    mathFormalizationSourceSnapshot=source;renderMathFormalization(nativeDraftResult(source,plan,checked));
+    const result=nativeDraftResult(source,current.plan,current.checked);
+    result.nativePropagation=current.propagation;result.nativeExecution=current.checked.execution;result.nativeSessionStats=current.stats;
+    mathFormalizationSourceSnapshot=source;renderMathFormalization(result);
+    if(current.dropped)notice('Some earlier proof choices no longer match the edited context; please choose again.',true);
   }catch(error){
     if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
     if(previous){renderMathFormalization(previous);notice(error.message,true);return;}
@@ -317,10 +330,10 @@ function reading(){
   selected=null;$('stepEditor').hidden=true;$('editStep').disabled=true;$('inspectName').textContent='No step selected';$('inspectCode').textContent='';$('inspectParent').textContent='—';
   refreshAuthoredReading();
 }
-function install(next,{save=true}={}){fileWorkspace?.detach();document.body.classList.remove('file-editor');lean.readOnly=!!projectActive;$('mathDocument').readOnly=false;clearTimeout(timer);mathFormalizationLoadedResult=null;mathFormalizationResult=null;mathFormalizationSourceSnapshot='';mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;$('mathFormalizationResults').hidden=true;ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
+function install(next,{save=true}={}){nativeEditor.reset();fileWorkspace?.detach();document.body.classList.remove('file-editor');lean.readOnly=!!projectActive;$('mathDocument').readOnly=false;clearTimeout(timer);mathFormalizationLoadedResult=null;mathFormalizationResult=null;mathFormalizationSourceSnapshot='';mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;$('mathFormalizationResults').hidden=true;ir=next;const l=renderLean(ir),p=renderProse(ir);if(lean.value!==l)lean.value=l;if(prose.value!==p)prose.value=p;base={lean:l,prose:p};invalidate({retainReading:$('liveNarrative').checked});dirty();reading();notice('Representations synchronized. Lean verification and narrative review are separate.');if(save)persist();scheduleTypedReading();}
 function sync(side){clearTimeout(timer);if(mathFormalizationLoadedResult){notice('This is an independently editable formalization candidate. Check Lean directly, or start a new proof workspace before controlled-language synchronization.',true);return;}try{install(planSync(base,lean.value,prose.value,side).ir);}catch(e){notice(e.message,true);persist();}}
 for(const [el,side] of [[lean,'lean'],[prose,'prose']])el.addEventListener('input',()=>{if(el===lean&&mathFormalizationLoadedResult){const loaded=mathFormalizationLoadedResult;loaded.verification={status:'not_checked',output:'Current Lean revision has not been checked.',axioms:[],axiomsByDeclaration:{}};if(loaded===mathFormalizationResult)renderMathFormalization(loaded);}clearTimeout(timer);invalidate({retainReading:true});$('stepEditor').hidden=true;$('editStep').disabled=true;dirty();notice('Unsynchronized edits · both drafts are retained.');persistSoon();if($('auto').checked&&!mathFormalizationLoadedResult)timer=setTimeout(()=>sync(side),450);});
-$('mathDocument').addEventListener('input',()=>{if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}const pending=local&&$('formalizeMathDocument').disabled;mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;if(pending)$('mathFormalizationStatus').textContent='原文在转换过程中发生了修改；较早请求的结果将丢弃，当前原文仍已保留。 / Source changed during formalization; the stale response will be discarded.';setMathDocumentStatus();});
+$('mathDocument').addEventListener('input',()=>{nativeEditor.invalidate();if(!updatingMathFormula){mathFormulaSelection=null;$('mathFormulaEditor').hidden=true;$('mathFormulaSource').value='';}const pending=local&&$('formalizeMathDocument').disabled;mathFormalizationGeneration++;$('formalizeMathDocument').disabled=!local;if(pending)$('mathFormalizationStatus').textContent='原文在转换过程中发生了修改；较早请求的结果将丢弃，当前原文仍已保留。 / Source changed during formalization; the stale response will be discarded.';setMathDocumentStatus();});
 $('mathFormulaSource').addEventListener('input',()=>editMathFormula($('mathFormulaSource').value));
 $('mathDocument').addEventListener('keydown',event=>{
   const field=$('mathDocument'),start=field.selectionStart,end=field.selectionEnd;
