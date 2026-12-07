@@ -122,7 +122,9 @@ class NativeDraftWorker:
         self.cwd = Path(project or ROOT).resolve()
         command = ["lake", "env", "lean", "--server"] if project else ["lean", "--server"]
         self.directory = tempfile.TemporaryDirectory(prefix="leanduet-native-draft-")
-        self.uri = (Path(self.directory.name) / "Draft.lean").as_uri()
+        self.file = Path(self.directory.name) / "Draft.lean"
+        self.file.write_text("", encoding="utf-8")
+        self.uri = self.file.as_uri()
         self.proc = subprocess.Popen(command, cwd=self.cwd, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                      start_new_session=(os.name == "posix"))
@@ -179,6 +181,7 @@ class NativeDraftWorker:
         self.version += 1
         self.diagnostics = []
         if self.text is None:
+            self.file.write_text(text, encoding="utf-8")
             self.send({"method":"textDocument/didOpen","params":{"textDocument":{
                 "uri":self.uri,"languageId":"lean4","version":self.version,"text":text}}})
         else:
