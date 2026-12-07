@@ -53,7 +53,7 @@ const clean=()=>lean.value===base.lean&&prose.value===base.prose;
 const state=(id,label,kind='')=>{$(id).textContent=label;$(id).dataset.state=kind;};
 function notice(s,error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
 let fileWorkspace=null;
-const nativeEditor=createNativeEditorSession({readEnvironment:()=>api('native-environment',{}),
+const nativeEditor=createNativeEditorSession({readEnvironment:imports=>api('native-environment',{imports}),
  solve:(plan,epoch)=>api('draft-incremental',{plan,epoch})});
 const nativeDocumentKey=()=>fileWorkspace?.activePath()||'scratch';
 function persist(){clearTimeout(saveTimer);if(fileWorkspace?.activePath())return;try{localStorage.setItem(KEY,JSON.stringify(snapshot(base,{lean:lean.value,prose:prose.value},notes.value,name,exploration,wording,$('mathDocument').value,!!mathFormalizationLoadedResult)));state('saveState','Saved locally','pass');}catch{state('saveState','Not saved','dirty');}}
