@@ -1,5 +1,5 @@
 import {validateJudgment,validateOpenExpression} from './semantic-ir.mjs';
-import {validateOpenApplication,planOpenApplicationSubstitution} from './contextual-obligations.mjs';
+import {validateOpenApplication,planOpenApplicationSubstitution,planOpenCreationOccurrence} from './contextual-obligations.mjs';
 import {planContextSubstitution} from './proof-context-transport.mjs';
 
 const clone=x=>structuredClone(x);
@@ -71,9 +71,16 @@ export function sharedObligationSession(application,records){
   if(JSON.stringify(projection.context)!==JSON.stringify(application.context))fail('Different creation context.');
   const subset=records.filter(r=>projection.holes.includes(r.id));
   const plan=planOpenApplicationSubstitution(projection,subset,clone(target),clone(images));
+  installOccurrence(key,plan,projection.holes);
+ }
+ function setCreationOccurrence(key){
+  if(typeof key!=='string'||!key)fail('Expected occurrence ID.');
+  installOccurrence(key,planOpenCreationOccurrence(application,records),application.holes);
+ }
+ function installOccurrence(key,plan,ids){
   for(const id of occurrences.get(key)?.ids??[])watchers.get(id).delete(key);
-  for(const id of projection.holes)watchers.get(id).add(key);
-  occurrences.set(key,{plan,ids:[...projection.holes]});views.delete(key);revision++;
+  for(const id of ids)watchers.get(id).add(key);
+  occurrences.set(key,{plan,ids:[...ids]});views.delete(key);revision++;
  }
  function read(key){
   if(!occurrences.has(key))fail('Unknown occurrence '+key);
@@ -105,5 +112,5 @@ export function sharedObligationSession(application,records){
    !equal(result.holes,residual)||!equal(result.term,view.term)||!equal(result.type,view.type))return false;
   view.nativeCheck=clone(result);return true;
  }
- return {setAssignment,setOccurrence,read,acceptNativeResult,stats:()=>({...counts,revision}),obligation:id=>clone(evaluate(id))};
+ return {setAssignment,setOccurrence,setCreationOccurrence,read,acceptNativeResult,stats:()=>({...counts,revision}),obligation:id=>clone(evaluate(id))};
 }
