@@ -125,24 +125,36 @@ export function validateOpenApplication(application,records){
 // occurrences carry the morphism instead of creating fresh unrelated holes.
 // Anonymous unresolved expressions/universes have no stable identity and
 // cannot yet be transported. No checked proof or executable Lean is emitted.
-export function planOpenApplicationSubstitution(application,records,target,assignments){
+function planOpenContext(application,records,targetContext,targetPath,assignments){
  validateOpenApplication(application,records);
  if(!application||records.some(o=>o.origin!=='application-premise'||
    !eq(o.context,application.context)))fail('only a single application creation context is supported');
- const t=validateJudgment(target).judgment;
- if(!t.roundTrip)fail('target requires native round-trip evidence');
  const anonymous=e=>Array.isArray(e)&&(e[0]==='unresolved'||e.some(anonymous));
  if([application.term,application.type,...records.map(o=>o.partialType)].some(anonymous))
   fail('anonymous unresolved expressions cannot be transported');
- const morphism=planContextSubstitution(application.context,t.context,assignments);
- const transport=e=>validateOpenExpression(t.context,morphism.apply(e),application.holes);
+ const morphism=planContextSubstitution(application.context,targetContext,assignments);
+ const transport=e=>validateOpenExpression(targetContext,morphism.apply(e),application.holes);
  const occurrences=records.map(o=>({
   id:o.id,creationContext:o.context,creationType:o.partialType,
   substitution:morphism.assignments,expectedType:transport(o.partialType),requires:[...o.requires]
  }));
  return {schema:1,format:'leanduet.open-context-substitution',status:'requires-native-check',
-  sourceContext:application.context,targetContext:t.context,targetPath:target.path,
+  sourceContext:application.context,targetContext:targetContext,targetPath,
   assignments:morphism.assignments,rule:application.rule,
   sourceTerm:application.term,sourceType:application.type,
   term:transport(application.term),type:transport(application.type),occurrences};
+}
+
+
+export function planOpenApplicationSubstitution(application,records,target,assignments){
+ const t=validateJudgment(target).judgment;
+ if(!t.roundTrip)fail('target requires native round-trip evidence');
+ return planOpenContext(application,records,t.context,target.path,assignments);
+}
+// The application already carries a native creation telescope. An identity
+// occurrence needs no invented checked proof judgment or round-trip flag.
+export function planOpenCreationOccurrence(application,records){
+ validateOpenApplication(application,records);
+ return planOpenContext(application,records,application.context,'creation',
+  application.context.map(d=>({from:d.slot,term:['local',d.slot]})));
 }
