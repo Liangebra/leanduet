@@ -80,3 +80,36 @@ with tempfile.TemporaryDirectory(prefix="leanduet-cross-file-") as tmp:
     recovered = semantic.draft_discourse(edited, project)
     assert recovered["complete"], recovered
 print("A transitive imported definition edit changes the actual Lean candidate domain; new evidence restores it.")
+
+
+# Exercise the actual Markdown admission and Lean export of a local let.
+import json
+import subprocess
+import server
+markdown = r"""**定理** nativeLetExport
+定义 n：$Nat$ := $0$。
+假设 h：$0 = 0$。
+证明目标：$n = 0 \land n = 0$。
+
+**证明**
+由 $n = 0$ 且 $n = 0$，得 $n = 0 \land n = 0$。
+"""
+bridge = """
+import fs from 'node:fs';
+import {nativeDraftPlan,nativeDraftResult} from './web/document-compiler.mjs';
+const x=JSON.parse(fs.readFileSync(0,'utf8'));
+console.log(JSON.stringify(x.checked?nativeDraftResult(x.source,x.plan,x.checked):nativeDraftPlan(x.source)));
+"""
+def browser(source, plan=None, checked=None):
+    return json.loads(subprocess.check_output(["node","--input-type=module","-e",bridge],
+        input=json.dumps(dict(source=source,plan=plan,checked=checked),ensure_ascii=False),
+        cwd=ROOT,text=True,encoding="utf-8"))
+plan=browser(markdown)
+assert plan and plan["bindings"][0]["kind"]=="define",plan
+checked=semantic.draft_discourse(plan)
+assert checked["complete"],checked
+result=browser(markdown,plan,checked)
+assert result["readyToLoad"],result
+assert "let n : Nat := 0" in result["candidateSource"],result
+assert server.check_source_with_axioms(result["candidateSource"],[plan["name"]])["status"]=="passed",result
+print("Markdown local definition exports a native-checked let, not an extra assumption.")
