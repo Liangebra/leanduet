@@ -2139,8 +2139,9 @@ def checkDocumentDefinition (data : Json) (name : Name) (prior : Array Name) : T
   let closedType ← mkForallFVars xs ty (usedLetOnly := false)
   let closedValue ← mkLambdaFVars xs value (usedLetOnly := false)
   let publication ← admitDocumentDeclaration name closedType closedValue prior true
-  let (typeIR, _) ← (checkedEncode closedType).run 12000
-  let (valueIR, _) ← (checkedEncode closedValue).run 12000
+  let .defnInfo admitted ← getConstInfo name | throwError "Expected admitted definition"
+  let (typeIR, _) ← (checkedEncode admitted.type).run 12000
+  let (valueIR, _) ← (checkedEncode admitted.value).run 12000
   return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-definition"),
     ("judgment", judgment), ("closedType", typeIR), ("closedValue", valueIR),
     ("publication", publication), ("complete", toJson true)]
