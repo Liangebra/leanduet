@@ -2073,6 +2073,75 @@ elab "#duet_proof_ir " n:ident path:str : command => do
       projectRecursiveProof e n.getId v.levelParams path.getString
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+/-- Close a real native telescope and admit a checked declaration. Neither
+    theorems nor transparent nonrecursive definitions may introduce
+    recovery axioms into the following document environment. -/
+def admitDocumentDeclaration (name : Name) (ty value : Expr)
+    (prior : Array Name) (definition : Bool) : MetaM Json := do
+  if ty.hasFVar || value.hasFVar || ty.hasMVar || value.hasMVar ||
+      ty.hasLevelMVar || value.hasLevelMVar ||
+      mentions ty `sorryAx || mentions value `sorryAx ||
+      mentions ty name || mentions value name then
+    throwError "Document declaration is not closed"
+  let originalEnv ← getEnv
+  try
+    withOptions (fun o => (o.setBool `Elab.async false).setBool `debug.skipKernelTC false) do
+      if definition then
+        let height := getMaxHeight (← getEnv) value + 1
+        Lean.addDecl (.defnDecl {
+          name := name
+          levelParams := []
+          type := ty
+          value := value
+          hints := .regular height
+          safety := .safe
+        })
+      else
+        Lean.addDecl (.thmDecl { name := name, levelParams := [], type := ty, value := value })
+    let info ← getConstInfo name
+    match info with
+    | .defnInfo _ => unless definition do throwError "Expected a kernel theorem"
+    | .thmInfo _ => if definition then throwError "Expected a kernel definition"
+    | _ => throwError "Invalid declaration admission"
+    let axioms ← collectAxioms name
+    if axioms.contains `sorryAx then throwError "Document declaration depends on sorryAx"
+  catch ex =>
+    setEnv originalEnv
+    throw ex
+  let used := ty.getUsedConstants ++ value.getUsedConstants
+  let deps := prior.filter fun n => used.contains n
+  return Json.mkObj [("status", toJson "kernel-admitted"),
+    ("dependencies", toJson (deps.map Name.toString)),
+    ("visiblePrefix", toJson (prior.map Name.toString))]
+
+def checkDocumentDefinition (data : Json) (name : Name) (prior : Array Name) : TermElabM Json := do
+  let tyText ← fromDecoded (← jsonField data "type").getStr?
+  let valueText ← fromDecoded (← jsonField data "value").getStr?
+  let typeSyntax ← match Parser.runParserCategory (← getEnv) `term tyText with
+    | .ok stx => pure stx
+    | .error err => throwError "{err}"
+  let ty ← Term.elabType typeSyntax
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let ty ← instantiateMVars ty
+  let valueSyntax ← match Parser.runParserCategory (← getEnv) `term valueText with
+    | .ok stx => pure stx
+    | .error err => throwError "{err}"
+  let value ← Term.elabTerm valueSyntax (some ty)
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let value ← instantiateMVars value
+  if ty.hasMVar || ty.hasLevelMVar || value.hasMVar || value.hasLevelMVar then
+    throwError "Definition has unresolved type information"
+  Lean.Meta.check value
+  unless ← isDefEq (← inferType value) ty do throwError "Definition has the wrong type"
+  let (judgment, _) ← (encodeJudgment value ty none).run 12000
+  let mut xs : Array Expr := #[]
+  for d in (← getLCtx) do xs := xs.push (mkFVar d.fvarId)
+  let closedType ← mkForallFVars xs ty (usedLetOnly := false)
+  let closedValue ← mkLambdaFVars xs value (usedLetOnly := false)
+  let publication ← admitDocumentDeclaration name closedType closedValue prior true
+  return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-definition"),
+    ("judgment", judgment), ("publication", publication), ("complete", toJson true)]
+
 /-- Check a new mathematical draft in a native dependent context, without
     inventing a theorem or assuming its goal. The same continuation checker
     serves existing proof occurrences and new drafts. -/
@@ -2116,6 +2185,9 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
       withLocalDecl name.toName bi ty fun _ =>
         checkDraftContext rest data forbidden publish prior
   | [] =>
+    if (data.getObjVal? "kind").toOption == some (toJson "definition") then
+      unless publish do throwError "Global definitions require a document environment"
+      return ← checkDocumentDefinition data forbidden prior
     let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
     let mode ← fromDecoded (← jsonField data "mode").getStr?
     let request ← jsonField data "request"
@@ -2187,27 +2259,7 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
         let xs := slots.map Prod.snd
         let ty ← mkForallFVars xs expected (usedLetOnly := false)
         let value ← mkLambdaFVars xs p (usedLetOnly := false)
-        if ty.hasFVar || value.hasFVar || ty.hasMVar || value.hasMVar ||
-            ty.hasLevelMVar || value.hasLevelMVar ||
-            mentions ty `sorryAx || mentions value `sorryAx then
-          throwError "Document declaration is not closed"
-        -- Disable asynchronous preliminary admission. The next section
-        -- must never observe an unverified declaration.
-        let originalEnv ← getEnv
-        try
-          withOptions (fun o => (o.setBool `Elab.async false).setBool `debug.skipKernelTC false) do
-            Lean.addDecl (.thmDecl { name := forbidden, levelParams := [], type := ty, value := value })
-          let .thmInfo _ ← getConstInfo forbidden | throwError "Expected a kernel theorem"
-        catch ex =>
-          -- Lean.addDecl may install a recovery axiom on kernel failure.
-          -- Never allow that recovery environment into another draft.
-          setEnv originalEnv
-          throw ex
-        let used := ty.getUsedConstants ++ value.getUsedConstants
-        let deps := prior.filter fun n => used.contains n
-        publication := Json.mkObj [("status", toJson "kernel-admitted"),
-          ("dependencies", toJson (deps.map Name.toString)),
-          ("visiblePrefix", toJson (prior.map Name.toString))]
+        publication ← admitDocumentDeclaration forbidden ty value prior false
     return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
       ("branch", branch), ("candidates", Json.arr unique), ("projections", Json.arr projections),
       ("obligations", Json.arr obligations), ("publication", publication),
@@ -2233,7 +2285,7 @@ def checkDocumentSection (plan : Json) (prior : Array Name) : TermElabM Json := 
   if (← getEnv).contains n then throwError "Duplicate or existing document declaration {n}"
   for prev in prior do
     match (← getEnv).find? prev with
-    | some (.thmInfo _) => pure ()
+    | some (.thmInfo _) | some (.defnInfo _) => pure ()
     | _ =>
       return Json.mkObj [("name", toJson name), ("status", toJson "not-elaborated"), ("result", Json.null)]
   let bindings ← fromDecoded (← jsonField plan "bindings").getArr?
