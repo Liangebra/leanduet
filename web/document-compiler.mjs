@@ -329,3 +329,67 @@ export function nativeDraftResult(source,plan,checked,selected=null){
   allSourceSpansAccounted:true,screening:{status:candidate?'not_checked':'no_candidate',reason},
   verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
 }
+
+/** Ordered named declarations sharing one native environment. A syntactic
+ * miss stays outside this migration slice; native failure never falls back. */
+export function nativeDocumentPlan(source){
+ if(typeof source!=='string'||source.length>12000)return null;
+ const sections=documentSections(source);
+ if(sections.length<2)return null;
+ const plans=sections.map(s=>nativeDraftPlan(s.text));
+ if(plans.some(p=>!p))return null;
+ if(sections.length>8||new Set(plans.map(p=>p.name)).size!==plans.length)
+  throw Error('Expected two to eight distinct native theorem names.');
+ return {sections,plans};
+}
+
+export function nativeDocumentResult(source,document,checked){
+ const {sections,plans}=document;
+ if(checked?.schema!==1||checked.format!=='leanduet.native-document'||
+    !Array.isArray(checked.sections)||checked.sections.length!==sections.length)
+  throw Error('Invalid native document response.');
+ const nodes=[],unresolved=[],steps=[],declarations=[],environment=[];
+ let candidateSource='',blocked=false,obligations=[],openApplication=null;
+ const prefix=[];
+ for(let i=0;i<sections.length;i++){
+  const s=sections[i],row=checked.sections[i],plan=plans[i],id='declaration:'+s.name;
+  if(row.name!==s.name||plan.name!==s.name)throw Error('Native declaration identity mismatch.');
+  nodes.push({id,kind:'prose',label:s.name,text:source.slice(s.start,s.end),sourceRange:{start:s.start,end:s.end}});
+  if(blocked){
+   if(row.status!=='not-elaborated'||row.result!==null)throw Error('Native result crossed an open declaration.');
+   unresolved.push({sourceNodeId:id,reason:'前序声明尚未完成，本声明未进行原生检查。'});
+   environment.push({name:s.name,status:row.status,dependencies:[],visiblePrefix:[...prefix]});
+   continue;
+  }
+  const result=nativeDraftResult(s.text,plan,row.result);
+  if(row.status==='blocked'){
+   if(row.result.publication!==null)throw Error('Blocked declaration was published.');
+   blocked=true;obligations=result.nativeObligations;openApplication=result.nativeOpenApplication;
+   unresolved.push({sourceNodeId:id,reason:result.screening.reason});
+   environment.push({name:s.name,status:row.status,dependencies:[],visiblePrefix:[...prefix]});
+   continue;
+  }
+  const publication=row.result.publication;
+  if(row.status!=='kernel-admitted'||publication?.status!=='kernel-admitted'||!result.readyToLoad||
+   JSON.stringify(publication.visiblePrefix)!==JSON.stringify(prefix)||
+   !Array.isArray(publication.dependencies)||new Set(publication.dependencies).size!==publication.dependencies.length||
+   publication.dependencies.some(n=>!prefix.includes(n)))
+   throw Error('Invalid native declaration admission or dependency.');
+  const startByte=utf8(candidateSource);
+  candidateSource+=result.candidateSource+'\n';
+  steps.push({id,role:'declaration',sourceNodeIds:[id],
+   leanExcerpt:result.candidateSource,leanRange:{startByte,endByte:startByte+utf8(result.candidateSource)},
+   mathematicalExplanation:'Native kernel admitted; document dependencies: '+(publication.dependencies.join(', ')||'—')});
+  declarations.push({name:s.name,sourceNodeIds:[id]});
+  environment.push({name:s.name,status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix]});
+  prefix.push(s.name);
+ }
+ if(checked.complete!==!blocked)throw Error('Native document completion mismatch.');
+ return {schema:1,title:'Native mathematical document',origin:'deterministic',nativeDraft:true,nativeDocument:true,
+  nativeDocumentSections:environment,nativeObligations:obligations,nativeOpenApplication:openApplication,
+  sourceNodes:nodes,steps:blocked?[]:steps,declarations:blocked?[]:declarations,unresolved,
+  candidateSource:blocked?'':candidateSource,readyToLoad:!blocked,completeSourceCoverage:!blocked,
+  allSourceSpansAccounted:true,screening:{status:blocked?'no_candidate':'not_checked',
+   reason:blocked?unresolved[0].reason:'所有声明已在同一个原生环境中通过内核接纳；导出文本仍需独立编译。'},
+  verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
+}

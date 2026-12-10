@@ -2077,7 +2077,7 @@ elab "#duet_proof_ir " n:ident path:str : command => do
     inventing a theorem or assuming its goal. The same continuation checker
     serves existing proof occurrences and new drafts. -/
 partial def checkDraftContext (bindings : List Json) (data : Json)
-    (forbidden : Name) : TermElabM Json := do
+    (forbidden : Name) (publish : Bool := false) (prior : Array Name := #[]) : TermElabM Json := do
   match bindings with
   | binding :: rest =>
     let name ← fromDecoded (← jsonField binding "name").getStr?
@@ -2106,7 +2106,7 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
       Lean.Meta.check value
       unless ← isDefEq (← inferType value) ty do throwError "Definition has the wrong type"
       withLetDecl name.toName ty value fun _ =>
-        checkDraftContext rest data forbidden
+        checkDraftContext rest data forbidden publish prior
     else
       if kind == "assume" then
         unless ← isProp ty do throwError "An assumption must be a proposition"
@@ -2114,7 +2114,7 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
         throwError "Unknown context binder kind"
       let bi := if kind == "instance" then BinderInfo.instImplicit else BinderInfo.default
       withLocalDecl name.toName bi ty fun _ =>
-        checkDraftContext rest data forbidden
+        checkDraftContext rest data forbidden publish prior
   | [] =>
     let expected ← elaborateProposition (← fromDecoded (← jsonField data "goal").getStr?)
     let mode ← fromDecoded (← jsonField data "mode").getStr?
@@ -2171,9 +2171,46 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
       else
         projections := projections.push projection
         remainingBytes := remainingBytes - bytes
+    -- A document declaration is admitted only after choosing a complete,
+    -- unambiguous checked term. Abstract over its actual native telescope
+    -- (including lets) and let the kernel check the closed theorem.
+    let mut publication := Json.null
+    if publish && unique.size == 1 && obligations.isEmpty then
+      let steps ← fromDecoded (← jsonField branch "steps").getArr?
+      let truncated := steps.any fun row => (row.getObjVal? "truncated").toOption == some (toJson true)
+      unless truncated do
+        let mut slots : Array (Nat × Expr) := #[]
+        for d in (← getLCtx) do
+          slots := slots.push (d.index, mkFVar d.fvarId)
+        let p ← decodeChecked slots (← jsonField unique[0]! "term")
+        let p ← finishDeclarationApplication p forbidden (some expected)
+        let xs := slots.map Prod.snd
+        let ty ← mkForallFVars xs expected (usedLetOnly := false)
+        let value ← mkLambdaFVars xs p (usedLetOnly := false)
+        if ty.hasFVar || value.hasFVar || ty.hasMVar || value.hasMVar ||
+            ty.hasLevelMVar || value.hasLevelMVar ||
+            mentions ty `sorryAx || mentions value `sorryAx then
+          throwError "Document declaration is not closed"
+        -- Disable asynchronous preliminary admission. The next section
+        -- must never observe an unverified declaration.
+        let originalEnv ← getEnv
+        try
+          withOptions (fun o => (o.setBool `Elab.async false).setBool `debug.skipKernelTC false) do
+            Lean.addDecl (.thmDecl { name := forbidden, levelParams := [], type := ty, value := value })
+          let .thmInfo _ ← getConstInfo forbidden | throwError "Expected a kernel theorem"
+        catch ex =>
+          -- Lean.addDecl may install a recovery axiom on kernel failure.
+          -- Never allow that recovery environment into another draft.
+          setEnv originalEnv
+          throw ex
+        let used := ty.getUsedConstants ++ value.getUsedConstants
+        let deps := prior.filter fun n => used.contains n
+        publication := Json.mkObj [("status", toJson "kernel-admitted"),
+          ("dependencies", toJson (deps.map Name.toString)),
+          ("visiblePrefix", toJson (prior.map Name.toString))]
     return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-discourse"),
       ("branch", branch), ("candidates", Json.arr unique), ("projections", Json.arr projections),
-      ("obligations", Json.arr obligations),
+      ("obligations", Json.arr obligations), ("publication", publication),
       ("complete", toJson (!unique.isEmpty))]
 
 elab "#duet_draft_discourse " payload:str : command => do
@@ -2184,6 +2221,41 @@ elab "#duet_draft_discourse " payload:str : command => do
     let bindings ← fromDecoded (← jsonField data "bindings").getArr?
     unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
     let result ← checkDraftContext bindings.toList data name.toName
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+
+/-- Ordered, request-local mathematical environment. A blocked section
+    cannot be introduced as a hypothesis, axiom or sorry for later sections.
+    Stop at the first non-admitted section, rather than guess independence. -/
+elab "#duet_draft_document " payload:str : command => do
+  liftTermElabM do
+    let plans ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
+    unless plans.size >= 2 && plans.size ≤ 8 do throwError "Expected two to eight document sections"
+    let mut names : Array Name := #[]
+    for plan in plans do
+      let name ← fromDecoded (← jsonField plan "name").getStr?
+      let n := name.toName
+      if names.contains n || (← getEnv).contains n then
+        throwError "Duplicate or existing document declaration {n}"
+      names := names.push n
+    let mut prior : Array Name := #[]
+    let mut sections : Array Json := #[]
+    for i in [:plans.size] do
+      let plan := plans[i]!
+      let n := names[i]!
+      let bindings ← fromDecoded (← jsonField plan "bindings").getArr?
+      unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
+      let result ← checkDraftContext bindings.toList plan n true prior
+      let admitted := (← jsonField result "publication") != Json.null
+      sections := sections.push (Json.mkObj [("name", toJson n.toString),
+        ("status", toJson (if admitted then "kernel-admitted" else "blocked")), ("result", result)])
+      if !admitted then break
+      prior := prior.push n
+    for i in [sections.size:plans.size] do
+      sections := sections.push (Json.mkObj [("name", toJson names[i]!.toString),
+        ("status", toJson "not-elaborated"), ("result", Json.null)])
+    let result := Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.native-document"),
+      ("sections", Json.arr sections), ("complete", toJson (prior.size == plans.size))]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 end LeanDuetExtract

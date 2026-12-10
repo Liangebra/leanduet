@@ -172,6 +172,31 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
             expect(field).to_have_value(open_draft)
             assert ProviderHandler.request_count == 0
+            multi = (
+                "**定理** nativeBrowserFirst\n给定 P：$Prop$。\n假设 hp：$P$。\n"
+                "证明目标：$P \\land P$。\n\n**证明**\n应用 And.intro | | hp hp\n\n"
+                "**定理** nativeBrowserSecond\n给定 P：$Prop$。\n假设 hp：$P$。\n"
+                "证明目标：$P \\land P$。\n\n**证明**\n应用 nativeBrowserFirst | P | hp\n"
+            )
+            field.fill(multi)
+            with native_page.expect_response("**/api/draft-document", timeout=180000) as response:
+                native_page.locator("#compileMathDocument").click()
+            assert response.value.ok, response.value.text()
+            rows = native_page.locator(".nativeDocumentDeclaration")
+            expect(rows).to_have_count(2, timeout=90000)
+            expect(rows.nth(1)).to_contain_text("Direct document dependencies: nativeBrowserFirst")
+            native_page.locator("#applyMathFormalization").click()
+            assert "nativeBrowserSecond" in native_page.locator("#lean").input_value()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
+            prior = native_page.locator("#lean").input_value()
+            field.fill(multi.replace("应用 And.intro | | hp hp", "应用 And.intro | | hp ?", 1))
+            native_page.locator("#compileMathDocument").click()
+            expect(rows.nth(1)).to_contain_text("not-elaborated", timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            assert native_page.locator("#lean").input_value() == prior
+            assert ProviderHandler.request_count == 0
             native_page.close()
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "
