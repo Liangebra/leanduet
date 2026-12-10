@@ -107,3 +107,37 @@ else:
 # A fresh elaboration of the original document recovers the exact result.
 assert semantic.draft_document(plans)==checked
 print("Ordered native document admission, exact direct references, blocked prefix and fresh replay verified.")
+
+# Compare a sequence of real native document edits against the independent
+# cold checker. A shared worker is not itself evidence of snapshot reuse.
+import lean_lsp
+
+metadata=[]
+def warm_runner(text, names):
+    result, info = lean_lsp.native_draft(text, None, "document-snapshot-test", section_names=names)
+    metadata.append(info)
+    return result
+
+suffix=copy.deepcopy(plans)
+suffix[2]["request"]["rule"]="nativeDocDup"
+middle_open=copy.deepcopy(suffix)
+middle_open[1]["request"]["proofs"]=["?"]
+renamed=copy.deepcopy(plans)
+renamed[0]["bindings"][1]["name"]="hx"
+renamed[0]["request"]["proofs"]=["hx","hx"]
+try:
+    for plan in (plans,suffix,middle_open,plans,renamed):
+        warm=semantic.draft_document(plan,runner=warm_runner)
+        cold=semantic.draft_document(plan)
+        assert warm==cold,(warm,cold)
+    assert all(m["provider"]=="Lean LSP" for m in metadata),metadata
+    assert [m["documentVersion"] for m in metadata]==[1,2,3,4,5],metadata
+    assert [m["unchangedSectionPrefix"] for m in metadata]==[0,2,1,1,0],metadata
+    assert metadata[0]["reusedSectionDiagnostics"]==0,metadata
+    assert metadata[1]["reusedSectionDiagnostics"]>=1,metadata
+    assert metadata[4]["reusedSectionDiagnostics"]==0,metadata
+    assert all(0<=m["reusedSectionDiagnostics"]<=m["unchangedSectionPrefix"] for m in metadata),metadata
+    assert not metadata[0]["processReused"] and all(m["processReused"] for m in metadata[1:]),metadata
+finally:
+    lean_lsp.close_native_draft()
+print("Real versioned Lean document worker matches cold checking across suffix edits, open prefix, undo and binder changes.")

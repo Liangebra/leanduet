@@ -2224,6 +2224,54 @@ elab "#duet_draft_discourse " payload:str : command => do
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 
+/-- The same native section transition is used by cold document checking
+    and individual Lean command snapshots. An incomplete prefix never
+    supplies assumptions to the next section. -/
+def checkDocumentSection (plan : Json) (prior : Array Name) : TermElabM Json := do
+  let name ← fromDecoded (← jsonField plan "name").getStr?
+  let n := name.toName
+  if (← getEnv).contains n then throwError "Duplicate or existing document declaration {n}"
+  for prev in prior do
+    match (← getEnv).find? prev with
+    | some (.thmInfo _) => pure ()
+    | _ =>
+      return Json.mkObj [("name", toJson name), ("status", toJson "not-elaborated"), ("result", Json.null)]
+  let bindings ← fromDecoded (← jsonField plan "bindings").getArr?
+  unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
+  let result ← checkDraftContext bindings.toList plan n true prior
+  let admitted := (← jsonField result "publication") != Json.null
+  return Json.mkObj [("name", toJson name),
+    ("status", toJson (if admitted then "kernel-admitted" else "blocked")), ("result", result)]
+
+/-- This guard is generated before the section commands. Imported constants
+    cannot masquerade as earlier document theorems. -/
+elab "#duet_document_begin " payload:str : command => do
+  liftTermElabM do
+    let names ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
+    unless names.size >= 2 && names.size ≤ 8 do throwError "Expected two to eight document sections"
+    let mut seen : Array Name := #[]
+    for entry in names do
+      let n := (← fromDecoded entry.getStr?).toName
+      if seen.contains n || (← getEnv).contains n then
+        throwError "Duplicate or existing document declaration {n}"
+      seen := seen.push n
+
+/-- Each declaration is one command so the Lean server owns its environment
+    snapshot and invalidation. Diagnostics carry an explicit section index. -/
+elab "#duet_document_section " payload:str : command => do
+  liftTermElabM do
+    let data ← fromDecoded (Json.parse payload.getString)
+    let index ← fromDecoded (← jsonField data "index").getNat?
+    let preceding ← fromDecoded (← jsonField data "prior").getArr?
+    unless index == preceding.size && index < 8 do throwError "Invalid document section index"
+    let prior ← preceding.mapM fun j => do pure (← fromDecoded j.getStr?).toName
+    let row ← checkDocumentSection (← jsonField data "plan") prior
+    -- Diagnostic-only observation, not a mathematical identity. A reused
+    -- command snapshot retains this stamp; a fresh execution emits a new one.
+    let stamp ← IO.monoNanosNow
+    let result := Json.mkObj [("index", toJson index), ("section", row), ("executionStamp", toJson (toString stamp))]
+    logInfo m!"LEANDUET_SECTION:{result.compress}"
+
 /-- Ordered, request-local mathematical environment. A blocked section
     cannot be introduced as a hypothesis, axiom or sorry for later sections.
     Stop at the first non-admitted section, rather than guess independence. -/
@@ -2243,12 +2291,9 @@ elab "#duet_draft_document " payload:str : command => do
     for i in [:plans.size] do
       let plan := plans[i]!
       let n := names[i]!
-      let bindings ← fromDecoded (← jsonField plan "bindings").getArr?
-      unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
-      let result ← checkDraftContext bindings.toList plan n true prior
-      let admitted := (← jsonField result "publication") != Json.null
-      sections := sections.push (Json.mkObj [("name", toJson n.toString),
-        ("status", toJson (if admitted then "kernel-admitted" else "blocked")), ("result", result)])
+      let row ← checkDocumentSection plan prior
+      let admitted := (← jsonField row "status") == toJson "kernel-admitted"
+      sections := sections.push row
       if !admitted then break
       prior := prior.push n
     for i in [sections.size:plans.size] do
