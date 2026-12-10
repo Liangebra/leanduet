@@ -504,7 +504,10 @@ def incremental_native_draft(plan, project, workspace, expected_epoch):
     if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
     prepare_project_imports(project, plan.get("imports", []))
     before = environment_revision(project, workspace.root if workspace else None)
-    if before["reusable"] and expected_epoch != before["epoch"]:
+    if not isinstance(expected_epoch, str) or not expected_epoch:
+        raise ValueError("Expected a native environment revision.")
+    uncached = ":uncached:" in expected_epoch
+    if (before["reusable"] and expected_epoch != before["epoch"]) or (not before["reusable"] and not uncached):
         raise ValueError("Native environment changed; refresh the document revision.")
     execution = {"provider": "Lean CLI", "processReused": False}
     if before["reusable"]:
@@ -523,7 +526,7 @@ def incremental_native_draft(plan, project, workspace, expected_epoch):
     else:
         checked = semantic.draft_discourse(plan, project)
     after = environment_revision(project, workspace.root if workspace else None)
-    if before["epoch"] != after["epoch"] and before["reusable"]:
+    if before["reusable"] != after["reusable"] or (before["reusable"] and before["epoch"] != after["epoch"]):
         lean_lsp.close_native_draft()
         raise ValueError("Native environment changed during elaboration.")
     return {"result": checked, "environment": after, "execution": execution}
