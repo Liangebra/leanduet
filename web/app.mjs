@@ -25,7 +25,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
-import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult,projectNativeDefinitions,checkNativeDefinitionRoundTrip} from './document-compiler.mjs';
+import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult,projectNativeDefinitionsFromEnvironment,checkNativeDefinitionRoundTrip} from './document-compiler.mjs';
 import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {createNativeEditorSession} from './native-editor-session.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
@@ -266,7 +266,11 @@ $('readNativeDefinitions').onclick=async()=>{
   button.disabled=true;
   try{
     const reading=await api('read-definitions',{source,names:names.trim().split(/\s+/u)});
-    const projection=projectNativeDefinitions(reading);
+    const projection=await projectNativeDefinitionsFromEnvironment(reading,async names=>{
+      if(generation!==mathFormalizationGeneration||source!==lean.value||old!==$('mathDocument').value)
+        throw Error('Source revision changed.');
+      return api('definition-signatures',{source,names});
+    });
     const checked=await api('draft-document',{plans:projection.document.plans});
     const verified=checkNativeDefinitionRoundTrip(reading,projection,checked);
     if(generation!==mathFormalizationGeneration||source!==lean.value||old!==$('mathDocument').value)return;

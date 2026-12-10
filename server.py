@@ -652,6 +652,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plan'), self.project, self.workspace, data.get('epoch')))
+            if self.path=='/api/definition-signatures':
+                return self.send_json(200, semantic.declaration_signatures(
+                    data.get('names'), project=self.project, source=data.get('source'),
+                    trusted_definition_source=True))
             if self.path=='/api/read-definitions':
                 return self.send_json(200, semantic.read_definitions(data.get('source'), data.get('names'), self.project))
             if self.path=='/api/draft-document-incremental':
