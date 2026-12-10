@@ -537,6 +537,7 @@ def incremental_native_draft(plan, project, workspace, expected_epoch, *, docume
             execution.update(provider="Lean CLI", processReused=False, fallback=True)
             execution.pop("documentVersion", None)
             execution.pop("unchangedSectionPrefix", None)
+            execution.pop("reusedSectionDiagnostics", None)
             checked = solve(plan, project)
     else:
         checked = solve(plan, project)
