@@ -179,7 +179,7 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
                 "证明目标：$P \\land P$。\n\n**证明**\n应用 nativeBrowserFirst | P | hp\n"
             )
             field.fill(multi)
-            with native_page.expect_response("**/api/draft-document", timeout=180000) as response:
+            with native_page.expect_response("**/api/draft-document-incremental", timeout=180000) as response:
                 native_page.locator("#compileMathDocument").click()
             assert response.value.ok, response.value.text()
             rows = native_page.locator(".nativeDocumentDeclaration")
