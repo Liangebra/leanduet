@@ -10,7 +10,7 @@ const commands={land:'∧',wedge:'∧',lor:'∨',vee:'∨',neg:'¬',lnot:'¬',to
 const bin={'↔':[10,11],'→':[20,20],'∨':[30,31],'∧':[40,41],'=':[50,51],'≠':[50,51],'<':[50,51],'>':[50,51],'≤':[50,51],'≥':[50,51],'∈':[50,51],'⊆':[50,51],'∪':[65,66],'+':[65,66],'-':[65,66],'∩':[70,71],'\\':[70,71],'*':[70,71],'/':[70,71],'∘':[90,90],"''":[80,81],"⁻¹'":[80,81],'^':[80,80]};
 const relation=new Set(['=','≠','<','>','≤','≥','∈','⊆','↔']);
 const reserved=new Set('by fun match let in if then else do have show from where theorem lemma def import namespace end section set_option sorry admit sorryAx true false Type Prop'.split(' '));
-function tokenize(s,{syntax='math',preimageNotation=false,qualifiedNames=false}={}){
+function tokenize(s,{syntax='math',preimageNotation=false,qualifiedNames=false,allowSorts=false}={}){
  if(typeof s!=='string'||s.length>3000)throw Error('Formula exceeds 3000 characters.');
  s=s.trim();
  if(s.startsWith('$')&&s.endsWith('$')&&!s.startsWith('$$'))s=s.slice(1,-1);
@@ -54,7 +54,7 @@ function tokenize(s,{syntax='math',preimageNotation=false,qualifiedNames=false}=
    // domain, not an ordinary mathematical variable. Accept these two tokens
    // only in Lean syntax; the presentation grammar still rejects raw Lean
    // declarations.
-   const leanSort=syntax==='lean'&&['Prop','Type'].includes(name[0]);
+   const leanSort=(syntax==='lean'||allowSorts)&&['Prop','Type'].includes(name[0]);
    if(reserved.has(name[0])&&!leanSort)throw Error('Unsupported identifier '+name[0]);
    push('id',name[0],pos);i+=name[0].length;continue;
   }
@@ -66,9 +66,9 @@ function tokenize(s,{syntax='math',preimageNotation=false,qualifiedNames=false}=
  push('end','',s.length);return t;
 }
 function hasFreeName(ast,name){return ast?.kind==='free'&&ast.name===name||Object.values(ast||{}).some(x=>Array.isArray(x)?x.some(v=>v&&typeof v==='object'&&hasFreeName(v,name)):x&&typeof x==='object'&&hasFreeName(x,name));}
-export function parseFormula(input,{syntax='math',preimageNotation=false,qualifiedNames=false}={}){
+export function parseFormula(input,{syntax='math',preimageNotation=false,qualifiedNames=false,allowSorts=false}={}){
  if(!['math','lean'].includes(syntax))throw Error('Unknown formula syntax.');
- const tokens=tokenize(input,{syntax,preimageNotation,qualifiedNames});let i=0;
+ const tokens=tokenize(input,{syntax,preimageNotation,qualifiedNames,allowSorts});let i=0;
  const peek=()=>tokens[i];
  function take(k,v){const t=peek();if(t.kind!==k||(v!==undefined&&t.value!==v))throw Error('Expected '+(v??k)+' at '+t.pos);i++;return t;}
  function group(open,close,depth){take(open);const x=expr(0,depth+1);take(close);return x;}
