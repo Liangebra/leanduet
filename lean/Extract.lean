@@ -2266,7 +2266,10 @@ elab "#duet_document_section " payload:str : command => do
     unless index == prefix.size && index < 8 do throwError "Invalid document section index"
     let prior ← prefix.mapM fun j => do pure (← fromDecoded j.getStr?).toName
     let row ← checkDocumentSection (← jsonField data "plan") prior
-    let result := Json.mkObj [("index", toJson index), ("section", row)]
+    -- Diagnostic-only observation, not a mathematical identity. A reused
+    -- command snapshot retains this stamp; a fresh execution emits a new one.
+    let stamp ← IO.monoNanosNow
+    let result := Json.mkObj [("index", toJson index), ("section", row), ("executionStamp", toJson (toString stamp))]
     logInfo m!"LEANDUET_SECTION:{result.compress}"
 
 /-- Ordered, request-local mathematical environment. A blocked section
