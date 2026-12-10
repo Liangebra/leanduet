@@ -376,6 +376,9 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
             return result
+        except ProjectSourceMismatch:
+            # Preserve the HTTP 409 revision-conflict contract; this is not a Lean failure.
+            raise
         except ValueError as exc:
             failures.append(str(exc))
             # Only try another conventional module name when Lean failed to
