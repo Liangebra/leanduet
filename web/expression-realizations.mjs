@@ -169,7 +169,7 @@ function projectExpressionFormula(ir,inventory,missing,selection){
   if(e[0]==='pi'){
    // Anonymous nondependent function types use arrows. Bound occurrences
    // still resolve by index; the unused binder cannot escape its scope.
-   if(!e[1].length&&e[2]==='explicit'){
+   if(selection!==undefined&&!e[1].length&&e[2]==='explicit'){
     const body=project(e[4],[{display:null,type:e[3]},...scope]);
     return {kind:'arrow',domain:project(e[3],scope),body,native:e};
    }
@@ -216,7 +216,7 @@ function projectExpressionFormula(ir,inventory,missing,selection){
  const projection=project(root);
  if(missing?.size)return null;
  const text=textOf(projection);
- const candidate=compileFormula(text,{preimageNotation:true,qualifiedNames:true});
+ const candidate=compileFormula(text,{preimageNotation:true,qualifiedNames:true,allowSorts:selection!==undefined});
  return {text,lean:candidate.lean,scoped:candidate.scoped,projection,status:'requires-native-reelaboration'};
 }
 // Native binder names are annotations; erase only those annotations, never
