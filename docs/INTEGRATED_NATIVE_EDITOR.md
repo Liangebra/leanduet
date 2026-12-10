@@ -38,6 +38,17 @@ and unresolved package metadata disable cache reuse. Project epoch
 invalidation is conservative across imports; it does not promise minimal
 cross-file query invalidation. Native builds follow Lake's actual graph.
 
+Reuse is an explicit contract on both ends: a cacheable request must return
+an equally cacheable result for the exact epoch. A change in reuse eligibility
+before or during elaboration invalidates the result, even if the digest
+itself did not change. Nonreusable environments use isolated query keys and
+the cold solver. The selection ledger is also scoped to the entire authored
+application request, including explicit proof arguments; changing an authored
+argument discards prior interactive selections rather than inheriting them.
+Imported-reading source conflicts remain revision conflicts (HTTP 409), not
+ordinary Lean errors. The Docker context includes the environment module.
+
+
 A bounded single worker uses Lean's own LSP didOpen/didChange and
 textDocument/waitForDiagnostics. The adapter/import prefix stays stable,
 and the generated final native query changes. Versioned diagnostics are
