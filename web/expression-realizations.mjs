@@ -24,11 +24,20 @@ export class MissingExpressionDeclaration extends Error{
 // stops descent until Lean supplies its telescope: guessing which of its
 // arguments are visible would pull in hidden type and typeclass evidence.
 export async function recoverExpressionFormulaFromEnvironment(ir,fetchSignatures,{maxDeclarations=16}={}){
+ return recoverFromEnvironment(ir,fetchSignatures,{maxDeclarations});
+}
+
+// Select an actual field of the checked judgment; callers cannot supply
+// arbitrary untyped expressions or manufacture a synthetic proof goal.
+export async function recoverNativeExpressionFromEnvironment(ir,selection,fetchSignatures,{maxDeclarations=16}={}){
+ return recoverFromEnvironment(ir,fetchSignatures,{maxDeclarations,selection});
+}
+async function recoverFromEnvironment(ir,fetchSignatures,{maxDeclarations,selection}){
  if(!Number.isSafeInteger(maxDeclarations)||maxDeclarations<1||maxDeclarations>16)throw Error('Invalid signature budget.');
  const inventory={schema:1,format:'leanduet.declaration-signatures',entries:[]};
  for(;;){
   const missing=new Set();
-  const result=projectExpressionFormula(ir,inventory,missing);
+  const result=projectExpressionFormula(ir,inventory,missing,selection);
   if(!missing.size)return result;
   const names=[...missing];
   if(inventory.entries.length+names.length>maxDeclarations)throw Error('Expression signature budget exhausted.');
@@ -84,6 +93,7 @@ function textOf(node){
  if(node.kind==='named-application')return node.declaration+(node.operands.length?'('+node.operands.map(textOf).join(', ')+')':'');
  if(node.kind==='application')return '('+textOf(node.fn)+')('+node.operands.map(textOf).join(', ')+')';
  if(node.kind==='quantifier')return '('+node.operator+' '+node.display+' : '+textOf(node.domain)+', '+textOf(node.body)+')';
+ if(node.kind==='arrow')return '('+textOf(node.domain)+' → '+textOf(node.body)+')';
  if(node.kind!=='operation')throw Error('Unknown expression realization.');
  const [a,b]=node.operands.map(textOf);
  if(node.operator==="⁻¹'")return (node.operands[0].kind==='local'?a:'('+a+')')+'^{-1}('+b+')';
@@ -93,9 +103,18 @@ function textOf(node){
 export function recoverExpressionFormula(ir,inventory){
  return projectExpressionFormula(ir,inventory,null);
 }
-function projectExpressionFormula(ir,inventory,missing){
+function projectExpressionFormula(ir,inventory,missing,selection){
  const j=checked(ir),entries=inventoryMap(inventory);
- if(j.kind!=='proof')throw Error('Select a native proof goal.');
+ let root=j.type;
+ if(selection===undefined){
+  if(j.kind!=='proof')throw Error('Select a native proof goal.');
+ }else if(selection.kind==='term')root=j.term;
+ else if(selection.kind==='type')root=j.type;
+ else if(selection.kind==='binding-type'){
+  const d=j.context.find(d=>d.slot===selection.slot);
+  if(!d)throw Error('Unknown binding type selection.');
+  root=d.type;
+ }else throw Error('Unknown native expression selection.');
  let budget=512,serial=0;
  // Free names are reserved globally; bound names are chosen without capture.
  // The authoritative identity of a bound occurrence is its de Bruijn index.
@@ -110,7 +129,7 @@ function projectExpressionFormula(ir,inventory,missing){
   if(e[0]==='let'){reserve(e[2]);reserve(e[3]);reserve(e[4]);}
   if(e[0]==='projection')reserve(e[3]);
  }
- reserve(j.type);
+ reserve(root);
  const identifier=/^[\p{L}][\p{L}\p{N}_']*$/u;
  const reserved=new Set(['by','fun','match','let','in','if','then','else','do','have','show','from','where','theorem','lemma','def','import','namespace','end','section','set_option','sorry','admit','sorryAx','true','false','Type','Prop','Nat','Int','True','False']);
  function chooseName(name,scope){
@@ -131,7 +150,7 @@ function projectExpressionFormula(ir,inventory,missing){
   if(--budget<0)throw Error('Expression realization exceeds its structural budget.');
   if(e[0]==='bound'){
    const b=scope[e[1]];
-   if(!b)throw Error('Out-of-scope bound object.');
+   if(!b||b.display===null)throw Error('Out-of-scope or anonymous dependent object.');
    return {kind:'bound',index:e[1],display:b.display,native:e};
   }
   if(e[0]==='local'){
@@ -142,7 +161,20 @@ function projectExpressionFormula(ir,inventory,missing){
     throw Error('Local name has no unambiguous presentation.');
    return {kind:'local',slot:d.slot,display:d.display,native:e};
   }
-  if(e[0]==='pi')return binder(e,scope,'∀',e);
+  if(e[0]==='sort'){
+   if(equal(e[1],['zero']))return {kind:'literal',display:'Prop',native:e};
+   if(equal(e[1],['succ',['zero']]))return {kind:'literal',display:'Type',native:e};
+   throw Error('Unsupported universe expression.');
+  }
+  if(e[0]==='pi'){
+   // Anonymous nondependent function types use arrows. Bound occurrences
+   // still resolve by index; the unused binder cannot escape its scope.
+   if(!e[1].length&&e[2]==='explicit'){
+    const body=project(e[4],[{display:null,type:e[3]},...scope]);
+    return {kind:'arrow',domain:project(e[3],scope),body,native:e};
+   }
+   return binder(e,scope,'∀',e);
+  }
   if(e[0]==='nat')return {kind:'literal',display:e[1],native:e};
   const {head,args}=spine(e);
   if(head[0]==='local'||head[0]==='bound'){
@@ -181,7 +213,7 @@ function projectExpressionFormula(ir,inventory,missing){
   return {kind:'operation',declaration,operator,levels:head[2],
    arguments:args,visiblePositions:positions,operands:positions.map(i=>project(args[i],scope)),native:e};
  }
- const projection=project(j.type);
+ const projection=project(root);
  if(missing?.size)return null;
  const text=textOf(projection);
  const candidate=compileFormula(text,{preimageNotation:true,qualifiedNames:true});
