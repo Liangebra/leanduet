@@ -355,7 +355,8 @@ function nativeDefinitionPlan(source){
     'fun ('+b.name+' : '+b.type+') => ').join('')+body;
   }
   return {kind:'definition',name:d.name,bindings:d.bindings,imports:d.imports,type:d.type,value:d.value,
-   statement:'noncomputable def '+d.name+binders+' : '+type+' := '+body+'\\n'};
+   statement:(d.imports.length?d.imports.map(m=>'import '+m).join('\n')+'\n\n':'')+
+    'noncomputable def '+d.name+binders+' : '+type+' := '+body+'\n'};
  }catch{return null;}
 }
 
