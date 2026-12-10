@@ -232,6 +232,19 @@ async function compileDocumentLocally(){
   }
   await checkNativeDraft(source,plan);
 }
+let documentEpochNonce=0;
+async function queryNativeDocument(document,{signal}={}){
+  const imports=[...new Set(document.plans.flatMap(plan=>plan.imports??[]))];
+  const env=await api('native-environment',{imports},{signal});
+  if(typeof env?.epoch!=='string'||typeof env.reusable!=='boolean')throw Error('Missing native environment revision.');
+  const epoch=env.reusable?env.epoch:env.epoch+':uncached:'+(++documentEpochNonce);
+  const response=await api('draft-document-incremental',{plans:document.plans,epoch},{signal});
+  const actual=response?.environment;
+  if(typeof actual?.epoch!=='string'||typeof actual.reusable!=='boolean'||
+    (env.reusable?(!actual.reusable||actual.epoch!==epoch):actual.reusable))
+    throw Error('Native environment changed.');
+  return response;
+}
 async function checkNativeDocument(source,document){
   const generation=++mathFormalizationGeneration;
   mathFormalizationResult=null;
@@ -240,10 +253,12 @@ async function checkNativeDocument(source,document){
   for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
   $('mathFormalizationStatus').textContent='Checking ordered native mathematical declarations…';
   try{
-    const checked=await api('draft-document',{plans:document.plans});
+    const response=await queryNativeDocument(document);
     if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
     mathFormalizationSourceSnapshot=source;
-    renderMathFormalization(nativeDocumentResult(source,document,checked));
+    const result=nativeDocumentResult(source,document,response.result);
+    result.nativeExecution=response.execution;
+    renderMathFormalization(result);
   }catch(error){
     if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
     $('mathFormalizationStatus').textContent='Native document check failed; both editors remain unchanged.';
@@ -1564,9 +1579,9 @@ if(local){
       if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
       const document=nativeDocumentPlan(source);
       if(document){
-        const checked=await api('draft-document',{plans:document.plans});
+        const response=await queryNativeDocument(document,{signal});
         if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
-        const result=nativeDocumentResult(source,document,checked);
+        const result=nativeDocumentResult(source,document,response.result);
         return result.readyToLoad?result.candidateSource:null;
       }
       const plan=nativeDraftPlan(source);
