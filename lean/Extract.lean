@@ -2307,9 +2307,9 @@ elab "#duet_document_section " payload:str : command => do
   liftTermElabM do
     let data ← fromDecoded (Json.parse payload.getString)
     let index ← fromDecoded (← jsonField data "index").getNat?
-    let prefix ← fromDecoded (← jsonField data "prior").getArr?
-    unless index == prefix.size && index < 8 do throwError "Invalid document section index"
-    let prior ← prefix.mapM fun j => do pure (← fromDecoded j.getStr?).toName
+    let preceding ← fromDecoded (← jsonField data "prior").getArr?
+    unless index == preceding.size && index < 8 do throwError "Invalid document section index"
+    let prior ← preceding.mapM fun j => do pure (← fromDecoded j.getStr?).toName
     let row ← checkDocumentSection (← jsonField data "plan") prior
     -- Diagnostic-only observation, not a mathematical identity. A reused
     -- command snapshot retains this stamp; a fresh execution emits a new one.
