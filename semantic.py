@@ -1977,7 +1977,7 @@ def draft_discourse(plan, project=None, *, runner=None):
     return result
 
 
-def draft_document(plans, project=None):
+def draft_document(plans, project=None, *, runner=None):
     """Elaborate an ordered document in one isolated native environment."""
     if not isinstance(plans, list) or not 2 <= len(plans) <= 8:
         raise ValueError("Expected two to eight named mathematical declarations.")
@@ -1999,7 +1999,17 @@ def draft_document(plans, project=None):
     prepare_project_imports(project, imports)
     source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     text = source + "\n" + _adapter() + "\n#duet_draft_document " + json.dumps(payload, ensure_ascii=False) + "\n"
-    result = _run_lean(text, project, timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
+    if runner is None:
+        result = _run_lean(text, project, timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
+    else:
+        # Keep imports, adapter and earlier commands byte-stable across edits.
+        # No browser-provided Lean source is executed.
+        commands = ["#duet_document_begin " + json.dumps(json.dumps(names, ensure_ascii=False), ensure_ascii=False)]
+        for index, plan in enumerate(payloads):
+            command = dict(index=index, prior=names[:index], plan=plan)
+            commands.append("#duet_document_section " + json.dumps(json.dumps(command, ensure_ascii=False), ensure_ascii=False))
+        document_text = source + "\n" + _adapter() + "\n" + "\n".join(commands) + "\n"
+        result = runner(document_text, names)
     sections = result.get("sections")
     if (result.get("schema") != 1 or result.get("format") != "leanduet.native-document"
             or not isinstance(sections, list) or [s.get("name") for s in sections] != names):
