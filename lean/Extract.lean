@@ -2073,9 +2073,6 @@ elab "#duet_proof_ir " n:ident path:str : command => do
       projectRecursiveProof e n.getId v.levelParams path.getString
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
-/-- Check a new mathematical draft in a native dependent context, without
-    inventing a theorem or assuming its goal. The same continuation checker
-    serves existing proof occurrences and new drafts. -/
 /-- Close a real native telescope and admit a checked declaration. Neither
     theorems nor transparent nonrecursive definitions may introduce
     recovery axioms into the following document environment. -/
@@ -2090,8 +2087,15 @@ def admitDocumentDeclaration (name : Name) (ty value : Expr)
   try
     withOptions (fun o => (o.setBool `Elab.async false).setBool `debug.skipKernelTC false) do
       if definition then
-        Lean.addDecl (.defnDecl { name := name, levelParams := [], type := ty, value := value,
-          hints := .regular (getMaxHeight (← getEnv) value + 1), safety := .safe })
+        let height := getMaxHeight (← getEnv) value + 1
+        Lean.addDecl (.defnDecl {
+          name := name
+          levelParams := []
+          type := ty
+          value := value
+          hints := .regular height
+          safety := .safe
+        })
       else
         Lean.addDecl (.thmDecl { name := name, levelParams := [], type := ty, value := value })
     let info ← getConstInfo name
@@ -2138,6 +2142,9 @@ def checkDocumentDefinition (data : Json) (name : Name) (prior : Array Name) : T
   return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-definition"),
     ("judgment", judgment), ("publication", publication), ("complete", toJson true)]
 
+/-- Check a new mathematical draft in a native dependent context, without
+    inventing a theorem or assuming its goal. The same continuation checker
+    serves existing proof occurrences and new drafts. -/
 partial def checkDraftContext (bindings : List Json) (data : Json)
     (forbidden : Name) (publish : Bool := false) (prior : Array Name := #[]) : TermElabM Json := do
   match bindings with
