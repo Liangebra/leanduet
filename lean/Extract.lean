@@ -2381,8 +2381,17 @@ def readDocumentDefinition (n : Name) : MetaM Json := do
     let (recoveredValue, _) ← (checkedEncode rebuiltValue).run 12000
     unless recoveredType == typeIR && recoveredValue == valueIR do
       throwError "Definition telescope has no exact supported projection"
+    let mut bindings : Array Json := #[]
+    for x in xs do
+      let localDecl ← x.fvarId!.getDecl
+      if localDecl.isImplementationDetail || localDecl.binderInfo != .default then
+        throwError "Definition reading currently requires explicit visible parameters"
+      let display ← withOptions (fun o => o.setBool `pp.fullNames true) do
+        pure (← ppExpr localDecl.type).pretty
+      bindings := bindings.push (Json.mkObj [("name", toJson localDecl.userName.toString),
+        ("type", toJson display), ("kind", toJson "given")])
     return Json.mkObj [("name", toJson n.toString), ("judgment", judgment),
-      ("closedType", typeIR), ("closedValue", valueIR)]
+      ("bindings", Json.arr bindings), ("closedType", typeIR), ("closedValue", valueIR)]
 
 elab "#duet_read_definitions " payload:str : command => do
   liftTermElabM do
