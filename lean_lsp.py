@@ -132,6 +132,8 @@ class NativeDraftWorker:
         self.version = 0
         self.serial = 0
         self.diagnostics = []
+        self.last_section_stamps = {}
+        self.reused_section_diagnostics = 0
         self.text = None
         self.closed = False
         def reader():
@@ -222,10 +224,12 @@ class NativeDraftWorker:
         if section_names is None:
             if len(rows)!=1:
                 raise RuntimeError("Lean server did not emit one versioned draft result.")
+            self.last_section_stamps = {}
+            self.reused_section_diagnostics = 0
             return json.loads(rows[0])
         # Diagnostic delivery order is not semantic order. Require exactly
         # one record for every section in the current document version.
-        ordered = {}
+        ordered, stamps = {}, {}
         for raw in rows:
             row = json.loads(raw)
             index, section = row.get("index"), row.get("section")
@@ -233,9 +237,17 @@ class NativeDraftWorker:
                     or index in ordered or not isinstance(section, dict)
                     or section.get("name") != section_names[index]):
                 raise RuntimeError("Invalid or duplicated native section diagnostic.")
+            stamp = row.get("executionStamp")
+            if not isinstance(stamp, str) or not stamp.isdecimal():
+                raise RuntimeError("Missing native section execution stamp.")
             ordered[index] = section
+            stamps[index] = (section_names[index], stamp)
         if len(ordered) != len(section_names):
             raise RuntimeError("Missing versioned native section diagnostics.")
+        self.reused_section_diagnostics = sum(
+            self.last_section_stamps.get(i) == stamps[i]
+            for i in range(self.unchanged_section_prefix))
+        self.last_section_stamps = stamps
         sections = [ordered[i] for i in range(len(section_names))]
         return {"schema":1,"format":"leanduet.native-document","sections":sections,
                 "complete":all(s.get("status")=="kernel-admitted" for s in sections)}
@@ -279,6 +291,7 @@ def native_draft(text, project, epoch, section_names=None):
                 # This is an observable text-prefix count, not a measurement
                 # of completed snapshot reuse inside the Lean worker.
                 metadata["unchangedSectionPrefix"] = _native_worker.unchanged_section_prefix
+                metadata["reusedSectionDiagnostics"] = _native_worker.reused_section_diagnostics
             return result, metadata
         except Exception:
             _native_worker.close()
