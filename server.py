@@ -502,8 +502,8 @@ def incremental_native_draft(plan, project, workspace, expected_epoch, *, docume
     """Use Lean's own snapshots when the local environment permits reuse."""
     from native_environment import environment_revision, prepare_project_imports
     if document:
-        if not isinstance(plan, list) or not 2 <= len(plan) <= 8:
-            raise ValueError("Expected two to eight named mathematical declarations.")
+        if not isinstance(plan, list) or not 1 <= len(plan) <= 8:
+            raise ValueError("Expected one to eight named mathematical declarations.")
         imports = []
         for item in plan:
             _, modules = semantic._validated_draft_plan(item, document=True)
@@ -652,6 +652,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plan'), self.project, self.workspace, data.get('epoch')))
+            if self.path=='/api/read-definitions':
+                return self.send_json(200, semantic.read_definitions(data.get('source'), data.get('names'), self.project))
             if self.path=='/api/draft-document-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plans'), self.project, self.workspace, data.get('epoch'), document=True))
