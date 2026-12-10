@@ -498,11 +498,22 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
         'fidelityStatus': 'unreviewed',
     }
 
-def incremental_native_draft(plan, project, workspace, expected_epoch):
+def incremental_native_draft(plan, project, workspace, expected_epoch, *, document=False):
     """Use Lean's own snapshots when the local environment permits reuse."""
     from native_environment import environment_revision, prepare_project_imports
-    if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
-    prepare_project_imports(project, plan.get("imports", []))
+    if document:
+        if not isinstance(plan, list) or not 2 <= len(plan) <= 8:
+            raise ValueError("Expected two to eight named mathematical declarations.")
+        imports = []
+        for item in plan:
+            _, modules = semantic._validated_draft_plan(item)
+            imports.extend(m for m in modules if m not in imports)
+        solve = semantic.draft_document
+    else:
+        if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
+        imports = plan.get("imports", [])
+        solve = semantic.draft_discourse
+    prepare_project_imports(project, imports)
     before = environment_revision(project, workspace.root if workspace else None)
     if not isinstance(expected_epoch, str) or not expected_epoch:
         raise ValueError("Expected a native environment revision.")
@@ -511,20 +522,24 @@ def incremental_native_draft(plan, project, workspace, expected_epoch):
         raise ValueError("Native environment changed; refresh the document revision.")
     execution = {"provider": "Lean CLI", "processReused": False}
     if before["reusable"]:
-        def run(text):
-            result, metadata = lean_lsp.native_draft(text, project, before["epoch"])
+        def run(text, names=None):
+            if names is None:
+                result, metadata = lean_lsp.native_draft(text, project, before["epoch"])
+            else:
+                result, metadata = lean_lsp.native_draft(text, project, before["epoch"], section_names=names)
             execution.update(metadata)
             return result
         try:
-            checked = semantic.draft_discourse(plan, project, runner=run)
+            checked = solve(plan, project, runner=run)
         except (RuntimeError, TimeoutError, OSError, ValueError):
             # Run the identical validated request through the cold CLI if the
             # experimental transport fails. Never use a stale cached result.
             execution.update(provider="Lean CLI", processReused=False, fallback=True)
             execution.pop("documentVersion", None)
-            checked = semantic.draft_discourse(plan, project)
+            execution.pop("unchangedSectionPrefix", None)
+            checked = solve(plan, project)
     else:
-        checked = semantic.draft_discourse(plan, project)
+        checked = solve(plan, project)
     after = environment_revision(project, workspace.root if workspace else None)
     if before["reusable"] != after["reusable"] or (before["reusable"] and before["epoch"] != after["epoch"]):
         lean_lsp.close_native_draft()
@@ -636,6 +651,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plan'), self.project, self.workspace, data.get('epoch')))
+            if self.path=='/api/draft-document-incremental':
+                return self.send_json(200, incremental_native_draft(
+                    data.get('plans'), self.project, self.workspace, data.get('epoch'), document=True))
             if self.path=='/api/draft-document': return self.send_json(200,semantic.draft_document(data.get('plans'),self.project))
             if self.path=='/api/draft-discourse': return self.send_json(200,semantic.draft_discourse(data.get('plan'),self.project))
             source=data.get('source')
