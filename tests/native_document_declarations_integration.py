@@ -133,6 +133,10 @@ try:
     assert all(m["provider"]=="Lean LSP" for m in metadata),metadata
     assert [m["documentVersion"] for m in metadata]==[1,2,3,4,5],metadata
     assert [m["unchangedSectionPrefix"] for m in metadata]==[0,2,1,1,0],metadata
+    assert metadata[0]["reusedSectionDiagnostics"]==0,metadata
+    assert metadata[1]["reusedSectionDiagnostics"]>=1,metadata
+    assert metadata[4]["reusedSectionDiagnostics"]==0,metadata
+    assert all(0<=m["reusedSectionDiagnostics"]<=m["unchangedSectionPrefix"] for m in metadata),metadata
     assert not metadata[0]["processReused"] and all(m["processReused"] for m in metadata[1:]),metadata
 finally:
     lean_lsp.close_native_draft()
