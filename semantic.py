@@ -1912,7 +1912,7 @@ def witness_discourse(source, path, request, project=None):
     return result
 
 
-def _validated_draft_plan(plan):
+def _validated_draft_plan(plan, *, document=False):
     """Return a native payload and explicit imports; never accept source code."""
     if not isinstance(plan, dict):
         raise ValueError("Expected a draft context.")
@@ -1941,6 +1941,15 @@ def _validated_draft_plan(plan):
     imports = plan.get("imports", [])
     if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
         raise ValueError("Invalid imported module names.")
+    if plan.get("kind") == "definition":
+        if not document:
+            raise ValueError("Global definitions require a document environment.")
+        if plan.get("universes"):
+            raise ValueError("Explicit universe parameters are not yet supported.")
+        return dict(kind="definition", name=name, bindings=context,
+                    type=expression(plan.get("type")), value=expression(plan.get("value"))), imports
+    if plan.get("kind", "theorem") != "theorem":
+        raise ValueError("Unsupported document declaration kind.")
     mode, request = plan.get("mode"), plan.get("request")
     if mode == "intro":
         request = _validated_intro_request(request)
@@ -1983,7 +1992,7 @@ def draft_document(plans, project=None, *, runner=None):
         raise ValueError("Expected two to eight named mathematical declarations.")
     payloads, imports, names = [], [], []
     for plan in plans:
-        payload, modules = _validated_draft_plan(plan)
+        payload, modules = _validated_draft_plan(plan, document=True)
         name = payload["name"]
         if name in names:
             raise ValueError("Duplicate document declaration: " + name)
