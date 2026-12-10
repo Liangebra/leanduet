@@ -5,7 +5,7 @@ const clone=x=>structuredClone(x);
 const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?
  Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
 const key=x=>JSON.stringify(canon(x));
-const anchor=p=>key([p.name,p.mode,p.goal,p.imports,p.request?.rule,p.request?.objects]);
+const anchor=p=>key([p.name,p.mode,p.goal,p.imports,p.request]);
 const nativePlan=p=>{const {bindings,statement,...rest}=p;return rest;};
 const ledgerEntry=(plan,record,slot)=>{
  const local=record.context.find(d=>d.slot===slot);
@@ -18,7 +18,13 @@ export function createNativeEditorSession({readEnvironment,solve}){
  function makeSession(){
   return nativeDocumentSession({environment:'uninitialized',solve:async(plan,epoch)=>{
    const result=await solve(plan,epoch);
-   if(result?.environment?.reusable&&result.environment.epoch!==epoch)throw Error('Native environment changed.');
+   const actual=result?.environment;
+   const uncached=epoch.includes(':uncached:');
+   // A reusable cache entry requires a reusable response for exactly the
+   // requested environment. A downgrade is not a successful warm result.
+   if(typeof actual?.epoch!=='string'||typeof actual.reusable!=='boolean'||
+      (uncached?actual.reusable:(!actual.reusable||actual.epoch!==epoch)))
+    throw Error('Native environment changed.');
    return {...result.result,execution:result.execution};
   }});
  }
