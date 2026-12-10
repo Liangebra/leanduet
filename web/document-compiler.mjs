@@ -6,6 +6,7 @@ import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
 import {validateOpenObligations,validateOpenApplication} from './contextual-obligations.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
+import {recoverNativeExpressionFromEnvironment} from './expression-realizations.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -450,7 +451,7 @@ export function nativeDocumentResult(source,document,checked){
 /** Project checked definition parameters and the native pretty-printed
  * expressions into the existing mathematical document grammar. The formula
  * parser is a presentation boundary, not a mathematical equivalence test. */
-export function projectNativeDefinitions(reading){
+export function projectNativeDefinitions(reading,realizations=null){
  if(reading?.schema!==1||reading.format!=='leanduet.definition-reading'||
    !Array.isArray(reading.entries)||!reading.entries.length||reading.entries.length>8||
    !Array.isArray(reading.imports)||reading.imports.some(m=>!new RegExp('^'+qualified+'$','u').test(m)))
@@ -466,20 +467,58 @@ export function projectNativeDefinitions(reading){
   if(!j.roundTrip?.freshContextChecked||!new RegExp('^'+qualified+'$','u').test(entry.name)||
     !Array.isArray(entry.bindings)||entry.bindings.length!==j.context.length)
    throw Error('Unsupported native definition context.');
+  const realized=realizations?.get(entry.name);
+  if(realizations&&!realized)throw Error('Missing compositional definition realization.');
   const lines=['**定义** '+entry.name];
   for(const [i,b] of entry.bindings.entries()){
    const d=j.context[i];
    if(b.kind!=='given'||d.display!==b.name||d.binder!=='explicit'||d.internal||d.value!==null||
      !/^[A-Za-z][A-Za-z0-9_]{0,31}$/u.test(b.name))throw Error('Unsupported definition parameter.');
-   lines.push('给定 '+b.name+'：'+formula(b.type)+'。');
+   lines.push('给定 '+b.name+'：'+formula(realized?realized.bindings[i].lean:b.type)+'。');
   }
-  lines.push('定义类型：'+formula(j.typeDisplay)+'。','定义值：'+formula(j.termDisplay)+'。');
+  lines.push('定义类型：'+formula(realized?realized.type.lean:j.typeDisplay)+'。',
+   '定义值：'+formula(realized?realized.value.lean:j.termDisplay)+'。');
   return lines.join('\n');
  });
  const source=(reading.imports.length?reading.imports.map(m=>'依赖 '+m+'。').join('\n')+'\n':'')+sections.join('\n\n')+'\n';
  const document=nativeDocumentPlan(source);
  if(!document||document.plans.length!==reading.entries.length)throw Error('Recovered definition has no supported document representation.');
- return {source,document};
+ return {source,document,...(realizations?{realizationMode:'compositional-native'}:{})};
+}
+
+/** All fields are projections of a single checked judgment. Share one
+ * bounded signature inventory across the selected definitions, instead of
+ * inspecting each expression in a different mathematical environment.
+ * Never silently fall back to printed text on a structural projection miss. */
+export async function projectNativeDefinitionsFromEnvironment(reading,fetchSignatures){
+ if(reading?.schema!==1||reading.format!=='leanduet.definition-reading'||
+    !Array.isArray(reading.entries)||!reading.entries.length||reading.entries.length>8)
+  throw Error('Invalid native definition reading.');
+ const cache=new Map(),realizations=new Map();
+ const fetch=async names=>{
+  const needed=names.filter(name=>!cache.has(name));
+  if(cache.size+needed.length>16)throw Error('Definition signature budget exhausted.');
+  if(needed.length){
+   const result=await fetchSignatures(needed);
+   if(result?.schema!==1||result.format!=='leanduet.declaration-signatures'||
+      !Array.isArray(result.entries)||result.entries.length!==needed.length||
+      needed.some((name,i)=>result.entries[i]?.name!==name))
+    throw Error('Unexpected definition signature response.');
+   for(const entry of result.entries)cache.set(entry.name,entry);
+  }
+  return {schema:1,format:'leanduet.declaration-signatures',entries:names.map(name=>cache.get(name))};
+ };
+ for(const entry of reading.entries){
+  const ir={schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],
+   path:'definition',judgment:entry.judgment};
+  validateJudgment(ir);
+  const recover=selection=>recoverNativeExpressionFromEnvironment(ir,selection,fetch);
+  const bindings=[];
+  for(const d of ir.judgment.context)bindings.push(await recover({kind:'binding-type',slot:d.slot}));
+  const type=await recover({kind:'type'}),value=await recover({kind:'term'});
+  realizations.set(entry.name,{bindings,type,value});
+ }
+ return projectNativeDefinitions(reading,realizations);
 }
 
 /** Compare the closed native syntax, not pretty text or mere definitional
