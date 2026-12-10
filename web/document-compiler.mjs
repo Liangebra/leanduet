@@ -5,6 +5,7 @@ import {candidateChoice} from './proposition-constraints.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
 import {validateOpenObligations,validateOpenApplication} from './contextual-obligations.mjs';
+import {validateJudgment} from './semantic-ir.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -409,6 +410,8 @@ export function nativeDocumentResult(source,document,checked){
    if(row.status!=='kernel-admitted'||row.result?.format!=='leanduet.draft-definition'||
       row.result.schema!==1||row.result.complete!==true||j?.roundTrip?.freshContextChecked!==true)
     throw Error('Invalid native definition result.');
+   validateJudgment({schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],
+    path:'definition',judgment:j});
    result={readyToLoad:true,candidateSource:plan.statement};
   }else result=nativeDraftResult(s.text,plan,row.result);
   if(row.status==='blocked'){
@@ -430,7 +433,8 @@ export function nativeDocumentResult(source,document,checked){
    leanExcerpt:result.candidateSource,leanRange:{startByte,endByte:startByte+utf8(result.candidateSource)},
    mathematicalExplanation:'Native kernel admitted; document dependencies: '+(publication.dependencies.join(', ')||'—')});
   declarations.push({name:s.name,sourceNodeIds:[id]});
-  environment.push({name:s.name,kind:plan.kind||'theorem',status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix]});
+  environment.push({name:s.name,kind:plan.kind||'theorem',status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix],
+   ...(plan.kind==='definition'?{judgment:row.result.judgment}:{})});
   prefix.push(s.name);
  }
  if(checked.complete!==!blocked)throw Error('Native document completion mismatch.');
