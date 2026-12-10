@@ -180,8 +180,13 @@ class NativeDraftWorker:
     def evaluate(self, text, section_names=None):
         # Compare full lines, then submit a suffix edit in UTF-16 LSP
         # coordinates. Identical lines preserve preceding command boundaries.
-        old_lines = self.text.splitlines(keepends=True) if self.text is not None else []
-        new_lines = text.splitlines(keepends=True)
+        def lines(source):
+            # LSP line boundaries are LF here, not Python's other Unicode
+            # paragraph separators, which can occur inside JSON strings.
+            parts = source.split("\n")
+            return [p + "\n" for p in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+        old_lines = lines(self.text) if self.text is not None else []
+        new_lines = lines(text)
         common = 0
         while common < min(len(old_lines), len(new_lines)) and old_lines[common] == new_lines[common]:
             common += 1
