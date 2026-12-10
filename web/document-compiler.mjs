@@ -375,14 +375,14 @@ function nativeSections(source){
 export function nativeDocumentPlan(source){
  if(typeof source!=='string'||source.length>12000)return null;
  const sections=nativeSections(source);
- if(sections.length<2)return null;
+ if(!sections.length||(sections.length===1&&sections[0].kind!=='definition'))return null;
  const plans=sections.map(s=>s.kind==='definition'?nativeDefinitionPlan(s.text):nativeDraftPlan(s.text));
  if(plans.some(p=>!p)){
   if(sections.some(s=>s.kind==='definition'))throw Error('含全局定义的文档超出当前原生声明语法；保留原文，不退回独立证明转换。');
   return null;
  }
  if(sections.length>8||new Set(plans.map(p=>p.name)).size!==plans.length)
-  throw Error('Expected two to eight distinct native declaration names.');
+  throw Error('Expected one to eight distinct native declaration names.');
  return {sections,plans};
 }
 
@@ -445,4 +445,54 @@ export function nativeDocumentResult(source,document,checked){
   allSourceSpansAccounted:true,screening:{status:blocked?'no_candidate':'not_checked',
    reason:blocked?unresolved[0].reason:'所有声明已在同一个原生环境中通过内核接纳；导出文本仍需独立编译。'},
   verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
+}
+
+/** Project checked definition parameters and the native pretty-printed
+ * expressions into the existing mathematical document grammar. The formula
+ * parser is a presentation boundary, not a mathematical equivalence test. */
+export function projectNativeDefinitions(reading){
+ if(reading?.schema!==1||reading.format!=='leanduet.definition-reading'||
+   !Array.isArray(reading.entries)||!reading.entries.length||reading.entries.length>8||
+   !Array.isArray(reading.imports)||reading.imports.some(m=>!new RegExp('^'+qualified+'$','u').test(m)))
+  throw Error('Invalid native definition reading.');
+ const formula=text=>{
+  if(typeof text!=='string'||/[$\r\n]/u.test(text))throw Error('Definition expression requires an unsupported realization.');
+  const parsed=compileFormula(text,{syntax:'lean'});
+  return '$'+parsed.lean+'$';
+ };
+ const sections=reading.entries.map(entry=>{
+  const j=entry.judgment;
+  validateJudgment({schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],path:'definition',judgment:j});
+  if(!j.roundTrip?.freshContextChecked||!new RegExp('^'+qualified+'$','u').test(entry.name)||
+    !Array.isArray(entry.bindings)||entry.bindings.length!==j.context.length)
+   throw Error('Unsupported native definition context.');
+  const lines=['**定义** '+entry.name];
+  for(const [i,b] of entry.bindings.entries()){
+   const d=j.context[i];
+   if(b.kind!=='given'||d.display!==b.name||d.binder!=='explicit'||d.internal||d.value!==null||
+     !/^[A-Za-z][A-Za-z0-9_]{0,31}$/u.test(b.name))throw Error('Unsupported definition parameter.');
+   lines.push('给定 '+b.name+'：'+formula(b.type)+'。');
+  }
+  lines.push('定义类型：'+formula(j.typeDisplay)+'。','定义值：'+formula(j.termDisplay)+'。');
+  return lines.join('\n');
+ });
+ const source=(reading.imports.length?reading.imports.map(m=>'依赖 '+m+'。').join('\n')+'\n':'')+sections.join('\n\n')+'\n';
+ const document=nativeDocumentPlan(source);
+ if(!document||document.plans.length!==reading.entries.length)throw Error('Recovered definition has no supported document representation.');
+ return {source,document};
+}
+
+/** Compare the closed native syntax, not pretty text or mere definitional
+ * equality. The new result must come from a fresh document environment. */
+export function checkNativeDefinitionRoundTrip(reading,projection,checked){
+ const result=nativeDocumentResult(projection.source,projection.document,checked);
+ if(!result.readyToLoad)throw Error('Recovered definitions did not elaborate independently.');
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [i,original] of reading.entries.entries()){
+  const row=checked.sections[i];
+  if(row.name!==original.name||!Array.isArray(original.closedType)||!Array.isArray(original.closedValue)||
+    !eq(original.closedType,row.result.closedType)||!eq(original.closedValue,row.result.closedValue))
+   throw Error('Native closed definition structure changed: '+original.name);
+ }
+ return {source:projection.source,result,status:'exact-closed-structure'};
 }

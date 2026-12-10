@@ -25,7 +25,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
-import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult} from './document-compiler.mjs';
+import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult,projectNativeDefinitions,checkNativeDefinitionRoundTrip} from './document-compiler.mjs';
 import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {createNativeEditorSession} from './native-editor-session.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
@@ -257,6 +257,28 @@ async function queryNativeDocument(document,{signal}={}){
     throw Error('Native environment changed.');
   return response;
 }
+$('readNativeDefinitions').onclick=async()=>{
+  if(!local){notice('Native definition reading requires the local Lean service.',true);return;}
+  const names=prompt('Read one to eight explicit Lean definition names, in dependency order (separated by spaces).');
+  if(!names?.trim())return;
+  if(!confirm('Run the current trusted Lean source locally, then independently rebuild the selected definitions? No AI provider is used.'))return;
+  const source=lean.value,old=$('mathDocument').value,generation=++mathFormalizationGeneration,button=$('readNativeDefinitions');
+  button.disabled=true;
+  try{
+    const reading=await api('read-definitions',{source,names:names.trim().split(/\s+/u)});
+    const projection=projectNativeDefinitions(reading);
+    const checked=await api('draft-document',{plans:projection.document.plans});
+    const verified=checkNativeDefinitionRoundTrip(reading,projection,checked);
+    if(generation!==mathFormalizationGeneration||source!==lean.value||old!==$('mathDocument').value)return;
+    if(!confirm('Exact closed native type and value recovered. Replace the left Markdown document with the selected definition(s)? The right Lean source is unchanged.'))return;
+    $('mathDocument').value=verified.source;
+    $('mathDocument').dispatchEvent(new Event('input',{bubbles:true}));
+    mathFormalizationSourceSnapshot=verified.source;
+    renderMathFormalization(verified.result);
+    notice('Exact native definition structure reconstructed. Review the generated mathematical wording.');
+  }catch(error){if(generation===mathFormalizationGeneration)notice(error.message,true);}
+  finally{button.disabled=false;}
+};
 async function checkNativeDocument(source,document){
   const generation=++mathFormalizationGeneration;
   mathFormalizationResult=null;
