@@ -2203,7 +2203,8 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
           -- Never allow that recovery environment into another draft.
           setEnv originalEnv
           throw ex
-        let deps := prior.filter fun n => mentions ty n || mentions value n
+        let used := ty.getUsedConstants ++ value.getUsedConstants
+        let deps := prior.filter fun n => used.contains n
         publication := Json.mkObj [("status", toJson "kernel-admitted"),
           ("dependencies", toJson (deps.map Name.toString)),
           ("visiblePrefix", toJson (prior.map Name.toString))]
