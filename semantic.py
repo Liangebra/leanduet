@@ -1986,10 +1986,41 @@ def draft_discourse(plan, project=None, *, runner=None):
     return result
 
 
+def read_definitions(source, names, project=None):
+    """Read selected definitions from an explicitly trusted Lean source."""
+    if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 128 * 1024:
+        raise ValueError("Choose a trusted Lean source of at most 128 KiB.")
+    if not isinstance(names, list) or not 1 <= len(names) <= 8 or any(
+            not isinstance(n, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", n)
+            for n in names) or len(set(names)) != len(names):
+        raise ValueError("Choose one to eight distinct explicit definition names.")
+    # Only conventional, explicit module imports are recovered. The original
+    # trusted source, not an inferred import environment, is used for reading.
+    masked = _mask_project_comments_and_strings(source)
+    imports = []
+    for row in re.finditer(r"(?m)^[ \t]*import[ \t]+([^\r\n]+)", masked):
+        for module in row.group(1).split():
+            if not LEAN_MODULE.fullmatch(module):
+                raise ValueError("Unsupported import syntax in definition source.")
+            if module not in imports:
+                imports.append(module)
+    if len(imports) > 8:
+        raise ValueError("Definition document exceeds import limit.")
+    payload = json.dumps(json.dumps(names, ensure_ascii=False), ensure_ascii=False)
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter()
+                       + "\n#duet_read_definitions " + payload + "\n", project,
+                       timeout_seconds=120, max_output_bytes=2 * 1024 * 1024)
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.definition-reading"
+            or [e.get("name") for e in result.get("entries", [])] != names):
+        raise ValueError("Unexpected native definition reading.")
+    result["imports"] = imports
+    return result
+
+
 def draft_document(plans, project=None, *, runner=None):
     """Elaborate an ordered document in one isolated native environment."""
-    if not isinstance(plans, list) or not 2 <= len(plans) <= 8:
-        raise ValueError("Expected two to eight named mathematical declarations.")
+    if not isinstance(plans, list) or not 1 <= len(plans) <= 8:
+        raise ValueError("Expected one to eight named mathematical declarations.")
     payloads, imports, names = [], [], []
     for plan in plans:
         payload, modules = _validated_draft_plan(plan, document=True)
