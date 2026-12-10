@@ -2193,8 +2193,16 @@ partial def checkDraftContext (bindings : List Json) (data : Json)
           throwError "Document declaration is not closed"
         -- Disable asynchronous preliminary admission. The next section
         -- must never observe an unverified declaration.
-        withOptions (fun o => o.setBool `Elab.async false) do
-          Lean.addDecl (.thmDecl { name := forbidden, levelParams := [], type := ty, value := value })
+        let originalEnv ← getEnv
+        try
+          withOptions (fun o => (o.setBool `Elab.async false).setBool `debug.skipKernelTC false) do
+            Lean.addDecl (.thmDecl { name := forbidden, levelParams := [], type := ty, value := value })
+          let .thmInfo _ ← getConstInfo forbidden | throwError "Expected a kernel theorem"
+        catch ex =>
+          -- Lean.addDecl may install a recovery axiom on kernel failure.
+          -- Never allow that recovery environment into another draft.
+          setEnv originalEnv
+          throw ex
         let deps := prior.filter fun n => mentions ty n || mentions value n
         publication := Json.mkObj [("status", toJson "kernel-admitted"),
           ("dependencies", toJson (deps.map Name.toString)),
