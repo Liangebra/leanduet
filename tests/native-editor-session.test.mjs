@@ -59,3 +59,37 @@ test('changed proof route does not inherit earlier choices',async()=>{
  const result=await editor.check('a.md',changed);
  assert.equal(result.checked.complete,false);
 });
+
+test('a reusable request cannot publish an uncached result even with the same epoch',async()=>{
+ let calls=0, downgrade=true;
+ const editor=createNativeEditorSession({
+  readEnvironment:async()=>({epoch:'env1',reusable:true}),
+  solve:async plan=>{calls++;return {result:fixture(plan),environment:{epoch:'env1',reusable:!downgrade}};}
+ });
+ const p=base();
+ await assert.rejects(editor.check('a.md',p),/Native environment changed/);
+ downgrade=false;
+ const accepted=await editor.check('a.md',p);
+ assert.equal(accepted.checked.complete,false);
+ await editor.check('a.md',p);
+ assert.equal(calls,2,'a rejected result must not populate the reusable cache');
+});
+test('nonreusable environment results are never reused across editor checks',async()=>{
+ let calls=0;
+ const editor=createNativeEditorSession({
+  readEnvironment:async()=>({epoch:'uncertain',reusable:false}),
+  solve:async(plan,epoch)=>{
+   assert.match(epoch,/:uncached:/);calls++;
+   return {result:fixture(plan),environment:{epoch:'uncertain',reusable:false}};
+  }
+ });
+ await editor.check('a.md',base());await editor.check('a.md',base());
+ assert.equal(calls,2);
+});
+test('changing an explicit proof argument invalidates earlier implicit selections',async()=>{
+ const {editor}=setup(),p=base(),first=await editor.check('a.md',p);
+ await editor.choose('a.md',p,p,first.checked,'a',2);
+ // Even a change to another argument belongs to a new authored application.
+ const edited={...p,request:{...p.request,proofs:['?','hp']}};
+ assert.equal((await editor.check('a.md',edited)).checked.complete,false);
+});
