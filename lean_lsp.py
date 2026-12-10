@@ -109,3 +109,145 @@ def complete(source,line,character,project=None):
                 proc.wait()
             proc.stdin.close()
             proc.stdout.close()
+
+
+class NativeDraftWorker:
+    """One trusted generated document, versioned by the actual Lean server.
+
+    Only the final generated command changes between draft queries. Lean
+    decides which command snapshots can be reused. Never accept diagnostics
+    from an earlier document version.
+    """
+    def __init__(self, project=None):
+        self.cwd = Path(project or ROOT).resolve()
+        command = ["lake", "env", "lean", "--server"] if project else ["lean", "--server"]
+        self.directory = tempfile.TemporaryDirectory(prefix="leanduet-native-draft-")
+        self.file = Path(self.directory.name) / "Draft.lean"
+        self.file.write_text("", encoding="utf-8")
+        self.uri = self.file.as_uri()
+        self.proc = subprocess.Popen(command, cwd=self.cwd, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     start_new_session=(os.name == "posix"))
+        self.inbox = queue.Queue(maxsize=256)
+        self.version = 0
+        self.serial = 0
+        self.diagnostics = []
+        self.text = None
+        self.closed = False
+        def reader():
+            try:
+                while True:
+                    self.inbox.put(read_message(self.proc.stdout))
+            except Exception as exc:
+                try: self.inbox.put(exc, timeout=0.1)
+                except queue.Full: pass
+        threading.Thread(target=reader, daemon=True).start()
+        try:
+            self.request("initialize", {"processId": os.getpid(), "rootUri": self.cwd.as_uri(),
+                         "capabilities": {"general": {"positionEncodings": ["utf-16"]},
+                         "textDocument": {"publishDiagnostics": {"versionSupport": True}}}})
+            self.send({"method": "initialized", "params": {}})
+        except Exception:
+            self.close()
+            raise
+
+    def send(self, message):
+        write_message(self.proc.stdin, message)
+
+    def request(self, method, params, timeout=90):
+        self.serial += 1
+        identifier = self.serial
+        self.send({"id": identifier, "method": method, "params": params})
+        deadline = time.monotonic() + timeout
+        while True:
+            try: message = self.inbox.get(timeout=max(0, deadline-time.monotonic()))
+            except queue.Empty: raise TimeoutError("Lean native draft worker timed out.")
+            if isinstance(message, Exception):
+                raise RuntimeError(str(message))
+            if "method" in message and "id" in message:
+                result = [None]*len(message.get("params",{}).get("items",[])) if message["method"] == "workspace/configuration" else None
+                self.send({"id": message["id"], "result": result})
+            elif message.get("method") == "textDocument/publishDiagnostics":
+                data = message.get("params", {})
+                if data.get("uri") == self.uri and data.get("version") == self.version:
+                    if data.get("isIncremental"): self.diagnostics.extend(data.get("diagnostics", []))
+                    else: self.diagnostics = data.get("diagnostics", [])
+            elif message.get("id") == identifier:
+                if message.get("error"):
+                    raise RuntimeError(str(message["error"].get("message", "Lean LSP error")))
+                return message.get("result")
+
+    def evaluate(self, text):
+        self.version += 1
+        self.diagnostics = []
+        if self.text is None:
+            self.file.write_text(text, encoding="utf-8")
+            self.send({"method":"textDocument/didOpen","params":{"textDocument":{
+                "uri":self.uri,"languageId":"lean4","version":self.version,"text":text}}})
+        else:
+            # Use a full replacement; Lean compares the old/new document and
+            # owns snapshot reuse, including when the imports change.
+            self.send({"method":"textDocument/didChange","params":{"textDocument":{
+                "uri":self.uri,"version":self.version},"contentChanges":[{"text":text}]}})
+        self.text = text
+        self.request("textDocument/waitForDiagnostics", {"uri":self.uri,"version":self.version})
+        errors = [d.get("message","") for d in self.diagnostics if d.get("severity")==1]
+        if errors:
+            raise ValueError("Lean native draft check failed:\n"+"\n".join(errors)[:8000])
+        marker = "LEANDUET_JSON:"
+        rows = [d.get("message","").split(marker,1)[1].strip() for d in self.diagnostics
+                if marker in d.get("message","")]
+        if len(rows)!=1:
+            raise RuntimeError("Lean server did not emit one versioned draft result.")
+        return json.loads(rows[0])
+
+    def close(self):
+        if self.closed: return
+        self.closed = True
+        try:
+            if os.name=="posix": os.killpg(self.proc.pid,signal.SIGTERM)
+            else: self.proc.terminate()
+        except ProcessLookupError: pass
+        try: self.proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            if os.name=="posix": os.killpg(self.proc.pid,signal.SIGKILL)
+            else: self.proc.kill()
+            self.proc.wait()
+        self.proc.stdin.close()
+        self.proc.stdout.close()
+        self.directory.cleanup()
+
+
+# Bound resources to a single serialized local worker. Restart when the
+# environment changes, not on each mathematical edit.
+_native_lock = threading.Lock()
+_native_worker = None
+_native_epoch = None
+
+def native_draft(text, project, epoch):
+    global _native_worker, _native_epoch
+    with _native_lock:
+        if _native_worker is None or _native_epoch != epoch:
+            if _native_worker is not None: _native_worker.close()
+            _native_worker = None
+            _native_worker = NativeDraftWorker(project)
+            _native_epoch = epoch
+        try:
+            result = _native_worker.evaluate(text)
+            return result, {"provider":"Lean LSP","documentVersion":_native_worker.version,
+                            "processReused":_native_worker.version>1}
+        except Exception:
+            _native_worker.close()
+            _native_worker = None
+            _native_epoch = None
+            raise
+
+def close_native_draft():
+    global _native_worker, _native_epoch
+    with _native_lock:
+        if _native_worker is not None: _native_worker.close()
+        _native_worker = None
+        _native_epoch = None
+
+import atexit
+atexit.register(close_native_draft)

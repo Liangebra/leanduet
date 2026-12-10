@@ -330,7 +330,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
     elaborated theorem value, and its transitive axioms are audited separately.
     """
     target, _, modules = _read_project_declaration(project, relative_path, declaration, expected_sha256)
-    adapter = _adapter()
+    adapter = _reading_adapter(project)
     failures = []
     for module in modules:
         if not LEAN_MODULE.fullmatch(module):
@@ -376,14 +376,15 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
             return result
+        except ProjectSourceMismatch:
+            # Preserve the HTTP 409 revision-conflict contract; this is not a Lean failure.
+            raise
         except ValueError as exc:
             failures.append(str(exc))
             # Only try another conventional module name when Lean failed to
             # resolve/import the candidate; proof extraction errors should be
             # reported as-is rather than hidden behind another import attempt.
-            message = str(exc)
-            if "unknown module" not in message.lower() and "failed to import" not in message.lower() and "unknown identifier" not in message.lower():
-                raise
+            raise ValueError(f"Lean inspection of built module {module} failed: {exc}") from exc
     raise ValueError("Could not import the selected project file. Tried: " + ", ".join(modules) + ". " + (failures[-1] if failures else ""))
 
 
@@ -915,6 +916,15 @@ def _proof_adapter():
     return (ROOT / "lean" / "Extract.lean").read_text(encoding="utf-8")
 
 
+def _reading_adapter(project=None):
+    """Use the native proof reader without unrelated editing/elaboration commands."""
+    adapter = _proof_adapter()
+    boundary = "/-- Rebuild exactly one expression path, elaborating the replacement in its actual scope. -/"
+    if boundary not in adapter:
+        raise ValueError("Native reading adapter boundary changed.")
+    return adapter.split(boundary, 1)[0] + "\nend LeanDuetExtract\n"
+
+
 def _adapter():
     return _proof_adapter() + "\n" + _trace_adapter()
 
@@ -950,7 +960,7 @@ def extract_file_readings(source, declarations, project=None, *, relative_path=N
 
     commands = "\n".join(f"#duet_extract_fast {name}\n#print axioms {name}" for name in declarations)
     marker = "LEANDUET_FILE_READINGS_BEGIN"
-    text = prefix + "\n\n" + _proof_adapter() + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
+    text = prefix + "\n\n" + _reading_adapter(project) + f'\n#eval IO.println "{marker}"\n' + commands + "\n"
     output = _run_lean(text, project, marker=marker, allow_sorry_output=True,
                        timeout_seconds=180, working_directory=working_directory)
     lines = output.splitlines()
@@ -1637,6 +1647,67 @@ def _validated_declaration_plan(plan, path):
     return {"rule": rule, "goal": plan["goal"], "arguments": rows, "mode": mode, "allowHoles": allow_holes}
 
 
+def check_open_context(source, path, plan, project=None):
+    """Check a context morphism, not the open term or any proof obligation."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if (not isinstance(plan, dict) or plan.get("schema") != 1
+            or plan.get("format") != "leanduet.open-context-substitution"
+            or plan.get("status") != "requires-native-check" or plan.get("targetPath") != path):
+        raise ValueError("Expected an open context substitution plan for this path.")
+    payload = {key: plan.get(key) for key in ("sourceContext", "targetContext", "assignments")}
+    if any(not isinstance(v, list) or len(v) > 128 for v in payload.values()):
+        raise ValueError("Invalid substitution telescope.")
+    encoded = json.dumps(payload, ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > 200000:
+        raise ValueError("Context substitution exceeds size limit.")
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, encoded))
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
+                       "\n#duet_check_open_context " + name + " " + args + "\n", project)
+    if result != {"schema": 1, "format": "leanduet.open-context-check",
+                  "status": "context-checked", "proofChecked": False}:
+        raise ValueError("Unexpected native context check result.")
+    return result
+
+
+def rebuild_open_occurrence(source, path, plan, project=None):
+    """Reconstruct named metavariables in one live target context, never close a proof."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    if (not isinstance(plan, dict) or plan.get("schema") != 1
+            or plan.get("format") != "leanduet.open-context-substitution"
+            or plan.get("status") != "requires-native-check" or plan.get("targetPath") != path):
+        raise ValueError("Expected an open context substitution plan for this path.")
+    payload = {key: plan.get(key) for key in ("sourceContext", "targetContext", "assignments",
+        "occurrences", "term", "type", "sourceTerm", "sourceType")}
+    if any(not isinstance(payload[k], list) or len(payload[k]) > 128
+           for k in ("sourceContext", "targetContext", "assignments", "occurrences")):
+        raise ValueError("Invalid open occurrence telescope.")
+    if "solutions" in plan:
+        solutions = plan["solutions"]
+        if not isinstance(solutions, list) or len(solutions) > 128 or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in solutions):
+            raise ValueError("Invalid explicit solutions.")
+        payload.update(solutions=solutions, resolvedTerm=plan.get("resolvedTerm"), resolvedType=plan.get("resolvedType"))
+    encoded = json.dumps(payload, ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > 200000:
+        raise ValueError("Open occurrence plan exceeds size limit.")
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, encoded))
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
+                       "\n#duet_rebuild_open_occurrence " + name + " " + args + "\n", project)
+    solved = {row["id"] for row in payload.get("solutions", [])}
+    residual = [row.get("id") for row in payload["occurrences"] if row.get("id") not in solved]
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.open-occurrence-check"
+            or result.get("status") != ("open-checked" if residual else "closed-term-checked") or result.get("proofChecked") is not False
+            or result.get("holes") != residual
+            or result.get("term") != (payload.get("resolvedTerm") if solved else payload["term"]) or result.get("type") != (payload.get("resolvedType") if solved else payload["type"])):
+        raise ValueError("Unexpected native open occurrence check result.")
+    return result
+
+
 def apply_declaration_plans(source, path, plans, project=None):
     """Check alternatives independently in one native context; never rank by truth alone."""
     name = _name(source)
@@ -1841,7 +1912,7 @@ def witness_discourse(source, path, request, project=None):
     return result
 
 
-def draft_discourse(plan, project=None):
+def draft_discourse(plan, project=None, *, runner=None):
     """Check a new mathematical context directly; no seed theorem or goal assumption."""
     if not isinstance(plan, dict):
         raise ValueError("Expected a draft context.")
@@ -1858,10 +1929,15 @@ def draft_discourse(plan, project=None):
         raise ValueError("Invalid declaration name or context length.")
     context, seen = [], set()
     for row in bindings:
-        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance"):
+        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance", "define"):
             raise ValueError("Expected distinct, typed context binders.")
         seen.add(row["name"])
-        context.append(dict(name=row["name"], kind=row["kind"], type=expression(row.get("type"))))
+        binding = dict(name=row["name"], kind=row["kind"], type=expression(row.get("type")))
+        if row["kind"] == "define":
+            binding["value"] = expression(row.get("value"))
+        elif "value" in row:
+            raise ValueError("Only a definition may have a value.")
+        context.append(binding)
     imports = plan.get("imports", [])
     if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
         raise ValueError("Invalid imported module names.")
@@ -1870,6 +1946,15 @@ def draft_discourse(plan, project=None):
         request = _validated_intro_request(request)
     elif mode == "witness":
         request = _validated_witness_request(request)
+    elif mode == "application" and isinstance(request, dict):
+        rule, objects, proofs = request.get("rule"), request.get("objects"), request.get("proofs")
+        if not valid_name(rule, qualified):
+            raise ValueError("Expected an exact native declaration name.")
+        for values, allow_hole in ((objects, False), (proofs, True)):
+            if not isinstance(values, list) or len(values) > 8 or any(
+                    not (valid_name(v) or (allow_hole and v == "?")) for v in values):
+                raise ValueError("Use up to eight local arguments; ? is a missing proof.")
+        request = dict(rule=rule, objects=objects, proofs=proofs)
     elif mode == "passage" and isinstance(request, dict):
         request = dict(steps=_validated_discourse_steps(request.get("steps")))
     else:
@@ -1879,7 +1964,8 @@ def draft_discourse(plan, project=None):
     payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
     source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
-    result = _run_lean(source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n", project)
+    text = source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n"
+    result = runner(text) if runner is not None else _run_lean(text, project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
         raise ValueError("Unexpected native draft result.")
     return result

@@ -12,7 +12,7 @@ RUN curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-ini
     && sh /tmp/elan-init.sh -y --default-toolchain none \
     && rm /tmp/elan-init.sh \
     && lean --version
-COPY --chown=leanduet:leanduet server.py semantic.py lean_lsp.py file_workspace.py ./
+COPY --chown=leanduet:leanduet server.py semantic.py lean_lsp.py native_environment.py file_workspace.py ./
 COPY --chown=leanduet:leanduet web/ web/
 COPY --chown=leanduet:leanduet lean/ lean/
 COPY --chown=leanduet:leanduet examples/ examples/
