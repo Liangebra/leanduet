@@ -48,11 +48,11 @@ function splitPremises(text){
 }
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
-function scopedDocument(source){
+function scopedDocument(source,globalDefinition=false){
  const dependency='依赖[ \\t]+'+qualified+'[。][ \\t]*\\r?\\n';
  const universes='宇宙[ \\t]+([A-Za-z][A-Za-z0-9_]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_]*)*)[。][ \\t]*\\r?\\n';
  const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)(?:'+universes+'\\s*)?'+
-  scopedTheoremHeading+'('+qualified+')?[ \\t]*\\r?\\n').exec(source);
+  (globalDefinition?'(?:\\*\\*定义\\*\\*|定义)[ \\t]*(?:[:：][ \\t]*)?':scopedTheoremHeading)+'('+qualified+')?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
  const imports=[...new Set([...header[1].matchAll(new RegExp('依赖[ \\t]+('+qualified+')[。]','gu'))].map(match=>match[1]))];
  const levels=header[2]?.split(/\s+/u)||[];
@@ -80,6 +80,13 @@ function scopedDocument(source){
   const binder=name+' : '+leanType;
   telescope.push(kind==='实例'?'['+binder+']':'('+binder+')');
   lines.shift();
+ }
+ if(globalDefinition){
+  const type=rx('^定义类型[：:]\\s*('+math+')[。]$').exec(lines.shift()?.trim()||'');
+  const value=rx('^定义值[：:]\\s*('+math+')[。]$').exec(lines.shift()?.trim()||'');
+  if(!header[3]||!type||!value||lines.some(l=>l.trim()))throw Error('全局定义需要名称、显式类型和值。');
+  return {name:header[3],bindings,imports,levels,telescope:telescope.join(' '),
+   type:compileFormula(type[1],{syntax:'lean'}).lean,value:compileFormula(value[1],{syntax:'lean'}).lean};
  }
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
@@ -332,14 +339,48 @@ export function nativeDraftResult(source,plan,checked,selected=null){
 
 /** Ordered named declarations sharing one native environment. A syntactic
  * miss stays outside this migration slice; native failure never falls back. */
+function nativeDefinitionPlan(source){
+ try{
+  const d=scopedDocument(source,true);
+  if(!d||d.levels.length||d.bindings.length>32)return null;
+  const hasLets=d.bindings.some(b=>b.kind==='define');
+  if(hasLets&&d.bindings.some(b=>b.kind==='instance'))return null;
+  let type=d.type,body=d.value,binders=d.telescope?' '+d.telescope:'';
+  if(hasLets){
+   binders='';
+   type=d.bindings.reduceRight((tail,b)=>b.kind==='define'?
+    'let '+b.name+' : '+b.type+' := '+b.value+'; '+tail:
+    '∀ ('+b.name+' : '+b.type+'), '+tail,type);
+   body=d.bindings.map(b=>b.kind==='define'?'let '+b.name+' : '+b.type+' := '+b.value+'; ':
+    'fun ('+b.name+' : '+b.type+') => ').join('')+body;
+  }
+  return {kind:'definition',name:d.name,bindings:d.bindings,imports:d.imports,type:d.type,value:d.value,
+   statement:'noncomputable def '+d.name+binders+' : '+type+' := '+body+'\\n'};
+ }catch{return null;}
+}
+
+// Only whole-line definition headings are global declarations; the existing
+// inline local definition syntax remains a telescope binding.
+function nativeSections(source){
+ const heading=new RegExp('^[ \\t]*(?:'+scopedTheoremHeading+'|(?:\\*\\*定义\\*\\*|定义)[ \\t]*(?:[:：][ \\t]*)?)('+qualified+')[ \\t]*\\r?$','gmu');
+ const matches=[...source.matchAll(heading)];
+ return matches.map((m,i)=>{
+  const start=i===0?0:m.index,end=matches[i+1]?.index??source.length;
+  return {name:m[1],start,end,text:source.slice(start,end),kind:/定义/u.test(m[0])?'definition':'theorem'};
+ });
+}
+
 export function nativeDocumentPlan(source){
  if(typeof source!=='string'||source.length>12000)return null;
- const sections=documentSections(source);
+ const sections=nativeSections(source);
  if(sections.length<2)return null;
- const plans=sections.map(s=>nativeDraftPlan(s.text));
- if(plans.some(p=>!p))return null;
+ const plans=sections.map(s=>s.kind==='definition'?nativeDefinitionPlan(s.text):nativeDraftPlan(s.text));
+ if(plans.some(p=>!p)){
+  if(sections.some(s=>s.kind==='definition'))throw Error('含全局定义的文档超出当前原生声明语法；保留原文，不退回独立证明转换。');
+  return null;
+ }
  if(sections.length>8||new Set(plans.map(p=>p.name)).size!==plans.length)
-  throw Error('Expected two to eight distinct native theorem names.');
+  throw Error('Expected two to eight distinct native declaration names.');
  return {sections,plans};
 }
 
@@ -361,7 +402,14 @@ export function nativeDocumentResult(source,document,checked){
    environment.push({name:s.name,status:row.status,dependencies:[],visiblePrefix:[...prefix]});
    continue;
   }
-  const result=nativeDraftResult(s.text,plan,row.result);
+  let result;
+  if(plan.kind==='definition'){
+   const j=row.result?.judgment;
+   if(row.status!=='kernel-admitted'||row.result?.format!=='leanduet.draft-definition'||
+      row.result.schema!==1||row.result.complete!==true||j?.roundTrip?.freshContextChecked!==true)
+    throw Error('Invalid native definition result.');
+   result={readyToLoad:true,candidateSource:plan.statement};
+  }else result=nativeDraftResult(s.text,plan,row.result);
   if(row.status==='blocked'){
    if(row.result.publication!==null)throw Error('Blocked declaration was published.');
    blocked=true;obligations=result.nativeObligations;openApplication=result.nativeOpenApplication;
@@ -381,7 +429,7 @@ export function nativeDocumentResult(source,document,checked){
    leanExcerpt:result.candidateSource,leanRange:{startByte,endByte:startByte+utf8(result.candidateSource)},
    mathematicalExplanation:'Native kernel admitted; document dependencies: '+(publication.dependencies.join(', ')||'—')});
   declarations.push({name:s.name,sourceNodeIds:[id]});
-  environment.push({name:s.name,status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix]});
+  environment.push({name:s.name,kind:plan.kind||'theorem',status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix]});
   prefix.push(s.name);
  }
  if(checked.complete!==!blocked)throw Error('Native document completion mismatch.');
