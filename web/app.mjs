@@ -25,7 +25,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
-import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
+import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult} from './document-compiler.mjs';
 import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {createNativeEditorSession} from './native-editor-session.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
@@ -149,6 +149,13 @@ function renderMathFormalization(result){
     const pending=result.nativePropagation.obligations.filter(o=>o.term===null).length;
     steps.append(element('li',`Shared obligation update: ${pending} remaining in the local propagation plan; native replay is authoritative.`,'mathFormalizationStep'));
   }
+  for(const row of result.nativeDocumentSections||[]){
+    const item=element('li',undefined,'mathFormalizationStep nativeDocumentDeclaration');
+    item.append(element('strong',row.name+' · '+row.status),
+      element('small','Direct document dependencies: '+(row.dependencies.join(', ')||'—')),
+      element('small','Visible preceding declarations: '+(row.visiblePrefix.join(', ')||'—')));
+    steps.append(item);
+  }
   if(result.nativeOpenApplication){
     const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning');
     const detail=element('details');detail.append(element('summary','未完成的原生证明结构 / Open application'));
@@ -211,6 +218,12 @@ function renderMathFormalization(result){
 async function compileDocumentLocally(){
   const source=$('mathDocument').value;
   ++mathFormalizationGeneration;$('formalizeMathDocument').disabled=!local;
+  if(local){
+    try{
+      const document=nativeDocumentPlan(source);
+      if(document){await checkNativeDocument(source,document);return;}
+    }catch(error){notice(error.message,true);return;}
+  }
   const plan=local?nativeDraftPlan(source):null;
   if(!plan){
     try{const result=compileMathDocument(source);mathFormalizationSourceSnapshot=source;renderMathFormalization(result);}
@@ -218,6 +231,24 @@ async function compileDocumentLocally(){
     return;
   }
   await checkNativeDraft(source,plan);
+}
+async function checkNativeDocument(source,document){
+  const generation=++mathFormalizationGeneration;
+  mathFormalizationResult=null;
+  $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  for(const id of ['mathFormalizationSteps','mathFormalizationUnresolved'])$(id).replaceChildren();
+  for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
+  $('mathFormalizationStatus').textContent='Checking ordered native mathematical declarations…';
+  try{
+    const checked=await api('draft-document',{plans:document.plans});
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    mathFormalizationSourceSnapshot=source;
+    renderMathFormalization(nativeDocumentResult(source,document,checked));
+  }catch(error){
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    $('mathFormalizationStatus').textContent='Native document check failed; both editors remain unchanged.';
+    $('mathFormalizationDiagnostics').textContent=error.message;
+  }
 }
 async function checkNativeDraft(source,plan,previous=null,selection=null){
   const generation=++mathFormalizationGeneration;
@@ -1531,6 +1562,13 @@ if(local){
     },
     async markdownCandidate(source,{signal,path,prior}={}){
       if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
+      const document=nativeDocumentPlan(source);
+      if(document){
+        const checked=await api('draft-document',{plans:document.plans});
+        if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
+        const result=nativeDocumentResult(source,document,checked);
+        return result.readyToLoad?result.candidateSource:null;
+      }
       const plan=nativeDraftPlan(source);
       if(!plan)return deterministicExport(source);
       const current=await nativeEditor.check(path||nativeDocumentKey(),plan);
