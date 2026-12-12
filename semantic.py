@@ -48,6 +48,75 @@ def axiom_policy_report(axioms, *, complete=True, allowed=STANDARD_FOUNDATION_AX
             "policySatisfied": complete and not unfinished and not extra}
 
 
+# An observed configuration is deliberately weaker than the identity of
+# the imported Lean environment. Do not use it as a proof cache key.
+_ENVIRONMENT_FILES = ("lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json")
+_ENVIRONMENT_VARIABLES = ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT", "ELAN_TOOLCHAIN")
+_ENVIRONMENT_FILE_LIMIT = 2 * 1024 * 1024
+
+
+def _runtime_lean_version(project=None, *, working_directory=None):
+    command = ["lake", "env", "lean"] if project else ["lean"]
+    if not shutil.which(command[0]):
+        return None
+    try:
+        result = subprocess.run(command + ["--version"],
+                                cwd=project or working_directory or ROOT,
+                                capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    version = result.stdout.strip()
+    # Only a normal Lean version line is exposed. Do not expose paths,
+    # arbitrary diagnostics, or the values of environment variables.
+    if result.returncode or len(version) > 256 or not re.fullmatch(
+            r"Lean \(version [A-Za-z0-9 .,_+()-]+\)", version):
+        return None
+    return version
+
+
+def environment_configuration(project=None, *, working_directory=None):
+    """Observe runtime version and bounded configuration inputs, not .olean contents."""
+    root = Path(project or working_directory or ROOT)
+    files = {}
+    for name in _ENVIRONMENT_FILES:
+        try:
+            with (root / name).open("rb") as handle:
+                raw = handle.read(_ENVIRONMENT_FILE_LIMIT + 1)
+            files[name] = ({"status": "too_large"} if len(raw) > _ENVIRONMENT_FILE_LIMIT
+                           else {"status": "observed", "sha256": hashlib.sha256(raw).hexdigest()})
+        except FileNotFoundError:
+            files[name] = {"status": "absent"}
+        except OSError:
+            files[name] = {"status": "unreadable"}
+    version = _runtime_lean_version(project, working_directory=working_directory)
+    variables = {name: hashlib.sha256(os.environ[name].encode("utf-8", errors="surrogatepass")).hexdigest()
+                 if name in os.environ else None for name in _ENVIRONMENT_VARIABLES}
+    return {"schema": 1, "mode": "lake" if project else "lean",
+            "runtimeVersion": version, "files": files, "environmentVariableDigests": variables}
+
+
+def compare_environment_configuration(before, after):
+    """Only stable observations receive a configuration digest.
+
+    Even matching digests cannot establish identical dependency contents.
+    """
+    comparable = all(snapshot["runtimeVersion"] is not None and
+                     all(item["status"] in ("observed", "absent") for item in snapshot["files"].values())
+                     for snapshot in (before, after))
+    # Missing observations are not evidence of a stable environment.
+    status = ("changed" if before != after else "stable_observed_configuration"
+              if comparable else "incomplete_observation")
+    fingerprint = None
+    if status == "stable_observed_configuration":
+        payload = json.dumps(before, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        fingerprint = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return {"schema": 1, "status": status, "configurationFingerprint": fingerprint,
+            "observedConfiguration": before,
+            "environmentFingerprint": None, "dependencyClosureVerified": False,
+            "portableCertificate": False}
+
+
 def _name(source):
     names = NAME.findall(source)
     if len(names) != 1:
@@ -366,6 +435,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             raise ProjectSourceMismatch("The selected source changed while Lake was building it. Reopen the folder and retry.")
         text = "import Lean\nimport " + module + "\n\n" + adapter + \
             "\n#duet_extract_fast " + declaration + "\n#print axioms " + declaration + "\n"
+        before = environment_configuration(project)
         try:
             result = _run_lean(text, project, allow_sorry_output=True, include_output=True,
                                timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
@@ -392,7 +462,11 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
                 else "lean_checked_no_axioms"
             )
             result["axioms"] = axioms
+            environment = compare_environment_configuration(before, environment_configuration(project))
+            if environment["status"] == "changed":
+                raise ProjectSourceMismatch("Observed Lean environment configuration changed during inspection. Retry.")
             result["axiomPolicy"] = axiom_policy_report(axioms)
+            result["environmentConfiguration"] = environment
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
             return result
