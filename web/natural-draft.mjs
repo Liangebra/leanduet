@@ -1,6 +1,5 @@
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {buildDraftGraph} from './draft-graph.mjs';
-import {auditProofReadiness,captureDraftTarget} from './proof-readiness.mjs';
 import {planGoalOperation,existentialBindings,canShadowGoalIntroduction} from './context-extension.mjs';
 import {constrainPropositions,candidateChoice} from './proposition-constraints.mjs';
 import {discourseFrame,discourseCandidates} from './discourse.mjs';
@@ -585,6 +584,5 @@ function evaluateScopeAware(input,scope=[],context=new Map(),options={}){
   result.graph=remapProofGraph(result.graph,currentFrame);
   return result;
  }
- const result=compileSegment(input,frame,options);
- return {...result,readiness:auditProofReadiness(result.graph),targetContract:captureDraftTarget(result.graph)};
+ return compileSegment(input,frame,options);
 }

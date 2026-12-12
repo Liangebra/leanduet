@@ -1,6 +1,6 @@
 # Proof readiness and frozen draft targets
 
-Inspired by collaborative Goldbach formalization: separate open obligations, dependency blockers, and candidate proofs from actual kernel verification. The editor's root draft result now exposes `readiness` and `targetContract` as additive data.
+Inspired by collaborative Goldbach formalization: separate open obligations, dependency blockers, and candidate proofs from actual kernel verification. The deterministic document compiler exposes `readiness` and `targetContract` as additive data, including incomplete named sections. The raw draft API remains unchanged; `projectDraftReadiness` computes the projection on demand for other consumers.
 
 - `readiness.obligations`: located open draft obligations with graph-dependent counts; nested aggregate failures are collapsed where a child blocker explains them.
 - `readiness.entries`: revision-local identity, type, structural state, and blocking identities. Candidate and constraint edges are intentionally excluded. The existing graph may contain conservative scope dependencies, so counts are not claims of minimal logical dependence.

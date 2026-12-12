@@ -96,3 +96,9 @@ export function sameDraftTarget(a,b){
  return !!a&&!!b&&a.schema===1&&b.schema===1&&a.goal!==null&&b.goal!==null&&
   a.goal===b.goal&&JSON.stringify(a.context)===JSON.stringify(b.context);
 }
+
+// A demand-driven projection of an already evaluated draft. Keep the raw
+// incremental/cold compiler result identical; do not cache stale diagnostics.
+export function projectDraftReadiness(draft){
+ return {readiness:auditProofReadiness(draft.graph),targetContract:captureDraftTarget(draft.graph)};
+}
