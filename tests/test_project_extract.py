@@ -66,6 +66,7 @@ class ImportedDeclarationTests(unittest.TestCase):
             result = extract_project_declaration(self.root, "src/Topology/Compact.lean", "Topology.compact", self.digest)
         self.assertEqual(result["proofStatus"], "lean_checked_with_axioms")
         self.assertEqual(result["axioms"], ["propext", "Classical.choice", "Quot.sound"])
+        self.assertTrue(result["axiomPolicy"]["policySatisfied"])
         self.assertEqual(result["source"]["module"], "Topology.Compact")
         self.assertIn("declaration-level only", result["proofSourceMapping"])
         text = run.call_args.args[0]
