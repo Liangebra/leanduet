@@ -8,7 +8,7 @@ import {witnessTerm} from './dependent-edit.mjs';
 import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
 import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
-import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
+import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept,planDeclarationReuse,resolveDeclarationReuse} from './typed-concept.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDeclarationName,recoverProofCitation,checkProofCitation} from './proof-route-realizations.mjs';
 import {compileFormula} from './math-formula.mjs';
@@ -1283,24 +1283,25 @@ $('discoverDiscourse').onclick=async()=>{
 $('resolveTypedConcept').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
-  const mode=$('inferConceptConclusion').checked?'infer':'check';
-  const current=()=>($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
+  const mode=$('inferConceptConclusion').checked?'infer':'check',reuse=$('reusePremisePool').checked;
+  const current=()=>$('reusePremisePool').checked===reuse&&($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
   const target=$('ruleResults');target.replaceChildren();
   $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
   try{
+    if(reuse&&mode==='infer')throw Error('Evidence-pool reuse checks a selected goal; turn off conclusion inference.');
     const intent=parseRuleIntentCandidates(query);
     const formula=formulaInput.trim()?compileFormula(formulaInput,{preimageNotation:notation}).lean:'';
     const ir=await api('ir',{source,path:node.path,formula});
     if(!current())return;
     const inventory=await api('declaration-signatures',{source,names:intent.rules});
     if(!current())return;
-    const plan=planConceptCandidates(intent,inventory,ir,{mode});
+    const plan=reuse?planDeclarationReuse(intent,inventory,ir):planConceptCandidates(intent,inventory,ir,{mode});
     const results=plan.plans.length?await api('declaration-applications',{source,path:node.path,plans:plan.plans}):
       {schema:1,format:'leanduet.declaration-application-results',results:[]};
     if(!current())return;
-    const resolved=resolveCheckedConcept(plan,inventory,results);
-    $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. No automatic selection or source modification.';
+    const resolved=reuse?resolveDeclarationReuse(plan,inventory,results):resolveCheckedConcept(plan,inventory,results);
+    $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. '+(resolved.truncated?'Assignment budget reached; other mappings not checked. ':'')+'No automatic selection or source modification.';
     for(const c of resolved.candidates){
       const row=element('div',undefined,'ruleResult');
       row.append(element('strong',c.rule+' · native application'),element('code',c.term),element('small','Conclusion: '+c.ir.judgment.typeDisplay),
@@ -1314,6 +1315,9 @@ $('resolveTypedConcept').onclick=async()=>{
     }
     for(const u of resolved.unresolved){
       const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));for(const o of u.obligations||[])row.append(element('code','Missing premise '+(o.index+1)+': '+o.display));target.append(row);
+    }
+    if(reuse)for(const attempt of resolved.attempts.filter(a=>a.status==='blocked')){
+      const row=element('div',undefined,'ruleResult');row.append(element('small',attempt.rule+' · tried assignment: '+attempt.arguments.filter(a=>a.kind==='local'||a.kind==='hole').map(a=>a.index+' → '+(a.kind==='hole'?'?':a.slot)).join(', ')));target.append(row);
     }
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('resolveTypedConcept').disabled=false;$('findRules').disabled=false;}

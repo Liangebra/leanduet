@@ -45,3 +45,76 @@ export function resolveCheckedConcept(plan,inventory,results){
  }
  return {candidates,unresolved,status:candidates.length>1?'ambiguous':candidates.length===1?'one-validated-candidate':'unresolved'};
 }
+
+// Bounded structural reuse: named premises are a pool, not a positional
+// telescope. Lean checks every candidate; this layer never infers a proof
+// from display strings or declares an untested mapping impossible.
+export function planDeclarationReuse(intent,inventory,ir,{budget=8,allowHoles=true}={}){
+ validateJudgment(ir);
+ if(!Number.isSafeInteger(budget)||budget<1||budget>8||typeof allowHoles!=='boolean')
+  throw Error('Invalid declaration reuse budget.');
+ if(inventory?.schema!==1||inventory.format!=='leanduet.declaration-signatures'||
+    !Array.isArray(inventory.entries)||JSON.stringify(inventory.entries.map(e=>e.name))!==JSON.stringify(intent.rules))
+  throw Error('Declaration inventory does not match the reuse candidates.');
+ if(ir.judgment.formula&&!ir.judgment.formula.matchesGoal)throw Error('Formula does not match the selected goal.');
+ if(!Array.isArray(intent.required)||intent.required.length>8||intent.required.includes('?')||
+    new Set(intent.required).size!==intent.required.length)throw Error('Select up to eight distinct premise names; missing arguments are derived automatically.');
+ const slots=intent.required.map(name=>{
+  const found=ir.judgment.context.filter(d=>d.display===name);
+  if(found.length!==1||found[0].internal||found[0].value!==null)
+   throw Error('Unknown or ambiguous local premise: '+name);
+  return found[0].slot;
+ });
+ const plans=[],unresolved=[],streams=[];
+ // Enumerate lazily by the exact number of missing arguments, preferring
+ // closed assignments. Repeated use of the same evidence is legitimate.
+ function* assignments(arity,holes){
+  const chosen=[];
+  function* walk(i,remaining){
+   if(i===arity){if(!remaining)yield chosen.slice();return;}
+   if(arity-i>remaining)for(const slot of slots){
+    chosen.push(slot);yield* walk(i+1,remaining);chosen.pop();
+   }
+   if(remaining){chosen.push(null);yield* walk(i+1,remaining-1);chosen.pop();}
+  }
+  yield* walk(0,holes);
+ }
+ for(const entry of inventory.entries){
+  if(entry.status!=='checked-signature'||!entry.resultIsProp){unresolved.push({rule:entry.name,reason:'declaration unavailable or not proposition-valued'});continue;}
+  const proofs=entry.binders.filter(b=>b.role==='proof');
+  if(proofs.length>8){unresolved.push({rule:entry.name,reason:'proof telescope exceeds reuse budget'});continue;}
+  // Validate the inventory even if no assignment will be generated.
+  try{planDeclarationApplication(entry,ir,[],{allowHoles:true});}
+  catch(error){unresolved.push({rule:entry.name,reason:error.message});continue;}
+  streams.push({entry,proofs});
+ }
+ // Round-robin across declarations at each missing-count level. A budget
+ // cutoff is explicit and cannot imply uniqueness or impossibility.
+ let truncated=false;
+ outer:for(let holes=0;holes<=(allowHoles?8:0);holes++){
+  const iterators=streams.filter(s=>s.proofs.length>=holes).map(s=>({...s,iterator:assignments(s.proofs.length,holes)}));
+  while(iterators.length){
+   for(let i=0;i<iterators.length;){
+    const s=iterators[i],next=s.iterator.next();
+    if(next.done){iterators.splice(i,1);continue;}
+    if(plans.length===budget){truncated=true;break outer;}
+    const bindings=s.proofs.flatMap((b,j)=>next.value[j]===null?[]:[{index:b.index,slot:next.value[j]}]);
+    plans.push(planDeclarationApplication(s.entry,ir,bindings,{mode:'check',allowHoles:holes>0}));
+    i++;
+   }
+  }
+ }
+ return {plans,unresolved,truncated,budget,mode:'bounded-reuse'};
+}
+
+export function resolveDeclarationReuse(plan,inventory,results){
+ const resolved=resolveCheckedConcept(plan,inventory,results);
+ // Add the specific tried assignment to every native outcome (same rule may
+ // appear multiple times), keeping independent proof routes distinguishable.
+ const attempts=results.results.map((row,i)=>({rule:row.rule,status:row.status,
+  arguments:plan.plans[i].arguments.map(a=>({index:a.index,kind:a.kind,...(a.kind==='local'?{slot:a.slot}: {})})),
+  obligations:row.obligations||[]}));
+ return {...resolved,attempts,truncated:plan.truncated,
+  status:plan.truncated?'budget-limited':resolved.status,
+  exhaustiveWithinPool:!plan.truncated};
+}
