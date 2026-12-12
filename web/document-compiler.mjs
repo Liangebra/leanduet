@@ -4,6 +4,7 @@ import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
 import {candidateChoice} from './proposition-constraints.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
+import {projectDraftReadiness} from './proof-readiness.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -131,13 +132,14 @@ function compileSingleDocument(source,choices){
   const compiled=scoped
    ?createDraftSession().evaluate(draftText,names,context,options)
    :compileNaturalDraft(draftText,names,context,options);
+  draftEvidence={...projectDraftReadiness(compiled),semanticGraph:compiled.graph};
   if(scoped){
    const alternatives=compiled.rows.filter(row=>row.candidates?.length>1||
     (row.resolutionStatus==='needs-choice'&&row.candidates?.length)).map(row=>({
     line:row.line,wording:row.raw,selected:choices.get(row.line),
     candidates:row.candidates.map(candidate=>({id:candidateChoice(candidate),term:candidate.term,type:candidate.type}))
    }));
-   draftEvidence={choices:new Map(choices),alternatives,semanticGraph:compiled.graph};
+   draftEvidence={...draftEvidence,choices:new Map(choices),alternatives};
   }
   if(!compiled.complete||!compiled.term||compiled.openBindings?.length||
     compiled.rows.some(row=>['open','open-obligation','depends-on-open'].includes(row.proofStatus))||
@@ -211,9 +213,9 @@ export function compileMathDocument(source,choices=new Map()){
    unresolved.push({sourceNodeId:sectionId,reason:duplicate?'重复的 Lean 定理名称：'+name:result.screening.reason});
   }
   seen.add(name);
+  if(result.semanticGraph)semanticGraphs.push({declaration:name,graph:result.semanticGraph,readiness:result.readiness,targetContract:result.targetContract});
   if(!result.readyToLoad)continue;
   declarations.push(...result.declarations.map(item=>({...item,sourceNodeIds:item.sourceNodeIds.map(id=>ids.get(id))})));
-  semanticGraphs.push({declaration:name,graph:result.semanticGraph});
   for(const step of result.steps){
    const {startByte,endByte}=step.leanRange;
    steps.push({...step,id:sectionId+'/'+step.id,sourceNodeIds:step.sourceNodeIds.map(id=>ids.get(id)),
@@ -224,7 +226,7 @@ export function compileMathDocument(source,choices=new Map()){
  }
  const readyToLoad=unresolved.length===0;
  return {
-  ...base,choices:new Map(choices),sourceNodes,unresolved,alternatives,semanticGraph:null,semanticGraphs,
+  ...base,choices:new Map(choices),sourceNodes,unresolved,alternatives,semanticGraph:null,semanticGraphs,readiness:null,targetContract:null,
   absoluteProofLines:true,candidateSource:readyToLoad?candidateSource:'',readyToLoad,completeSourceCoverage:readyToLoad,
   declarations:readyToLoad?declarations:[],steps:readyToLoad?steps:[],
   screening:readyToLoad?{status:'not_checked',reason:'各定理均有确定性证明候选，等待 Lean 检查。'}:
