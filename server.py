@@ -53,7 +53,17 @@ def check_source_with_axioms(source, names, project=None, *, working_directory=N
         raise ValueError('Axiom audit declaration names normalize to duplicates.')
     check_context = {'working_directory': working_directory} if working_directory is not None else {}
 
+    before = semantic.environment_configuration(project, **check_context)
+
     def evidence(status, output, reports, *, complete=False):
+        environment = None
+        if complete:
+            after = semantic.environment_configuration(project, **check_context)
+            environment = semantic.compare_environment_configuration(before, after)
+            if environment['status'] == 'changed':
+                status = 'audit_failed'
+                output = 'Observed Lean environment configuration changed during checking; rerun the audit.'
+                complete = False
         axioms = sorted({item for values in reports.values() for item in values})
         return {'status': status, 'output': output, 'axiomsByDeclaration': reports,
                 'axioms': axioms,
@@ -68,6 +78,7 @@ def check_source_with_axioms(source, names, project=None, *, working_directory=N
                     'method': 'lean-print-axioms', 'complete': complete,
                     'environmentMode': 'lake' if project else 'lean',
                     'environmentFingerprint': None,
+                    'environmentConfiguration': environment,
                 }}
 
     compiled = check_source(source, project, timeout_seconds=90, **check_context)
