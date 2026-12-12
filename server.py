@@ -1,5 +1,6 @@
 """LeanDuet local-only server. Trusted code only; NOT a sandbox."""
 import argparse
+import hashlib
 import http.server
 import json
 import os
@@ -47,34 +48,58 @@ def check_source_with_axioms(source, names, project=None, *, working_directory=N
     pattern = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*\Z")
     if any(not isinstance(name, str) or not pattern.fullmatch(name) for name in names) or len(set(names)) != len(names):
         raise ValueError('Axiom audit declaration names are invalid or duplicated.')
+    normalized = [semantic._axiom_audit_name(name) for name in names]
+    if len(set(normalized)) != len(normalized):
+        raise ValueError('Axiom audit declaration names normalize to duplicates.')
     check_context = {'working_directory': working_directory} if working_directory is not None else {}
+
+    def evidence(status, output, reports, *, complete=False):
+        axioms = sorted({item for values in reports.values() for item in values})
+        return {'status': status, 'output': output, 'axiomsByDeclaration': reports,
+                'axioms': axioms,
+                'axiomPolicy': semantic.axiom_policy_report(axioms, complete=complete),
+                'axiomPolicyByDeclaration': {
+                    name: semantic.axiom_policy_report(reports.get(name, []),
+                                                       complete=complete and name in reports)
+                    for name in normalized},
+                'auditEvidence': {
+                    'schema': 1, 'sourceSha256': hashlib.sha256(source.encode('utf-8')).hexdigest(),
+                    'requestedDeclarations': normalized, 'auditedDeclarations': sorted(reports),
+                    'method': 'lean-print-axioms', 'complete': complete,
+                    'environmentMode': 'lake' if project else 'lean',
+                    'environmentFingerprint': None,
+                }}
+
     compiled = check_source(source, project, timeout_seconds=90, **check_context)
     if compiled['status'] != 'passed':
-        return {**compiled, 'axiomsByDeclaration': {}, 'axioms': []}
+        return evidence(compiled['status'], compiled['output'], {})
     commands = '\n'.join(f'#print axioms {name}' for name in names)
-    probe = source.rstrip() + '\n\n#eval IO.println "LEANDUET_FORMALIZATION_AXIOM_AUDIT"\n' + commands + '\n'
+    marker = 'LEANDUET_FORMALIZATION_AXIOM_AUDIT'
+    probe = source.rstrip() + '\n\n#eval IO.println "' + marker + '"\n' + commands + '\n'
     try:
-        output = semantic._run_lean(probe, project, marker='LEANDUET_FORMALIZATION_AXIOM_AUDIT', timeout_seconds=90, **check_context)
+        output = semantic._run_lean(probe, project, marker=marker, timeout_seconds=90, **check_context)
     except (ValueError, subprocess.TimeoutExpired) as exc:
-        return {'status': 'audit_failed', 'output': str(exc)[-12000:], 'axiomsByDeclaration': {}, 'axioms': []}
+        return evidence('audit_failed', str(exc)[-12000:], {})
+    # Earlier #print commands in the user's source cannot serve as evidence
+    # for the appended audit. The backend runs trusted code, not a sandbox.
+    lines = output.splitlines()
+    boundaries = [i for i, line in enumerate(lines) if line.strip() == marker]
+    if len(boundaries) != 1:
+        return evidence('audit_failed', 'Missing or ambiguous audit boundary.', {})
     reports = {}
-    for line in output.splitlines():
+    for line in lines[boundaries[0]+1:]:
         match = semantic.AXIOM_LINE.match(line)
         if match:
+            name = semantic._axiom_audit_name(match.group(1))
+            if name not in normalized or name in reports:
+                return evidence('audit_failed', 'Unexpected or duplicate declaration audit.', reports)
             values = [] if match.group(2) is None else [item.strip() for item in match.group(2).split(',') if item.strip()]
-            reports[semantic._axiom_audit_name(match.group(1))] = values
-    normalized = {semantic._axiom_audit_name(name) for name in names}
-    if not normalized.issubset(reports):
-        return {'status': 'audit_failed', 'output': 'Lean compiled the source but did not return every requested #print axioms result.',
-                'axiomsByDeclaration': reports, 'axioms': sorted({item for values in reports.values() for item in values})}
-    axioms = sorted({item for name in normalized for item in reports[name]})
-    if 'sorryAx' in axioms:
-        status = 'passed_with_sorryAx'
-    elif axioms:
-        status = 'passed_with_axioms'
-    else:
-        status = 'passed'
-    return {'status': status, 'output': output[-20000:], 'axiomsByDeclaration': reports, 'axioms': axioms}
+            reports[name] = values
+    if set(normalized) != set(reports):
+        return evidence('audit_failed', 'Lean compiled the source but did not return every requested #print axioms result.', reports)
+    axioms = {item for values in reports.values() for item in values}
+    status = 'passed_with_sorryAx' if 'sorryAx' in axioms else 'passed_with_axioms' if axioms else 'passed'
+    return evidence(status, output[-20000:], reports, complete=True)
 
 def ai_request(source, prose, mode):
     endpoint,model = os.getenv('LEANDUET_AI_URL'),os.getenv('LEANDUET_AI_MODEL')

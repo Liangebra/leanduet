@@ -258,5 +258,47 @@ class MathFormalizationTests(unittest.TestCase):
         run_lean.assert_not_called()
 
 
+class AxiomEvidencePolicyTests(unittest.TestCase):
+    def audit(self, output, names=None):
+        with patch("server.check_source", return_value={"status": "passed", "output": "ok"}), \
+             patch("server.semantic._run_lean", return_value=output):
+            return server.check_source_with_axioms("theorem candidate : True := True.intro", names or ["candidate"])
+
+    def test_classical_foundation_and_custom_axiom_are_distinct(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [Classical.choice, megatheorem]\n")
+        self.assertEqual(result["status"], "passed_with_axioms")
+        self.assertEqual(result["axiomPolicy"]["status"], "additional_axioms")
+        self.assertEqual(result["axiomPolicy"]["additionalAxioms"], ["megatheorem"])
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+        self.assertIsNone(result["auditEvidence"]["environmentFingerprint"])
+        self.assertEqual(len(result["auditEvidence"]["sourceSha256"]), 64)
+
+    def test_default_foundation_is_not_axiom_free(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [propext, Quot.sound]\n")
+        self.assertTrue(result["axiomPolicy"]["policySatisfied"])
+        self.assertEqual(result["status"], "passed_with_axioms")
+
+    def test_preexisting_print_cannot_fill_missing_audit(self):
+        result = self.audit("candidate does not depend on any axioms\n"
+                            "LEANDUET_FORMALIZATION_AXIOM_AUDIT\n")
+        self.assertEqual(result["status"], "audit_failed")
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+
+    def test_duplicate_native_audit_is_not_accepted(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate does not depend on any axioms\n"
+                            "candidate does not depend on any axioms\n")
+        self.assertEqual(result["status"], "audit_failed")
+        self.assertFalse(result["auditEvidence"]["complete"])
+
+    def test_sorry_is_never_allowed_by_policy(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [sorryAx]\n")
+        self.assertEqual(result["axiomPolicy"]["status"], "unfinished")
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,25 @@ def _axiom_audit_name(name):
     """Normalize Lean's printed constant name for exact audit matching."""
     return name.removeprefix("_root_.").strip("'")
 
+# A policy projection, not an additional proof checker. Only exact names
+# reported by Lean can qualify for the default classical foundation.
+STANDARD_FOUNDATION_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+
+
+def axiom_policy_report(axioms, *, complete=True, allowed=STANDARD_FOUNDATION_AXIOMS):
+    """Separate native acceptance from the selected foundational policy."""
+    observed = sorted(set(axioms))
+    allowed = set(allowed) - {"sorryAx"}
+    extra = sorted(set(observed) - allowed - {"sorryAx"})
+    unfinished = "sorryAx" in observed
+    status = ("unfinished" if unfinished else "audit_incomplete" if not complete
+              else "additional_axioms" if extra else "within_foundation")
+    return {"schema": 1, "status": status, "complete": complete,
+            "observedAxioms": observed, "allowedAxioms": sorted(allowed),
+            "additionalAxioms": extra, "containsSorryAx": unfinished,
+            "policySatisfied": complete and not unfinished and not extra}
+
+
 def _name(source):
     names = NAME.findall(source)
     if len(names) != 1:
@@ -373,6 +392,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
                 else "lean_checked_no_axioms"
             )
             result["axioms"] = axioms
+            result["axiomPolicy"] = axiom_policy_report(axioms)
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
             return result
@@ -982,7 +1002,8 @@ def extract_file_readings(source, declarations, project=None, *, relative_path=N
         audits[name] = [item.strip() for item in (match.group(2) or "").split(",") if item.strip()]
     if set(results) != set(declarations) or set(audits) != set(declarations):
         raise ValueError("Lean did not return a proof and axiom audit for every selected declaration.")
-    return [{**results[name], "axioms": audits[name]} for name in declarations]
+    return [{**results[name], "axioms": audits[name],
+             "axiomPolicy": axiom_policy_report(audits[name])} for name in declarations]
 
 
 def extract(source, project=None, *, reading_only=False):
