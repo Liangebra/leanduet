@@ -700,6 +700,39 @@ def envYX (x y : Nat) : LeanDuet.ScopedSemantics.Env 2 :=
     + old_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) = ("
     + new_quantified_formula + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl",
 ]
+
+# Compare the actual browser edit, not just two independently parsed formulas,
+# with the typed Lean renaming operation. The destination parser is an
+# independent oracle for the stable-ID edit, including renamed display names.
+edit_bridge_script = """
+import fs from 'node:fs';
+import {toScopedSemanticsInContext,reindexScopedSemanticsContext} from './web/math-formula.mjs';
+const {text,context,nextContext}=JSON.parse(fs.readFileSync(0,'utf8'));
+const source=toScopedSemanticsInContext(text,{context});
+const edited=reindexScopedSemanticsContext(source,{context:nextContext});
+console.log(JSON.stringify({source,edited}));
+"""
+renamed_context = [
+    {**local_context[1], "name":"v"},
+    {**local_context[0], "name":"u"},
+]
+edit_result = json.loads(subprocess.run(
+    ["node","--input-type=module","-e",edit_bridge_script],
+    input=json.dumps({
+        "text":"∀ z : Nat, ∃ w : Nat, (x + z = y ∨ w = x) ↔ ¬ (y = z)",
+        "context":local_context,"nextContext":renamed_context,
+    }), cwd=root, text=True, capture_output=True, check=True,
+).stdout)
+assert edit_result["edited"] == compile_context_scoped_formula(
+    "∀ z : Nat, ∃ w : Nat, (u + z = v ∨ w = u) ↔ ¬ (v = z)", renamed_context)
+edit_source_core = lean_formula(edit_result["source"]["formula"],2)
+edit_target_core = lean_formula(edit_result["edited"]["formula"],2)
+reindex_checks.append(
+    "example : LeanDuet.ScopedSemantics.reindexFormula reverseNatSlots ("
+    + edit_source_core + " : LeanDuet.ScopedSemantics.Formula 2) = ("
+    + edit_target_core + " : LeanDuet.ScopedSemantics.Formula 2) := by rfl"
+)
+
 with TemporaryDirectory() as tmp:
     target = Path(tmp) / "BrowserScopedContextReindexing.lean"
     target.write_text(scoped_source + "\n\n" + "\n".join(reindex_checks) + "\n",
