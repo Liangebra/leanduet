@@ -283,7 +283,8 @@ function validateNatObjectContext(context) {
  if(!Array.isArray(context))
   scopedSemanticsFailure('invalid-context','the local context must be an array of typed object records');
  const ids=new Set(), names=new Map();
- const objects=context.map((entry,index)=>{
+ // Array.from visits holes as undefined; map would silently skip missing slots.
+ const objects=Array.from(context,(entry,index)=>{
   if(!entry||typeof entry!=='object'||Array.isArray(entry)
      ||typeof entry.id!=='string'||entry.id.length===0
      ||typeof entry.name!=='string'||entry.name.length===0)
