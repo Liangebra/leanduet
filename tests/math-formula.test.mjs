@@ -307,3 +307,15 @@ test('context reindexing rejects changed identity sets, malformed projections, a
  assert.throws(()=>reindexScopedSemanticsContext({...source,version:2},{context:source.context}),
   error=>error?.name==='ScopedSemanticsError'&&error.code==='unsupported-context-projection');
 });
+
+
+test('typed contexts reject missing slots even when the formula does not reference them',()=>{
+ const x={id:'object-x',name:'x',type:'Nat'};
+ const sparse=[x,,];
+ const invalid=error=>error?.name==='ScopedSemanticsError'&&error.code==='invalid-context-entry';
+ assert.throws(()=>toScopedSemanticsInContext('True',{context:sparse}),invalid);
+ assert.throws(()=>toScopedSemanticsInContext('x = x',{context:sparse}),invalid);
+ const source=toScopedSemanticsInContext('True',{context:[x,{id:'object-y',name:'y',type:'Nat'}]});
+ assert.throws(()=>reindexScopedSemanticsContext(source,{context:sparse}),invalid);
+ assert.throws(()=>reindexScopedSemanticsContext({...source,context:sparse},{context:source.context}),invalid);
+});
