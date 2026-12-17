@@ -498,6 +498,40 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
         'fidelityStatus': 'unreviewed',
     }
 
+def incremental_native_draft(plan, project, workspace, expected_epoch):
+    """Use Lean's own snapshots when the local environment permits reuse."""
+    from native_environment import environment_revision, prepare_project_imports
+    if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
+    prepare_project_imports(project, plan.get("imports", []))
+    before = environment_revision(project, workspace.root if workspace else None)
+    if not isinstance(expected_epoch, str) or not expected_epoch:
+        raise ValueError("Expected a native environment revision.")
+    uncached = ":uncached:" in expected_epoch
+    if (before["reusable"] and expected_epoch != before["epoch"]) or (not before["reusable"] and not uncached):
+        raise ValueError("Native environment changed; refresh the document revision.")
+    execution = {"provider": "Lean CLI", "processReused": False}
+    if before["reusable"]:
+        def run(text):
+            result, metadata = lean_lsp.native_draft(text, project, before["epoch"])
+            execution.update(metadata)
+            return result
+        try:
+            checked = semantic.draft_discourse(plan, project, runner=run)
+        except (RuntimeError, TimeoutError, OSError, ValueError):
+            # Run the identical validated request through the cold CLI if the
+            # experimental transport fails. Never use a stale cached result.
+            execution.update(provider="Lean CLI", processReused=False, fallback=True)
+            execution.pop("documentVersion", None)
+            checked = semantic.draft_discourse(plan, project)
+    else:
+        checked = semantic.draft_discourse(plan, project)
+    after = environment_revision(project, workspace.root if workspace else None)
+    if before["reusable"] != after["reusable"] or (before["reusable"] and before["epoch"] != after["epoch"]):
+        lean_lsp.close_native_draft()
+        raise ValueError("Native environment changed during elaboration.")
+    return {"result": checked, "environment": after, "execution": execution}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     project=None
     workspace=None
@@ -595,6 +629,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/math-formalize':
                 return self.send_json(200,ai_formalize_math_document(
                     data.get('source'),data.get('discourse'),self.project))
+            if self.path=='/api/native-environment':
+                from native_environment import environment_revision, prepare_project_imports
+                prepare_project_imports(self.project, data.get('imports', []))
+                return self.send_json(200, environment_revision(self.project, self.workspace.root if self.workspace else None))
+            if self.path=='/api/draft-incremental':
+                return self.send_json(200, incremental_native_draft(
+                    data.get('plan'), self.project, self.workspace, data.get('epoch')))
             if self.path=='/api/draft-discourse': return self.send_json(200,semantic.draft_discourse(data.get('plan'),self.project))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')

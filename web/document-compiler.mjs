@@ -1,9 +1,10 @@
-import {analyzeMathDocument,parseDiscoursePassage,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
+import {analyzeMathDocument,parseDiscoursePassage,parseWitnessDiscourse,parseIntroDiscourse,parseObjectConstructionRequest} from './math-discourse.mjs';
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
 import {candidateChoice} from './proposition-constraints.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
+import {validateOpenObligations,validateOpenApplication} from './contextual-obligations.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
 // No model, network access, or arbitrary goal search.
@@ -58,10 +59,18 @@ function scopedDocument(source){
  if(new Set(levels).size!==levels.length)throw Error('宇宙层级名称须互异。');
  const lines=source.slice(header[0].length).split(/\r?\n/u);
  const binding=rx('^(给定|假设|实例)\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')[。]$');
+ const definition=rx('^定义\\s+([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*[:：]\\s*('+math+')\\s*(?::=|为)\\s*('+math+')[。]$');
  const conclusion=rx('^证明目标[：:]\\s*('+math+')[。]$');
  const context=new Map(),telescope=[],bindings=[];
  while(lines.length){
-  const match=binding.exec(lines[0].trim());
+  const text=lines[0].trim(),defined=definition.exec(text),match=binding.exec(text);
+  if(defined){
+   const [,name,type,value]=defined;
+   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
+   const leanType=compileFormula(type,{syntax:'lean'}).lean,leanValue=compileFormula(value,{syntax:'lean'}).lean;
+   context.set(name,leanType);bindings.push({name,type:leanType,kind:'define',value:leanValue});
+   lines.shift();continue;
+  }
   if(!match)break;
   const [,kind,name,type]=match;
   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
@@ -91,6 +100,7 @@ function compileSingleDocument(source,choices){
   const scoped=scopedDocument(source);
   let found,context,goal,draftText,telescope,prefix='';
   if(scoped){
+   if(scoped.bindings.some(b=>b.kind==='define'))throw Error('局部定义需要 Lean 原生上下文检查；不会转换成假设。');
    ({context,goal,telescope,prefix,proof:draftText}=scoped);
   }else{
    const header=rx('^\\s*'+mark('定理')+'设\\s*('+math+')\\s*为命题[，,]\\s*已知\\s*(.+?)[。]\\s*则\\s*('+math+')\\s*成立[。]\\s*'+mark('证明'));
@@ -241,7 +251,12 @@ export function nativeDraftPlan(source){
   if(!d||d.levels.length||d.bindings.length>32)return null;
   const proof=d.proof.trim();
   let mode,request;
-  if(/^由\s*[A-Za-z_][A-Za-z0-9_']*\s*[,，]\s*取/u.test(proof)){
+  if(proof.startsWith('应用 ')){
+   const fields=proof.slice(3).split('|').map(s=>s.trim());
+   if(fields.length!==3||!fields[0])throw Error('Expected 应用 declaration | objects | proofs');
+   const {rule,objects,proofs}=parseObjectConstructionRequest([fields[0],d.goal.lean,fields[1],fields[2]].join(' | '));
+   mode='application';request={rule,objects,proofs};
+  }else if(/^由\s*[A-Za-z_][A-Za-z0-9_']*\s*[,，]\s*取/u.test(proof)){
    mode='witness';request=parseWitnessDiscourse(proof);
   }else if(/^(任取|假设)\s*\$/u.test(proof)){
    mode='intro';request=parseIntroDiscourse(proof);
@@ -252,13 +267,28 @@ export function nativeDraftPlan(source){
     conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
   }
   const name=d.name||'duet_document_theorem';
-  return {name,bindings:d.bindings,imports:d.imports,goal:d.goal.lean,mode,request,
-   statement:d.prefix+'theorem '+name+(d.telescope?' '+d.telescope:'')+' : '+d.goal.lean+' := '};
+  const defines=d.bindings.some(b=>b.kind==='define');
+  // A local definition is a let in both the dependent statement and the
+  // proof term, never an optional argument or a new theorem assumption.
+  let statement=d.prefix+'theorem '+name+(d.telescope?' '+d.telescope:'')+' : '+d.goal.lean+' := ';
+  if(defines){
+   if(d.bindings.some(b=>b.kind==='instance'))return null;
+   const quant=d.bindings.reduceRight((tail,b)=>b.kind==='define'?
+    'let '+b.name+' : '+b.type+' := '+b.value+'; '+tail:
+    '∀ ('+b.name+' : '+b.type+'), '+tail,d.goal.lean);
+   const body=d.bindings.map(b=>b.kind==='define'?'let '+b.name+' : '+b.type+' := '+b.value+'; ':
+    'fun ('+b.name+' : '+b.type+') => ').join('');
+   statement=d.prefix+'theorem '+name+' : '+quant+' := '+body;
+  }
+  return {name,bindings:d.bindings,imports:d.imports,goal:d.goal.lean,mode,request,statement};
  }catch{return null;}
 }
 
 export function nativeDraftResult(source,plan,checked,selected=null){
  if(checked?.schema!==1||checked.format!=='leanduet.draft-discourse'||!Array.isArray(checked.candidates))throw Error('Invalid native draft result.');
+ const obligations=validateOpenObligations(checked.obligations??[]);
+ const openApplication=validateOpenApplication(checked.branch?.openApplication,obligations);
+ if(checked.candidates.length&&obligations.length)throw Error('Checked proof cannot have open obligations.');
  const valid=checked.candidates.filter(j=>j.kind==='proof'&&j.roundTrip?.freshContextChecked===true&&typeof j.termDisplay==='string'&&Array.isArray(j.context));
  if(valid.length!==checked.candidates.length)throw Error('Unchecked native candidate.');
  // The backend emits a common occurrence IR alongside the checked judgment.
@@ -289,7 +319,7 @@ export function nativeDraftResult(source,plan,checked,selected=null){
  const link=(id,role,node,excerpt,start)=>({id,role,sourceNodeIds:[node.id],leanExcerpt:excerpt,
    leanRange:{startByte:start,endByte:start+utf8(excerpt)},mathematicalExplanation:reason});
  return {schema:1,title:'Native mathematical draft',origin:'deterministic',nativeDraft:true,
-  nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,
+  nativeEvidence:checked,nativePlan:plan,nativeSelected:selected,nativeObligations:obligations,nativeOpenApplication:openApplication,
   nativeOccurrences:candidate?occurrenceViews[valid.indexOf(candidate)]:null,
   nativeAlternatives:valid.map((j,index)=>({index,term:j.termDisplay,type:j.typeDisplay})),
   sourceNodes:nodes,steps:candidate?[link('statement','statement',nodes[0],plan.statement,0),link('proof','proof',nodes[1],term,utf8(plan.statement))]:[],

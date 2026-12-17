@@ -1,6 +1,7 @@
 // Validate scope and shape of a kernel judgment received from Lean.
  // This is deliberately not a Lean type checker.
-export function validateJudgment(ir){
+export function validateJudgment(ir){return validateShape(ir,null);}
+function validateShape(ir,openIds){
  if(ir?.schema!==1||ir.format!=='leanduet.kernel-judgment'||typeof ir.path!=='string')throw Error('Unsupported semantic IR.');
  let budget=30000;
  const fail=()=>{throw Error('Malformed or ill-scoped semantic IR.');};
@@ -8,11 +9,13 @@ export function validateJudgment(ir){
  const decimal=n=>typeof n==='string'&&/^(0|[1-9]\d*)$/.test(n);
  const binders=new Set(['explicit','implicit','strictImplicit','instance']);
  function name(n,d=0){if(d>96||!Array.isArray(n))fail();if(!n.length)return;if(n.length!==3)fail();name(n[0],d+1);if(n[1]==='str'&&typeof n[2]==='string')return;if(n[1]==='num'&&decimal(n[2]))return;fail();}
- function level(l,d=0){if(d>96||!Array.isArray(l))fail();switch(l[0]){case'zero':if(l.length===1)return;break;case'param':if(l.length===2){name(l[1]);return;}break;case'succ':if(l.length===2){level(l[1],d+1);return;}break;case'max':case'imax':if(l.length===3){level(l[1],d+1);level(l[2],d+1);return;}break;}fail();}
+ function level(l,d=0){if(d>96||!Array.isArray(l))fail();switch(l[0]){case'unresolved':if(openIds!==null&&l.length===1)return;break;case'zero':if(l.length===1)return;break;case'param':if(l.length===2){name(l[1]);return;}break;case'succ':if(l.length===2){level(l[1],d+1);return;}break;case'max':case'imax':if(l.length===3){level(l[1],d+1);level(l[2],d+1);return;}break;}fail();}
  function expr(e,slots,depth=0,limit=0){
   if(--budget<0||limit>100||!Array.isArray(e))fail();
   const child=(x,bound=depth)=>expr(x,slots,bound,limit+1);
   switch(e[0]){
+   case'hole':if(openIds!==null&&e.length===2&&openIds.has(e[1]))return;break;
+   case'unresolved':if(openIds!==null&&e.length===1)return;break;
    case'bound':if(e.length===2&&nat(e[1])&&e[1]<depth)return;break;
    case'local':if(e.length===2&&slots.has(e[1]))return;break;
    case'sort':if(e.length===2){level(e[1]);return;}break;
@@ -37,6 +40,16 @@ export function validateJudgment(ir){
  const r=j.roundTrip;
  if(r!==undefined&&(!r||r.mode!=='same-environment-fresh-context'||!['checked','shapePreserved','encodingPreserved','typeDefEq','freshContextChecked'].every(k=>r[k]===true)))fail();
  return ir;
+}
+
+// Open syntax shares the same scope and constructor checks, but is never a
+// checked judgment. Only explicit result-local hole identifiers are accepted.
+export function validateOpenExpression(context,expression,ids){
+ const sort=['sort',['zero']];
+ validateShape({schema:1,format:'leanduet.kernel-judgment',path:'open',
+  declaration:[],universes:[],judgment:{context,kind:'expression',term:expression,type:sort,formula:null}},
+  new Set(ids));
+ return expression;
 }
 
 function contextProjectionFailure(code,detail){
