@@ -506,7 +506,7 @@ def incremental_native_draft(plan, project, workspace, expected_epoch, *, docume
             raise ValueError("Expected two to eight named mathematical declarations.")
         imports = []
         for item in plan:
-            _, modules = semantic._validated_draft_plan(item)
+            _, modules = semantic._validated_draft_plan(item, document=True)
             imports.extend(m for m in modules if m not in imports)
         solve = semantic.draft_document
     else:

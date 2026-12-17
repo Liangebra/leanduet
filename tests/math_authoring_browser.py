@@ -197,6 +197,30 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
             assert native_page.locator("#lean").input_value() == prior
             assert ProviderHandler.request_count == 0
+            mixed = (
+                "**定义** nativeBrowserZero\n定义类型：$Nat$。\n定义值：$0$。\n\n"
+                "**定理** nativeBrowserZeroProof\n假设 h：$0 = 0$。\n"
+                "证明目标：$nativeBrowserZero = 0 \\land nativeBrowserZero = 0$。\n\n"
+                "**证明**\n由 $nativeBrowserZero = 0$ 且 $nativeBrowserZero = 0$，得 "
+                "$nativeBrowserZero = 0 \\land nativeBrowserZero = 0$。\n"
+            )
+            field.fill(mixed)
+            with native_page.expect_response("**/api/draft-document-incremental", timeout=180000) as response:
+                native_page.locator("#compileMathDocument").click()
+            assert response.value.ok, response.value.text()
+            expect(rows).to_have_count(2, timeout=90000)
+            expect(rows.nth(0)).to_contain_text("kernel-admitted")
+            expect(rows.nth(1)).to_contain_text("Direct document dependencies: nativeBrowserZero")
+            native_page.locator("#applyMathFormalization").click()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            prior = native_page.locator("#lean").input_value()
+            field.fill(mixed.replace("定义值：$0$。","定义值：$1$。"))
+            native_page.locator("#compileMathDocument").click()
+            expect(rows.nth(1)).to_contain_text("blocked", timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            assert native_page.locator("#lean").input_value() == prior
+            assert ProviderHandler.request_count == 0
             native_page.close()
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "

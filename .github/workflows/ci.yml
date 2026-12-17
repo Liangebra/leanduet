@@ -46,6 +46,7 @@ jobs:
       - run: python tests/native_document_session_integration.py
       - run: python tests/integrated_native_editor_integration.py
       - run: python tests/native_document_declarations_integration.py
+      - run: python tests/native_global_definitions_integration.py
       - run: python tests/declaration_application_integration.py
       - run: python tests/object_obligations_integration.py
       - run: python tests/recursive_proof_ir_integration.py
