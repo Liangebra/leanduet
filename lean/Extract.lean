@@ -2139,8 +2139,12 @@ def checkDocumentDefinition (data : Json) (name : Name) (prior : Array Name) : T
   let closedType ← mkForallFVars xs ty (usedLetOnly := false)
   let closedValue ← mkLambdaFVars xs value (usedLetOnly := false)
   let publication ← admitDocumentDeclaration name closedType closedValue prior true
+  let .defnInfo admitted ← getConstInfo name | throwError "Expected admitted definition"
+  let (typeIR, _) ← (checkedEncode admitted.type).run 12000
+  let (valueIR, _) ← (checkedEncode admitted.value).run 12000
   return Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.draft-definition"),
-    ("judgment", judgment), ("publication", publication), ("complete", toJson true)]
+    ("judgment", judgment), ("closedType", typeIR), ("closedValue", valueIR),
+    ("publication", publication), ("complete", toJson true)]
 
 /-- Check a new mathematical draft in a native dependent context, without
     inventing a theorem or assuming its goal. The same continuation checker
@@ -2300,7 +2304,7 @@ def checkDocumentSection (plan : Json) (prior : Array Name) : TermElabM Json := 
 elab "#duet_document_begin " payload:str : command => do
   liftTermElabM do
     let names ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
-    unless names.size >= 2 && names.size ≤ 8 do throwError "Expected two to eight document sections"
+    unless names.size >= 1 && names.size ≤ 8 do throwError "Expected one to eight document sections"
     let mut seen : Array Name := #[]
     for entry in names do
       let n := (← fromDecoded entry.getStr?).toName
@@ -2330,7 +2334,7 @@ elab "#duet_document_section " payload:str : command => do
 elab "#duet_draft_document " payload:str : command => do
   liftTermElabM do
     let plans ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
-    unless plans.size >= 2 && plans.size ≤ 8 do throwError "Expected two to eight document sections"
+    unless plans.size >= 1 && plans.size ≤ 8 do throwError "Expected one to eight document sections"
     let mut names : Array Name := #[]
     for plan in plans do
       let name ← fromDecoded (← jsonField plan "name").getStr?
@@ -2353,6 +2357,53 @@ elab "#duet_draft_document " payload:str : command => do
         ("status", toJson "not-elaborated"), ("result", Json.null)])
     let result := Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.native-document"),
       ("sections", Json.arr sections), ("complete", toJson (prior.size == plans.size))]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Recover a bounded explicit definition from the actual kernel value.
+    Pretty printing is only a proposed realization. The closed expression
+    encodings are the independent round-trip acceptance criterion. -/
+def readDocumentDefinition (n : Name) : MetaM Json := do
+  let .defnInfo d ← getConstInfo n | throwError "Expected a transparent definition"
+  unless d.levelParams.isEmpty && d.safety == .safe do
+    throwError "Unsupported polymorphic or unsafe definition"
+  let axioms ← collectAxioms n
+  if axioms.contains `sorryAx then throwError "Definition depends on sorryAx"
+  let (typeIR, _) ← (checkedEncode d.type).run 12000
+  let (valueIR, _) ← (checkedEncode d.value).run 12000
+  lambdaTelescope d.value fun xs body => do
+    unless xs.size ≤ 32 do throwError "Definition telescope exceeds inspection limit"
+    let declared ← instantiateForall d.type xs
+    let judgment ← withOptions (fun o => o.setBool `pp.fullNames true) do
+      let (j, _) ← (encodeJudgment body declared none).run 12000
+      pure j
+    let rebuiltType ← mkForallFVars xs declared (usedLetOnly := false)
+    let rebuiltValue ← mkLambdaFVars xs body (usedLetOnly := false)
+    let (recoveredType, _) ← (checkedEncode rebuiltType).run 12000
+    let (recoveredValue, _) ← (checkedEncode rebuiltValue).run 12000
+    unless recoveredType == typeIR && recoveredValue == valueIR do
+      throwError "Definition telescope has no exact supported projection"
+    let mut bindings : Array Json := #[]
+    for x in xs do
+      let localDecl ← x.fvarId!.getDecl
+      if localDecl.isImplementationDetail || localDecl.binderInfo != .default then
+        throwError "Definition reading currently requires explicit visible parameters"
+      let display ← withOptions (fun o => o.setBool `pp.fullNames true) do
+        pure (← ppExpr localDecl.type).pretty
+      bindings := bindings.push (Json.mkObj [("name", toJson localDecl.userName.toString),
+        ("type", toJson display), ("kind", toJson "given")])
+    return Json.mkObj [("name", toJson n.toString), ("judgment", judgment),
+      ("bindings", Json.arr bindings), ("closedType", typeIR), ("closedValue", valueIR)]
+
+elab "#duet_read_definitions " payload:str : command => do
+  liftTermElabM do
+    let names ← fromDecoded ((← fromDecoded (Json.parse payload.getString)).getArr?)
+    unless names.size >= 1 && names.size ≤ 8 do throwError "Expected one to eight definitions"
+    let mut entries : Array Json := #[]
+    for j in names do
+      let n := (← fromDecoded j.getStr?).toName
+      entries := entries.push (← readDocumentDefinition n)
+    let result := Json.mkObj [("schema", toJson (1 : Nat)), ("format", toJson "leanduet.definition-reading"),
+      ("entries", Json.arr entries)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 end LeanDuetExtract

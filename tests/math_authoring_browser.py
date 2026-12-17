@@ -222,6 +222,23 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             assert native_page.locator("#lean").input_value() == prior
             assert ProviderHandler.request_count == 0
             native_page.close()
+
+            definition_page = browser.new_page(viewport={"width": 1440, "height": 900})
+            definition_page.on("dialog", lambda dialog: dialog.accept("roundtripBrowserDef") if dialog.type == "prompt" else dialog.accept())
+            definition_page.goto(url)
+            definition_page.locator("#newDoc").click()
+            original_definition = "def roundtripBrowserDef (x : Nat) : Nat := x\n"
+            definition_page.locator("#lean").fill(original_definition)
+            with definition_page.expect_response("**/api/read-definitions", timeout=180000) as response:
+                definition_page.locator("#readNativeDefinitions").click()
+            assert response.value.ok, response.value.text()
+            expect(definition_page.locator(".nativeDocumentDeclaration")).to_have_count(1, timeout=180000)
+            assert "**定义** roundtripBrowserDef" in definition_page.locator("#mathDocument").input_value()
+            assert definition_page.locator("#lean").input_value() == original_definition
+            expect(definition_page.locator("#applyMathFormalization")).to_be_visible()
+            assert ProviderHandler.request_count == 0
+            definition_page.close()
+
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "
                                 f"console_errors={console_errors}; failed_requests={failed_requests}")
