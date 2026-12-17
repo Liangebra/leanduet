@@ -1586,7 +1586,7 @@ def factor_preview(source, path, project=None):
             "proofComplementPreserved":True,"lemmaShapePreserved":True,"standaloneChecked":True,
             "note":"Both declarations compiled independently; the original proof complement and extracted call match the expected structural edit."}
 
-def declaration_signatures(names, imports=(), project=None, *, source=None):
+def declaration_signatures(names, imports=(), project=None, *, source=None, trusted_definition_source=False):
     """Inspect exact declarations in a trusted Lean environment; no proof search.
 
     The signature is the existing checked kernel judgment for a constant with
@@ -1603,8 +1603,14 @@ def declaration_signatures(names, imports=(), project=None, *, source=None):
         raise ValueError("Use at most sixteen exact trusted Lean module names.")
     header = "\n".join("import " + m for m in dict.fromkeys(("Lean", *imports)))
     if source is not None:
-        _name(source)
-        _safe_proof(source)
+        if trusted_definition_source:
+            # The caller is the explicit trusted-source definition reader,
+            # not the proof-patching endpoint. Preserve the original source.
+            if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 128 * 1024:
+                raise ValueError("Choose a trusted Lean source of at most 128 KiB.")
+        else:
+            _name(source)
+            _safe_proof(source)
         if imports:
             raise ValueError("Use imports in the selected source revision.")
         header = "import Lean\n" + source.rstrip()

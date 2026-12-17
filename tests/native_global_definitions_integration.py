@@ -26,7 +26,7 @@ SOURCE=r"""依赖 Lean。
 证明目标：$nativeAtZero 0 \land nativeAtZero 0$。
 
 **证明**
-由 $nativeAtZero 0$ 且 $nativeAtZero 0$，得 $nativeAtZero 0 \land nativeAtZero 0$。
+由 $nativeAtZero(0)$ 且 $nativeAtZero(0)$，得 $nativeAtZero(0) \land nativeAtZero(0)$。
 """
 JS="""
 import fs from 'node:fs';
@@ -46,6 +46,10 @@ assert document and len(document["plans"])==3,document
 plans=document["plans"]
 assert [p.get("kind","theorem") for p in plans]==["definition","definition","theorem"]
 assert plans[1]["bindings"][0]["name"]=="x"
+# Presentation formulas use explicit application; the native plan must
+# preserve the same predicate in both premises and the dependent goal.
+assert plans[2]["request"]["steps"][0]["conclusion"]==plans[2]["goal"],plans[2]
+assert len(plans[2]["request"]["steps"][0]["premises"])==2
 checked=semantic.draft_document(plans)
 assert checked["complete"],checked
 rows=checked["sections"]
