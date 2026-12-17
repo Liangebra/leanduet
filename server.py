@@ -636,6 +636,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plan'), self.project, self.workspace, data.get('epoch')))
+            if self.path=='/api/draft-document': return self.send_json(200,semantic.draft_document(data.get('plans'),self.project))
             if self.path=='/api/draft-discourse': return self.send_json(200,semantic.draft_discourse(data.get('plan'),self.project))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')

@@ -1912,8 +1912,8 @@ def witness_discourse(source, path, request, project=None):
     return result
 
 
-def draft_discourse(plan, project=None, *, runner=None):
-    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+def _validated_draft_plan(plan):
+    """Return a native payload and explicit imports; never accept source code."""
     if not isinstance(plan, dict):
         raise ValueError("Expected a draft context.")
     name, bindings, goal = plan.get("name"), plan.get("bindings"), plan.get("goal")
@@ -1962,12 +1962,60 @@ def draft_discourse(plan, project=None, *, runner=None):
     if plan.get("universes"):
         raise ValueError("Explicit universe parameters are not yet supported in native draft contexts.")
     payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
+    return payload, imports
+
+
+def draft_discourse(plan, project=None, *, runner=None):
+    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+    payload, imports = _validated_draft_plan(plan)
     source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
     text = source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n"
     result = runner(text) if runner is not None else _run_lean(text, project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
         raise ValueError("Unexpected native draft result.")
+    return result
+
+
+def draft_document(plans, project=None):
+    """Elaborate an ordered document in one isolated native environment."""
+    if not isinstance(plans, list) or not 2 <= len(plans) <= 8:
+        raise ValueError("Expected two to eight named mathematical declarations.")
+    payloads, imports, names = [], [], []
+    for plan in plans:
+        payload, modules = _validated_draft_plan(plan)
+        name = payload["name"]
+        if name in names:
+            raise ValueError("Duplicate document declaration: " + name)
+        names.append(name)
+        payloads.append(payload)
+        imports.extend(m for m in modules if m not in imports)
+    if len(imports) > 8:
+        raise ValueError("Document imports exceed the native limit.")
+    payload = json.dumps(payloads, ensure_ascii=False)
+    if len(payload.encode("utf-8")) > 64 * 1024:
+        raise ValueError("Native document exceeds payload limit.")
+    from native_environment import prepare_project_imports
+    prepare_project_imports(project, imports)
+    source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
+    text = source + "\n" + _adapter() + "\n#duet_draft_document " + json.dumps(payload, ensure_ascii=False) + "\n"
+    result = _run_lean(text, project, timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
+    sections = result.get("sections")
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.native-document"
+            or not isinstance(sections, list) or [s.get("name") for s in sections] != names):
+        raise ValueError("Unexpected native document result.")
+    blocked = False
+    for row in sections:
+        status = row.get("status")
+        if blocked:
+            if status != "not-elaborated" or row.get("result") is not None:
+                raise ValueError("Native document crossed an unresolved declaration.")
+        elif status not in ("kernel-admitted", "blocked") or not isinstance(row.get("result"), dict):
+            raise ValueError("Invalid native document section.")
+        else:
+            blocked = status == "blocked"
+    if result.get("complete") is not (not blocked):
+        raise ValueError("Native document completion mismatch.")
     return result
 
 
