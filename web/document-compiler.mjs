@@ -270,7 +270,8 @@ export function nativeDraftPlan(source){
    mode='intro';request=parseIntroDiscourse(proof);
   }else{
    mode='passage';
-   const passage=parseDiscoursePassage(proof);
+   // Proof formulas use the same syntax as the native telescope and goal.
+   const passage=parseDiscoursePassage(proof,{syntax:'lean'});
    request={steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),
     conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
   }
