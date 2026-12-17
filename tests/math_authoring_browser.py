@@ -126,9 +126,20 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             )
             field = native_page.locator("#mathDocument")
             field.fill(draft)
-            with native_page.expect_response("**/api/draft-discourse", timeout=90000) as request:
-                native_page.locator("#compileMathDocument").click()
+            # The integrated editor obtains an environment revision before
+            # solving; the legacy draft-discourse endpoint is not used here.
+            with native_page.expect_response("**/api/native-environment", timeout=90000) as environment_request:
+                with native_page.expect_response("**/api/draft-incremental", timeout=90000) as request:
+                    native_page.locator("#compileMathDocument").click()
+            assert environment_request.value.ok, environment_request.value.text()
             assert request.value.ok, request.value.text()
+            environment = environment_request.value.json()
+            checked = request.value.json()
+            assert isinstance(environment["epoch"], str), environment
+            assert checked["environment"]["reusable"] == environment["reusable"], checked
+            if environment["reusable"]:
+                assert checked["environment"]["epoch"] == environment["epoch"], checked
+            assert checked["result"]["format"] == "leanduet.draft-discourse", checked
             expect(native_page.locator("#mathFormalizationStatus")).to_contain_text("原生语义求解")
             choices = native_page.locator(".mathProofChoice")
             expect(choices.first).to_be_visible()
