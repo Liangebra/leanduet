@@ -1,0 +1,24 @@
+name: Attach verified Orbit 129 round two files
+on:
+  push:
+    branches: [attachments/orbit129-round2-4478f09a]
+    paths: ['orbit129-round2.zip.b64']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'Liangebra/leanduet'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify frozen bytes and append to release 500935096
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.1.0-alpha.1
+          f=LeanDuet_Orbit129_Round2.zip
+          test "$(gh api repos/Liangebra/leanduet/releases/tags/$tag --jq .id)" = 500935096
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/Liangebra/leanduet/contents/orbit129-round2.zip.b64?ref=$GITHUB_SHA" | base64 -d > "$f"
+          echo "4478f09a1f0cb5f62c645397e79d6e4e3469c883913791a17600caf6dd368c1d  $f" > "$f.sha256"
+          sha256sum -c "$f.sha256"
+          gh release upload "$tag" "$f" "$f.sha256" --repo Liangebra/leanduet
