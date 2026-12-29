@@ -38,3 +38,47 @@ for(const button of document.querySelectorAll('[data-copy-command]')){
     setTimeout(()=>{button.textContent=original;},1800);
   });
 }
+
+const contentsToggle=document.querySelector('.contents-toggle');
+const contentsPanel=document.querySelector('.contents-panel');
+if(contentsToggle&&contentsPanel){
+  const links=contentsPanel.querySelector('.contents-links');
+  const close=contentsPanel.querySelector('.contents-close');
+  let sections=[];
+  function setContents(open,restore=false){
+    contentsPanel.hidden=!open;
+    contentsToggle.setAttribute('aria-expanded',String(open));
+    if(open)close.focus();else if(restore)contentsToggle.focus();
+  }
+  function rebuildContents(){
+    const article=document.querySelector('.about-main article:not([hidden])');
+    if(!article)return;
+    const lang=article.id;
+    const labels={en:['Contents','Overview','Close'],zh:['目录','概览','关闭'],ja:['目次','概要','閉じる']};
+    const [title,overview,closeLabel]=labels[lang]||labels.en;
+    contentsToggle.querySelector('span').textContent=title;
+    contentsToggle.setAttribute('aria-label',title);
+    contentsPanel.setAttribute('aria-label',title);
+    contentsPanel.querySelector('strong').textContent=title;
+    close.setAttribute('aria-label',closeLabel);
+    sections=[{el:article.querySelector('.hero-stage'),title:overview},...Array.from(article.querySelectorAll('.section-index'),el=>({el,title:el.textContent.trim()}))].filter(x=>x.el);
+    links.replaceChildren(...sections.map(({el,title})=>{
+      const button=document.createElement('button');button.type='button';button.textContent=title;
+      button.addEventListener('click',()=>{setContents(false);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});});
+      return button;
+    }));
+    highlightContents();
+  }
+  function highlightContents(){
+    let active=0;const offset=(nav?.getBoundingClientRect().bottom||0)+100;
+    sections.forEach(({el},i)=>{if(el.getBoundingClientRect().top<=offset)active=i;});
+    Array.from(links.children).forEach((button,i)=>{if(i===active)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
+  }
+  contentsToggle.addEventListener('click',()=>setContents(contentsPanel.hidden));
+  close.addEventListener('click',()=>setContents(false,true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!contentsPanel.hidden)setContents(false,true);});
+  document.addEventListener('pointerdown',e=>{if(!contentsPanel.hidden&&!contentsPanel.contains(e.target)&&!contentsToggle.contains(e.target))setContents(false);});
+  window.addEventListener('hashchange',()=>{setContents(false);rebuildContents();});
+  window.addEventListener('scroll',highlightContents,{passive:true});
+  rebuildContents();
+}
