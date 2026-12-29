@@ -19,3 +19,22 @@ function update(){
   document.title='LeanDuet — '+labels[lang][document.body.dataset.page||'about'];
 }
 window.addEventListener('hashchange',update);update();
+
+const nav=document.querySelector('.about-nav');
+function compactNav(){nav?.classList.toggle('compact',window.scrollY>40);}
+window.addEventListener('scroll',compactNav,{passive:true});compactNav();
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('entered');observer.unobserve(entry.target);}
+  },{threshold:.12});
+  for(const el of document.querySelectorAll('.start-section,.feature-grid,.section-index,.language-contributions'))observer.observe(el);
+}
+for(const button of document.querySelectorAll('[data-copy-command]')){
+  button.addEventListener('click',async()=>{
+    const code=button.closest('.install').querySelector('code').textContent;
+    const original=button.textContent;
+    try{await navigator.clipboard.writeText(code);button.textContent=document.documentElement.lang.startsWith('zh')?'已复制':document.documentElement.lang==='ja'?'コピー済み':'Copied';}
+    catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(button.closest('.install').querySelector('code'));selection.removeAllRanges();selection.addRange(range);button.textContent='Select / copy';}
+    setTimeout(()=>{button.textContent=original;},1800);
+  });
+}
