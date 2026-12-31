@@ -319,10 +319,25 @@ class EnvironmentConfigurationTests(unittest.TestCase):
                 changed = semantic.environment_configuration(root)
                 result = semantic.compare_environment_configuration(first, changed)
                 self.assertEqual(result["status"], "changed")
+                self.assertEqual(result["changedInputs"], ["file:lake-manifest.json"])
                 self.assertIsNone(result["configurationFingerprint"])
             with patch.object(semantic, "_runtime_lean_version", return_value="Lean (version 4.20.0)"):
                 self.assertEqual(semantic.compare_environment_configuration(
                     changed, semantic.environment_configuration(root))["status"], "changed")
+
+    def test_runtime_resolution_precedes_configuration_snapshot(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def resolve(*args, **kwargs):
+                (root / "lake-manifest.json").write_text('{"packages":[]}')
+                return "Lean (version 4.19.0)"
+            with patch.object(semantic, "_runtime_lean_version", side_effect=resolve):
+                first = semantic.environment_configuration(root)
+                second = semantic.environment_configuration(root)
+            self.assertEqual(first["files"]["lake-manifest.json"]["status"], "observed")
+            self.assertEqual(semantic.compare_environment_configuration(first, second)["status"],
+                             "stable_observed_configuration")
 
     def test_missing_runtime_does_not_produce_fingerprint(self):
         semantic = server.semantic

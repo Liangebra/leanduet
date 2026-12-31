@@ -78,6 +78,9 @@ def _runtime_lean_version(project=None, *, working_directory=None):
 def environment_configuration(project=None, *, working_directory=None):
     """Observe runtime version and bounded configuration inputs, not .olean contents."""
     root = Path(project or working_directory or ROOT)
+    # Resolve the runtime first: elan/Lake may initialize local configuration
+    # while selecting a toolchain. Snapshot the files after that resolution.
+    version = _runtime_lean_version(project, working_directory=working_directory)
     files = {}
     for name in _ENVIRONMENT_FILES:
         try:
@@ -89,7 +92,6 @@ def environment_configuration(project=None, *, working_directory=None):
             files[name] = {"status": "absent"}
         except OSError:
             files[name] = {"status": "unreadable"}
-    version = _runtime_lean_version(project, working_directory=working_directory)
     variables = {name: hashlib.sha256(os.environ[name].encode("utf-8", errors="surrogatepass")).hexdigest()
                  if name in os.environ else None for name in _ENVIRONMENT_VARIABLES}
     return {"schema": 1, "mode": "lake" if project else "lean",
@@ -111,7 +113,19 @@ def compare_environment_configuration(before, after):
     if status == "stable_observed_configuration":
         payload = json.dumps(before, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         fingerprint = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    changed_inputs = []
+    if before["runtimeVersion"] != after["runtimeVersion"]:
+        changed_inputs.append("runtimeVersion")
+    if before["mode"] != after["mode"]:
+        changed_inputs.append("mode")
+    for name in sorted(set(before["files"]) | set(after["files"])):
+        if before["files"].get(name) != after["files"].get(name):
+            changed_inputs.append("file:" + name)
+    for name in sorted(set(before["environmentVariableDigests"]) | set(after["environmentVariableDigests"])):
+        if before["environmentVariableDigests"].get(name) != after["environmentVariableDigests"].get(name):
+            changed_inputs.append("env:" + name)
     return {"schema": 1, "status": status, "configurationFingerprint": fingerprint,
+            "changedInputs": changed_inputs,
             "observedConfiguration": before,
             "environmentFingerprint": None, "dependencyClosureVerified": False,
             "portableCertificate": False}
@@ -542,7 +556,8 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
                 "start": _source_position(original, start),
                 "end": _source_position(original, end),
             }
-    for tactic in trace_result.get("tactics", []):
+    spans = []
+    for tactic in trace_result.get("tactics", []) + trace_result.get("identifierRefs", []):
         status = "mapped_to_original_source"
         for range_key in ("sourceRange", "opaqueRange"):
             source_range = tactic.get(range_key)
@@ -556,9 +571,23 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
                 continue
             source_range["startByte"] = start
             source_range["endByte"] = end
-            source_range["start"] = _source_position(original, start)
-            source_range["end"] = _source_position(original, end)
+            spans.append(source_range)
         tactic["sourceMappingStatus"] = status
+
+    # Walk the original text once, even with thousands of identifier ranges.
+    cursor, line, column = 0, 1, 0
+    positions = {}
+    offsets = {s[k] for s in spans for k in ("startByte", "endByte")}
+    for offset in sorted(offsets):
+        segment = original[cursor:offset].decode("utf-8", errors="strict")
+        breaks = segment.count("\n")
+        line += breaks
+        column = len(segment.rsplit("\n", 1)[1]) if breaks else column + len(segment)
+        positions[offset] = {"line": line, "column": column}
+        cursor = offset
+    for span in spans:
+        span["start"] = positions[span["startByte"]]
+        span["end"] = positions[span["endByte"]]
     trace_result["sourceEncoding"] = "UTF-8"
     trace_result["rangeConvention"] = "half-open UTF-8 byte offsets; 1-based lines; 0-based Unicode-scalar columns"
     return trace_result
@@ -588,9 +617,25 @@ def _run_project_source(project, parent, source, marker, timeout_seconds=300, ma
     if len(encoded[0].encode("utf-8")) > max_output_bytes:
         raise ValueError("Project source trace exceeds the current inspection limit.")
     try:
-        return json.loads(encoded[0])
+        trace = json.loads(encoded[0])
     except json.JSONDecodeError as exc:
         raise ValueError("Lean returned malformed project source trace data.") from exc
+    if 'identifierRefs' in trace:
+        _stable_trace_names(trace, path.stem)
+    return trace
+
+
+def _stable_trace_names(trace, stem):
+    """Strip only this run's temporary module component in hygienic display names."""
+    for tactic in trace['tactics']:
+        locals_ = list(tactic.get('referencedLocals', []))
+        for field in ('goalsBefore', 'goalsAfter'):
+            for goal in tactic.get(field, []):
+                locals_.extend(goal.get('localContext', []))
+        for local in locals_:
+            name = local.get('name', '')
+            if '._@.' in name:
+                local['name'] = name.replace(stem + '._hyg.', '.leanduet-trace._hyg.')
 
 
 def _trace_command_start(source, declaration_start):
@@ -618,7 +663,7 @@ def _trace_command_start(source, declaration_start):
     return doc_comment[0] if doc_comment else start
 
 
-def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False):
+def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False, _built_module=None):
     """Re-elaborate one declaration in its original file context and map InfoTree ranges.
 
     Unlike imported proof-term extraction, this path runs a temporary copy of the
@@ -637,7 +682,7 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     header_end = len(source[:header_end_char].encode("utf-8"))
     adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
     adapter_block = "\nimport Lean\n" + adapter + "\n"
-    wrapper = "#duet_trace "
+    wrapper = "#duet_trace + " if _built_module is not None else "#duet_trace "
     wrapper_start_char = _trace_command_start(source, match[0])
     wrapper_start = len(source[:wrapper_start_char].encode("utf-8"))
     adapter_bytes = len(adapter_block.encode("utf-8"))
@@ -649,7 +694,10 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     failures = []
     for module in modules:
         try:
-            _build_project_module(project, module)
+            if _built_module is None:
+                _build_project_module(project, module)
+            elif module != _built_module:
+                continue
         except ValueError as exc:
             failures.append(str(exc))
             message = str(exc).lower()
@@ -668,6 +716,11 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         result = _remap_project_trace_ranges(
             result, source, header_end, adapter_bytes, wrapper_start, wrapper_bytes
         )
+        if _built_module is not None:
+            # Keep raw observations, including opaque wrappers and repeated ranges.
+            result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
+            result["traceStatus"] = "source_reelaborated"
+            return result
         result["tactics"] = _coalesce_trace_observations(result.get("tactics", []))
         result["tacticObservationCount"] = len(result["tactics"])
         result["declaration"] = declaration
@@ -952,6 +1005,182 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
     }
     return _bound_narrative_context(context)
 
+def _benchmark_occurrences(projection):
+    """Resolve native local slots only inside their owning binder stack."""
+    nodes, bindings = [], []
+    if 'unavailable' in projection:
+        return nodes, bindings
+
+    def visit(node, scope, definition=None):
+        path, kind, j = node['path'], node['kind'], node['judgment']
+        eid = 'term:' + path
+        edges = node['edges']
+        ports = [{'role': edge['role'], 'index': edge.get('index'),
+                  'producer': 'term:' + edge['node']['path']} for edge in edges]
+        by_role = {(port['role'], port['index']): port['producer'] for port in ports}
+        slot = node['binderSlot']
+        binder = j['binder']
+        if binder is not None:
+            if slot is None or slot in scope:
+                raise ValueError('Invalid binder extension in recursive projection.')
+            if kind == 'let':
+                definition = by_role.get(('value', None))
+            binder = {**binder, 'id': 'bind:' + path, 'slot': slot, 'owner': eid,
+                      'definition': definition, 'kind': 'definition' if definition or kind == 'let' else 'parameter'}
+            bindings.append(binder)
+        nodes.append({
+            'id': eid, 'kind': kind, 'path': path, 'inputs': ports,
+            'type': j['display'], 'claim': j['claim'], 'reference': j['globalHead'],
+            'localHead': scope[j['localHead']] if j['localHead'] is not None else None,
+            'scopeIds': list(scope.values()), 'introduces': binder['id'] if binder else None,
+            'termUses': [scope[i] for i in j['termSlots']],
+            'typeUses': [scope[i] for i in j['typeSlots']],
+            'proofLet': j['proofLet'], 'opaque': kind == 'opaque',
+            'sourceRange': None, 'granularity': 'unavailable',
+            'reason': 'No checked term-to-source alignment',
+        })
+        for edge in edges:
+            child_scope = scope
+            value = None
+            if edge['role'] == 'body':
+                child_scope = {**scope, slot: binder['id']}
+            # Lean validated the letFun encoding using propositionLetParts?.
+            if j['proofLet'] and edge['role'] == 'argument' and edge['index'] == 3:
+                value = by_role[('argument', 2)]
+            visit(edge['node'], child_scope, value)
+
+    visit(projection['root'], {})
+    return nodes, bindings
+
+
+def _identifier_evidence(trace, raw, lo, hi, declaration):
+    """One record per original token. Preserve conflicts and wrapper counts."""
+    grouped = {}
+    omitted = 0
+    for observation in trace.get('identifierRefs', []):
+        ref = observation['reference']
+        if ref == declaration:
+            continue  # TermInfo may include the theorem's own header.
+        span = observation.get('sourceRange')
+        if not span or not lo <= span['startByte'] < span['endByte'] <= hi:
+            omitted += 1
+            continue
+        key = span['startByte'], span['endByte']
+        token = grouped.setdefault(key, {'sourceRange': span, 'heads': set(), 'observations': 0})
+        token['heads'].add(ref)
+        token['observations'] += 1
+    result = []
+    for i, ((a, b), token) in enumerate(sorted(grouped.items())):
+        result.append({'id': f'identifier:{i}', 'kind': 'original-identifier',
+                       'heads': sorted(token['heads']), 'observations': token['observations'],
+                       'sourceRange': token['sourceRange'], 'spelling': raw[a:b].decode('utf-8'),
+                       'granularity': 'identifier', 'alignment': 'unknown'})
+    return result, omitted
+
+
+def _benchmark_context(case, imported, trace, raw):
+    """Keep the native complement and the complete, separate InfoTree channel."""
+    name = case['declaration']
+    decl = trace['declarationRange']
+    records = _project_declaration_records(raw.decode())
+    starts = [len(raw.decode()[:i].encode()) for i, n in records if n == name]
+    if not decl or len(starts) != 1:
+        raise ValueError('Missing or ambiguous benchmark declaration range.')
+    lo, hi = decl['startByte'], decl['endByte']
+    if not 0 <= lo < hi <= len(raw) or hi <= starts[0] or raw[starts[0]:lo].strip():
+        raise ValueError('Wrong command range for selected declaration.')
+    evidence = [{'id': 'declaration', 'kind': 'selected-source', 'sourceRange': decl,
+                 'source': raw[lo:hi].decode()}]
+    projection = imported['projection']
+    nodes, bindings = _benchmark_occurrences(projection)
+    evidence.extend(nodes)
+    blocks = {}
+    for i, tactic in enumerate(trace['tactics']):
+        span = tactic.get('sourceRange')
+        if span:
+            a, b = span['startByte'], span['endByte']
+            if not lo <= a < b <= hi:
+                span = None
+            else:
+                raw[a:b].decode('utf-8', 'strict')
+        block = None
+        if span:
+            block = blocks.setdefault((a, b), f'block:{len(blocks)}')
+        evidence.append({**tactic, 'id': f'source:{i}', 'sourceRange': span,
+                         'sourceMappingStatus': 'mapped_to_original_source' if span else 'unavailable',
+                         'blockId': block, 'granularity': 'block' if block else 'unavailable',
+                         'alignment': 'unknown'})
+    tokens, omitted = _identifier_evidence(trace, raw, lo, hi, name)
+    evidence.extend(tokens)
+    token_partial = bool(omitted or trace.get('identifierRefsTruncated', True))
+    axioms = imported['axioms']
+    opaque = sum(n['opaque'] for n in nodes)
+    partial = bool(token_partial or not nodes or opaque or 'sorryAx' in axioms or not blocks or
+                   any(t.get('opaque') or not t.get('sourceRange') or not t.get('contextAvailable')
+                       or (t.get('assignedProofTermCount') and not t.get('assignedProofTermsClosed'))
+                       for t in evidence if t['id'].startswith('source:')))
+    return {
+        'schema': 2, 'declaration': name, 'source': {**trace['source'], 'range': decl},
+        'proofStatus': ('contains_sorryAx' if 'sorryAx' in axioms else
+                        'lean_checked_with_axioms' if axioms else 'lean_checked_no_axioms'),
+        'axioms': axioms, 'universes': imported['universes'], 'statement': imported['statement'],
+        'term': projection.get('term'), 'bindings': bindings, 'evidence': evidence,
+        'coverage': {'partial': partial, 'proofTermNodesIncluded': len(nodes),
+                     'projectionFailure': projection.get('unavailable'), 'opaqueTerms': opaque,
+                     'sourceObservationsIncluded': len(trace['tactics']), 'sourceBlocks': len(blocks),
+                     'identifierTokens': len(tokens), 'identifierUnmapped': omitted,
+                     'identifierRefsTruncated': trace.get('identifierRefsTruncated', True),
+                     'assertionAlignment': 'unresolved'},
+        'sourceTraceStatus': trace['traceStatus'],
+    }
+
+
+def project_benchmark_contexts(project, cases):
+    """Build once per module, audit and compare in one imported environment."""
+    def read(c):
+        return _read_project_declaration(project, c['path'], c['declaration'], c['sha256'])
+
+    selected = [read(c) for c in cases]
+    modules, built = [], set()
+    for _, _, candidates in selected:
+        for module in candidates:
+            if module not in built:
+                try:
+                    _build_project_module(project, module)
+                except ValueError as err:
+                    if module != candidates[-1] and re.search('unknown (module|target)', str(err), re.I):
+                        continue
+                    raise
+                built.add(module)
+            modules.append(module)
+            break
+    source = 'import Lean\n' + ''.join('import ' + m + '\n' for m in sorted(built))
+    source += '\n' + _proof_adapter() + '\nset_option maxHeartbeats 8000000 in\n#duet_benchmark '
+    source += ', '.join(c['declaration'] for c in cases) + '\n'
+    native = _run_lean(source, project, timeout_seconds=180, max_output_bytes=16 * 1024**2,
+                       allow_sorry_output=True)
+    if native.get('schema') != 1 or len(native.get('cases', [])) != len(cases):
+        raise ValueError('Missing native benchmark results.')
+    pairs = [(a, b) for i, a in enumerate(cases) for b in cases[i+1:]]
+    if len(native.get('pairs', [])) != len(pairs):
+        raise ValueError('Missing statement comparisons.')
+    for (a, b), pair in zip(pairs, native['pairs']):
+        if (pair.get('left') != a['declaration'] or pair.get('right') != b['declaration']
+                or not isinstance(pair.get('statementDefEq'), bool)):
+            raise ValueError('Unexpected statement comparison.')
+        pair['labels'] = [a['label'], b['label']]
+    contexts = []
+    for c, module, imported in zip(cases, modules, native['cases']):
+        if imported.get('module') != module or imported.get('declaration') != c['declaration']:
+            raise ValueError('Imported theorem does not belong to the selected module.')
+        trace = trace_project_declaration(project, c['path'], c['declaration'], c['sha256'],
+                                          _built_module=module)
+        contexts.append(_benchmark_context(c, imported, trace, read(c)[1]))
+    for c in cases:
+        read(c)
+    return contexts, native['pairs']
+
+
 def _project_supports_meta_definitions(project):
     """Whether the project's Lean parser supports `meta` declaration modifiers.
 
@@ -996,6 +1225,7 @@ def _trace_adapter(*, meta_helpers=False):
             ("private partial def countTacticNodes", "private meta partial def countTacticNodes"),
             ("private def traceTacticJson", "private meta def traceTacticJson"),
             ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
+            ("private partial def collectIdentifierRefs", "private meta partial def collectIdentifierRefs"),
             ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace")
         )
         for marker, replacement in replacements:

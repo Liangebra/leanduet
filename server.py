@@ -62,7 +62,8 @@ def check_source_with_axioms(source, names, project=None, *, working_directory=N
             environment = semantic.compare_environment_configuration(before, after)
             if environment['status'] == 'changed':
                 status = 'audit_failed'
-                output = 'Observed Lean environment configuration changed during checking; rerun the audit.'
+                changed = ', '.join(environment['changedInputs']) or 'other observation'
+                output = 'Observed Lean environment configuration changed during checking (' + changed + '); rerun the audit.'
                 complete = False
         axioms = sorted({item for values in reports.values() for item in values})
         return {'status': status, 'output': output, 'axiomsByDeclaration': reports,
@@ -145,6 +146,78 @@ def ai_request(source, prose, mode):
             raise ValueError('Expected up to six single-line candidate interpretations.')
         return {'lines':lines,'verified':False}
     return {'source':value+'\n'} if mode=='propose' else {'narrative':value}
+
+def benchmark_observed_references(context):
+    """Index observed global references by evidence occurrence, not necessity."""
+    term, source = {}, {}
+    for item in context.get('evidence', []):
+        eid = item.get('id', '')
+        if eid.startswith('term:'):
+            name = item.get('reference')
+            if isinstance(name, str) and name and not name.endswith(' …[truncated]'):
+                term.setdefault(name, set()).add(eid)
+        elif eid.startswith('source:'):
+            for name in item.get('referencedDeclarations', []):
+                if isinstance(name, str) and name and not name.endswith(' …[truncated]'):
+                    source.setdefault(name, set()).add(eid)
+    return {'term': {k: sorted(v) for k, v in sorted(term.items())},
+            'source': {k: sorted(v) for k, v in sorted(source.items())},
+            'partial': bool(context.get('coverage', {}).get('partial', True)),
+            'meaning': 'observed references only; not logical necessity or argument identity'}
+
+
+def benchmark_local_observations(context):
+    """Preserve occurrence-local indices and source ranges without claiming alignment."""
+    observations = []
+    for item in context.get('evidence', []):
+        eid = item.get('id', '')
+        if eid.startswith('term:'):
+            observations.append({'evidenceId': eid, 'kind': 'term',
+                'scopePartial': bool(item.get('scopePartial') or item.get('truncated') or
+                                     item.get('opaque') or item.get('omittedProofArguments')),
+                'termUses': item.get('termUses', []), 'typeUses': item.get('typeUses', []),
+                'locals': [local for local in item.get('scope', [])
+                           if local.get('usedInTerm') or local.get('usedInType')],
+                'localization': 'unavailable'})
+        elif eid.startswith('source:'):
+            observations.append({'evidenceId': eid, 'kind': 'source',
+                'locals': item.get('referencedLocals', []),
+                'sourceRange': item.get('sourceRange'),
+                'sourceMappingStatus': item.get('sourceMappingStatus'),
+                'opaque': bool(item.get('opaque')),
+                'localization': 'observation-only' if item.get('sourceRange') and not item.get('opaque') else 'unavailable'})
+    return {'observations': observations, 'identityScope': 'term binder path within case; source locals observation-only',
+            'stepAlignment': 'not_established'}
+
+
+def project_benchmark_evidence(project, cases):
+    """Collect two to four independent evidence bundles without a narrative provider."""
+    if not isinstance(cases, list) or not 2 <= len(cases) <= 4:
+        raise ValueError('Provide two to four benchmark cases.')
+    labels = set()
+    for case in cases:
+        if not isinstance(case, dict) or set(case) != {'label', 'path', 'declaration', 'sha256'}:
+            raise ValueError('Each case requires label, path, declaration and sha256 only.')
+        label = case['label']
+        if not isinstance(label, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,48}', label) or label in labels:
+            raise ValueError('Benchmark labels must be distinct short identifiers.')
+        labels.add(label)
+        if any(not isinstance(case[k], str) or not case[k] for k in ('path', 'declaration', 'sha256')):
+            raise ValueError('Benchmark source selectors must be nonempty strings.')
+    if len({case['declaration'] for case in cases}) != len(cases):
+        raise ValueError('Select distinct qualified proof declarations.')
+    contexts, comparisons = semantic.project_benchmark_contexts(project, cases)
+    bundles = [{'label': case['label'], 'context': context,
+                'observedReferences': benchmark_observed_references(context),
+                'localObservations': benchmark_local_observations(context)}
+               for case, context in zip(cases, contexts)]
+    return {'schema': 2, 'cases': bundles,
+            'statementEquivalence': 'definitionally_equal' if all(c['statementDefEq'] for c in comparisons) else 'not_definitionally_equal',
+            'statementComparison': comparisons[0] if len(cases) == 2 else None,
+            'statementComparisons': comparisons,
+            'argumentRecovery': 'not_performed',
+            'referenceScope': 'case-local'}
+
 
 def ai_project_narrative(context, *, capture_response=None):
     """Ask the configured provider for a cited draft over Lean-produced evidence."""
@@ -622,6 +695,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/project-trace':
                 return self.send_json(200,semantic.trace_project_declaration(
                     self.project,data.get('path'),data.get('declaration'),data.get('sha256')))
+            if self.path=='/api/project-benchmark-evidence':
+                return self.send_json(200,project_benchmark_evidence(self.project,data.get('cases')))
             if self.path=='/api/project-narrative':
                 if not os.getenv('LEANDUET_AI_URL') or not os.getenv('LEANDUET_AI_MODEL'):
                     raise ValueError('AI is disabled. Set LEANDUET_AI_URL and LEANDUET_AI_MODEL.')
