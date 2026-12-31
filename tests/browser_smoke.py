@@ -55,6 +55,8 @@ with subprocess.Popen([sys.executable,"server.py","--port",str(port)],cwd=ROOT,s
             tour.on("pageerror",lambda error:errors.append(str(error)))
             tour.on("dialog",lambda dialog:dialog.accept())
             tour.goto(url)
+            if not tour.locator("#guidedPreview").is_visible():
+                tour.locator("#toggleExplorer").click()
             tour.locator("#guidedPreview").click()
             field=tour.locator("#mathDocument")
             source=field.input_value().replace("P","A").replace("Q","B").replace("R","C")

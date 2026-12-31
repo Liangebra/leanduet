@@ -4,15 +4,19 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center">A bidirectional mathematical language compiler and proof editor for Lean.</p>
-<p align="center"><a href="https://liangebra.github.io/leanduet/">Try the editor</a> · <a href="docs/RESEARCH.md">Research</a> · <a href="https://liangebra.github.io/leanduet/community.html#en">Community</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
+<p align="center"><a href="https://liangebra.github.io/leanduet/">Try the editor</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">Download</a> · <a href="docs/RESEARCH.md">Research</a> · <a href="https://liangebra.github.io/leanduet/community.html#en">Community</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
 
 ---
 
+[Research Preview v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [Portable ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [Setup and Docker](docs/DISTRIBUTION.md)
+
+Verify the checksum and extract the ZIP. Run `start.bat` on Windows or `sh start.sh` on macOS/Linux, then open http://127.0.0.1:8765. Checking proofs requires Lean. Review all generated translations before use.
+
+[Orbit 129 experiment bundle](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip) · Four proofs, native evidence, dependency records and reproduction scripts. The bundle is a separate download.
+
 ### Try a proof in two minutes
 
-Open the [online editor](https://liangebra.github.io/leanduet/) and select **Try guided proof**. Edit a small Chinese proof by cases, compile it without AI, and inspect the generated Lean candidate. To verify it, run the local editor. For the real Mathlib topology and RH reading scenarios, see the [research preview guide](docs/RESEARCH_PREVIEW.md).
-
-Installation and research-preview release policy: [Distribution guide](docs/DISTRIBUTION.md). The first alpha release is in preparation.
+Open the [online editor](https://liangebra.github.io/leanduet/) and open the Explorer and select **Try guided proof**. Edit a small Chinese proof by cases, compile it without AI, and inspect the generated Lean candidate. To verify it, run the local editor. For the real Mathlib topology and RH reading scenarios, see the [research preview guide](docs/RESEARCH_PREVIEW.md).
 
 ### Install
 

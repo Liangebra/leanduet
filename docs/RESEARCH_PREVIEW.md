@@ -4,11 +4,11 @@ LeanDuet treats traditional mathematical writing and Lean as two editable views 
 
 ## 1. Try the browser in two minutes
 
-Open the [online editor](https://liangebra.github.io/leanduet/) and choose **Try guided proof** in the explorer. The Chinese sample proves a disjunction elimination: given (P ∨ Q), (P → R), and (Q → R), conclude (R). Both cases must be handled independently.
+Open the [online editor](https://liangebra.github.io/leanduet/) and expand Explorer and choose **Try guided proof**. The Chinese sample proves a disjunction elimination: given (P ∨ Q), (P → R), and (Q → R), conclude (R). Both cases must be handled independently.
 
 1. Read the Markdown and formula preview. Change the proposition names consistently (for example P, Q, R to A, B, C).
 2. Select **Compile locally**. Review the generated candidate and its source-linked steps.
-3. Load the candidate into the Lean pane. No external model is used. The static editor cannot run Lean; it must not display a fresh Lean verification result.
+3. The static editor loads the candidate into the Lean pane; in the local editor, review and apply it. No external model is used. The static editor cannot run Lean; it must not display a fresh Lean verification result.
 4. To check a changed argument, follow the [installation instructions](../README.md#install) and repeat these steps in the local editor. Click **Check in Lean** and inspect the axiom report.
 5. For the other direction, use the example library or the local workspace reader to inspect a Lean proof's typed structure. A regenerated reading is not yet a round-trip guarantee for original wording.
 

@@ -324,3 +324,123 @@ export const BUILTIN_PACKS = [
     }
   }
 ];
+
+// Bundled community samples; original contributor wording is preserved.
+export const COMMUNITY_PACKS = [
+  {
+    "id": "fr",
+    "label": "Français",
+    "words": {
+      "assume": "Supposons {name}",
+      "introduce": "Soit {name}",
+      "witness": "Choisissons {name} de type",
+      "let": "Posons {name}",
+      "apply": "Appliquer {name}",
+      "obtain": " pour obtenir",
+      "use": "Utiliser {name}",
+      "opaque": "Conserver le terme non développé",
+      "function": "la fonction affichée",
+      "edit": "Modifier cette inférence",
+      "hidden": "étapes masquées",
+      "limited": " (extraction limitée)"
+    },
+    "grammar": {
+      "prefix": [
+        "par",
+        "appliquer"
+      ],
+      "using": [
+        "avec"
+      ],
+      "join": [
+        "et"
+      ],
+      "establish": [
+        "Établir"
+      ],
+      "conclude": [
+        "Conclure"
+      ],
+      "automatic": [
+        "automatique"
+      ]
+    },
+    "schema": 1,
+    "rules": {
+      "Eq.symm": "Par symétrie de l’égalité",
+      "Eq.trans": "Par transitivité de l’égalité"
+    },
+    "aliases": {
+      "Eq.symm": [
+        "symétrie de l’égalité"
+      ],
+      "Eq.trans": [
+        "transitivité de l’égalité"
+      ]
+    }
+  },
+  {
+    "id": "ur",
+    "label": "اردو",
+    "words": {
+      "assume": "فرض کریں {name}",
+      "introduce": "{name} کو متعارف کروائیں",
+      "witness": "گواہ {name} منتخب کریں، جس کی قسم",
+      "let": "{name} کو مقامی طور پر متعین کریں",
+      "apply": "{name} کا اطلاق کریں",
+      "obtain": "، جس سے نتیجہ حاصل ہوتا ہے",
+      "use": "{name} استعمال کریں",
+      "opaque": "غیر منکشف رسمی اصطلاح برقرار رکھیں",
+      "function": "ظاہر کردہ دالہ",
+      "edit": "اس استدلال میں ترمیم کریں",
+      "hidden": "پوشیدہ مراحل",
+      "limited": " (استخراج محدود ہے)"
+    },
+    "grammar": {
+      "prefix": [
+        "بذریعہ",
+        "لاگو کرکے"
+      ],
+      "using": [
+        "کے ساتھ"
+      ],
+      "join": [
+        "اور"
+      ],
+      "establish": [
+        "متعارف کروائیں"
+      ],
+      "conclude": [
+        "نتیجہ اخذ کریں"
+      ],
+      "automatic": [
+        "خودکار تلاش"
+      ]
+    },
+    "schema": 1,
+    "rules": {
+      "Eq.symm": "مساوات کی تقارن کی خاصیت سے",
+      "Eq.trans": "مساوات کی تعدی کی خاصیت سے",
+      "And.intro": "دونوں قضیوں کو ملا کر ان کا منطقی عطف قائم کریں",
+      "And.left": "منطقی عطف کے پہلے جزو سے",
+      "And.right": "منطقی عطف کے دوسرے جزو سے"
+    },
+    "aliases": {
+      "Eq.symm": [
+        "مساوات کی تقارن کی خاصیت"
+      ],
+      "Eq.trans": [
+        "مساوات کی تعدی کی خاصیت"
+      ],
+      "And.intro": [
+        "دو قضیوں کا منطقی عطف قائم کرنا"
+      ],
+      "And.left": [
+        "منطقی عطف سے پہلا جزو اخذ کرنا"
+      ],
+      "And.right": [
+        "منطقی عطف سے دوسرا جزو اخذ کرنا"
+      ]
+    }
+  }
+];

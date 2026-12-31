@@ -4,15 +4,19 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center">Lean のための双方向数学言語コンパイラと証明エディター。</p>
-<p align="center"><a href="https://liangebra.github.io/leanduet/">エディターを試す</a> · <a href="docs/RESEARCH.md">研究資料</a> · <a href="https://liangebra.github.io/leanduet/community.html#ja">コミュニティ</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
+<p align="center"><a href="https://liangebra.github.io/leanduet/">エディターを試す</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">ダウンロード</a> · <a href="docs/RESEARCH.md">研究資料</a> · <a href="https://liangebra.github.io/leanduet/community.html#ja">コミュニティ</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
 
 ---
 
+[研究プレビュー版 v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [ポータブル ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [導入手順と Docker](docs/DISTRIBUTION.md)
+
+チェックサムを確認して展開し、Windows では `start.bat`、macOS・Linux では `sh start.sh` を実行して http://127.0.0.1:8765 を開きます。証明の検査には Lean が必要です。自動翻訳の結果は手作業で確認してください。
+
+[Orbit 129 実験データを別途ダウンロード](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip)。4 件の証明から抽出した証拠、依存関係の記録、再現用スクリプトを収録しています。
+
 ### 2 分で証明を試す
 
-[オンラインエディター](https://liangebra.github.io/leanduet/)で **ガイド付き証明を試す** を選択してください。中国語の短い場合分けの証明を編集し、AI なしで Lean の候補を生成できます。Lean による検証はローカル版で行います。位相数学や RH の事例は[研究プレビューガイド](docs/RESEARCH_PREVIEW.md)（英語）を参照してください。
-
-インストールと研究プレビュー版の方針：[配布ガイド](docs/DISTRIBUTION.md)。初回 Alpha リリースは準備中です。
+[オンラインエディター](https://liangebra.github.io/leanduet/)でエクスプローラーを開き、**ガイド付き証明を試す** を選択してください。中国語の短い場合分けの証明を編集し、AI なしで Lean の候補を生成できます。Lean による検証はローカル版で行います。位相数学や RH の事例は[研究プレビューガイド](docs/RESEARCH_PREVIEW.md)（英語）を参照してください。
 
 ### インストール
 
