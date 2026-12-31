@@ -65,3 +65,33 @@ occurrence ambiguity alone. Both checks concern the focused use, so an
 unrelated symmetry cannot turn a forced answer into an ambiguous one.
 
 Run `python -m unittest discover -s tests -p 'test_proof_references.py'`.
+
+## From a reference witness to a complete family
+
+A unique focus does not imply a unique global alignment. The matcher
+returns at most two witnesses for the focused decision; another occurrence
+can still have several admissible destinations. Never pass those witnesses
+to `proof_certainty` as a complete family.
+
+`enumerate_alignments(before, after, required=..., candidates=...,
+complete=True, max_checks=10000)` enumerates the family under the same
+sharing-preserving policy. It requires complete caller-supplied domains,
+uses the existing joint matcher as a feasibility oracle, and returns
+`decision='enumerated', complete=True, alignments=[...]` only after the
+finite search is exhausted (including the known empty family).
+
+Fix sites one at a time. Each partial assignment partitions the remaining
+family by the next site's distinct candidate ports. The matcher rejects a
+branch precisely when that restricted relation admits no joint alignment.
+Thus every feasible leaf corresponds to one distinct total mapping, and
+every admissible mapping belongs to exactly one leaf. The budget counts
+feasibility calls, not elapsed time. On exhaustion, the result is
+`decision='unresolved', reason='budget'`, with no partial family exposed.
+The caller must still establish the completeness of the candidate relation
+and independently checked scope, roles and type constraints. This helper
+does not infer mathematical identity or authorize edits.
+
+The returned total maps can supply the rows of the partial-certainty
+checker after mapping each actual occurrence and its producer to claim
+IDs. Do not declare completeness from a partial enumeration or from
+candidate marginals. See [PROOF_CERTAINTY.md](PROOF_CERTAINTY.md).
