@@ -1,5 +1,36 @@
 // Presentation strings only. Never translate proof source, draft text, or user annotations.
 const rows = [
+["Download ↗","下载 ↗","ダウンロード ↗"],
+["Output language","输出语言","出力言語"],
+["Languages","语言","言語"],
+["Community languages","社区语言","コミュニティ言語"],
+["Import language pack","导入语言包","言語パックを読み込む"],
+["Contribute a language","贡献一种语言","言語を提供する"],
+["↓ .md","↓ .md","↓ .md"],
+["↓ .lean","↓ .lean","↓ .lean"],
+["Lean candidate loaded · not checked.","Lean 候选已载入 · 未验证。","Lean 候補を読み込みました · 未検査。"],
+["Markdown reading updated · not verified.","Markdown 叙述已更新 · 未验证。","Markdown の説明を更新しました · 未検査。"],
+["Expression candidate · context and Lean check may be required.","表达式候选 · 可能需要上下文及 Lean 验证。","式の候補 · 文脈と Lean の検査が必要な場合があります。"],
+["No complete Lean candidate. See conversion details; existing code is unchanged.","尚无完整 Lean 候选。请查看转换详情，原代码未改动。","完全な Lean 候補がありません。変換の詳細を確認してください。"],
+
+["＋ New","＋ 新建","＋ 新規"],
+["Tools","工具","ツール"],
+["Open workspace","打开工作区","作業領域を開く"],
+["Markdown","Markdown","Markdown"],
+["Proof draft","证明草稿","証明の下書き"],
+["Project","项目","プロジェクト"],
+["Open .md","打开 .md",".md を開く"],
+["Open .lean","打开 .lean",".lean を開く"],
+["Folder","项目目录","フォルダー"],
+["Write","编辑","編集"],
+["Preview","预览","プレビュー"],
+["Both","双栏预览","両方"],
+["Convert to Lean →","转换为 Lean →","Lean に変換 →"],
+["← Convert to Markdown","← 转换为 Markdown","← Markdown に変換"],
+["Conversion details","转换详情","変換の詳細"],
+["Load unverified Lean candidate","载入未经验证的 Lean 候选","未検証の Lean 候補を読み込む"],
+["Candidate Lean source","候选 Lean 源码","Lean 候補ソース"],
+["Proof structure candidates","证明结构候选","証明構造候補"],
 ["Interface language","界面语言","表示言語"],
 ["Explorer","资源管理器","エクスプローラー"],
 ["Notebook","笔记本","ノートブック"],
@@ -206,11 +237,11 @@ const rows = [
 ["Does not match the current goal","与当前目标不匹配","現在の目標と一致しません"]
 ];
 const dictionaries = new Map(rows.map(([en,zh,ja])=>[en,{en,zh,ja}]));
-const key='leanduet.interface-language';
+export const INTERFACE_LANGUAGE_KEY='leanduet.interface-language';
+const key=INTERFACE_LANGUAGE_KEY;
 export function preferredLanguage(saved,browser='en'){
   if(['en','zh','ja'].includes(saved))return saved;
-  const prefix=browser.toLowerCase().split('-')[0];
-  return ['zh','ja'].includes(prefix)?prefix:'en';
+  return 'en';
 }
 export function translate(text,lang){
   const trimmed=text.trim(), entry=dictionaries.get(trimmed);
@@ -227,7 +258,7 @@ export function mountInterface(onChange){
     const n=walker.currentNode;
     if(dictionaries.has(n.data.trim())&&!n.parentElement.closest('script,style,textarea, #interfaceLanguage, #typedLanguage'))bindings.push([n,n.data]);
   }
-  const dynamicIds=['theme','focusMode','toggleLayout','saveState','leanDirty','proseDirty','verifyState','notice','envState','output','typedStatus','traceStatus','narrativeStatus','inspectName'];
+  const dynamicIds=['theme','focusMode','toggleLayout','saveState','leanDirty','proseDirty','verifyState','notice','envState','output','typedStatus','traceStatus','narrativeStatus','inspectName','fromLean'];
   const dynamic=new Map();
   const reverse=new Map(rows.flatMap(([en,zh,ja])=>[[en,en],[zh,en],[ja,en]]));
   for(const id of dynamicIds){

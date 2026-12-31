@@ -448,7 +448,8 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
                 "start": _source_position(original, start),
                 "end": _source_position(original, end),
             }
-    for tactic in trace_result.get("tactics", []):
+    spans = []
+    for tactic in trace_result.get("tactics", []) + trace_result.get("identifierRefs", []):
         status = "mapped_to_original_source"
         for range_key in ("sourceRange", "opaqueRange"):
             source_range = tactic.get(range_key)
@@ -462,9 +463,23 @@ def _remap_project_trace_ranges(trace_result, source, header_end, inserted_bytes
                 continue
             source_range["startByte"] = start
             source_range["endByte"] = end
-            source_range["start"] = _source_position(original, start)
-            source_range["end"] = _source_position(original, end)
+            spans.append(source_range)
         tactic["sourceMappingStatus"] = status
+
+    # Walk the original text once, even with thousands of identifier ranges.
+    cursor, line, column = 0, 1, 0
+    positions = {}
+    offsets = {s[k] for s in spans for k in ("startByte", "endByte")}
+    for offset in sorted(offsets):
+        segment = original[cursor:offset].decode("utf-8", errors="strict")
+        breaks = segment.count("\n")
+        line += breaks
+        column = len(segment.rsplit("\n", 1)[1]) if breaks else column + len(segment)
+        positions[offset] = {"line": line, "column": column}
+        cursor = offset
+    for span in spans:
+        span["start"] = positions[span["startByte"]]
+        span["end"] = positions[span["endByte"]]
     trace_result["sourceEncoding"] = "UTF-8"
     trace_result["rangeConvention"] = "half-open UTF-8 byte offsets; 1-based lines; 0-based Unicode-scalar columns"
     return trace_result
@@ -494,9 +509,25 @@ def _run_project_source(project, parent, source, marker, timeout_seconds=300, ma
     if len(encoded[0].encode("utf-8")) > max_output_bytes:
         raise ValueError("Project source trace exceeds the current inspection limit.")
     try:
-        return json.loads(encoded[0])
+        trace = json.loads(encoded[0])
     except json.JSONDecodeError as exc:
         raise ValueError("Lean returned malformed project source trace data.") from exc
+    if 'identifierRefs' in trace:
+        _stable_trace_names(trace, path.stem)
+    return trace
+
+
+def _stable_trace_names(trace, stem):
+    """Strip only this run's temporary module component in hygienic display names."""
+    for tactic in trace['tactics']:
+        locals_ = list(tactic.get('referencedLocals', []))
+        for field in ('goalsBefore', 'goalsAfter'):
+            for goal in tactic.get(field, []):
+                locals_.extend(goal.get('localContext', []))
+        for local in locals_:
+            name = local.get('name', '')
+            if '._@.' in name:
+                local['name'] = name.replace(stem + '._hyg.', '.leanduet-trace._hyg.')
 
 
 def _trace_command_start(source, declaration_start):
@@ -524,7 +555,7 @@ def _trace_command_start(source, declaration_start):
     return doc_comment[0] if doc_comment else start
 
 
-def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False):
+def trace_project_declaration(project, relative_path, declaration, expected_sha256, *, include_proof_tree=False, _built_module=None):
     """Re-elaborate one declaration in its original file context and map InfoTree ranges.
 
     Unlike imported proof-term extraction, this path runs a temporary copy of the
@@ -543,7 +574,7 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     header_end = len(source[:header_end_char].encode("utf-8"))
     adapter = _trace_adapter(meta_helpers=_project_supports_meta_definitions(project))
     adapter_block = "\nimport Lean\n" + adapter + "\n"
-    wrapper = "#duet_trace "
+    wrapper = "#duet_trace + " if _built_module is not None else "#duet_trace "
     wrapper_start_char = _trace_command_start(source, match[0])
     wrapper_start = len(source[:wrapper_start_char].encode("utf-8"))
     adapter_bytes = len(adapter_block.encode("utf-8"))
@@ -555,7 +586,10 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
     failures = []
     for module in modules:
         try:
-            _build_project_module(project, module)
+            if _built_module is None:
+                _build_project_module(project, module)
+            elif module != _built_module:
+                continue
         except ValueError as exc:
             failures.append(str(exc))
             message = str(exc).lower()
@@ -574,6 +608,11 @@ def trace_project_declaration(project, relative_path, declaration, expected_sha2
         result = _remap_project_trace_ranges(
             result, source, header_end, adapter_bytes, wrapper_start, wrapper_bytes
         )
+        if _built_module is not None:
+            # Keep raw observations, including opaque wrappers and repeated ranges.
+            result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
+            result["traceStatus"] = "source_reelaborated"
+            return result
         result["tactics"] = _coalesce_trace_observations(result.get("tactics", []))
         result["tacticObservationCount"] = len(result["tactics"])
         result["declaration"] = declaration
@@ -858,6 +897,182 @@ def project_narrative_context(project, relative_path, declaration, expected_sha2
     }
     return _bound_narrative_context(context)
 
+def _benchmark_occurrences(projection):
+    """Resolve native local slots only inside their owning binder stack."""
+    nodes, bindings = [], []
+    if 'unavailable' in projection:
+        return nodes, bindings
+
+    def visit(node, scope, definition=None):
+        path, kind, j = node['path'], node['kind'], node['judgment']
+        eid = 'term:' + path
+        edges = node['edges']
+        ports = [{'role': edge['role'], 'index': edge.get('index'),
+                  'producer': 'term:' + edge['node']['path']} for edge in edges]
+        by_role = {(port['role'], port['index']): port['producer'] for port in ports}
+        slot = node['binderSlot']
+        binder = j['binder']
+        if binder is not None:
+            if slot is None or slot in scope:
+                raise ValueError('Invalid binder extension in recursive projection.')
+            if kind == 'let':
+                definition = by_role.get(('value', None))
+            binder = {**binder, 'id': 'bind:' + path, 'slot': slot, 'owner': eid,
+                      'definition': definition, 'kind': 'definition' if definition or kind == 'let' else 'parameter'}
+            bindings.append(binder)
+        nodes.append({
+            'id': eid, 'kind': kind, 'path': path, 'inputs': ports,
+            'type': j['display'], 'claim': j['claim'], 'reference': j['globalHead'],
+            'localHead': scope[j['localHead']] if j['localHead'] is not None else None,
+            'scopeIds': list(scope.values()), 'introduces': binder['id'] if binder else None,
+            'termUses': [scope[i] for i in j['termSlots']],
+            'typeUses': [scope[i] for i in j['typeSlots']],
+            'proofLet': j['proofLet'], 'opaque': kind == 'opaque',
+            'sourceRange': None, 'granularity': 'unavailable',
+            'reason': 'No checked term-to-source alignment',
+        })
+        for edge in edges:
+            child_scope = scope
+            value = None
+            if edge['role'] == 'body':
+                child_scope = {**scope, slot: binder['id']}
+            # Lean validated the letFun encoding using propositionLetParts?.
+            if j['proofLet'] and edge['role'] == 'argument' and edge['index'] == 3:
+                value = by_role[('argument', 2)]
+            visit(edge['node'], child_scope, value)
+
+    visit(projection['root'], {})
+    return nodes, bindings
+
+
+def _identifier_evidence(trace, raw, lo, hi, declaration):
+    """One record per original token. Preserve conflicts and wrapper counts."""
+    grouped = {}
+    omitted = 0
+    for observation in trace.get('identifierRefs', []):
+        ref = observation['reference']
+        if ref == declaration:
+            continue  # TermInfo may include the theorem's own header.
+        span = observation.get('sourceRange')
+        if not span or not lo <= span['startByte'] < span['endByte'] <= hi:
+            omitted += 1
+            continue
+        key = span['startByte'], span['endByte']
+        token = grouped.setdefault(key, {'sourceRange': span, 'heads': set(), 'observations': 0})
+        token['heads'].add(ref)
+        token['observations'] += 1
+    result = []
+    for i, ((a, b), token) in enumerate(sorted(grouped.items())):
+        result.append({'id': f'identifier:{i}', 'kind': 'original-identifier',
+                       'heads': sorted(token['heads']), 'observations': token['observations'],
+                       'sourceRange': token['sourceRange'], 'spelling': raw[a:b].decode('utf-8'),
+                       'granularity': 'identifier', 'alignment': 'unknown'})
+    return result, omitted
+
+
+def _benchmark_context(case, imported, trace, raw):
+    """Keep the native complement and the complete, separate InfoTree channel."""
+    name = case['declaration']
+    decl = trace['declarationRange']
+    records = _project_declaration_records(raw.decode())
+    starts = [len(raw.decode()[:i].encode()) for i, n in records if n == name]
+    if not decl or len(starts) != 1:
+        raise ValueError('Missing or ambiguous benchmark declaration range.')
+    lo, hi = decl['startByte'], decl['endByte']
+    if not 0 <= lo < hi <= len(raw) or hi <= starts[0] or raw[starts[0]:lo].strip():
+        raise ValueError('Wrong command range for selected declaration.')
+    evidence = [{'id': 'declaration', 'kind': 'selected-source', 'sourceRange': decl,
+                 'source': raw[lo:hi].decode()}]
+    projection = imported['projection']
+    nodes, bindings = _benchmark_occurrences(projection)
+    evidence.extend(nodes)
+    blocks = {}
+    for i, tactic in enumerate(trace['tactics']):
+        span = tactic.get('sourceRange')
+        if span:
+            a, b = span['startByte'], span['endByte']
+            if not lo <= a < b <= hi:
+                span = None
+            else:
+                raw[a:b].decode('utf-8', 'strict')
+        block = None
+        if span:
+            block = blocks.setdefault((a, b), f'block:{len(blocks)}')
+        evidence.append({**tactic, 'id': f'source:{i}', 'sourceRange': span,
+                         'sourceMappingStatus': 'mapped_to_original_source' if span else 'unavailable',
+                         'blockId': block, 'granularity': 'block' if block else 'unavailable',
+                         'alignment': 'unknown'})
+    tokens, omitted = _identifier_evidence(trace, raw, lo, hi, name)
+    evidence.extend(tokens)
+    token_partial = bool(omitted or trace.get('identifierRefsTruncated', True))
+    axioms = imported['axioms']
+    opaque = sum(n['opaque'] for n in nodes)
+    partial = bool(token_partial or not nodes or opaque or 'sorryAx' in axioms or not blocks or
+                   any(t.get('opaque') or not t.get('sourceRange') or not t.get('contextAvailable')
+                       or (t.get('assignedProofTermCount') and not t.get('assignedProofTermsClosed'))
+                       for t in evidence if t['id'].startswith('source:')))
+    return {
+        'schema': 2, 'declaration': name, 'source': {**trace['source'], 'range': decl},
+        'proofStatus': ('contains_sorryAx' if 'sorryAx' in axioms else
+                        'lean_checked_with_axioms' if axioms else 'lean_checked_no_axioms'),
+        'axioms': axioms, 'universes': imported['universes'], 'statement': imported['statement'],
+        'term': projection.get('term'), 'bindings': bindings, 'evidence': evidence,
+        'coverage': {'partial': partial, 'proofTermNodesIncluded': len(nodes),
+                     'projectionFailure': projection.get('unavailable'), 'opaqueTerms': opaque,
+                     'sourceObservationsIncluded': len(trace['tactics']), 'sourceBlocks': len(blocks),
+                     'identifierTokens': len(tokens), 'identifierUnmapped': omitted,
+                     'identifierRefsTruncated': trace.get('identifierRefsTruncated', True),
+                     'assertionAlignment': 'unresolved'},
+        'sourceTraceStatus': trace['traceStatus'],
+    }
+
+
+def project_benchmark_contexts(project, cases):
+    """Build once per module, audit and compare in one imported environment."""
+    def read(c):
+        return _read_project_declaration(project, c['path'], c['declaration'], c['sha256'])
+
+    selected = [read(c) for c in cases]
+    modules, built = [], set()
+    for _, _, candidates in selected:
+        for module in candidates:
+            if module not in built:
+                try:
+                    _build_project_module(project, module)
+                except ValueError as err:
+                    if module != candidates[-1] and re.search('unknown (module|target)', str(err), re.I):
+                        continue
+                    raise
+                built.add(module)
+            modules.append(module)
+            break
+    source = 'import Lean\n' + ''.join('import ' + m + '\n' for m in sorted(built))
+    source += '\n' + _proof_adapter() + '\nset_option maxHeartbeats 8000000 in\n#duet_benchmark '
+    source += ', '.join(c['declaration'] for c in cases) + '\n'
+    native = _run_lean(source, project, timeout_seconds=180, max_output_bytes=16 * 1024**2,
+                       allow_sorry_output=True)
+    if native.get('schema') != 1 or len(native.get('cases', [])) != len(cases):
+        raise ValueError('Missing native benchmark results.')
+    pairs = [(a, b) for i, a in enumerate(cases) for b in cases[i+1:]]
+    if len(native.get('pairs', [])) != len(pairs):
+        raise ValueError('Missing statement comparisons.')
+    for (a, b), pair in zip(pairs, native['pairs']):
+        if (pair.get('left') != a['declaration'] or pair.get('right') != b['declaration']
+                or not isinstance(pair.get('statementDefEq'), bool)):
+            raise ValueError('Unexpected statement comparison.')
+        pair['labels'] = [a['label'], b['label']]
+    contexts = []
+    for c, module, imported in zip(cases, modules, native['cases']):
+        if imported.get('module') != module or imported.get('declaration') != c['declaration']:
+            raise ValueError('Imported theorem does not belong to the selected module.')
+        trace = trace_project_declaration(project, c['path'], c['declaration'], c['sha256'],
+                                          _built_module=module)
+        contexts.append(_benchmark_context(c, imported, trace, read(c)[1]))
+    for c in cases:
+        read(c)
+    return contexts, native['pairs']
+
+
 def _project_supports_meta_definitions(project):
     """Whether the project's Lean parser supports `meta` declaration modifiers.
 
@@ -902,6 +1117,7 @@ def _trace_adapter(*, meta_helpers=False):
             ("private partial def countTacticNodes", "private meta partial def countTacticNodes"),
             ("private def traceTacticJson", "private meta def traceTacticJson"),
             ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
+            ("private partial def collectIdentifierRefs", "private meta partial def collectIdentifierRefs"),
             ("private partial def collectTacticTrace", "private meta partial def collectTacticTrace")
         )
         for marker, replacement in replacements:
@@ -1707,12 +1923,30 @@ def inspect_ir(source, path, formula="", project=None):
         raise ValueError("Unexpected semantic IR format.")
     return result
 
-def discourse_passage(source, path, steps, project=None):
-    """Validate ordered discourse with explicit preceding-proof dependencies."""
+def object_obligations(source, path, rule, expected, objects, proofs=None, project=None):
+    """Check a data-valued declaration and expose its missing proof conditions."""
     name = _name(source)
     _safe_proof(source)
     if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
         raise ValueError("Invalid proof node path.")
+    if not isinstance(rule, str) or len(rule) > 160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", rule):
+        raise ValueError("Expected an exact declaration name.")
+    if not isinstance(expected, str) or not expected.strip() or len(expected)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", expected):
+        raise ValueError("Expected a single object type expression.")
+    proofs = [] if proofs is None else proofs
+    for values, allow_hole in [(objects, False), (proofs, True)]:
+        if not isinstance(values, list) or len(values)>8 or any(not isinstance(x,str) or not (re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",x) or (allow_hole and x=="?")) for x in values):
+            raise ValueError("Use up to eight local argument names; ? marks a missing proof.")
+    payload = json.dumps(dict(rule=rule, expected=expected, objects=objects, proofs=proofs), ensure_ascii=False)
+    args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, payload))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_object_obligations "+name+" "+args+"\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.object-obligations":
+        raise ValueError("Unexpected object construction result.")
+    return result
+
+
+def _validated_discourse_steps(steps):
     if not isinstance(steps, list) or not 1 <= len(steps) <= 3:
         raise ValueError("Expected one to three discourse steps.")
     def formula(f):
@@ -1735,12 +1969,135 @@ def discourse_passage(source, path, steps, project=None):
                 raise ValueError("Unresolved discourse reference.")
         if i and sum(p["kind"] == "previous-conclusion" for p in premises) != 1:
             raise ValueError("Each continuation must reference the preceding conclusion exactly once.")
-        payload.append({"premises": premises, "conclusion": formula(step.get("conclusion"))})
+        row = {"premises": premises, "conclusion": formula(step.get("conclusion"))}
+        if "rule" in step or "objects" in step:
+            rule, objects = step.get("rule"), step.get("objects", [])
+            if not isinstance(rule,str) or len(rule)>160 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*",rule):
+                raise ValueError("Expected exact declaration name.")
+            if not isinstance(objects,list) or len(objects)>8 or any(not isinstance(x,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",x) for x in objects):
+                raise ValueError("Expected explicit local object names.")
+            row.update(rule=rule,objects=objects)
+        payload.append(row)
+    return payload
+
+
+def discourse_passage(source, path, steps, project=None):
+    """Validate ordered discourse with explicit preceding-proof dependencies."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path, str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}", path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_discourse_steps(steps)
     args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, json.dumps(payload, ensure_ascii=False)))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
                        "\n#duet_discourse_passage "+name+" "+args+"\n", project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.discourse-passage-results":
         raise ValueError("Unexpected discourse passage result.")
+    return result
+
+
+def _validated_intro_request(request):
+    if not isinstance(request,dict) or not isinstance(request.get("introductions"),list) or not 1 <= len(request["introductions"]) <= 3:
+        raise ValueError("Expected one to three introductions.")
+    introductions = []
+    for row in request["introductions"]:
+        if not isinstance(row,dict) or row.get("kind") not in ("arbitrary","assume") or not isinstance(row.get("name"),str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",row["name"]):
+            raise ValueError("Invalid introduction.")
+        ty = row.get("type")
+        if not isinstance(ty,str) or not ty.strip() or len(ty)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",ty):
+            raise ValueError("Expected a single introduction type.")
+        introductions.append(dict(kind=row["kind"],name=row["name"],type=ty))
+    payload = dict(introductions=introductions,steps=_validated_discourse_steps(request.get("steps")))
+    return payload
+
+
+def intro_discourse(source, path, request, project=None):
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_intro_request(request)
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_intro_discourse "+name+" "+args+"\n",project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.intro-discourse":
+        raise ValueError("Unexpected introduction discourse result.")
+    return result
+
+
+def _validated_witness_request(request):
+    if not isinstance(request,dict):
+        raise ValueError("Expected a witness request.")
+    payload = {}
+    for key in ("source","witness","propertyName"):
+        value = request.get(key)
+        if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']{0,63}",value):
+            raise ValueError("Expected exact local names.")
+        payload[key] = value
+    prop = request.get("property")
+    if not isinstance(prop,str) or not prop.strip() or len(prop)>3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b",prop):
+        raise ValueError("Expected a witness property proposition.")
+    payload["property"] = prop
+    payload["steps"] = _validated_discourse_steps(request.get("steps"))
+    return payload
+
+
+def witness_discourse(source, path, request, project=None):
+    """Open a local existential witness, check a passage, then close the scope."""
+    name = _name(source)
+    _safe_proof(source)
+    if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
+        raise ValueError("Invalid proof node path.")
+    payload = _validated_witness_request(request)
+    args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,json.dumps(payload,ensure_ascii=False)))
+    result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
+                       "\n#duet_witness_discourse "+name+" "+args+"\n",project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.witness-discourse":
+        raise ValueError("Unexpected witness discourse result.")
+    return result
+
+
+def draft_discourse(plan, project=None):
+    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+    if not isinstance(plan, dict):
+        raise ValueError("Expected a draft context.")
+    name, bindings, goal = plan.get("name"), plan.get("bindings"), plan.get("goal")
+    ident = r"[A-Za-z_][A-Za-z0-9_']{0,63}"
+    qualified = r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*"
+    def valid_name(value, pattern=ident):
+        return isinstance(value, str) and len(value) <= 160 and re.fullmatch(pattern, value)
+    def expression(value):
+        if not isinstance(value, str) or not value.strip() or len(value) > 3000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit|sorryAx)\b", value):
+            raise ValueError("Expected a single mathematical expression.")
+        return value
+    if not valid_name(name, qualified) or not isinstance(bindings, list) or len(bindings) > 32:
+        raise ValueError("Invalid declaration name or context length.")
+    context, seen = [], set()
+    for row in bindings:
+        if not isinstance(row, dict) or not valid_name(row.get("name")) or row.get("name") in seen or row.get("kind") not in ("given", "assume", "instance"):
+            raise ValueError("Expected distinct, typed context binders.")
+        seen.add(row["name"])
+        context.append(dict(name=row["name"], kind=row["kind"], type=expression(row.get("type"))))
+    imports = plan.get("imports", [])
+    if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
+        raise ValueError("Invalid imported module names.")
+    mode, request = plan.get("mode"), plan.get("request")
+    if mode == "intro":
+        request = _validated_intro_request(request)
+    elif mode == "witness":
+        request = _validated_witness_request(request)
+    elif mode == "passage" and isinstance(request, dict):
+        request = dict(steps=_validated_discourse_steps(request.get("steps")))
+    else:
+        raise ValueError("Unsupported draft operation.")
+    if plan.get("universes"):
+        raise ValueError("Explicit universe parameters are not yet supported in native draft contexts.")
+    payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
+    source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
+    args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
+    result = _run_lean(source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n", project)
+    if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
+        raise ValueError("Unexpected native draft result.")
     return result
 
 

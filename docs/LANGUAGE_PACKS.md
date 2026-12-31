@@ -1,6 +1,6 @@
 # Language packs (schema 1)
 
-LeanDuet separates mathematical proof structure from the language in which it is read or entered. Select a narrative language from the workbench toolbar, or import a UTF-8 JSON file (up to 256 KiB). Packs persist locally and never execute code. Built-in IDs `en`, `zh` and `ja` cannot be replaced. Community examples include [French](../examples/language-fr.json) and [Urdu](../examples/language-ur.json). Download the raw JSON file before importing it; each example is a sample, not a comprehensive translation.
+LeanDuet separates mathematical proof structure from the language in which it is read or entered. Select a narrative language from the workbench toolbar, or import a UTF-8 JSON file (up to 256 KiB). Packs persist locally and never execute code. Built-in IDs `en`, `zh` and `ja` cannot be replaced. Community examples include [French](../examples/language-fr.json) and [Urdu](../examples/language-ur.json). Both samples are now bundled in the editor and can be selected directly in the Output language / Narrative language menu without downloading anything. Each remains a sample, not a comprehensive translation. Other packs can still be imported as described below.
 
 ## Import a community pack
 
@@ -10,7 +10,7 @@ LeanDuet separates mathematical proof structure from the language in which it is
 4. LeanDuet validates the file and, when it is accepted, adds the pack to the **Narrative language** selector. The imported pack is selected automatically.
 5. The pack is saved in the current browser's local storage and remains available after reloading the workbench in that browser profile. Import it again on another browser or device.
 
-The **Narrative language** preference controls mathematical proof explanations and supported controlled input. It is separate from **Interface language**, which changes the workbench controls and menus. Community packs do not translate the interface chrome.
+The **Output language** (also called **Narrative language** in the local workbench) preference controls mathematical proof explanations and supported controlled input. It is separate from **Interface language**, which changes the workbench controls and menus. Community packs do not translate the interface chrome.
 
 ## Schema
 

@@ -268,7 +268,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     if(record.revision===revision)record.reading={...reading,revision,language:requestedLanguage};
     return reading;
   }
-  function leanArtifact(content,formalization){
+  async function leanArtifact(content,formalization,options={}){
     const result=formalization?.result;
     if(result?.readyToLoad){
       const source=formalization.loaded?formalization.leanSource:result.candidateSource;
@@ -276,7 +276,8 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       return {content:source,edited:source!==result.candidateSource,
         verification:formalization.loaded?result.verification:null};
     }
-    const candidate=markdownCandidate(content);
+    if(result?.nativeDraft)return null; // Native failure or unresolved choice is authoritative for this draft.
+    const candidate=await markdownCandidate(content,options);
     return candidate?{content:candidate,edited:false,verification:null}:null;
   }
   async function derive(){
@@ -294,7 +295,8 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       status.textContent='Reading · '+reading.covered+'/'+reading.total+' declarations';
       return {content:reading.content};
     }
-    const artifact=leanArtifact(content,record.formalization);
+    const artifact=await leanArtifact(content,record.formalization);
+    if(active!==record||field(record).value!==content)return null;
     if(!artifact)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
     return artifact;
   }
@@ -348,7 +350,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
             report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+reading.covered+'/'+reading.total+' extracted');
           }else{
             const draft=drafts.get(path),content=draft?.content??editableText(record.content);
-            const artifact=leanArtifact(content,draft?.formalization);
+            const artifact=await leanArtifact(content,draft?.formalization,{signal});
             if(!artifact)throw Error('No complete selected proof candidate.');
             entries.push({path:output,content:artifact.content});
             report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+describeLeanExport(artifact));

@@ -22,12 +22,12 @@ jobs:
       - run: node --test tests/*.test.mjs
       - name: Measure incremental draft latency and compare full results
         run: node tests/draft-benchmark.mjs
-      - run: python -m unittest discover -s tests
       - name: Install Lean via elan
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lean examples/Compose.lean
+      - run: python -m unittest discover -s tests
       - run: lean lean/TMN.lean
       - run: lean lean/Dependent.lean
       - run: lean lean/Scoped.lean
@@ -40,7 +40,10 @@ jobs:
       - run: python tests/fidelity_alignment_integration.py
       - run: python tests/declaration_signatures_integration.py
       - run: python tests/discourse_inference_integration.py
+      - run: python tests/witness_discourse_integration.py
+      - run: python tests/native_draft_integration.py
       - run: python tests/declaration_application_integration.py
+      - run: python tests/object_obligations_integration.py
       - run: python tests/recursive_proof_ir_integration.py
       - run: python tests/expression_realizations_integration.py
       - run: python tests/semantic_integration.py

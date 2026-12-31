@@ -72,6 +72,54 @@ theorem establish_sound {Γ : Type u} {P Q : Predicate Γ}
     compile (establish step continuation) γ =
       compile continuation ⟨γ, compile step γ⟩ := rfl
 
+/-- An independently solvable cut: the intermediate proposition and the
+    continuation are fixed, but evidence for the intermediate proposition is
+    not supplied yet. The type of the original target is never changed.
+    A plan is data, not evidence that its target holds. -/
+structure OpenCut (Γ : Type u) (Q : Predicate Γ) where
+  intermediate : Predicate Γ
+  continuation : Narrative (Assume intermediate) (fun γ => Q γ.val)
+
+/-- Discharge the open obligation using a proof in the exact context. -/
+def OpenCut.discharge {Γ : Type u} {Q : Predicate Γ}
+    (plan : OpenCut Γ Q) (proof : Narrative Γ plan.intermediate) :
+    Narrative Γ Q :=
+  establish proof plan.continuation
+
+theorem OpenCut.discharge_sound {Γ : Type u} {Q : Predicate Γ}
+    (plan : OpenCut Γ Q) (proof : Narrative Γ plan.intermediate) (γ : Γ) :
+    compile (plan.discharge proof) γ =
+      compile plan.continuation ⟨γ, compile proof γ⟩ := rfl
+
+/-- Move an open cut along a context substitution, preserving both the
+    intermediate obligation and the original target. -/
+def OpenCut.reindex {Γ Δ : Type u} {Q : Predicate Γ}
+    (plan : OpenCut Γ Q) (σ : Δ → Γ) :
+    OpenCut Δ (fun δ => Q (σ δ)) :=
+  { intermediate := fun δ => plan.intermediate (σ δ)
+    continuation := .pull
+      (fun (d : Assume (fun δ : Δ => plan.intermediate (σ δ))) =>
+        (⟨σ d.val, d.property⟩ : Assume plan.intermediate))
+      plan.continuation }
+
+theorem OpenCut.reindex_discharge {Γ Δ : Type u} {Q : Predicate Γ}
+    (plan : OpenCut Γ Q) (σ : Δ → Γ)
+    (proof : Narrative Γ plan.intermediate) (δ : Δ) :
+    compile ((plan.reindex σ).discharge (.pull σ proof)) δ =
+      compile (plan.discharge proof) (σ δ) := rfl
+
+-- The cut plan is valid independently of the proof that fills it.
+def diagonalCut : OpenCut Nat (fun n => n = n ∧ n = n) :=
+  { intermediate := fun n => n = n
+    continuation := .known (fun γ => ⟨γ.property, γ.property⟩) }
+
+example (n : Nat) : n = n ∧ n = n :=
+  compile (diagonalCut.discharge (.known (fun _ => rfl))) n
+
+example (n : Nat) : n + 1 = n + 1 ∧ n + 1 = n + 1 :=
+  compile ((diagonalCut.reindex (fun k : Nat => k+1)).discharge
+    (.known (fun _ => rfl))) n
+
 /-- A context extension has a canonical section once the intermediate
     proposition is proved. Its projection is the identity. -/
 def extendWithFact {Γ : Type u} {P : Predicate Γ} (d : Narrative Γ P) :
