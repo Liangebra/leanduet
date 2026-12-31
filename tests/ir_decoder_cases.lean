@@ -49,5 +49,23 @@ elab "#duet_test_local_let" : command => liftTermElabM do
 
 #duet_test_local_let
 
+
+-- Same proposition, different proof terms; different proposition as control.
+theorem benchmarkA (p q : Prop) (hp : p) (hq : q) : p ∧ q := ⟨hp, hq⟩
+theorem benchmarkB (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  apply And.intro
+  · exact hp
+  · exact hq
+theorem benchmarkC (p q : Prop) (hp : p) (_hq : q) : p := hp
+
+open Lean Meta Elab Command in
+elab "#duet_test_statement_comparison" : command => liftTermElabM do
+  unless ← compareTheoremStatements `LeanDuetDecoderTests.benchmarkA `LeanDuetDecoderTests.benchmarkB do
+    throwError "Same statement rejected"
+  if ← compareTheoremStatements `LeanDuetDecoderTests.benchmarkA `LeanDuetDecoderTests.benchmarkC then
+    throwError "Different statement accepted"
+
+#duet_test_statement_comparison
+
 end LeanDuetDecoderTests
 

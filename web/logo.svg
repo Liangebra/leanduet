@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#263e77"/><path d="M12 16h16c6 0 10 3 10 9v23c-3-5-7-6-13-6H12z" fill="none" stroke="#fff" stroke-width="2.7" stroke-linejoin="round"/><path d="M38 25c0-6 4-9 10-9h4v26h-4c-4 0-7 2-10 6" fill="none" stroke="#b9caff" stroke-width="2.7" stroke-linejoin="round"/><g fill="#fff"><circle cx="23" cy="25" r="2.3"/><circle cx="19" cy="33" r="2.3"/><circle cx="27" cy="33" r="2.3"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 1090 1090" role="img" aria-labelledby="title">
+  <title id="title">LeanDuet</title>
+  <style>
+    .navy{fill:#08245c}.blue{fill:#064cc9}
+    @media(prefers-color-scheme:dark){.navy{fill:#86a9fa}.blue{fill:#477ee9}}
+  </style>
+  <path class="navy" d="M151 184 693 371V414L608 454 273 354V892L565 783V667H650V829L151 1049Z"/>
+  <path class="blue" d="M564 476 1096 230V1100L534 944V858L970 946V406L649 520V668H564Z"/>
+  <path class="navy" d="M565 667H650V829L151 1049V912L273 892 565 783Z"/>
+  <path class="navy" d="M334 647H914V685H334Z"/>
+  <circle class="navy" cx="607" cy="667" r="68"/>
+</svg>
