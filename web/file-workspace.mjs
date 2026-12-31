@@ -270,13 +270,21 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
   }
   async function leanArtifact(content,formalization,options={}){
     const result=formalization?.result;
+    // A previously generated native proof is not an environment certificate.
+    // Recheck the candidate before export; retain manually edited source as
+    // unverified user text rather than silently replacing it.
+    if(result?.nativeDraft){
+      if(formalization.loaded&&formalization.leanSource!==result.candidateSource)
+        return formalization.leanSource?.trim()?{content:formalization.leanSource,edited:true,verification:null}:null;
+      const candidate=await markdownCandidate(content,{...options,prior:result});
+      return candidate?{content:candidate,edited:false,verification:null}:null;
+    }
     if(result?.readyToLoad){
       const source=formalization.loaded?formalization.leanSource:result.candidateSource;
       if(!source?.trim())return null;
       return {content:source,edited:source!==result.candidateSource,
         verification:formalization.loaded?result.verification:null};
     }
-    if(result?.nativeDraft)return null; // Native failure or unresolved choice is authoritative for this draft.
     const candidate=await markdownCandidate(content,options);
     return candidate?{content:candidate,edited:false,verification:null}:null;
   }
@@ -295,7 +303,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       status.textContent='Reading · '+reading.covered+'/'+reading.total+' declarations';
       return {content:reading.content};
     }
-    const artifact=await leanArtifact(content,record.formalization);
+    const artifact=await leanArtifact(content,record.formalization,{path:record.path});
     if(active!==record||field(record).value!==content)return null;
     if(!artifact)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
     return artifact;
@@ -350,7 +358,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
             report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+reading.covered+'/'+reading.total+' extracted');
           }else{
             const draft=drafts.get(path),content=draft?.content??editableText(record.content);
-            const artifact=await leanArtifact(content,draft?.formalization,{signal});
+            const artifact=await leanArtifact(content,draft?.formalization,{signal,path});
             if(!artifact)throw Error('No complete selected proof candidate.');
             entries.push({path:output,content:artifact.content});
             report.push('- '+inline(path)+' → ['+inline(output)+']('+relativeLink('report.md',output)+') · '+describeLeanExport(artifact));
