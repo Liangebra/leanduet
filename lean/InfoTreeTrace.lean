@@ -179,9 +179,29 @@ private partial def collectTacticTrace (fileMap : FileMap) (tree : InfoTree)
         entries := entries ++ (← collectTacticTrace fileMap child childContext)
       return entries
 
-elab "#duet_trace " declaration:command : command => do
+/-- Original identifier tokens with an elaborated constant head. Exclude
+    generated syntax, goal assignments, local variables and delaborated terms.
+    One identifier can have several observations, including distinct heads. -/
+private partial def collectIdentifierRefs (fileMap : FileMap) (tree : InfoTree)
+    (out : Array Json) : Array Json := Id.run do
+  if out.size >= 2049 then return out
+  match tree with
+  | .hole _ => return out
+  | .context _ t => return collectIdentifierRefs fileMap t out
+  | .node info children =>
+    let mut refs := out
+    if let .ofTermInfo t := info then
+      if let .ident (.original ..) .. := t.stx then
+        if let .const n _ := t.expr.consumeMData.getAppFn.consumeMData then
+          refs := refs.push (Json.mkObj [
+            ("reference", toJson n.toString), ("sourceRange", traceRangeJson fileMap t.stx)])
+    for child in children do
+      refs := collectIdentifierRefs fileMap child refs
+    return refs
+
+elab "#duet_trace " tokens:("+")? declaration:command : command => do
   let fileMap ← getFileMap
-  let (tactics, infoTreeEnabled, infoTreeCount, tacticInfoCount) ←
+  let (tactics, refs, infoTreeEnabled, infoTreeCount, tacticInfoCount) ←
     withEnableInfoTree true do
       elabCommandTopLevel declaration
       let infoState ← getInfoState
@@ -195,15 +215,22 @@ elab "#duet_trace " declaration:command : command => do
         tactics := tactics ++ (← collectTacticTrace fileMap tree)
       let tacticCount := trees.foldl
         (fun count tree => count + countTacticNodes tree) 0
-      pure (tactics, infoState.enabled, trees.size, tacticCount)
-  let result := Json.mkObj [
+      let refs := if tokens.isSome then
+        trees.foldl (fun acc tree => collectIdentifierRefs fileMap tree acc) #[]
+        else #[]
+      pure (tactics, refs, infoState.enabled, trees.size, tacticCount)
+  let extra := if tokens.isSome then
+    [("identifierRefs", Json.arr (refs.extract 0 2048)),
+     ("identifierRefsTruncated", toJson (decide (refs.size > 2048)))]
+    else []
+  let result := Json.mkObj (extra ++ [
     ("schema", toJson (1 : Nat)),
     ("declarationRange", traceRangeJson fileMap declaration),
     ("infoTreeEnabled", toJson infoTreeEnabled),
     ("infoTreeCount", toJson infoTreeCount),
     ("tacticInfoCount", toJson tacticInfoCount),
     ("tactics", Json.arr tactics)
-  ]
+  ])
   logInfo m!"LEANDUET_TRACE_JSON:{result.compress}"
 
 end LeanDuetExtract

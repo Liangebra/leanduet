@@ -47,6 +47,13 @@ jobs:
         with:
           name: workbench-preview
           path: workbench-preview.png
+      - name: Publish workbench photographs
+        run: |
+          mkdir -p web/screenshots
+          cp workbench-preview.png web/screenshots/workbench.png
+          for name in document-preview typed-preview; do
+            if [ -f "$name.png" ]; then cp "$name.png" "web/screenshots/$name.png"; fi
+          done
       - uses: actions/configure-pages@v5
       # A rerun re-executes this upload; unique names keep attempts unambiguous.
       - uses: actions/upload-pages-artifact@v3
