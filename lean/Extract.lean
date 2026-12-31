@@ -1972,19 +1972,44 @@ elab "#duet_object_obligations " n:ident path:str payload:str : command => do
         ("obligations", Json.arr obligations), ("openApplication", openTerm)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
+/-- Compact projection for larger imported proofs. Slots are resolved in the
+    enclosing binder stack. The full expression is stored once at the root. -/
+private def occurrenceEvidence (e ty : Expr) : MetaM Json := do
+  let mut uses := #[]
+  let mut typeUses := #[]
+  for d in (← getLCtx) do
+    if e.containsFVar d.fvarId then uses := uses.push d.index
+    if ty.containsFVar d.fvarId then typeUses := typeUses.push d.index
+  let mut binder := Json.null
+  match e with
+  | .lam n t .. | .letE n t .. =>
+    binder := Json.mkObj [("name", toJson n.toString), ("isProof", toJson (← isProp t)),
+      ("type", (← (checkedEncode t).run 24000).1),
+      ("display", toJson (← ppExpr t).pretty)]
+  | _ => pure ()
+  let head := e.getAppFn.consumeMData
+  let global := head.constName?.map Name.toString
+  let slot ← if let .fvar id := head then pure (some (← id.getDecl).index) else pure none
+  return Json.mkObj [("claim", (← (checkedEncode ty).run 24000).1),
+    ("display", toJson (← ppExpr ty).pretty), ("binder", binder),
+    ("termSlots", toJson uses), ("typeSlots", toJson typeUses),
+    ("proofLet", toJson (← propositionLetParts? e).isSome),
+    ("globalHead", toJson global), ("localHead", toJson slot)]
+
 /-- A recursive proof projection of the native judgment, not a second type
     checker. Every child is checked in its actual local context. Retain the
     complete native expression as the complement of the proof projection.
     Paths here address raw kernel applications, not the pretty reading tree. -/
-partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) :
+partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) (compact : Bool := false) :
     MetaM (Json × Nat) := do
   if fuel == 0 || budget == 0 then
     throwError "Recursive proof IR exceeds its inspection budget"
   if let .mdata _ body := e then
-    return ← recursiveProofNode body path (fuel - 1) budget
+    return ← recursiveProofNode body path (fuel - 1) budget compact
   let ty ← inferType e
   unless ← isProp ty do throwError "Expected a proof at this node"
-  let (judgment, _) ← (encodeJudgment e ty none).run 12000
+  let judgment ← if compact then occurrenceEvidence e ty else
+    Prod.fst <$> (encodeJudgment e ty none).run 12000
   let mut remaining := budget - 1
   let mut edges : Array Json := #[]
   let mut kind := "opaque"
@@ -1994,20 +2019,20 @@ partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) :
     kind := "application"
     let head := e.getAppFn
     if ← isProp (← inferType head) then
-      let (child, rest) ← recursiveProofNode head (path ++ "/head") (fuel - 1) remaining
+      let (child, rest) ← recursiveProofNode head (path ++ "/head") (fuel - 1) remaining compact
       remaining := rest
       edges := edges.push (Json.mkObj [("role", toJson "head"), ("node", child)])
     let args := e.getAppArgs
     for i in [:args.size] do
       let a := args[i]!
       if ← isProp (← inferType a) then
-        let (child, rest) ← recursiveProofNode a (path ++ "/arg" ++ toString i) (fuel - 1) remaining
+        let (child, rest) ← recursiveProofNode a (path ++ "/arg" ++ toString i) (fuel - 1) remaining compact
         remaining := rest
         edges := edges.push (Json.mkObj [("role", toJson "argument"), ("index", toJson i), ("node", child)])
   | .lam n t b bi =>
     kind := "lambda"
     let (child, rest, slot) ← withLocalDecl n bi t fun x => do
-      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining
+      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining compact
       let decl ← x.fvarId!.getDecl
       return (child, rest, decl.index)
     remaining := rest
@@ -2016,11 +2041,11 @@ partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) :
   | .letE n t v b _ =>
     kind := "let"
     if ← isProp t then
-      let (child, rest) ← recursiveProofNode v (path ++ "/value") (fuel - 1) remaining
+      let (child, rest) ← recursiveProofNode v (path ++ "/value") (fuel - 1) remaining compact
       remaining := rest
       edges := edges.push (Json.mkObj [("role", toJson "value"), ("node", child)])
     let (child, rest, slot) ← withLetDecl n t v fun x => do
-      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining
+      let (child, rest) ← recursiveProofNode (b.instantiate1 x) (path ++ "/body") (fuel - 1) remaining compact
       let decl ← x.fvarId!.getDecl
       return (child, rest, decl.index)
     remaining := rest
@@ -2184,6 +2209,58 @@ elab "#duet_draft_discourse " payload:str : command => do
     let bindings ← fromDecoded (← jsonField data "bindings").getArr?
     unless bindings.size ≤ 32 do throwError "Draft context exceeds 32 binders"
     let result ← checkDraftContext bindings.toList data name.toName
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Compare theorem statements, not proof values (which are proof irrelevant).
+    Match universe parameters positionally; a negative result is not a
+    decision of logical inequivalence. -/
+def compareTheoremStatements (a b : Name) : MetaM Bool := do
+  let .thmInfo x ← getConstInfo a | throwError "Expected a theorem"
+  let .thmInfo y ← getConstInfo b | throwError "Expected a theorem"
+  if x.levelParams.length != y.levelParams.length then return false
+  let rhs := y.type.instantiateLevelParams y.levelParams (x.levelParams.map Level.param)
+  isDefEq x.type rhs
+
+elab "#duet_compare_statements " a:ident b:ident : command => do
+  liftTermElabM do
+    let same ← compareTheoremStatements a.getId b.getId
+    let result := Json.mkObj [
+      ("schema", toJson (1 : Nat)),
+      ("left", toJson a.getId.toString),
+      ("right", toJson b.getId.toString),
+      ("statementDefEq", toJson same)]
+    logInfo m!"LEANDUET_JSON:{result.compress}"
+
+/-- Batch all statement checks in the imported environment used for the
+    projections. Projection limits do not change the axiom audit. -/
+elab "#duet_benchmark " ns:ident,+ : command => do
+  liftTermElabM do
+    let names := ns.getElems.map Syntax.getId
+    unless 2 ≤ names.size && names.size ≤ 4 do throwError "Expected two to four names"
+    let env ← getEnv
+    let mut cases := #[]
+    let mut pairs := #[]
+    for n in names, i in [:names.size] do
+      let .thmInfo thm ← getConstInfo n | throwError "Expected a theorem"
+      let some idx := env.getModuleIdxFor? n | throwError "Expected an imported theorem"
+      let axioms ← Lean.collectAxioms n
+      let projection ← try
+        let (tree, _) ← recursiveProofNode thm.value "proof" 64 384 true
+        let (term, _) ← (checkedEncode thm.value).run 96000
+        pure (Json.mkObj [("root", tree), ("term", term)])
+      catch err =>
+        pure (Json.mkObj [("unavailable", toJson (← err.toMessageData.toString))])
+      cases := cases.push (Json.mkObj [
+        ("declaration", toJson n.toString), ("module", toJson env.header.moduleNames[idx]!.toString),
+        ("universes", Json.arr (thm.levelParams.toArray.map encodeName)),
+        ("statement", (← (checkedEncode thm.type).run 24000).1),
+        ("axioms", toJson (axioms.map Name.toString)), ("projection", projection)])
+      for j in [i+1:names.size] do
+        let m := names[j]!
+        pairs := pairs.push (Json.mkObj [("left", toJson n.toString), ("right", toJson m.toString),
+          ("statementDefEq", toJson (← compareTheoremStatements n m))])
+    let result := Json.mkObj [("schema", toJson (1 : Nat)), ("cases", Json.arr cases),
+      ("pairs", Json.arr pairs)]
     logInfo m!"LEANDUET_JSON:{result.compress}"
 
 end LeanDuetExtract
