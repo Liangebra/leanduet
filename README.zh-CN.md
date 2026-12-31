@@ -4,11 +4,15 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center">面向 Lean 的双向数学语言编译器与证明编辑器。</p>
-<p align="center"><a href="https://liangebra.github.io/leanduet/">在线体验</a> · <a href="docs/RESEARCH.md">研究文档</a> · <a href="https://liangebra.github.io/leanduet/community.html#zh">参与社区</a> · <a href="https://github.com/Liangebra/leanduet/discussions">讨论</a></p>
+<p align="center"><a href="https://liangebra.github.io/leanduet/">在线体验</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">下载</a> · <a href="docs/RESEARCH.md">研究文档</a> · <a href="https://liangebra.github.io/leanduet/community.html#zh">参与社区</a> · <a href="https://github.com/Liangebra/leanduet/discussions">讨论</a></p>
 
 ---
 
-安装及研究预览发行说明：[软件分发文档](docs/DISTRIBUTION.md)。目前仍在准备首个 Alpha 版本。
+[研究预览版 v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [便携 ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256 校验](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [安装与 Docker](docs/DISTRIBUTION.md)
+
+校验并解压后，Windows 运行 `start.bat`，macOS 或 Linux 运行 `sh start.sh`，再打开 http://127.0.0.1:8765。验证证明需要安装 Lean。自动翻译结果仍需人工审阅。
+
+[单独下载 Orbit 129 实验包](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip)，内含四份证明的原生证据、依赖记录和复现脚本。
 
 ### 安装
 

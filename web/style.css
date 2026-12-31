@@ -166,6 +166,11 @@ body.file-editor:not(.project-open) #adopt { display: none; }
 :root{--top:48px;--rail:#f7f8fa;--line:#e1e5eb;--accent:#245cb4;--accent-soft:#e9f0fc;--soft:#eef1f6}
 html[data-theme=dark]{--rail:#252830;--line:#393e49;--accent:#89b5ff;--accent-soft:#283c59;--soft:#30343e}
 .top{background:var(--paper);padding-inline:16px}
+@media(min-width:801px) and (max-width:1200px){
+ .topname{display:none}
+ .top{height:auto;min-height:var(--top);padding-block:6px}
+ .top .actions{min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+}
 .brand{font-size:17px;letter-spacing:-.035em}
 button{border-radius:5px;transition:background .12s}
 button.primary{background:#245cb4;border-color:#245cb4}

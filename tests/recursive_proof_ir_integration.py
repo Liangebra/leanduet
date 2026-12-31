@@ -233,3 +233,8 @@ assert results[0]["status"] == "locally-checked", results
 assert results[0]["ir"]["judgment"]["term"] == target["judgment"]["term"], results
 assert results[1]["status"] == "not-validated", results
 print("General simultaneous substitution accepts compound object terms and noninjective images, rejects invalid dependent types.")
+
+# The early unit suite runs before CI installs Lean. Exercise the real Lake
+# benchmark here as well, with the pinned toolchain available.
+subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests",
+                "-p", "test_project_benchmark.py"], cwd=ROOT, check=True)

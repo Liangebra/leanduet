@@ -93,6 +93,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 selected_math=page.locator("#mathDocument").evaluate("el => el.value.slice(el.selectionStart, el.selectionEnd)")
                 assert "有限交性质" in selected_math, selected_math
                 expect(page.locator("#lean")).to_have_value(original_lean)
+                page.screenshot(path=str(ROOT/"document-preview.png"))
                 project=Path(tmp)/"mini-project"
                 (project/"src"/"Sample").mkdir(parents=True)
                 (project/"lean-toolchain").write_text("leanprover/lean4:v4.19.0\n")
@@ -159,6 +160,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.locator("#typedLanguage").select_option("en")
                 page.locator('[data-view="reading"]').click()
                 page.screenshot(path=str(ROOT/"workbench-preview.png"))
+                page.locator('[data-view="typed"]').click()
+                expect(page.locator("#typedNarrative")).to_be_visible()
+                page.screenshot(path=str(ROOT/"typed-preview.png"))
+                page.locator('[data-view="reading"]').click()
                 page.locator("#splitter").focus()
                 page.keyboard.press("ArrowRight")
                 expect(page.locator("#splitter")).to_have_attribute("aria-valuenow","55")
