@@ -1,5 +1,6 @@
 // Presentation strings only. Never translate proof source, draft text, or user annotations.
 const rows = [
+["Download ↗","下载 ↗","ダウンロード ↗"],
 ["Output language","输出语言","出力言語"],
 ["Languages","语言","言語"],
 ["Community languages","社区语言","コミュニティ言語"],
