@@ -150,8 +150,13 @@ def check_alternatives(page):
         choices.filter(has_text=citation).click()
         page.locator("#applyMathFormalization").click()
         assert "exact " + citation in page.locator("#lean").input_value()
-        page.locator("#check").click()
-        expect(page.locator("#verifyState")).to_have_text("Lean passed")
+        # Project-backed Lean elaboration and axiom auditing can outlast
+        # Playwright\'s default five-second assertion timeout.
+        with page.expect_response(lambda response: response.url.endswith("/api/check") and
+                                  response.request.method == "POST", timeout=120_000) as check:
+            page.locator("#check").click()
+        assert check.value.ok, check.value.text()
+        expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=120_000)
         expect(page.locator("#output")).to_contain_text("Transitive axioms: none")
     expect(page.locator("#mathDocument")).to_have_value(document)
     print("Ambiguity: both distinct projection proofs were selected and checked in the same telescope.")
