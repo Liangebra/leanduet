@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from scripts.proof_certainty import proof_certainty
+from scripts.proof_references import enumerate_alignments
 
 
 def subsets(items):
@@ -140,6 +141,19 @@ theorem afterEdit (q : Prop) (x : q) : q ∧ q := ⟨x, x⟩
 
         rows = [[use(a, b) for a, b in zip(old, order)] for order in (new, new[::-1])]
         rules = [([use(old[0], p)], p['producer']) for p in new]
-        out = proof_certainty(rows, rules, complete=True)
+        # Read exact consumer IDs; the fixture's root IDs need not be stable.
+        before_root, after_root = graphs[0]['root'], graphs[1]['root']
+        old_sites = [(before_root, i) for i in range(len(old))]
+        new_sites = [(after_root, i) for i in range(len(new))]
+        domains = {site: new_sites for site in old_sites}
+        family = enumerate_alignments(*graphs, required=old_sites,
+                                      candidates=domains, complete=True)
+        self.assertTrue(family['complete'])
+        actual_rows = [[use(old[i], new[row[site][1]])
+                        for i, site in enumerate(old_sites)]
+                       for row in family['alignments']]
+        self.assertEqual({frozenset(row) for row in actual_rows},
+                         {frozenset(row) for row in rows})
+        out = proof_certainty(actual_rows, rules, complete=family['complete'])
         self.assertEqual(out['certain'], [new[0]['producer']])
         self.assertEqual(set(out['contingent']), set(rows[0] + rows[1]))

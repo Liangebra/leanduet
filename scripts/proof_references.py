@@ -80,6 +80,73 @@ def _alignment(old, new, candidates):
     return {site: port for p, q in mapping.items() for site, port in options[p][q].items()}
 
 
+def _validated_domains(before, after, required, candidates, complete):
+    required = set(required)
+    if complete is not True or candidates.keys() != required:
+        return None
+    old, new = _ports(before), _ports(after)
+    if old is None or new is None or not all(_known(s, old) for s in required):
+        return None
+    domains = {}
+    for site, choices in candidates.items():
+        if choices is None:
+            return None
+        domains[site] = tuple(choices)
+        if not all(_known(p, new) for p in domains[site]):
+            return None
+    return old, new, domains
+
+
+def enumerate_alignments(before, after, *, required, candidates, complete=False,
+                         max_checks=10000):
+    """Enumerate the entire finite family under the same sharing policy.
+
+    The supplied candidate domains must already be exhaustive and checked.
+    Each bounded feasibility check uses the existing joint matcher.
+    If the budget is exhausted, expose no partial family as complete.
+    An empty complete family means conflict; one empty mapping is a world.
+    """
+    if type(max_checks) is not int or max_checks < 1:
+        raise ValueError('Expected a positive integer feasibility budget')
+    validated = _validated_domains(before, after, required, candidates, complete)
+    if validated is None:
+        return {'decision': 'unresolved'}
+    old, new, domains = validated
+    domains = {s: tuple(dict.fromkeys(ports)) for s, ports in domains.items()}
+    sites = sorted(domains, key=lambda s: len(domains[s]))
+    working = dict(domains)
+    checks = 1
+    first = _alignment(old, new, working)
+    if first is None:
+        return {'decision': 'enumerated', 'complete': True, 'alignments': []}
+    if not sites:
+        return {'decision': 'enumerated', 'complete': True, 'alignments': [first]}
+
+    rows = []
+    stack = [iter(domains[sites[0]])]
+    while stack:
+        i = len(stack) - 1
+        site = sites[i]
+        try:
+            port = next(stack[-1])
+        except StopIteration:
+            working[site] = domains[site]
+            stack.pop()
+            continue
+        if checks >= max_checks:
+            return {'decision': 'unresolved', 'reason': 'budget'}
+        working[site] = (port,)
+        checks += 1
+        witness = _alignment(old, new, working)
+        if witness is None:
+            continue
+        if i + 1 == len(sites):
+            rows.append(witness)
+        else:
+            stack.append(iter(domains[sites[i + 1]]))
+    return {'decision': 'enumerated', 'complete': True, 'alignments': rows}
+
+
 def trace_reference(before, after, *, required, candidates, focus, complete=False):
     """Classify one old direct use across all sharing-preserving alignments.
 
@@ -89,21 +156,12 @@ def trace_reference(before, after, *, required, candidates, focus, complete=Fals
     information leaves it unresolved. Witness maps retain both addresses.
     """
     required = set(required)
-    unresolved = {'decision': 'unresolved'}
-    if complete is not True or focus not in required or candidates.keys() != required:
-        return unresolved
-    old, new = _ports(before), _ports(after)
-    if old is None or new is None or not _known(focus, old):
-        return unresolved
-    if not all(_known(s, old) for s in required):
-        return unresolved
-    domains = {}
-    for site, choices in candidates.items():
-        if not _known(site, old) or choices is None:
-            return unresolved
-        domains[site] = tuple(choices)
-        if not all(_known(p, new) for p in domains[site]):
-            return unresolved
+    if focus not in required:
+        return {'decision': 'unresolved'}
+    validated = _validated_domains(before, after, required, candidates, complete)
+    if validated is None:
+        return {'decision': 'unresolved'}
+    old, new, domains = validated
 
     first = _alignment(old, new, domains)
     if first is None:

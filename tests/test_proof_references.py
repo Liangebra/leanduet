@@ -3,7 +3,8 @@ from copy import deepcopy
 from itertools import permutations, product
 
 from scripts.proof_dependencies import project
-from scripts.proof_references import trace_reference
+from scripts.proof_references import enumerate_alignments, trace_reference
+from scripts.proof_certainty import proof_certainty
 
 
 def graph(consumer, word):
@@ -108,3 +109,82 @@ class ReferenceTests(unittest.TestCase):
                     self.assertIn(report['producer'], producers)
                 if expected == 'ambiguous':
                     self.assertEqual(len({new[m[left[0]][1]] for m in report['witnesses']}), 2)
+
+
+class AlignmentFamilyTests(unittest.TestCase):
+    def test_unique_focus_is_not_a_unique_family(self):
+        before, after = graph('old', 'xy'), graph('new', 'zyyx')
+        a, b = ('old', 0), ('old', 1)
+        domains = {a: [('new', 3)], b: [('new', 1), ('new', 2)]}
+        saved = deepcopy(domains)
+        ref = trace_reference(before, after, required=domains, candidates=domains,
+                              focus=a, complete=True)
+        self.assertEqual(ref['decision'], 'unique_port')
+        self.assertEqual(len(ref['witnesses']), 1)
+        family = enumerate_alignments(before, after, required=domains, candidates=domains,
+                                      complete=True)
+        self.assertTrue(family['complete'])
+        self.assertEqual(len(family['alignments']), 2)
+        def claims(row):
+            return [f'{site}->{port}' for site, port in row.items()]
+        out = proof_certainty([claims(row) for row in family['alignments']], [],
+                              complete=family['complete'])
+        self.assertEqual(out['certain'], [f'{a}->{domains[a][0]}'])
+        self.assertEqual(len(out['contingent']), 2)
+        self.assertEqual(domains, saved)
+
+    def test_budget_and_missing_do_not_license_certainty(self):
+        before, after = graph('a', 'xx'), graph('b', 'yy')
+        a, b = ('a', 0), ('a', 1)
+        x, y = ('b', 0), ('b', 1)
+        domains = {a: [x, y, x], b: [x, y]}
+        kw = dict(required=domains, candidates=domains)
+        self.assertEqual(enumerate_alignments(before, after, **kw),
+                         {'decision': 'unresolved'})
+        r = enumerate_alignments(before, after, **kw, complete=True, max_checks=4)
+        self.assertEqual(r, {'decision': 'unresolved', 'reason': 'budget'})
+        r = enumerate_alignments(before, after, **kw, complete=True)
+        self.assertEqual(len(r['alignments']), 2)
+        for budget in (0, True, -1):
+            with self.assertRaises(ValueError):
+                enumerate_alignments(before, after, **kw, complete=True, max_checks=budget)
+        self.assertEqual(enumerate_alignments(before, after, required=[a],
+                         candidates={a: None}, complete=True), {'decision': 'unresolved'})
+
+    def test_empty_family_and_empty_world_are_distinct(self):
+        before, after = graph('a', 'x'), graph('b', 'y')
+        a = ('a', 0)
+        for domains, expected in [({a: []}, []), ({}, [{}])]:
+            r = enumerate_alignments(before, after, required=domains,
+                                     candidates=domains, complete=True)
+            self.assertEqual(r, {'decision': 'enumerated', 'complete': True,
+                                 'alignments': expected})
+
+    def test_native_occurrence_projection(self):
+        before, after = graph('a', 'xx'), projected_pair()
+        ports = [('term:pair', 0), ('term:pair', 1)]
+        domains = {('a', i): ports for i in range(2)}
+        r = enumerate_alignments(before, after, required=domains,
+                                 candidates=domains, complete=True)
+        self.assertEqual({tuple(row[s] for s in domains) for row in r['alignments']},
+                         set(permutations(ports)))
+
+    def test_all_three_site_candidate_relations(self):
+        words = ['xxx', 'xxy', 'xyx', 'xyy', 'xyz']
+        left, right = [('a', i) for i in range(3)], [('b', i) for i in range(3)]
+        for old, new in product(words, repeat=2):
+            before, after = graph('a', old), graph('b', new)
+            valid = [p for p in permutations(range(3))
+                     if all((old[i] == old[j]) == (new[p[i]] == new[p[j]])
+                            for i, j in product(range(3), repeat=2))]
+            for mask in range(512):
+                domains = {s: [p for j, p in enumerate(right) if mask & (1 << (3*i+j))]
+                           for i, s in enumerate(left)}
+                expected = {tuple(right[j] for j in p) for p in valid
+                            if all(right[j] in domains[left[i]] for i, j in enumerate(p))}
+                r = enumerate_alignments(before, after, required=left,
+                                         candidates=domains, complete=True)
+                actual = [tuple(row[s] for s in left) for row in r['alignments']]
+                self.assertTrue(r['complete'])
+                self.assertEqual(set(actual), expected, (old, new, mask))
+                self.assertEqual(len(actual), len(expected))
