@@ -247,7 +247,9 @@ elab "#duet_extract_fast " n:ident : command => do
     let .thmInfo v ← getConstInfo n.getId | throwError "Expected a theorem"
     let result ← inspect v.value 16 "root" false
     let j := Json.mkObj [("schema", toJson (1 : Nat)), ("declaration", toJson n.getId.toString),
-      ("profile", toJson "reading"), ("tree", result)]
+      ("profile", toJson "reading"), ("tree", result),
+      ("typeConstants", toJson (v.type.getUsedConstants.map Name.toString)),
+      ("proofConstants", toJson (v.value.getUsedConstants.map Name.toString))]
     logInfo m!"LEANDUET_JSON:{j.compress}"
 
 /-- Rebuild exactly one expression path, elaborating the replacement in its actual scope. -/

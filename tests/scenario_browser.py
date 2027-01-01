@@ -62,6 +62,7 @@ def export_riemann_readings(page):
     with ZipFile(exported.value.path()) as archive:
         assert set(archive.namelist()) == {
             RH_PATH.removesuffix(".lean") + ".md", "src/Statements.md", "Conversion report.md",
+            "Sources/" + RH_PATH, "Sources/src/Statements.lean",
         }
         proof = archive.read(RH_PATH.removesuffix(".lean") + ".md").decode()
         statements = archive.read("src/Statements.md").decode()

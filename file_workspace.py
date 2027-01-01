@@ -229,8 +229,8 @@ class FileWorkspace:
 
 
 def pack_files(entries):
-    if not isinstance(entries, list) or not 1 <= len(entries) <= 257:
-        raise ValueError("An export contains between 1 and 257 files.")
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 513:
+        raise ValueError("An export contains between 1 and 513 files.")
     used = set()
     size = 0
     result = io.BytesIO()

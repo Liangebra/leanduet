@@ -51,6 +51,17 @@ def exercise(page, root):
         page.locator("#workspaceOpen").click()
         expect(page.locator("#workspaceActive")).to_have_attribute("title", path)
 
+    page.locator("#workspaceIndex").click()
+    page.locator("#workspaceQuery").fill("theorem fromDependency")
+    page.locator("#workspaceMatches button").first.click()
+    expect(page.locator("#workspaceActive")).to_have_text("Work/Nested/B.lean")
+    expect(page.locator("#fileWorkspaceStatus")).to_contain_text("Work/A.lean")
+    with page.expect_download() as snapshot:
+        page.locator("#workspaceSnapshot").click()
+    with ZipFile(snapshot.value.path()) as archive:
+        assert archive.read("Work/A.lean") == (root / "Work/A.lean").read_bytes()
+        assert "leanduet-workspace.json" in archive.namelist()
+
     open_file("notes/Sequence.md")
     expect(page.locator("#mathDocument")).to_have_value(DOC_SEQUENCE)
     page.locator("#compileMathDocument").click()
@@ -180,6 +191,9 @@ def exercise(page, root):
         page.locator("#workspaceExport").click()
     with ZipFile(exported.value.path()) as archive:
         assert set(archive.namelist()) == {
+            "Sources/Work/A.lean", "Sources/Work/Nested/B.lean", "Sources/Work/Unfinished.lean",
+            "Sources/notes/Proof.md", "Sources/notes/New.md", "Sources/Work/DocA.md",
+            "Sources/Work/Nested/DocB.md", "Sources/notes/Ambiguous.md",
             "Work/A.md", "Work/Nested/B.md", "Work/Unfinished.md", "notes/Proof.lean", "Conversion report.md",
             "Work/DocA.lean", "Work/Nested/DocB.lean", "notes/Ambiguous.lean",
         }
@@ -188,6 +202,7 @@ def exercise(page, root):
         reading = archive.read("Work/Nested/B.md").decode()
         assert "fromDependency" in reading and "firstProof" in reading, reading
         assert "(../A.md)" in reading, reading
+        assert "Direct proof constants" in reading or "证明项直接引用" in reading, reading
         report = archive.read("Conversion report.md").decode()
         assert "notes/New.md" in report and "0/1 extracted" in report
         assert "Manually edited Lean" in report

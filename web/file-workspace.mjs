@@ -57,6 +57,14 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal,o
       const result=results.get(declaration);
       if(result?.error)throw Error(result.error);
       if(!result?.tree||!Array.isArray(result.axioms))throw Error('Lean did not return proof evidence.');
+      for(const [label,names] of [
+        [language==='zh'?'类型直接引用':'Direct type constants',result.typeConstants],
+        [language==='zh'?'证明项直接引用':'Direct proof constants',result.proofConstants]
+      ]){
+        if(!Array.isArray(names))continue;
+        for(const name of names)references.add(name);
+        lines.push(label+' · '+inline(names.join(', ')||'[]'),'');
+      }
       if(result.axioms.includes('sorryAx')){
         lines.push(language==='zh'?'证明含未完成义务 `sorryAx`。':'Unfinished proof with a `sorryAx` dependency.','');
         continue;
@@ -145,7 +153,8 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     byId('workspaceSave').disabled=busy||!active||active.content===active.saved;
     byId('workspacePair').disabled=busy||!active||
       !existingPair(active.path,paths);
-    const convertible=active&&(!isLean(active.path)||active.content===active.saved);
+    const convertible=active&&!/\.tex$/i.test(active.path)&&(!isLean(active.path)||active.content===active.saved);
+    byId('workspaceSource').disabled=busy||!active;
     byId('workspaceRead').disabled=busy||!convertible||!isLean(active.path);
     byId('workspaceConvert').disabled=busy||!convertible;
     byId('workspaceCreatePair').disabled=busy||!convertible||!!existingPair(active.path,paths);
@@ -238,6 +247,9 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
       const path=byId('workspaceNewPath').value.trim()||(!folder&&visibleSelected().length===1?visibleSelected()[0]:'');
       if(!path)throw Error('Enter a relative path.');
       const request={path,folder,op};
+      if(op==='trash'&&active&&(active.path===path||folder&&active.path.startsWith(path+'/'))){
+        throw Error('Open a file outside this selection before moving it to trash.');
+      }
       if(op!=='mkdir'){
         if(unsavedDrafts())throw Error('Save your drafts before moving files.');
         const info=await api('files/manage',{...request,op:'inspect'});
@@ -302,9 +314,14 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
         reload=true;
       }
     }
+    if(reload)invalidateSavedProofs(path);
     if(reload||!record)record=await load(path);
     const other=existingPair(path,paths);
     let pair=other?drafts.get(other):null,warning='';
+    if(other&&pair&&pair.saved===pair.content&&!pair.formalization){
+      const disk=await api('files/read',{path:other});
+      if(disk.revision!==pair.revision){invalidateSavedProofs(other);pair=null;}
+    }
     if(other&&!pair){
       try{pair=await load(other);}
       catch(error){warning=' · Counterpart unavailable: '+error.message;}
@@ -414,6 +431,11 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     if(!artifact)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
     return artifact;
   }
+  byId('workspaceSource').onclick=()=>perform(async()=>{
+    capture();
+    download(active.content,active.path.split('/').at(-1),'text/plain;charset=utf-8');
+    status.textContent='Exported editor text · '+active.path;
+  });
   byId('workspaceRead').onclick=()=>perform(derive);
   byId('workspaceConvert').onclick=()=>perform(async()=>{
     const record=active,artifact=await derive();
@@ -444,15 +466,23 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     job=new AbortController();
     controls();
     const {signal}=job,entries=[],outputs=new Set(),report=['# Conversion results',''];
+    let prefix='Sources';
+    while(chosen.some(p=>p.toLowerCase().startsWith(prefix.toLowerCase()+'/')))prefix='_'+prefix;
+    const originals=[];
     const requestedLanguage=language();
     try{
       for(const [index,path] of chosen.entries()){
         status.textContent=`Converting ${index+1}/${chosen.length} · ${path}`;
         try{
+          const record=await api('files/read',{path},{signal});
+          const draft=drafts.get(path);
+          const content=draft&&draft.content!==draft.saved?draft.content:record.content;
+          originals.push({path:prefix+'/'+path,content});
+          if(draft&&draft.revision!==record.revision)throw Error('Disk revision changed. Reload and review before conversion.');
+          if(/\.tex$/i.test(path))throw Error('Raw TeX preserved. TeX document conversion is unsupported.');
           const output=counterpart(path);
           const key=output.toLowerCase();
           if(outputs.has(key))throw Error('Another selected file already produces '+output);
-          const record=await api('files/read',{path},{signal});
           if(isLean(path)){
             const matchingDraft=drafts.get(path);
             const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{
@@ -475,11 +505,12 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
           report.push('- '+inline(path)+' · '+inline(error.message));
         }
       }
+      report.push('', 'Original inputs (including edited text) · '+prefix+'/ · '+originals.length+'/'+chosen.length);
       let reportPath='Conversion report.md';
       while(entries.some(entry=>entry.path.toLowerCase()===reportPath.toLowerCase()))reportPath='_'+reportPath;
       entries.push({path:reportPath,content:report.join('\n')+'\n'});
       const response=await fetch('/api/files/archive',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({entries:linkReadings(entries,requestedLanguage)}),signal});
+        body:JSON.stringify({entries:[...linkReadings(entries,requestedLanguage),...originals]}),signal});
       if(!response.ok)throw Error((await response.json()).error);
       download(await response.blob(),'leanduet-conversion.zip','application/zip');
       status.textContent='Exported '+(entries.length-1)+' converted files and a conversion report.';

@@ -1,6 +1,5 @@
 """Shared CLI for npm, Python and source checkouts."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -53,10 +52,15 @@ def main():
             print(name, "unavailable.", "Install Node.js 18+ for document compilation." if name == "node"
                   else "Install elan and the toolchain specified by lean-toolchain for native checks.")
         return
-    command = [sys.executable, "-E", "-s", str(root / "server.py"), "--port", str(args.port)]
+    command = [str(root / "server.py"), "--port", str(args.port)]
     if args.directory:
         command.extend(["--workspace", str(args.directory.resolve())])
-    os.execv(sys.executable, command)
+    # Windows execv flattens argv without quoting paths and detaches the
+    # service from the launcher. Keep the same process and argument list.
+    import runpy
+    sys.path.insert(0, str(root))
+    sys.argv = command
+    runpy.run_path(sys.argv[0], run_name="__main__")
 
 
 if __name__ == "__main__":
