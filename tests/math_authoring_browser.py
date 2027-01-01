@@ -183,7 +183,73 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
             expect(field).to_have_value(open_draft)
             assert ProviderHandler.request_count == 0
+            multi = (
+                "**定理** nativeBrowserFirst\n给定 P：$Prop$。\n假设 hp：$P$。\n"
+                "证明目标：$P \\land P$。\n\n**证明**\n应用 And.intro | | hp hp\n\n"
+                "**定理** nativeBrowserSecond\n给定 P：$Prop$。\n假设 hp：$P$。\n"
+                "证明目标：$P \\land P$。\n\n**证明**\n应用 nativeBrowserFirst | P | hp\n"
+            )
+            field.fill(multi)
+            with native_page.expect_response("**/api/draft-document-incremental", timeout=180000) as response:
+                native_page.locator("#compileMathDocument").click()
+            assert response.value.ok, response.value.text()
+            rows = native_page.locator(".nativeDocumentDeclaration")
+            expect(rows).to_have_count(2, timeout=90000)
+            expect(rows.nth(1)).to_contain_text("Direct document dependencies: nativeBrowserFirst")
+            native_page.locator("#applyMathFormalization").click()
+            assert "nativeBrowserSecond" in native_page.locator("#lean").input_value()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
+            prior = native_page.locator("#lean").input_value()
+            field.fill(multi.replace("应用 And.intro | | hp hp", "应用 And.intro | | hp ?", 1))
+            native_page.locator("#compileMathDocument").click()
+            expect(rows.nth(1)).to_contain_text("not-elaborated", timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            assert native_page.locator("#lean").input_value() == prior
+            assert ProviderHandler.request_count == 0
+            mixed = (
+                "**定义** nativeBrowserZero\n定义类型：$Nat$。\n定义值：$0$。\n\n"
+                "**定理** nativeBrowserZeroProof\n假设 h：$0 = 0$。\n"
+                "证明目标：$nativeBrowserZero = 0 \\land nativeBrowserZero = 0$。\n\n"
+                "**证明**\n由 $nativeBrowserZero = 0$ 且 $nativeBrowserZero = 0$，得 "
+                "$nativeBrowserZero = 0 \\land nativeBrowserZero = 0$。\n"
+            )
+            field.fill(mixed)
+            with native_page.expect_response("**/api/draft-document-incremental", timeout=180000) as response:
+                native_page.locator("#compileMathDocument").click()
+            assert response.value.ok, response.value.text()
+            expect(rows).to_have_count(2, timeout=90000)
+            expect(rows.nth(0)).to_contain_text("kernel-admitted")
+            expect(rows.nth(1)).to_contain_text("Direct document dependencies: nativeBrowserZero")
+            native_page.locator("#applyMathFormalization").click()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            prior = native_page.locator("#lean").input_value()
+            field.fill(mixed.replace("定义值：$0$。","定义值：$1$。"))
+            native_page.locator("#compileMathDocument").click()
+            expect(rows.nth(1)).to_contain_text("blocked", timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            assert native_page.locator("#lean").input_value() == prior
+            assert ProviderHandler.request_count == 0
             native_page.close()
+
+            definition_page = browser.new_page(viewport={"width": 1440, "height": 900})
+            definition_page.on("dialog", lambda dialog: dialog.accept("roundtripBrowserDef") if dialog.type == "prompt" else dialog.accept())
+            definition_page.goto(url)
+            definition_page.locator("#newDoc").click()
+            original_definition = "def roundtripBrowserDef (x : Nat) : Nat := x\n"
+            definition_page.locator("#lean").fill(original_definition)
+            with definition_page.expect_response("**/api/read-definitions", timeout=180000) as response:
+                definition_page.locator("#readNativeDefinitions").click()
+            assert response.value.ok, response.value.text()
+            expect(definition_page.locator(".nativeDocumentDeclaration")).to_have_count(1, timeout=180000)
+            assert "**定义** roundtripBrowserDef" in definition_page.locator("#mathDocument").input_value()
+            assert definition_page.locator("#lean").input_value() == original_definition
+            expect(definition_page.locator("#applyMathFormalization")).to_be_visible()
+            assert ProviderHandler.request_count == 0
+            definition_page.close()
+
             page.goto(url)
             assert not errors, (f"Page errors before interaction: {errors}; "
                                 f"console_errors={console_errors}; failed_requests={failed_requests}")

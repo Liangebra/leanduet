@@ -29,6 +29,108 @@ def _axiom_audit_name(name):
     """Normalize Lean's printed constant name for exact audit matching."""
     return name.removeprefix("_root_.").strip("'")
 
+# A policy projection, not an additional proof checker. Only exact names
+# reported by Lean can qualify for the default classical foundation.
+STANDARD_FOUNDATION_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+
+
+def axiom_policy_report(axioms, *, complete=True, allowed=STANDARD_FOUNDATION_AXIOMS):
+    """Separate native acceptance from the selected foundational policy."""
+    observed = sorted(set(axioms))
+    allowed = set(allowed) - {"sorryAx"}
+    extra = sorted(set(observed) - allowed - {"sorryAx"})
+    unfinished = "sorryAx" in observed
+    status = ("unfinished" if unfinished else "audit_incomplete" if not complete
+              else "additional_axioms" if extra else "within_foundation")
+    return {"schema": 1, "status": status, "complete": complete,
+            "observedAxioms": observed, "allowedAxioms": sorted(allowed),
+            "additionalAxioms": extra, "containsSorryAx": unfinished,
+            "policySatisfied": complete and not unfinished and not extra}
+
+
+# An observed configuration is deliberately weaker than the identity of
+# the imported Lean environment. Do not use it as a proof cache key.
+_ENVIRONMENT_FILES = ("lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json")
+_ENVIRONMENT_VARIABLES = ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT", "ELAN_TOOLCHAIN")
+_ENVIRONMENT_FILE_LIMIT = 2 * 1024 * 1024
+
+
+def _runtime_lean_version(project=None, *, working_directory=None):
+    command = ["lake", "env", "lean"] if project else ["lean"]
+    if not shutil.which(command[0]):
+        return None
+    try:
+        result = subprocess.run(command + ["--version"],
+                                cwd=project or working_directory or ROOT,
+                                capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    version = result.stdout.strip()
+    # Only a normal Lean version line is exposed. Do not expose paths,
+    # arbitrary diagnostics, or the values of environment variables.
+    if result.returncode or len(version) > 256 or not re.fullmatch(
+            r"Lean \(version [A-Za-z0-9 .,_+()-]+\)", version):
+        return None
+    return version
+
+
+def environment_configuration(project=None, *, working_directory=None):
+    """Observe runtime version and bounded configuration inputs, not .olean contents."""
+    root = Path(project or working_directory or ROOT)
+    # Resolve the runtime first: elan/Lake may initialize local configuration
+    # while selecting a toolchain. Snapshot the files after that resolution.
+    version = _runtime_lean_version(project, working_directory=working_directory)
+    files = {}
+    for name in _ENVIRONMENT_FILES:
+        try:
+            with (root / name).open("rb") as handle:
+                raw = handle.read(_ENVIRONMENT_FILE_LIMIT + 1)
+            files[name] = ({"status": "too_large"} if len(raw) > _ENVIRONMENT_FILE_LIMIT
+                           else {"status": "observed", "sha256": hashlib.sha256(raw).hexdigest()})
+        except FileNotFoundError:
+            files[name] = {"status": "absent"}
+        except OSError:
+            files[name] = {"status": "unreadable"}
+    variables = {name: hashlib.sha256(os.environ[name].encode("utf-8", errors="surrogatepass")).hexdigest()
+                 if name in os.environ else None for name in _ENVIRONMENT_VARIABLES}
+    return {"schema": 1, "mode": "lake" if project else "lean",
+            "runtimeVersion": version, "files": files, "environmentVariableDigests": variables}
+
+
+def compare_environment_configuration(before, after):
+    """Only stable observations receive a configuration digest.
+
+    Even matching digests cannot establish identical dependency contents.
+    """
+    comparable = all(snapshot["runtimeVersion"] is not None and
+                     all(item["status"] in ("observed", "absent") for item in snapshot["files"].values())
+                     for snapshot in (before, after))
+    # Missing observations are not evidence of a stable environment.
+    status = ("changed" if before != after else "stable_observed_configuration"
+              if comparable else "incomplete_observation")
+    fingerprint = None
+    if status == "stable_observed_configuration":
+        payload = json.dumps(before, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        fingerprint = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    changed_inputs = []
+    if before["runtimeVersion"] != after["runtimeVersion"]:
+        changed_inputs.append("runtimeVersion")
+    if before["mode"] != after["mode"]:
+        changed_inputs.append("mode")
+    for name in sorted(set(before["files"]) | set(after["files"])):
+        if before["files"].get(name) != after["files"].get(name):
+            changed_inputs.append("file:" + name)
+    for name in sorted(set(before["environmentVariableDigests"]) | set(after["environmentVariableDigests"])):
+        if before["environmentVariableDigests"].get(name) != after["environmentVariableDigests"].get(name):
+            changed_inputs.append("env:" + name)
+    return {"schema": 1, "status": status, "configurationFingerprint": fingerprint,
+            "changedInputs": changed_inputs,
+            "observedConfiguration": before,
+            "environmentFingerprint": None, "dependencyClosureVerified": False,
+            "portableCertificate": False}
+
+
 def _name(source):
     names = NAME.findall(source)
     if len(names) != 1:
@@ -347,6 +449,7 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
             raise ProjectSourceMismatch("The selected source changed while Lake was building it. Reopen the folder and retry.")
         text = "import Lean\nimport " + module + "\n\n" + adapter + \
             "\n#duet_extract_fast " + declaration + "\n#print axioms " + declaration + "\n"
+        before = environment_configuration(project)
         try:
             result = _run_lean(text, project, allow_sorry_output=True, include_output=True,
                                timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
@@ -373,6 +476,11 @@ def extract_project_declaration(project, relative_path, declaration, expected_sh
                 else "lean_checked_no_axioms"
             )
             result["axioms"] = axioms
+            environment = compare_environment_configuration(before, environment_configuration(project))
+            if environment["status"] == "changed":
+                raise ProjectSourceMismatch("Observed Lean environment configuration changed during inspection. Retry.")
+            result["axiomPolicy"] = axiom_policy_report(axioms)
+            result["environmentConfiguration"] = environment
             result["source"] = {"path": relative_path, "sha256": expected_sha256.lower(), "module": module}
             result["proofSourceMapping"] = "declaration-level only; imported elaborated terms do not provide reliable tactic-to-paragraph source ranges"
             return result
@@ -1208,7 +1316,8 @@ def extract_file_readings(source, declarations, project=None, *, relative_path=N
         audits[name] = [item.strip() for item in (match.group(2) or "").split(",") if item.strip()]
     if set(results) != set(declarations) or set(audits) != set(declarations):
         raise ValueError("Lean did not return a proof and axiom audit for every selected declaration.")
-    return [{**results[name], "axioms": audits[name]} for name in declarations]
+    return [{**results[name], "axioms": audits[name],
+             "axiomPolicy": axiom_policy_report(audits[name])} for name in declarations]
 
 
 def extract(source, project=None, *, reading_only=False):
@@ -1802,7 +1911,7 @@ def factor_preview(source, path, project=None):
             "proofComplementPreserved":True,"lemmaShapePreserved":True,"standaloneChecked":True,
             "note":"Both declarations compiled independently; the original proof complement and extracted call match the expected structural edit."}
 
-def declaration_signatures(names, imports=(), project=None, *, source=None):
+def declaration_signatures(names, imports=(), project=None, *, source=None, trusted_definition_source=False):
     """Inspect exact declarations in a trusted Lean environment; no proof search.
 
     The signature is the existing checked kernel judgment for a constant with
@@ -1819,8 +1928,14 @@ def declaration_signatures(names, imports=(), project=None, *, source=None):
         raise ValueError("Use at most sixteen exact trusted Lean module names.")
     header = "\n".join("import " + m for m in dict.fromkeys(("Lean", *imports)))
     if source is not None:
-        _name(source)
-        _safe_proof(source)
+        if trusted_definition_source:
+            # The caller is the explicit trusted-source definition reader,
+            # not the proof-patching endpoint. Preserve the original source.
+            if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 128 * 1024:
+                raise ValueError("Choose a trusted Lean source of at most 128 KiB.")
+        else:
+            _name(source)
+            _safe_proof(source)
         if imports:
             raise ValueError("Use imports in the selected source revision.")
         header = "import Lean\n" + source.rstrip()
@@ -2128,8 +2243,8 @@ def witness_discourse(source, path, request, project=None):
     return result
 
 
-def draft_discourse(plan, project=None, *, runner=None):
-    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+def _validated_draft_plan(plan, *, document=False):
+    """Return a native payload and explicit imports; never accept source code."""
     if not isinstance(plan, dict):
         raise ValueError("Expected a draft context.")
     name, bindings, goal = plan.get("name"), plan.get("bindings"), plan.get("goal")
@@ -2157,6 +2272,15 @@ def draft_discourse(plan, project=None, *, runner=None):
     imports = plan.get("imports", [])
     if not isinstance(imports, list) or len(imports) > 8 or any(not valid_name(m, qualified) for m in imports):
         raise ValueError("Invalid imported module names.")
+    if plan.get("kind") == "definition":
+        if not document:
+            raise ValueError("Global definitions require a document environment.")
+        if plan.get("universes"):
+            raise ValueError("Explicit universe parameters are not yet supported.")
+        return dict(kind="definition", name=name, bindings=context,
+                    type=expression(plan.get("type")), value=expression(plan.get("value"))), imports
+    if plan.get("kind", "theorem") != "theorem":
+        raise ValueError("Unsupported document declaration kind.")
     mode, request = plan.get("mode"), plan.get("request")
     if mode == "intro":
         request = _validated_intro_request(request)
@@ -2178,12 +2302,101 @@ def draft_discourse(plan, project=None, *, runner=None):
     if plan.get("universes"):
         raise ValueError("Explicit universe parameters are not yet supported in native draft contexts.")
     payload = dict(name=name, bindings=context, goal=expression(goal), mode=mode, request=request)
+    return payload, imports
+
+
+def draft_discourse(plan, project=None, *, runner=None):
+    """Check a new mathematical context directly; no seed theorem or goal assumption."""
+    payload, imports = _validated_draft_plan(plan)
     source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
     args = json.dumps(json.dumps(payload, ensure_ascii=False), ensure_ascii=False)
     text = source + "\n" + _adapter() + "\n#duet_draft_discourse " + args + "\n"
     result = runner(text) if runner is not None else _run_lean(text, project)
     if result.get("schema") != 1 or result.get("format") != "leanduet.draft-discourse":
         raise ValueError("Unexpected native draft result.")
+    return result
+
+
+def read_definitions(source, names, project=None):
+    """Read selected definitions from an explicitly trusted Lean source."""
+    if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 128 * 1024:
+        raise ValueError("Choose a trusted Lean source of at most 128 KiB.")
+    if not isinstance(names, list) or not 1 <= len(names) <= 8 or any(
+            not isinstance(n, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*", n)
+            for n in names) or len(set(names)) != len(names):
+        raise ValueError("Choose one to eight distinct explicit definition names.")
+    # Only conventional, explicit module imports are recovered. The original
+    # trusted source, not an inferred import environment, is used for reading.
+    masked = _mask_project_comments_and_strings(source)
+    imports = []
+    for row in re.finditer(r"(?m)^[ \t]*import[ \t]+([^\r\n]+)", masked):
+        for module in row.group(1).split():
+            if not LEAN_MODULE.fullmatch(module):
+                raise ValueError("Unsupported import syntax in definition source.")
+            if module not in imports:
+                imports.append(module)
+    if len(imports) > 8:
+        raise ValueError("Definition document exceeds import limit.")
+    payload = json.dumps(json.dumps(names, ensure_ascii=False), ensure_ascii=False)
+    result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter()
+                       + "\n#duet_read_definitions " + payload + "\n", project,
+                       timeout_seconds=120, max_output_bytes=2 * 1024 * 1024)
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.definition-reading"
+            or [e.get("name") for e in result.get("entries", [])] != names):
+        raise ValueError("Unexpected native definition reading.")
+    result["imports"] = imports
+    return result
+
+
+def draft_document(plans, project=None, *, runner=None):
+    """Elaborate an ordered document in one isolated native environment."""
+    if not isinstance(plans, list) or not 1 <= len(plans) <= 8:
+        raise ValueError("Expected one to eight named mathematical declarations.")
+    payloads, imports, names = [], [], []
+    for plan in plans:
+        payload, modules = _validated_draft_plan(plan, document=True)
+        name = payload["name"]
+        if name in names:
+            raise ValueError("Duplicate document declaration: " + name)
+        names.append(name)
+        payloads.append(payload)
+        imports.extend(m for m in modules if m not in imports)
+    if len(imports) > 8:
+        raise ValueError("Document imports exceed the native limit.")
+    payload = json.dumps(payloads, ensure_ascii=False)
+    if len(payload.encode("utf-8")) > 64 * 1024:
+        raise ValueError("Native document exceeds payload limit.")
+    from native_environment import prepare_project_imports
+    prepare_project_imports(project, imports)
+    source = "import Lean\n" + "".join("import " + m + "\n" for m in imports if m != "Lean")
+    text = source + "\n" + _adapter() + "\n#duet_draft_document " + json.dumps(payload, ensure_ascii=False) + "\n"
+    if runner is None:
+        result = _run_lean(text, project, timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
+    else:
+        # Keep imports, adapter and earlier commands byte-stable across edits.
+        # No browser-provided Lean source is executed.
+        commands = ["#duet_document_begin " + json.dumps(json.dumps(names, ensure_ascii=False), ensure_ascii=False)]
+        for index, plan in enumerate(payloads):
+            command = dict(index=index, prior=names[:index], plan=plan)
+            commands.append("#duet_document_section " + json.dumps(json.dumps(command, ensure_ascii=False), ensure_ascii=False))
+        document_text = source + "\n" + _adapter() + "\n" + "\n".join(commands) + "\n"
+        result = runner(document_text, names)
+    sections = result.get("sections")
+    if (result.get("schema") != 1 or result.get("format") != "leanduet.native-document"
+            or not isinstance(sections, list) or [s.get("name") for s in sections] != names):
+        raise ValueError("Unexpected native document result.")
+    blocked = False
+    for row in sections:
+        status = row.get("status")
+        if blocked:
+            if status != "not-elaborated" or row.get("result") is not None:
+                raise ValueError("Native document crossed an unresolved declaration.")
+        elif status not in ("kernel-admitted", "blocked") or not isinstance(row.get("result"), dict):
+            raise ValueError("Invalid native document section.")
+        else:
+            blocked = status == "blocked"
+    if result.get("complete") is not (not blocked):
+        raise ValueError("Native document completion mismatch.")
     return result
 
 

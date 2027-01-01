@@ -8,7 +8,7 @@ import {witnessTerm} from './dependent-edit.mjs';
 import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
 import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
-import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept} from './typed-concept.mjs';
+import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept,planDeclarationReuse,resolveDeclarationReuse} from './typed-concept.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDeclarationName,recoverProofCitation,checkProofCitation} from './proof-route-realizations.mjs';
 import {compileFormula} from './math-formula.mjs';
@@ -26,7 +26,7 @@ import {mountEditor} from './editor.mjs';
 import {mountInterface} from './interface-language.mjs';
 import {STARTER_DOCUMENT,renderMathDocument} from './math-document.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseObjectConstructionRequest,parseWitnessDiscourse,parseIntroDiscourse} from './math-discourse.mjs';
-import {compileMathDocument,nativeDraftPlan,nativeDraftResult} from './document-compiler.mjs';
+import {compileMathDocument,nativeDraftPlan,nativeDraftResult,nativeDocumentPlan,nativeDocumentResult,projectNativeDefinitionsFromEnvironment,checkNativeDefinitionRoundTrip} from './document-compiler.mjs';
 import {validateOpenObligations,validateOpenApplication,resolveDraftObligation} from './contextual-obligations.mjs';
 import {createNativeEditorSession} from './native-editor-session.mjs';
 import {alignProofTrace} from './proof-trace-alignment.mjs';
@@ -150,6 +150,25 @@ function renderMathFormalization(result){
     const pending=result.nativePropagation.obligations.filter(o=>o.term===null).length;
     steps.append(element('li',`Shared obligation update: ${pending} remaining in the local propagation plan; native replay is authoritative.`,'mathFormalizationStep'));
   }
+  if(result.nativeDocument&&result.nativeExecution){
+    const e=result.nativeExecution;
+    const item=element('li',undefined,'mathFormalizationStep nativeDocumentExecution');
+    const details=element('details');details.append(element('summary','Native checking diagnostics'));
+    details.append(element('small',e.provider==='Lean LSP'?'Lean LSP · document version '+e.documentVersion:'Lean CLI · cold check'));
+    if(e.provider==='Lean LSP'){
+      details.append(element('small','Unchanged section prefix: '+e.unchangedSectionPrefix),
+        element('small','Reused section execution diagnostics: '+e.reusedSectionDiagnostics));
+    }
+    if(e.fallback)details.append(element('small','The native worker was unavailable; this result was checked independently.'));
+    item.append(details);steps.append(item);
+  }
+  for(const row of result.nativeDocumentSections||[]){
+    const item=element('li',undefined,'mathFormalizationStep nativeDocumentDeclaration');
+    item.append(element('strong',row.name+' · '+row.status),
+      element('small','Direct document dependencies: '+(row.dependencies.join(', ')||'—')),
+      element('small','Visible preceding declarations: '+(row.visiblePrefix.join(', ')||'—')));
+    steps.append(item);
+  }
   if(result.nativeOpenApplication){
     const item=element('li',undefined,'mathFormalizationStep mathFormalizationWarning');
     const detail=element('details');detail.append(element('summary','未完成的原生证明结构 / Open application'));
@@ -212,6 +231,12 @@ function renderMathFormalization(result){
 async function compileDocumentLocally(){
   const source=$('mathDocument').value;
   ++mathFormalizationGeneration;$('formalizeMathDocument').disabled=!local;
+  if(local){
+    try{
+      const document=nativeDocumentPlan(source);
+      if(document){await checkNativeDocument(source,document);return;}
+    }catch(error){notice(error.message,true);return;}
+  }
   const plan=local?nativeDraftPlan(source):null;
   if(!plan){
     try{const result=compileMathDocument(source);mathFormalizationSourceSnapshot=source;renderMathFormalization(result);}
@@ -219,6 +244,65 @@ async function compileDocumentLocally(){
     return;
   }
   await checkNativeDraft(source,plan);
+}
+let documentEpochNonce=0;
+async function queryNativeDocument(document,{signal}={}){
+  const imports=[...new Set(document.plans.flatMap(plan=>plan.imports??[]))];
+  const env=await api('native-environment',{imports},{signal});
+  if(typeof env?.epoch!=='string'||typeof env.reusable!=='boolean')throw Error('Missing native environment revision.');
+  const epoch=env.reusable?env.epoch:env.epoch+':uncached:'+(++documentEpochNonce);
+  const response=await api('draft-document-incremental',{plans:document.plans,epoch},{signal});
+  const actual=response?.environment;
+  if(typeof actual?.epoch!=='string'||typeof actual.reusable!=='boolean'||
+    (env.reusable?(!actual.reusable||actual.epoch!==epoch):actual.reusable))
+    throw Error('Native environment changed.');
+  return response;
+}
+$('readNativeDefinitions').onclick=async()=>{
+  if(!local){notice('Native definition reading requires the local Lean service.',true);return;}
+  const names=prompt('Read one to eight explicit Lean definition names, in dependency order (separated by spaces).');
+  if(!names?.trim())return;
+  if(!confirm('Run the current trusted Lean source locally, then independently rebuild the selected definitions? No AI provider is used.'))return;
+  const source=lean.value,old=$('mathDocument').value,generation=++mathFormalizationGeneration,button=$('readNativeDefinitions');
+  button.disabled=true;
+  try{
+    const reading=await api('read-definitions',{source,names:names.trim().split(/\s+/u)});
+    const projection=await projectNativeDefinitionsFromEnvironment(reading,async names=>{
+      if(generation!==mathFormalizationGeneration||source!==lean.value||old!==$('mathDocument').value)
+        throw Error('Source revision changed.');
+      return api('definition-signatures',{source,names});
+    });
+    const checked=await api('draft-document',{plans:projection.document.plans});
+    const verified=checkNativeDefinitionRoundTrip(reading,projection,checked);
+    if(generation!==mathFormalizationGeneration||source!==lean.value||old!==$('mathDocument').value)return;
+    if(!confirm('Exact closed native type and value recovered. Replace the left Markdown document with the selected definition(s)? The right Lean source is unchanged.'))return;
+    $('mathDocument').value=verified.source;
+    $('mathDocument').dispatchEvent(new Event('input',{bubbles:true}));
+    mathFormalizationSourceSnapshot=verified.source;
+    renderMathFormalization(verified.result);
+    notice('Exact native definition structure reconstructed. Review the generated mathematical wording.');
+  }catch(error){if(generation===mathFormalizationGeneration)notice(error.message,true);}
+  finally{button.disabled=false;}
+};
+async function checkNativeDocument(source,document){
+  const generation=++mathFormalizationGeneration;
+  mathFormalizationResult=null;
+  $('applyMathFormalization').hidden=true;$('mathFormalizationResults').hidden=false;$('mathFormalizationResults').open=true;
+  for(const id of ['mathFormalizationSteps','mathFormalizationUnresolved'])$(id).replaceChildren();
+  for(const id of ['mathFormalizationDiagnostics','mathFormalizationCandidate'])$(id).textContent='';
+  $('mathFormalizationStatus').textContent='Checking ordered native mathematical declarations…';
+  try{
+    const response=await queryNativeDocument(document);
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    mathFormalizationSourceSnapshot=source;
+    const result=nativeDocumentResult(source,document,response.result);
+    result.nativeExecution=response.execution;
+    renderMathFormalization(result);
+  }catch(error){
+    if(generation!==mathFormalizationGeneration||source!==$('mathDocument').value)return;
+    $('mathFormalizationStatus').textContent='Native document check failed; both editors remain unchanged.';
+    $('mathFormalizationDiagnostics').textContent=error.message;
+  }
 }
 async function checkNativeDraft(source,plan,previous=null,selection=null){
   const generation=++mathFormalizationGeneration;
@@ -803,10 +887,15 @@ function leanCheckOutput(result,includeAxiomAudit){
     const axioms=Array.isArray(result.axioms)?result.axioms:[];
     const summary=completed?(axioms.length?axioms.join(', '):'none'):'audit incomplete';
     output+=(output?'\n':'')+'Transitive axioms: '+summary;
+    const policy=result.axiomPolicy;
+    if(policy){output+='\nFoundation policy: '+policy.status;
+      if(policy.additionalAxioms?.length)output+=' · additional axioms: '+policy.additionalAxioms.join(', ');
+      if(result.auditEvidence?.sourceSha256)output+='\nAudited source SHA-256: '+result.auditEvidence.sourceSha256;
+    }
   }
   return output||'(no diagnostics)';
 }
-$('check').onclick=async()=>{const loaded=mathFormalizationLoadedResult,auditCurrent=!!loaded&&!loaded.rawFile;if(!clean()&&!loaded){notice('Synchronize first.',true);return;}if(loaded?.rawFile&&!confirm('Run this trusted file through Lean?'))return;if(auditCurrent&&!confirm('This runs the current independently edited Lean source in the local Lean toolchain and prints the transitive axioms of recognized theorem declarations. Review the code first; Lean elaborators and tactics are not sandboxed. Continue?'))return;const snapshotRev=rev,requestId=++checkGeneration,controller=new AbortController();checkController=controller;$('check').disabled=true;state('verifyState','Checking…');$('output').textContent='Running Lean…';try{const payload={source:lean.value,...(auditCurrent?(lean.value===loaded.candidateSource?{auditDeclarations:(loaded.declarations||[]).map(item=>item.name)}:{auditCurrentSource:true}):{})};const r=await api('check',payload,{signal:controller.signal});if(snapshotRev!==rev||requestId!==checkGeneration)return;const checkedOutput=leanCheckOutput(r,auditCurrent);$('output').textContent=checkedOutput;const passed=['passed','passed_with_axioms'].includes(r.status);state('verifyState',r.status==='passed_with_sorryAx'?'Lean accepted · sorryAx dependency':passed?'Lean passed':r.status,passed?'pass':'dirty');notice('Lean check: '+r.status,!passed);if(auditCurrent&&loaded===mathFormalizationLoadedResult){loaded.verification={status:r.status,output:checkedOutput,axioms:r.axioms||[],axiomsByDeclaration:r.axiomsByDeclaration||{}};if(loaded===mathFormalizationResult)renderMathFormalization(loaded);}}catch(e){if(snapshotRev===rev&&requestId===checkGeneration){state('verifyState','Unavailable','dirty');$('output').textContent=e.message;notice('Checker unavailable: '+e.message,true);}}finally{if(requestId===checkGeneration){if(checkController===controller)checkController=null;$('check').disabled=false;}}};
+$('check').onclick=async()=>{const loaded=mathFormalizationLoadedResult,auditCurrent=!!loaded&&!loaded.rawFile;if(!clean()&&!loaded){notice('Synchronize first.',true);return;}if(loaded?.rawFile&&!confirm('Run this trusted file through Lean?'))return;if(auditCurrent&&!confirm('This runs the current independently edited Lean source in the local Lean toolchain and prints the transitive axioms of recognized theorem declarations. Review the code first; Lean elaborators and tactics are not sandboxed. Continue?'))return;const snapshotRev=rev,requestId=++checkGeneration,controller=new AbortController();checkController=controller;$('check').disabled=true;state('verifyState','Checking…');$('output').textContent='Running Lean…';try{const payload={source:lean.value,...(auditCurrent?(lean.value===loaded.candidateSource?{auditDeclarations:(loaded.declarations||[]).map(item=>item.name)}:{auditCurrentSource:true}):{})};const r=await api('check',payload,{signal:controller.signal});if(snapshotRev!==rev||requestId!==checkGeneration)return;const checkedOutput=leanCheckOutput(r,auditCurrent);$('output').textContent=checkedOutput;const passed=['passed','passed_with_axioms'].includes(r.status);const outsideFoundation=r.axiomPolicy?.status==='additional_axioms';state('verifyState',r.status==='passed_with_sorryAx'?'Lean accepted · sorryAx dependency':outsideFoundation?'Lean accepted · additional axioms':passed?'Lean passed':r.status,passed&&!outsideFoundation?'pass':'dirty');notice('Lean check: '+r.status,!passed);if(auditCurrent&&loaded===mathFormalizationLoadedResult){loaded.verification={status:r.status,output:checkedOutput,axioms:r.axioms||[],axiomsByDeclaration:r.axiomsByDeclaration||{},axiomPolicy:r.axiomPolicy||null,auditEvidence:r.auditEvidence||null};if(loaded===mathFormalizationResult)renderMathFormalization(loaded);}}catch(e){if(snapshotRev===rev&&requestId===checkGeneration){state('verifyState','Unavailable','dirty');$('output').textContent=e.message;notice('Checker unavailable: '+e.message,true);}}finally{if(requestId===checkGeneration){if(checkController===controller)checkController=null;$('check').disabled=false;}}};
 
 function traceGoalText(goals){
   if(!goals.length)return ui.t('No goals remain.');
@@ -1338,24 +1427,25 @@ $('discoverDiscourse').onclick=async()=>{
 $('resolveTypedConcept').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
-  const mode=$('inferConceptConclusion').checked?'infer':'check';
-  const current=()=>($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
+  const mode=$('inferConceptConclusion').checked?'infer':'check',reuse=$('reusePremisePool').checked;
+  const current=()=>$('reusePremisePool').checked===reuse&&($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
   const target=$('ruleResults');target.replaceChildren();
   $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
   try{
+    if(reuse&&mode==='infer')throw Error('Evidence-pool reuse checks a selected goal; turn off conclusion inference.');
     const intent=parseRuleIntentCandidates(query);
     const formula=formulaInput.trim()?compileFormula(formulaInput,{preimageNotation:notation}).lean:'';
     const ir=await api('ir',{source,path:node.path,formula});
     if(!current())return;
     const inventory=await api('declaration-signatures',{source,names:intent.rules});
     if(!current())return;
-    const plan=planConceptCandidates(intent,inventory,ir,{mode});
+    const plan=reuse?planDeclarationReuse(intent,inventory,ir):planConceptCandidates(intent,inventory,ir,{mode});
     const results=plan.plans.length?await api('declaration-applications',{source,path:node.path,plans:plan.plans}):
       {schema:1,format:'leanduet.declaration-application-results',results:[]};
     if(!current())return;
-    const resolved=resolveCheckedConcept(plan,inventory,results);
-    $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. No automatic selection or source modification.';
+    const resolved=reuse?resolveDeclarationReuse(plan,inventory,results):resolveCheckedConcept(plan,inventory,results);
+    $('ruleStatus').textContent=resolved.candidates.length+' locally checked application(s); '+resolved.unresolved.length+' unresolved. '+(resolved.truncated?'Assignment budget reached; other mappings not checked. ':'')+'No automatic selection or source modification.';
     for(const c of resolved.candidates){
       const row=element('div',undefined,'ruleResult');
       row.append(element('strong',c.rule+' · native application'),element('code',c.term),element('small','Conclusion: '+c.ir.judgment.typeDisplay),
@@ -1369,6 +1459,9 @@ $('resolveTypedConcept').onclick=async()=>{
     }
     for(const u of resolved.unresolved){
       const row=element('div',undefined,'ruleResult');row.append(element('strong',u.rule+' · unresolved'),element('small',u.reason));for(const o of validateOpenObligations(u.obligations||[]))row.append(element('code','Missing premise '+(o.index+1)+': '+o.display));target.append(row);
+    }
+    if(reuse)for(const attempt of resolved.attempts.filter(a=>a.status==='blocked')){
+      const row=element('div',undefined,'ruleResult');row.append(element('small',attempt.rule+' · tried assignment: '+attempt.arguments.filter(a=>a.kind==='local'||a.kind==='hole').map(a=>a.index+' → '+(a.kind==='hole'?'?':a.slot)).join(', ')));target.append(row);
     }
   }catch(e){if(current())$('ruleStatus').textContent=e.message;}
   finally{$('resolveTypedConcept').disabled=false;$('findRules').disabled=false;}
@@ -1620,6 +1713,13 @@ if(local){
     },
     async markdownCandidate(source,{signal,path,prior}={}){
       if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
+      const document=nativeDocumentPlan(source);
+      if(document){
+        const response=await queryNativeDocument(document,{signal});
+        if(signal?.aborted)throw new DOMException('Export cancelled.','AbortError');
+        const result=nativeDocumentResult(source,document,response.result);
+        return result.readyToLoad?result.candidateSource:null;
+      }
       const plan=nativeDraftPlan(source);
       if(!plan)return deterministicExport(source);
       const current=await nativeEditor.check(path||nativeDocumentKey(),plan);

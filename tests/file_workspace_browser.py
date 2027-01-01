@@ -58,7 +58,10 @@ def exercise(page, root):
     page.locator(".mathProofChoice").filter(has_text="And.left h").click()
     page.locator("#applyMathFormalization").click()
     page.locator("#check").click()
-    expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    try:
+        expect(page.locator("#verifyState")).to_have_text("Lean passed", timeout=90_000)
+    except AssertionError as exc:
+        raise AssertionError("Sequence audit diagnostics: " + page.locator("#output").inner_text()) from exc
     output = page.locator("#output").inner_text()
     assert "Section.first" in output and "Section.second" in output, output
     with page.expect_download() as sequence:

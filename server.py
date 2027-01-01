@@ -1,5 +1,6 @@
 """LeanDuet local-only server. Trusted code only; NOT a sandbox."""
 import argparse
+import hashlib
 import http.server
 import json
 import os
@@ -47,34 +48,70 @@ def check_source_with_axioms(source, names, project=None, *, working_directory=N
     pattern = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*\Z")
     if any(not isinstance(name, str) or not pattern.fullmatch(name) for name in names) or len(set(names)) != len(names):
         raise ValueError('Axiom audit declaration names are invalid or duplicated.')
+    normalized = [semantic._axiom_audit_name(name) for name in names]
+    if len(set(normalized)) != len(normalized):
+        raise ValueError('Axiom audit declaration names normalize to duplicates.')
     check_context = {'working_directory': working_directory} if working_directory is not None else {}
+
+    before = semantic.environment_configuration(project, **check_context)
+
+    def evidence(status, output, reports, *, complete=False):
+        environment = None
+        if complete:
+            after = semantic.environment_configuration(project, **check_context)
+            environment = semantic.compare_environment_configuration(before, after)
+            if environment['status'] == 'changed':
+                status = 'audit_failed'
+                changed = ', '.join(environment['changedInputs']) or 'other observation'
+                output = 'Observed Lean environment configuration changed during checking (' + changed + '); rerun the audit.'
+                complete = False
+        axioms = sorted({item for values in reports.values() for item in values})
+        return {'status': status, 'output': output, 'axiomsByDeclaration': reports,
+                'axioms': axioms,
+                'axiomPolicy': semantic.axiom_policy_report(axioms, complete=complete),
+                'axiomPolicyByDeclaration': {
+                    name: semantic.axiom_policy_report(reports.get(name, []),
+                                                       complete=complete and name in reports)
+                    for name in normalized},
+                'auditEvidence': {
+                    'schema': 1, 'sourceSha256': hashlib.sha256(source.encode('utf-8')).hexdigest(),
+                    'requestedDeclarations': normalized, 'auditedDeclarations': sorted(reports),
+                    'method': 'lean-print-axioms', 'complete': complete,
+                    'environmentMode': 'lake' if project else 'lean',
+                    'environmentFingerprint': None,
+                    'environmentConfiguration': environment,
+                }}
+
     compiled = check_source(source, project, timeout_seconds=90, **check_context)
     if compiled['status'] != 'passed':
-        return {**compiled, 'axiomsByDeclaration': {}, 'axioms': []}
+        return evidence(compiled['status'], compiled['output'], {})
     commands = '\n'.join(f'#print axioms {name}' for name in names)
-    probe = source.rstrip() + '\n\n#eval IO.println "LEANDUET_FORMALIZATION_AXIOM_AUDIT"\n' + commands + '\n'
+    marker = 'LEANDUET_FORMALIZATION_AXIOM_AUDIT'
+    probe = source.rstrip() + '\n\n#eval IO.println "' + marker + '"\n' + commands + '\n'
     try:
-        output = semantic._run_lean(probe, project, marker='LEANDUET_FORMALIZATION_AXIOM_AUDIT', timeout_seconds=90, **check_context)
+        output = semantic._run_lean(probe, project, marker=marker, timeout_seconds=90, **check_context)
     except (ValueError, subprocess.TimeoutExpired) as exc:
-        return {'status': 'audit_failed', 'output': str(exc)[-12000:], 'axiomsByDeclaration': {}, 'axioms': []}
+        return evidence('audit_failed', str(exc)[-12000:], {})
+    # Earlier #print commands in the user's source cannot serve as evidence
+    # for the appended audit. The backend runs trusted code, not a sandbox.
+    lines = output.splitlines()
+    boundaries = [i for i, line in enumerate(lines) if line.strip() == marker]
+    if len(boundaries) != 1:
+        return evidence('audit_failed', 'Missing or ambiguous audit boundary.', {})
     reports = {}
-    for line in output.splitlines():
+    for line in lines[boundaries[0]+1:]:
         match = semantic.AXIOM_LINE.match(line)
         if match:
+            name = semantic._axiom_audit_name(match.group(1))
+            if name not in normalized or name in reports:
+                return evidence('audit_failed', 'Unexpected or duplicate declaration audit.', reports)
             values = [] if match.group(2) is None else [item.strip() for item in match.group(2).split(',') if item.strip()]
-            reports[semantic._axiom_audit_name(match.group(1))] = values
-    normalized = {semantic._axiom_audit_name(name) for name in names}
-    if not normalized.issubset(reports):
-        return {'status': 'audit_failed', 'output': 'Lean compiled the source but did not return every requested #print axioms result.',
-                'axiomsByDeclaration': reports, 'axioms': sorted({item for values in reports.values() for item in values})}
-    axioms = sorted({item for name in normalized for item in reports[name]})
-    if 'sorryAx' in axioms:
-        status = 'passed_with_sorryAx'
-    elif axioms:
-        status = 'passed_with_axioms'
-    else:
-        status = 'passed'
-    return {'status': status, 'output': output[-20000:], 'axiomsByDeclaration': reports, 'axioms': axioms}
+            reports[name] = values
+    if set(normalized) != set(reports):
+        return evidence('audit_failed', 'Lean compiled the source but did not return every requested #print axioms result.', reports)
+    axioms = {item for values in reports.values() for item in values}
+    status = 'passed_with_sorryAx' if 'sorryAx' in axioms else 'passed_with_axioms' if axioms else 'passed'
+    return evidence(status, output[-20000:], reports, complete=True)
 
 def ai_request(source, prose, mode):
     endpoint,model = os.getenv('LEANDUET_AI_URL'),os.getenv('LEANDUET_AI_MODEL')
@@ -570,11 +607,22 @@ def ai_formalize_math_document(source, discourse, project=None, *, capture_respo
         'fidelityStatus': 'unreviewed',
     }
 
-def incremental_native_draft(plan, project, workspace, expected_epoch):
+def incremental_native_draft(plan, project, workspace, expected_epoch, *, document=False):
     """Use Lean's own snapshots when the local environment permits reuse."""
     from native_environment import environment_revision, prepare_project_imports
-    if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
-    prepare_project_imports(project, plan.get("imports", []))
+    if document:
+        if not isinstance(plan, list) or not 1 <= len(plan) <= 8:
+            raise ValueError("Expected one to eight named mathematical declarations.")
+        imports = []
+        for item in plan:
+            _, modules = semantic._validated_draft_plan(item, document=True)
+            imports.extend(m for m in modules if m not in imports)
+        solve = semantic.draft_document
+    else:
+        if not isinstance(plan, dict): raise ValueError("Expected native draft plan.")
+        imports = plan.get("imports", [])
+        solve = semantic.draft_discourse
+    prepare_project_imports(project, imports)
     before = environment_revision(project, workspace.root if workspace else None)
     if not isinstance(expected_epoch, str) or not expected_epoch:
         raise ValueError("Expected a native environment revision.")
@@ -583,20 +631,25 @@ def incremental_native_draft(plan, project, workspace, expected_epoch):
         raise ValueError("Native environment changed; refresh the document revision.")
     execution = {"provider": "Lean CLI", "processReused": False}
     if before["reusable"]:
-        def run(text):
-            result, metadata = lean_lsp.native_draft(text, project, before["epoch"])
+        def run(text, names=None):
+            if names is None:
+                result, metadata = lean_lsp.native_draft(text, project, before["epoch"])
+            else:
+                result, metadata = lean_lsp.native_draft(text, project, before["epoch"], section_names=names)
             execution.update(metadata)
             return result
         try:
-            checked = semantic.draft_discourse(plan, project, runner=run)
+            checked = solve(plan, project, runner=run)
         except (RuntimeError, TimeoutError, OSError, ValueError):
             # Run the identical validated request through the cold CLI if the
             # experimental transport fails. Never use a stale cached result.
             execution.update(provider="Lean CLI", processReused=False, fallback=True)
             execution.pop("documentVersion", None)
-            checked = semantic.draft_discourse(plan, project)
+            execution.pop("unchangedSectionPrefix", None)
+            execution.pop("reusedSectionDiagnostics", None)
+            checked = solve(plan, project)
     else:
-        checked = semantic.draft_discourse(plan, project)
+        checked = solve(plan, project)
     after = environment_revision(project, workspace.root if workspace else None)
     if before["reusable"] != after["reusable"] or (before["reusable"] and before["epoch"] != after["epoch"]):
         lean_lsp.close_native_draft()
@@ -710,6 +763,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/draft-incremental':
                 return self.send_json(200, incremental_native_draft(
                     data.get('plan'), self.project, self.workspace, data.get('epoch')))
+            if self.path=='/api/definition-signatures':
+                return self.send_json(200, semantic.declaration_signatures(
+                    data.get('names'), project=self.project, source=data.get('source'),
+                    trusted_definition_source=True))
+            if self.path=='/api/read-definitions':
+                return self.send_json(200, semantic.read_definitions(data.get('source'), data.get('names'), self.project))
+            if self.path=='/api/draft-document-incremental':
+                return self.send_json(200, incremental_native_draft(
+                    data.get('plans'), self.project, self.workspace, data.get('epoch'), document=True))
+            if self.path=='/api/draft-document': return self.send_json(200,semantic.draft_document(data.get('plans'),self.project))
             if self.path=='/api/draft-discourse': return self.send_json(200,semantic.draft_discourse(data.get('plan'),self.project))
             source=data.get('source')
             if not isinstance(source,str) or not source.strip(): raise ValueError('Source must be nonempty text.')
