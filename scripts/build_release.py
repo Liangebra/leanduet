@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = (
     "LICENSE", "README.md", "README.zh-CN.md", "README.ja.md",
-    "lean-toolchain", "server.py", "semantic.py", "lean_lsp.py", "file_workspace.py", "launch.py",
+    "lean-toolchain", "server.py", "semantic.py", "lean_lsp.py", "native_environment.py", "file_workspace.py", "launch.py",
     "start.sh", "start.bat", "web", "lean", "examples", "docs", "research",
     "scripts",
 )

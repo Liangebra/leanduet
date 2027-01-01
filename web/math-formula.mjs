@@ -407,10 +407,13 @@ function reindexContextProp(node,depth,oldObjects,newPosition){
   left:reindexContextTerm(node.left,depth,oldObjects,newPosition),
   right:reindexContextTerm(node.right,depth,oldObjects,newPosition)
  };
- if(node?.kind==='and'||node?.kind==='imp')return {
+ if(['and','imp','disj','equiv'].includes(node?.kind))return {
   kind:node.kind,
   left:reindexContextProp(node.left,depth,oldObjects,newPosition),
   right:reindexContextProp(node.right,depth,oldObjects,newPosition)
+ };
+ if(node?.kind==='neg')return {
+  kind:'neg',body:reindexContextProp(node.body,depth,oldObjects,newPosition)
  };
  if(node?.kind==='all'||node?.kind==='exists')return {
   kind:node.kind,
