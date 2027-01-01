@@ -39,6 +39,9 @@ def smoke(url, lean_required=False):
     result = json.loads(body)
     assert status == 200, result
     assert result["status"] in ({"passed"} if lean_required else {"passed", "unavailable"}), result
+    status, body = request(url, "/api/native-environment", {"imports": []})
+    revision = json.loads(body)
+    assert status == 200 and isinstance(revision.get("epoch"), str) and isinstance(revision.get("reusable"), bool), revision
     print("Distribution smoke passed:", result["status"])
 
 

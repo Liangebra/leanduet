@@ -126,9 +126,20 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             )
             field = native_page.locator("#mathDocument")
             field.fill(draft)
-            with native_page.expect_response("**/api/draft-discourse", timeout=90000) as request:
-                native_page.locator("#compileMathDocument").click()
+            # The integrated editor obtains an environment revision before
+            # solving; the legacy draft-discourse endpoint is not used here.
+            with native_page.expect_response("**/api/native-environment", timeout=90000) as environment_request:
+                with native_page.expect_response("**/api/draft-incremental", timeout=90000) as request:
+                    native_page.locator("#compileMathDocument").click()
+            assert environment_request.value.ok, environment_request.value.text()
             assert request.value.ok, request.value.text()
+            environment = environment_request.value.json()
+            checked = request.value.json()
+            assert isinstance(environment["epoch"], str), environment
+            assert checked["environment"]["reusable"] == environment["reusable"], checked
+            if environment["reusable"]:
+                assert checked["environment"]["epoch"] == environment["epoch"], checked
+            assert checked["result"]["format"] == "leanduet.draft-discourse", checked
             expect(native_page.locator("#mathFormalizationStatus")).to_contain_text("原生语义求解")
             choices = native_page.locator(".mathProofChoice")
             expect(choices.first).to_be_visible()
@@ -150,6 +161,27 @@ with tempfile.TemporaryFile(mode="w+t") as server_log:
             expect(native_page.locator("#mathFormalizationDiagnostics")).to_contain_text("原生求解未获得完整证明", timeout=90000)
             expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
             expect(native_page.locator("#lean")).to_have_value(prior)
+            assert ProviderHandler.request_count == 0
+            open_draft = (
+                "**定理** nativeOpenBrowser\n给定 P：$Prop$。\n给定 Q：$Prop$。\n"
+                "假设 hp：$P$。\n假设 hq：$Q$。\n假设 hq2：$Q$。\n"
+                "证明目标：$P \\land Q$。\n\n**证明**\n应用 And.intro | | hp ?"
+            )
+            field.fill(open_draft)
+            native_page.locator("#compileMathDocument").click()
+            open_rows = native_page.locator(".nativeOpenObligation")
+            expect(open_rows).to_have_count(2, timeout=90000)
+            expect(native_page.locator("#applyMathFormalization")).to_be_hidden()
+            expect(native_page.locator(".nativeObligationChoice")).to_have_count(2)
+            native_page.locator(".nativeObligationChoice").filter(has_text="hq2 #").click()
+            expect(native_page.locator("#applyMathFormalization")).to_be_visible(timeout=90000)
+            expect(open_rows).to_have_count(0)
+            native_page.locator("#applyMathFormalization").click()
+            assert "hq2" in native_page.locator("#lean").input_value()
+            native_page.locator("#check").click()
+            expect(native_page.locator("#verifyState")).to_have_text("Lean passed", timeout=90000)
+            expect(native_page.locator("#output")).to_contain_text("Transitive axioms: none")
+            expect(field).to_have_value(open_draft)
             assert ProviderHandler.request_count == 0
             native_page.close()
             page.goto(url)

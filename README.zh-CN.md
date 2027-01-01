@@ -14,6 +14,10 @@
 
 [单独下载 Orbit 129 实验包](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip)，内含四份证明的原生证据、依赖记录和复现脚本。
 
+### 两分钟体验数学证明
+
+打开[在线编辑器](https://liangebra.github.io/leanduet/)，展开资源管理器，选择 **体验引导证明**。修改一个中文分类讨论证明，使用确定性转译生成 Lean 候选并审阅。在线版不执行 Lean，真实验证需要本地服务。拓扑与黎曼猜想阅读案例、复现方法见[研究预览指南](docs/RESEARCH_PREVIEW.md)（英文）。
+
 ### 安装
 
 需要 Python 3.10+。如需验证证明，请通过 elan 安装 [Lean 4](https://lean-lang.org/install/)。
