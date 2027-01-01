@@ -14,6 +14,10 @@ Verify the checksum and extract the ZIP. Run `start.bat` on Windows or `sh start
 
 [Orbit 129 experiment bundle](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip) · Four proofs, native evidence, dependency records and reproduction scripts. The bundle is a separate download.
 
+### Try a proof in two minutes
+
+Open the [online editor](https://liangebra.github.io/leanduet/) and open the Explorer and select **Try guided proof**. Edit a small Chinese proof by cases, compile it without AI, and inspect the generated Lean candidate. To verify it, run the local editor. For the real Mathlib topology and RH reading scenarios, see the [research preview guide](docs/RESEARCH_PREVIEW.md).
+
 ### Install
 
 Requires Python 3.10+. For proof checking, install [Lean 4](https://lean-lang.org/install/) with elan.

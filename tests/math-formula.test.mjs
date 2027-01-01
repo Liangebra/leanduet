@@ -317,3 +317,17 @@ test('equivalence accepts relational propositions without accepting chained comp
  assert.throws(()=>compileFormula('a < b < c'),/Chained relations/);
  assert.throws(()=>compileFormula('P ↔ Q ↔ R'),/Chained relations/);
 });
+
+test('stable-ID reindexing is total on supported logical connectives under mixed binders',()=>{
+ const context=[{id:'x',name:'x',type:'Nat'},{id:'y',name:'y',type:'Nat'}];
+ const reversed=[{...context[1],name:'v'},{...context[0],name:'u'}];
+ const input='∀ z : Nat, ∃ w : Nat, (x + z = y ∨ w = x) ↔ ¬ (y = z)';
+ const source=toScopedSemanticsInContext(input,{context});
+ const moved=reindexScopedSemanticsContext(source,{context:reversed});
+ assert.deepEqual(moved,toScopedSemanticsInContext('∀ z : Nat, ∃ w : Nat, (u + z = v ∨ w = u) ↔ ¬ (v = z)',{context:reversed}));
+ assert.deepEqual(reindexScopedSemanticsContext(moved,{context}),source);
+ assert.deepEqual(reindexScopedSemanticsContext(source,{context}),source);
+ const invalid=structuredClone(source);
+ invalid.formula.body.body.right.body.left.index=99;
+ assert.throws(()=>reindexScopedSemanticsContext(invalid,{context:reversed}),error=>error?.code==='invalid-context-index');
+});

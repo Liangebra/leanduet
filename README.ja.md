@@ -14,6 +14,10 @@
 
 [Orbit 129 実験データを別途ダウンロード](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/LeanDuet_Orbit129_main_66ce066.zip)。4 件の証明から抽出した証拠、依存関係の記録、再現用スクリプトを収録しています。
 
+### 2 分で証明を試す
+
+[オンラインエディター](https://liangebra.github.io/leanduet/)でエクスプローラーを開き、**ガイド付き証明を試す** を選択してください。中国語の短い場合分けの証明を編集し、AI なしで Lean の候補を生成できます。Lean による検証はローカル版で行います。位相数学や RH の事例は[研究プレビューガイド](docs/RESEARCH_PREVIEW.md)（英語）を参照してください。
+
 ### インストール
 
 Python 3.10 以上が必要です。証明を検査するには、elan で [Lean 4](https://lean-lang.org/install/) を導入してください。
