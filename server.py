@@ -687,8 +687,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         operation = self.path.removeprefix("/api/files/")
         if operation == "list":
             return self.send_json(200, workspace.list_files())
-        if operation == "archive":
-            body = pack_files(data.get("entries"))
+        if operation == "manage":
+            return self.send_json(200, workspace.manage(data.get("op"), data.get("path"),
+                data.get("destination"), data.get("revision"), data.get("folder") is True))
+        if operation == "sources":
+            return self.send_json(200, {"sources": workspace.project_sources()})
+        if operation in {"snapshot", "archive"}:
+            if operation == "snapshot":
+                body = workspace.snapshot()
+            else:
+                body = pack_files(data.get("entries"))
             self.send_response(200)
             self.send_header("Content-Type", "application/zip")
             self.send_header("Content-Length", str(len(body)))
@@ -844,7 +852,14 @@ def main():
     bind='0.0.0.0' if args.container_bind else '127.0.0.1'
     if args.container_bind:
         print('WARNING: container bind enabled; publish only to 127.0.0.1 on the host.',flush=True)
-    with http.server.ThreadingHTTPServer((bind,args.port),Handler) as server:
+    try:
+        listener = http.server.ThreadingHTTPServer((bind,args.port),Handler)
+    except OSError as error:
+        parser.error(f"{error}. Try --port 0 to select an available port.")
+    with listener as server:
         print(f'LeanDuet: http://127.0.0.1:{server.server_port}',flush=True)
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 if __name__=='__main__': main()

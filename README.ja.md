@@ -6,6 +6,8 @@
 <p align="center">Lean のための双方向数学言語コンパイラと証明エディター。</p>
 <p align="center"><a href="https://liangebra.github.io/leanduet/">エディターを試す</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">ダウンロード</a> · <a href="docs/RESEARCH.md">研究資料</a> · <a href="https://liangebra.github.io/leanduet/community.html#ja">コミュニティ</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
 
+ソースから信頼できるプロジェクトを開く · `python cli.py open PATH` · [CLI / npm / PyPI](https://github.com/Liangebra/leanduet/blob/main/docs/PACKAGES.md) · [Workspace](https://github.com/Liangebra/leanduet/blob/main/docs/FILE_WORKSPACE.md)
+
 ---
 
 [研究プレビュー版 v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [ポータブル ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [導入手順と Docker](docs/DISTRIBUTION.md)

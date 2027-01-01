@@ -6,3 +6,7 @@ node_modules/
 
 dist/
 extracted/
+
+build/
+*.egg-info/
+testdata/

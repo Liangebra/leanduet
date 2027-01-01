@@ -1468,7 +1468,7 @@ def discoursePremiseRows (p : Expr) : MetaM (Array Json) := do
     proof. Its identity and identity substitution are local to this result.
     A dependent type with unsolved metavariables stays explicitly unresolved. -/
 def contextualObligation (id origin : String) (index : Nat) (ty : Expr)
-    (requires : Array String := #[]) (proofIndex : Option Nat := none)
+    (requiredIds : Array String := #[]) (proofIndex : Option Nat := none)
     (holeIds : Array (MVarId × String) := #[]) : MetaM Json := do
   let ty ← instantiateMVars ty
   let ((context, slots), _) ← encodeLocalContext.run 12000
@@ -1489,7 +1489,7 @@ def contextualObligation (id origin : String) (index : Nat) (ty : Expr)
     ("context", Json.arr context), ("type", encoded), ("partialType", partialType),
     ("typeStatus", toJson (if known then "determined" else "unresolved")),
     ("display", toJson (← ppExpr ty).pretty), ("choices", Json.arr choices),
-    ("requires", toJson requires), ("substitution", Json.arr substitution)]
+    ("requires", toJson requiredIds), ("substitution", Json.arr substitution)]
 
 def applicationHoleIds (holes : Array (Nat × Expr)) (idPrefix : String) : Array (MVarId × String) :=
   holes.map fun (i, h) => (h.mvarId!, idPrefix ++ "/binder:" ++ toString i)

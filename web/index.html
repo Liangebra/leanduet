@@ -4,11 +4,18 @@
 <div class="shell"><aside class="rail"><div class="rail-title">EXPLORER <span>v0.4</span></div><button class="railbtn" id="guidedPreview">Try guided proof</button><button class="railbtn" id="open">Open workspace</button><button class="railbtn" id="saveDoc">↓ Export workspace</button><input hidden id="file" type="file" accept=".json,application/json"><input hidden id="markdownFile" type="file" accept=".md,.markdown,text/markdown"><input hidden id="leanFile" type="file" accept=".lean,text/plain"><input hidden id="projectDirectory" type="file" webkitdirectory directory multiple><details id="fileWorkspace" class="fileWorkspace"><summary>Local files</summary>
 <div class="fileWorkspaceActions"><button id="workspaceConnect" type="button">Connect / refresh</button><span id="workspaceRoot"></span></div>
 <label for="workspaceFilter">Filter paths</label><input id="workspaceFilter" type="search">
-<label for="workspaceFiles">Lean and Markdown files</label><select id="workspaceFiles" size="7" multiple></select>
+<label for="workspaceFiles">Lean, Markdown and TeX files</label><select id="workspaceFiles" size="7" multiple></select>
 <div class="fileWorkspaceActions"><button id="workspaceSelectVisible" type="button">Select filtered</button><button id="workspaceClearSelection" type="button">Clear selection</button><span id="workspaceSelectedCount" aria-live="polite"></span></div>
 <div class="fileWorkspaceActions"><button id="workspaceOpen" type="button">Open</button><button id="workspaceExport" type="button">Export selected</button><button id="workspaceCancel" type="button" hidden>Cancel export</button></div>
-<label for="workspaceNewPath">New relative path</label><input id="workspaceNewPath" placeholder="proofs/Example.lean">
+<label for="workspaceNewPath">Relative path</label><input id="workspaceNewPath" placeholder="proofs/Example.lean">
 <div class="fileWorkspaceActions"><button id="workspaceCreate" type="button">Create file</button></div>
+<div class="fileWorkspaceActions"><button data-workspace-op="mkdir">New folder</button><button data-workspace-op="move">Move / rename</button><button data-workspace-op="trash">Trash</button></div>
+<label><input id="workspaceFolder" type="checkbox"> Operate on folder</label>
+<div class="fileWorkspaceActions"><button id="workspaceSnapshot">Export saved project</button><button id="workspaceIndex">Index saved sources</button></div>
+<p id="workspaceMetadata"></p>
+<label for="workspaceQuery">Find declaration by kind, name or path</label>
+<input id="workspaceQuery" type="search" placeholder="theorem New.grh">
+<div id="workspaceMatches"></div>
 <p id="workspaceActive" class="workspaceActive"></p><p id="workspacePairPath"></p>
 <div class="fileWorkspaceActions"><button id="workspaceSave" type="button">Save to disk</button><button id="workspaceReload" type="button">Reload</button><button id="workspacePair" type="button">Open counterpart</button><button id="workspaceRead" type="button">Read Lean</button><button id="workspaceCreatePair" type="button">Create counterpart</button><button id="workspaceConvert" type="button">Export counterpart</button></div>
 <p id="fileWorkspaceStatus" role="status">Connect a server folder mounted with --workspace.</p>

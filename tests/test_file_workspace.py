@@ -47,3 +47,40 @@ class FileWorkspaceTests(TestCase):
             self.assertEqual(archive.read("first/Proof.md").decode(), "甲")
         with self.assertRaises(ValueError):
             pack_files(entries + [{"path": "FIRST/proof.md", "content": "duplicate"}])
+
+    def test_snapshot_restores_bytes_config_and_refuses_existing_directory(self):
+        from file_workspace import restore_snapshot
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            project.mkdir()
+            workspace = FileWorkspace(project)
+            workspace.save("A.tex", "α\r\n", None)
+            workspace.save("A.lean", "theorem a : True := trivial", None)
+            (project / "lean-toolchain").write_bytes(b"tool")
+            data = workspace.snapshot()
+            restore_snapshot(io.BytesIO(data), root / "restored")
+            for item in project.iterdir():
+                self.assertEqual(item.read_bytes(), (root / "restored" / item.name).read_bytes())
+            with self.assertRaises(FileExistsError):
+                restore_snapshot(io.BytesIO(data), project)
+
+    def test_move_conflicts_and_reversible_trash(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace = FileWorkspace(root)
+            workspace.manage("mkdir", "Notes", folder=True)
+            initial = workspace.manage("inspect", "Notes", folder=True)
+            record = workspace.save("Notes/X.md", "original", None)
+            with self.assertRaises(FileConflict):
+                workspace.manage("move", "Notes", "Next", initial["revision"], True)
+            current = workspace.manage("inspect", "Notes", folder=True)
+            workspace.manage("move", "Notes", "Next", current["revision"], True)
+            with self.assertRaises(FileConflict):
+                workspace.manage("move", "Next/X.md", "Next/X.md", record["revision"])
+            result = workspace.manage("trash", "Next/X.md", expected=record["revision"])
+            self.assertEqual((root / result["path"]).read_text(), "original")
+            self.assertEqual(workspace.list_files()["paths"], [])
+            for path in ["../A", ".git", "a//b", "NUL"]:
+                with self.assertRaises(ValueError):
+                    workspace.manage("mkdir", path, folder=True)

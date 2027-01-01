@@ -1,14 +1,17 @@
 """File operations for an explicitly mounted local Lean/Markdown workspace."""
 import hashlib
 import io
+import json
+import uuid
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import stat
 import tempfile
 from threading import Lock
 from zipfile import ZIP_DEFLATED, ZipFile
 
-SUFFIXES = {".lean", ".md", ".markdown"}
+SUFFIXES = {".lean", ".md", ".markdown", ".tex"}
+CONFIG = ("lean-toolchain", "lakefile.toml", "lakefile.lean", "lake-manifest.json")
 SKIP = {".git", ".lake", "node_modules", "build", "dist", "__pycache__"}
 MAX_FILE = 2 * 1024 * 1024
 
@@ -23,9 +26,10 @@ def relative_path(value):
     path = PurePosixPath(value)
     if (path.is_absolute() or str(path) != value or not path.parts
             or path.suffix.lower() not in SUFFIXES
+            or any(part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved() for part in path.parts)
             or any(part.startswith(".") or part in SKIP for part in path.parts)
             or any(c in value for c in '\\:\0\r\n')):
-        raise ValueError("Use a relative .lean, .md or .markdown path inside the workspace.")
+        raise ValueError("Use a relative .lean, .md, .markdown or .tex path inside the workspace.")
     return path
 
 
@@ -68,6 +72,106 @@ class FileWorkspace:
                 if len(paths) > 50000:
                     raise ValueError("Workspace contains more than 50,000 source files.")
         return {"root": self.root.name, "paths": sorted(paths)}
+
+    def project_sources(self):
+        """Read a bounded source snapshot, including root Lake metadata."""
+        with self.lock:
+            paths = self.list_files()["paths"]
+            for name in CONFIG:
+                if (self.root / name).exists() and name not in paths:
+                    paths.append(name)
+            rows, total = [], 0
+            for path in paths:
+                data, _ = self.read_bytes(self.root / path if path in CONFIG else self.target(path))
+                total += len(data)
+                if total > 128 * 1024**2:
+                    raise ValueError("Source snapshot exceeds 128 MiB. Select a smaller folder.")
+                rows.append(dict(path=path, content=data.decode("utf-8"), revision=revision(data)))
+            return rows
+
+    def snapshot(self):
+        import semantic
+        rows = self.project_sources()
+        paths = {item["path"] for item in rows}
+        if len({path.casefold() for path in paths}) != len(paths):
+            raise FileConflict("Project has case-colliding paths.")
+        stream = io.BytesIO()
+        manifest = {"format": "leanduet.sources.v1", "files": [],
+                    "scope": "Saved UTF-8 math sources and root Lake configuration only. No proof verification, build products or dependency checkout."}
+        with ZipFile(stream, "w", ZIP_DEFLATED) as archive:
+            for row in rows:
+                path = row["path"]
+                text = row.pop("content")
+                archive.writestr(path, text.encode())
+                if path.lower().endswith(".lean"):
+                    row["documentCandidates"] = [str(PurePosixPath(path).with_suffix(ext))
+                        for ext in (".md", ".markdown", ".tex")
+                        if str(PurePosixPath(path).with_suffix(ext)) in paths]
+                    row["theoremCandidates"] = [{"offset": offset, "name": name}
+                        for offset, name in semantic._project_declaration_records(text)]
+                row["status"] = "source-only"
+                manifest["files"].append(row)
+        # Check both file membership and revisions after generating the index.
+        if {r["path"]: r["revision"] for r in self.project_sources()} != {
+                r["path"]: r["revision"] for r in rows}:
+            raise FileConflict("Workspace changed during export.")
+        with ZipFile(stream, "a", ZIP_DEFLATED) as archive:
+            archive.writestr("leanduet-workspace.json", json.dumps(manifest, ensure_ascii=False))
+        return stream.getvalue()
+
+    def directory(self, path):
+        if not isinstance(path, str) or not path:
+            raise ValueError("Enter a folder path.")
+        return self.target(path + "/check.md").parent
+
+    def fingerprint(self, target):
+        if target.is_file():
+            return revision(self.read_bytes(target)[0])
+        if not target.is_dir():
+            raise ValueError("Missing folder.")
+        digest = hashlib.sha256()
+        for entry in sorted(target.iterdir()):
+            if entry.is_symlink() or entry.name.startswith(".") or entry.name in SKIP:
+                raise ValueError("Folder contains hidden, generated or linked files.")
+            if not entry.is_dir():
+                relative_path(entry.relative_to(self.root).as_posix())
+            digest.update(json.dumps([entry.name, entry.is_dir(), self.fingerprint(entry)]).encode())
+        return digest.hexdigest()
+
+    def manage(self, op, path, destination=None, expected=None, folder=False):
+        with self.lock:
+            resolve = self.directory if folder else self.target
+            source = resolve(path)
+            if op == "mkdir" and folder:
+                source.mkdir(parents=True, exist_ok=False)
+                return {"path": path}
+            if source.is_dir() != folder:
+                raise ValueError("File or folder type mismatch.")
+            current = self.fingerprint(source)
+            if op == "inspect":
+                return {"revision": current}
+            if expected != current:
+                raise FileConflict("Disk contents changed. Inspect again before moving.")
+            if op == "trash":
+                trash = self.root / ".leanduet-trash"
+                if trash.is_symlink():
+                    raise ValueError("Invalid trash folder.")
+                target = trash / uuid.uuid4().hex / path
+            elif op == "move":
+                target = resolve(destination)
+            else:
+                raise ValueError("Unknown file operation.")
+            if target.exists() or source in target.parents:
+                raise FileConflict("Destination exists or is inside the source.")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if folder:
+                # Only a checked source tree may be renamed. No recursive deletion.
+                source.rename(target)
+            else:
+                # An exclusive hard link cannot overwrite a newly created destination.
+                os.link(source, target)
+                source.unlink()
+            return {"path": target.relative_to(self.root).as_posix()}
 
     def read_bytes(self, target):
         try:
@@ -142,3 +246,38 @@ def pack_files(entries):
                 raise ValueError("Export exceeds 16 MiB.")
             archive.writestr(path, content)
     return result.getvalue()
+
+
+def restore_snapshot(archive_path, directory):
+    """Extract only validated, revision-matched regular sources into a new root."""
+    root = Path(directory)
+    with ZipFile(archive_path) as archive:
+        infos = archive.infolist()
+        if len(infos) > 50005 or sum(i.file_size for i in infos) > 160 * 1024**2:
+            raise ValueError("Archive exceeds workspace limits.")
+        names = {item.filename.casefold() for item in infos}
+        if len(names) != len(infos):
+            raise ValueError("Duplicate paths.")
+        index = json.loads(archive.read("leanduet-workspace.json"))
+        if index["format"] != "leanduet.sources.v1":
+            raise ValueError("Unknown workspace format.")
+        pending = {}
+        for record in index["files"]:
+            name = record["path"]
+            if name not in CONFIG:
+                relative_path(name)
+            if name in pending or archive.getinfo(name).file_size > MAX_FILE:
+                raise ValueError("Duplicate or oversized source.")
+            data = archive.read(name)
+            data.decode("utf-8")
+            if revision(data) != record["revision"]:
+                raise ValueError("Source digest mismatch.")
+            pending[name] = data
+        if len(pending) + 1 != len(infos):
+            raise ValueError("Unlisted workspace files.")
+        root.mkdir(exist_ok=False)
+        for name, data in pending.items():
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as output:
+                output.write(data)
