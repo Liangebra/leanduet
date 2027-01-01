@@ -110,23 +110,11 @@ export function planProofSubstitution(proof,target,assignments){
  const term=reconstructProofIR(proof).term,j=proof.root.judgment,t=checked(target);
  if(!equal(proof.declaration,target.declaration)||!equal(proof.universes,target.universes))
   fail('Different declaration or universe context.');
- const needed=dependencies(j,term),source=new Map(needed.map(d=>[d.slot,d]));
- if(!Array.isArray(assignments)||assignments.length!==needed.length)fail('Map every dependency exactly once.');
- const map=new Map();
- for(const a of assignments){
-  if(!source.has(a?.from)||map.has(a.from)||!Array.isArray(a.term))fail('Invalid substitution assignment.');
-  // Validate expression shape and scoping, not its claimed mathematical type.
-  validateJudgment({...target,judgment:{...t,term:a.term,formula:null,roundTrip:undefined}});
-  map.set(a.from,a.term);
- }
- const subst=e=>visit(e,slot=>{
-  if(!map.has(slot))fail('Missing dependent slot.');
-  // Do not recurse into the inserted expression: it lives in Delta.
-  return map.get(slot);
- });
+ const needed=dependencies(j,term);
+ const contextPlan=planContextSubstitution(needed,t.context,assignments);
  return {schema:1,format:'leanduet.dependent-proof-substitution',
-  source:{context:needed,term,type:j.type},assignments:needed.map(d=>({from:d.slot,term:map.get(d.slot)})),
-  targetContext:t.context,term:subst(term),type:subst(j.type),status:'requires-native-check'};
+  source:{context:needed,term,type:j.type},assignments:contextPlan.assignments,
+  targetContext:t.context,term:contextPlan.apply(term),type:contextPlan.apply(j.type),status:'requires-native-check'};
 }
 
 // Composition is simultaneous, not sequential within an assignment list.
@@ -147,4 +135,30 @@ export function composeProofSubstitutions(first,second){
    return map.get(slot);
   })};
  });
+}
+
+// Shared simultaneous substitution on a fully specified source telescope.
+// The result is a structural plan only; native Lean checks dependent types
+// and let values in telescope order. Images contain no open syntax or loose
+// indices, so insertion under a binder is capture avoiding.
+export function planContextSubstitution(sourceContext,targetContext,assignments){
+ const placeholder=['sort',['zero']];
+ function scope(context,term=placeholder){
+  validateJudgment({schema:1,format:'leanduet.kernel-judgment',path:'context-substitution',
+   declaration:[],universes:[],judgment:{context,kind:'expression',term,type:placeholder,formula:null}});
+ }
+ scope(sourceContext);scope(targetContext);
+ const source=new Set(sourceContext.map(d=>d.slot));
+ if(!Array.isArray(assignments)||assignments.length!==source.size)fail('Map every dependency exactly once.');
+ const map=new Map();
+ for(const a of assignments){
+  if(!source.has(a?.from)||map.has(a.from)||!Array.isArray(a.term))fail('Invalid substitution assignment.');
+  scope(targetContext,a.term);
+  map.set(a.from,a.term);
+ }
+ const apply=e=>visit(e,slot=>{
+  if(!map.has(slot))fail('Missing dependent slot.');
+  return map.get(slot);
+ });
+ return {assignments:sourceContext.map(d=>({from:d.slot,term:map.get(d.slot)})),apply};
 }
