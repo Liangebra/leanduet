@@ -7,7 +7,7 @@ if(args.length===1 && args[0]==='--version'){
   process.exit(0);
 }
 const candidates=process.env.LEANDUET_PYTHON?[[process.env.LEANDUET_PYTHON]]:
-  process.platform==='win32'?[['py','-3'],['python'],['python3']]:[['python3'],['python']];
+  process.platform==='win32'?[['python'],['py','-3'],['python3']]:[['python3'],['python']];
 for(const [python,...prefix] of candidates){
   const flags=[...prefix,'-E','-s'];
   const probe=spawnSync(python,[...flags,'-c','import sys;sys.exit(sys.version_info < (3,10))'],

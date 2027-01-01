@@ -3,8 +3,9 @@ import hashlib
 import io
 import json
 import uuid
+import re
 import os
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import Path, PurePosixPath
 import stat
 import tempfile
 from threading import Lock
@@ -26,7 +27,9 @@ def relative_path(value):
     path = PurePosixPath(value)
     if (path.is_absolute() or str(path) != value or not path.parts
             or path.suffix.lower() not in SUFFIXES
-            or any(part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved() for part in path.parts)
+            or any(part.endswith((" ", ".")) or re.fullmatch(
+                r"(?:CON|PRN|AUX|NUL|CONIN[$]|CONOUT[$]|(?:COM|LPT)[1-9¹²³])",
+                part.split(".", 1)[0].rstrip(), re.IGNORECASE) for part in path.parts)
             or any(part.startswith(".") or part in SKIP for part in path.parts)
             or any(c in value for c in '\\:\0\r\n')):
         raise ValueError("Use a relative .lean, .md, .markdown or .tex path inside the workspace.")

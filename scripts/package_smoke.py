@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import venv
 import tomllib
@@ -35,7 +36,11 @@ def exercise(cmd, cwd):
                 assert urllib.request.urlopen(url + path, timeout=10).read()
             request = urllib.request.Request(url + "/api/files/list", data=b"{}",
                                              headers={"Content-Type": "application/json"})
-            assert "Demo.lean" in json.load(urllib.request.urlopen(request, timeout=10))["paths"]
+            try:
+                reply = json.load(urllib.request.urlopen(request, timeout=10))
+            except urllib.error.HTTPError as error:
+                raise AssertionError(error.read().decode()) from error
+            assert "Demo.lean" in reply["paths"], reply
         finally:
             if sys.platform == "win32":
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], check=False)
