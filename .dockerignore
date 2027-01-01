@@ -4,6 +4,7 @@
 !server.py
 !semantic.py
 !lean_lsp.py
+!native_environment.py
 !file_workspace.py
 !web/
 !web/**
