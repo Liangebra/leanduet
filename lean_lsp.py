@@ -114,7 +114,7 @@ def complete(source,line,character,project=None):
 class NativeDraftWorker:
     """One trusted generated document, versioned by the actual Lean server.
 
-    Only the final generated command changes between draft queries. Lean
+    Generated commands remain stable until the edited section. Lean
     decides which command snapshots can be reused. Never accept diagnostics
     from an earlier document version.
     """
@@ -132,6 +132,8 @@ class NativeDraftWorker:
         self.version = 0
         self.serial = 0
         self.diagnostics = []
+        self.last_section_stamps = {}
+        self.reused_section_diagnostics = 0
         self.text = None
         self.closed = False
         def reader():
@@ -177,7 +179,21 @@ class NativeDraftWorker:
                     raise RuntimeError(str(message["error"].get("message", "Lean LSP error")))
                 return message.get("result")
 
-    def evaluate(self, text):
+    def evaluate(self, text, section_names=None):
+        # Compare full lines, then submit a suffix edit in UTF-16 LSP
+        # coordinates. Identical lines preserve preceding command boundaries.
+        def lines(source):
+            # LSP line boundaries are LF here, not Python's other Unicode
+            # paragraph separators, which can occur inside JSON strings.
+            parts = source.split("\n")
+            return [p + "\n" for p in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+        old_lines = lines(self.text) if self.text is not None else []
+        new_lines = lines(text)
+        common = 0
+        while common < min(len(old_lines), len(new_lines)) and old_lines[common] == new_lines[common]:
+            common += 1
+        self.unchanged_section_prefix = sum(
+            line.startswith("#duet_document_section ") for line in new_lines[:common])
         self.version += 1
         self.diagnostics = []
         if self.text is None:
@@ -185,21 +201,56 @@ class NativeDraftWorker:
             self.send({"method":"textDocument/didOpen","params":{"textDocument":{
                 "uri":self.uri,"languageId":"lean4","version":self.version,"text":text}}})
         else:
-            # Use a full replacement; Lean compares the old/new document and
-            # owns snapshot reuse, including when the imports change.
+            # All generated documents end in a newline; the last LSP
+            # position is therefore the beginning of the next line.
+            if self.text.endswith("\n") and text.endswith("\n"):
+                change = {"range": {"start": {"line": common, "character": 0},
+                                    "end": {"line": len(old_lines), "character": 0}},
+                          "text": "".join(new_lines[common:])}
+            else:
+                change = {"text": text}
             self.send({"method":"textDocument/didChange","params":{"textDocument":{
-                "uri":self.uri,"version":self.version},"contentChanges":[{"text":text}]}})
+                "uri":self.uri,"version":self.version},"contentChanges":[change]}})
         self.text = text
         self.request("textDocument/waitForDiagnostics", {"uri":self.uri,"version":self.version})
         errors = [d.get("message","") for d in self.diagnostics if d.get("severity")==1]
         if errors:
             raise ValueError("Lean native draft check failed:\n"+"\n".join(errors)[:8000])
-        marker = "LEANDUET_JSON:"
+        marker = "LEANDUET_SECTION:" if section_names is not None else "LEANDUET_JSON:"
         rows = [d.get("message","").split(marker,1)[1].strip() for d in self.diagnostics
                 if marker in d.get("message","")]
-        if len(rows)!=1:
-            raise RuntimeError("Lean server did not emit one versioned draft result.")
-        return json.loads(rows[0])
+        if sum(len(row.encode("utf-8")) for row in rows) > 2 * 1024 * 1024:
+            raise ValueError("Native draft diagnostics exceed inspection limit.")
+        if section_names is None:
+            if len(rows)!=1:
+                raise RuntimeError("Lean server did not emit one versioned draft result.")
+            self.last_section_stamps = {}
+            self.reused_section_diagnostics = 0
+            return json.loads(rows[0])
+        # Diagnostic delivery order is not semantic order. Require exactly
+        # one record for every section in the current document version.
+        ordered, stamps = {}, {}
+        for raw in rows:
+            row = json.loads(raw)
+            index, section = row.get("index"), row.get("section")
+            if (type(index) is not int or not 0 <= index < len(section_names)
+                    or index in ordered or not isinstance(section, dict)
+                    or section.get("name") != section_names[index]):
+                raise RuntimeError("Invalid or duplicated native section diagnostic.")
+            stamp = row.get("executionStamp")
+            if not isinstance(stamp, str) or not stamp.isdecimal():
+                raise RuntimeError("Missing native section execution stamp.")
+            ordered[index] = section
+            stamps[index] = (section_names[index], stamp)
+        if len(ordered) != len(section_names):
+            raise RuntimeError("Missing versioned native section diagnostics.")
+        self.reused_section_diagnostics = sum(
+            self.last_section_stamps.get(i) == stamps[i]
+            for i in range(self.unchanged_section_prefix))
+        self.last_section_stamps = stamps
+        sections = [ordered[i] for i in range(len(section_names))]
+        return {"schema":1,"format":"leanduet.native-document","sections":sections,
+                "complete":all(s.get("status")=="kernel-admitted" for s in sections)}
 
     def close(self):
         if self.closed: return
@@ -224,7 +275,7 @@ _native_lock = threading.Lock()
 _native_worker = None
 _native_epoch = None
 
-def native_draft(text, project, epoch):
+def native_draft(text, project, epoch, section_names=None):
     global _native_worker, _native_epoch
     with _native_lock:
         if _native_worker is None or _native_epoch != epoch:
@@ -233,9 +284,15 @@ def native_draft(text, project, epoch):
             _native_worker = NativeDraftWorker(project)
             _native_epoch = epoch
         try:
-            result = _native_worker.evaluate(text)
-            return result, {"provider":"Lean LSP","documentVersion":_native_worker.version,
-                            "processReused":_native_worker.version>1}
+            result = _native_worker.evaluate(text, section_names)
+            metadata = {"provider":"Lean LSP","documentVersion":_native_worker.version,
+                        "processReused":_native_worker.version>1}
+            if section_names is not None:
+                # This is an observable text-prefix count, not a measurement
+                # of completed snapshot reuse inside the Lean worker.
+                metadata["unchangedSectionPrefix"] = _native_worker.unchanged_section_prefix
+                metadata["reusedSectionDiagnostics"] = _native_worker.reused_section_diagnostics
+            return result, metadata
         except Exception:
             _native_worker.close()
             _native_worker = None

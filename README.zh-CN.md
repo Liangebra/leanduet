@@ -6,6 +6,8 @@
 <p align="center">面向 Lean 的双向数学语言编译器与证明编辑器。</p>
 <p align="center"><a href="https://liangebra.github.io/leanduet/">在线体验</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">下载</a> · <a href="docs/RESEARCH.md">研究文档</a> · <a href="https://liangebra.github.io/leanduet/community.html#zh">参与社区</a> · <a href="https://github.com/Liangebra/leanduet/discussions">讨论</a></p>
 
+从源码打开可信项目 · `python cli.py open PATH` · [CLI / npm / PyPI](https://github.com/Liangebra/leanduet/blob/main/docs/PACKAGES.md) · [Workspace](https://github.com/Liangebra/leanduet/blob/main/docs/FILE_WORKSPACE.md)
+
 ---
 
 [研究预览版 v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [便携 ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256 校验](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [安装与 Docker](docs/DISTRIBUTION.md)

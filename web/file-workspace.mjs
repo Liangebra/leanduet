@@ -1,3 +1,4 @@
+import {indexLeanProject,moduleDependencies} from './lean-project.mjs';
 import {compileMathDocument} from './document-compiler.mjs';
 import {narrate} from './typed-narrative.mjs';
 
@@ -56,6 +57,14 @@ export async function readLeanMarkdown(path,revision,api,language='zh',{signal,o
       const result=results.get(declaration);
       if(result?.error)throw Error(result.error);
       if(!result?.tree||!Array.isArray(result.axioms))throw Error('Lean did not return proof evidence.');
+      for(const [label,names] of [
+        [language==='zh'?'类型直接引用':'Direct type constants',result.typeConstants],
+        [language==='zh'?'证明项直接引用':'Direct proof constants',result.proofConstants]
+      ]){
+        if(!Array.isArray(names))continue;
+        for(const name of names)references.add(name);
+        lines.push(label+' · '+inline(names.join(', ')||'[]'),'');
+      }
       if(result.axioms.includes('sorryAx')){
         lines.push(language==='zh'?'证明含未完成义务 `sorryAx`。':'Unfinished proof with a `sorryAx` dependency.','');
         continue;
@@ -138,12 +147,14 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     const count=byId('workspaceSelectedCount');
     count.textContent=selection.size?String(selection.size):'';
     count.setAttribute('aria-label',selection.size+' selected files');
+    for(const item of document.querySelectorAll('[data-workspace-op],#workspaceIndex,#workspaceSnapshot'))item.disabled=busy||!connected;
     byId('workspaceCreate').disabled=busy||!connected;
     byId('workspaceReload').disabled=busy||!active;
     byId('workspaceSave').disabled=busy||!active||active.content===active.saved;
     byId('workspacePair').disabled=busy||!active||
       !existingPair(active.path,paths);
-    const convertible=active&&(!isLean(active.path)||active.content===active.saved);
+    const convertible=active&&!/\.tex$/i.test(active.path)&&(!isLean(active.path)||active.content===active.saved);
+    byId('workspaceSource').disabled=busy||!active;
     byId('workspaceRead').disabled=busy||!convertible||!isLean(active.path);
     byId('workspaceConvert').disabled=busy||!convertible;
     byId('workspaceCreatePair').disabled=busy||!convertible||!!existingPair(active.path,paths);
@@ -154,6 +165,10 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     const pair=active&&existingPair(active.path,paths);
     byId('workspacePairPath').textContent=pair?'Counterpart · '+pair:'';
     byId('workspacePairPath').title=pair||'';
+    if(active&&!paths.includes(active.path)){
+      byId('workspaceSave').disabled=true;
+      byId('workspaceReload').disabled=true;
+    }
     if(active)showState(isLean(active.path),active.content!==active.saved);
   }
   function render(){
@@ -169,7 +184,101 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     }
     controls();
   }
+  let index=null,revisions=new Map();
+  const results=byId('workspaceMatches'),query=byId('workspaceQuery');
+  function invalidateIndex(){
+    index=null;revisions.clear();results.replaceChildren();
+    byId('workspaceMetadata').textContent='';
+  }
+  function renderMatches(){
+    results.replaceChildren();
+    if(!index)return;
+    const words=query.value.toLowerCase().trim().split(/\s+/);
+    const matches=index.declarations.filter(d=>{
+      const label=[d.kind,d.qualifiedName,d.path,d.incomplete?'unfinished':''].join(' ').toLowerCase();
+      return words.every(word=>label.includes(word));
+    });
+    for(const d of matches.slice(0,150)){
+      const button=element('button',d.kind+' '+d.qualifiedName+' · '+d.path+':'+d.line+(d.incomplete?' · sorry/admit':''));
+      button.onclick=()=>perform(async()=>{
+        const disk=await api('files/read',{path:d.path});
+        const draft=drafts.get(d.path);
+        if(disk.revision!==revisions.get(d.path)||draft&&(draft.content!==draft.saved||draft.revision!==disk.revision)){
+          throw Error('Source changed. Save or reload the file and rebuild the index.');
+        }
+        if(await open(d.path)){
+          jumpTo(true,d.line);
+          const {direct,indirect}=moduleDependencies(index.imports,d.path);
+          status.textContent=d.sourceStatus+' · Direct imports: '+direct.join(', ')+' · Transitive only: '+indirect.join(', ');
+        }
+      });
+      results.append(button);
+    }
+    status.textContent=matches.length+' source matches · showing up to 150 · use Read Lean for proof evidence';
+  }
+  query.oninput=renderMatches;
+  byId('workspaceIndex').onclick=()=>perform(async()=>{
+    invalidateIndex();
+    status.textContent='Indexing saved sources…';
+    const {sources}=await api('files/sources',{});
+    index=await indexLeanProject(sources.map(row=>({
+      webkitRelativePath:'project/'+row.path,name:row.path,size:new TextEncoder().encode(row.content).length,
+      text:async()=>row.content
+    })));
+    revisions=new Map(sources.map(row=>[row.path,row.revision]));
+    const m=index.metadata;
+    byId('workspaceMetadata').textContent=[m.lakefile,m.toolchain,m.manifestWarning,...m.dependencies.map(p=>p.name)].filter(Boolean).join(' · ');
+    renderMatches();
+  });
+  const unsavedDrafts=()=>[...drafts.values()].some(d=>d.content!==d.saved||
+    (d.formalization?.loaded&&d.formalization.leanSource!==d.formalization.result?.candidateSource));
+  byId('workspaceSnapshot').onclick=()=>perform(async()=>{
+    capture();
+    if(unsavedDrafts())throw Error('Save your drafts before exporting saved sources.');
+    const response=await fetch('/api/files/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!response.ok)throw Error((await response.json()).error);
+    download(await response.blob(),'leanduet-workspace.zip','application/zip');
+    status.textContent='Exported saved sources and Lake configuration. Dependencies and build products excluded.';
+  });
+  for(const button of document.querySelectorAll('[data-workspace-op]')){
+    button.onclick=()=>perform(async()=>{
+      capture();
+      const op=button.dataset.workspaceOp,folder=op==='mkdir'||byId('workspaceFolder').checked;
+      const path=byId('workspaceNewPath').value.trim()||(!folder&&visibleSelected().length===1?visibleSelected()[0]:'');
+      if(!path)throw Error('Enter a relative path.');
+      const request={path,folder,op};
+      if(op==='trash'&&active&&(active.path===path||folder&&active.path.startsWith(path+'/'))){
+        throw Error('Open a file outside this selection before moving it to trash.');
+      }
+      if(op!=='mkdir'){
+        if(unsavedDrafts())throw Error('Save your drafts before moving files.');
+        const info=await api('files/manage',{...request,op:'inspect'});
+        request.revision=info.revision;
+        if(op==='move'){
+          request.destination=prompt('New relative path for '+path,path)?.trim();
+          if(!request.destination)return;
+        }
+        if(!confirm((op==='trash'?'Move to .leanduet-trash: ':'Move: ')+path+(request.destination?' → '+request.destination:'')+'? Imports will not be rewritten.'))return;
+        capture();
+        if(unsavedDrafts())throw Error('Save drafts first.');
+      }
+      const moved=await api('files/manage',request);
+      capture();
+      const affected=p=>p===path||(folder&&p.startsWith(path+'/'));
+      for(const [key,d] of drafts)if(affected(key)&&d!==active&&d.content===d.saved)drafts.delete(key);
+      if(active&&affected(active.path)&&op==='move'){
+        drafts.delete(active.path);
+        active.path=moved.path+active.path.slice(path.length);
+        drafts.set(active.path,active);
+      }
+      byId('workspaceNewPath').value='';
+      invalidateSavedProofs('workspace.lean');
+      await refresh();
+      status.textContent=op+' · '+moved.path+(op==='trash'?' · Reopen another file before editing.':'');
+    });
+  }
   async function refresh(){
+    invalidateIndex();
     const result=await api('files/list',{});
     connected=true;
     paths=result.paths;
@@ -197,9 +306,22 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     let record=drafts.get(path);
     if(reload&&record&&record.content!==record.saved&&
        !confirm('Discard the unsaved edits to this file and reload the disk version?'))return;
+    if(record&&!reload){
+      const disk=await api('files/read',{path});
+      if(disk.revision!==record.revision){
+        invalidateSavedProofs(path);
+        if(!confirm('Changed on disk: '+path+'. Reload and discard the cached copy and edits?'))return;
+        reload=true;
+      }
+    }
+    if(reload)invalidateSavedProofs(path);
     if(reload||!record)record=await load(path);
     const other=existingPair(path,paths);
     let pair=other?drafts.get(other):null,warning='';
+    if(other&&pair&&pair.saved===pair.content&&!pair.formalization){
+      const disk=await api('files/read',{path:other});
+      if(disk.revision!==pair.revision){invalidateSavedProofs(other);pair=null;}
+    }
     if(other&&!pair){
       try{pair=await load(other);}
       catch(error){warning=' · Counterpart unavailable: '+error.message;}
@@ -214,7 +336,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     return true;
   }
   byId('workspaceConnect').onclick=()=>perform(async()=>{
-    await refresh();status.textContent=paths.length+' Lean and Markdown files';
+    await refresh();status.textContent=paths.length+' Lean, Markdown and TeX files';
   });
   byId('workspaceOpen').onclick=()=>perform(()=>open(visibleSelected()[0]));
   files.ondblclick=()=>{if(visibleSelected().length===1)byId('workspaceOpen').click();};
@@ -246,6 +368,7 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     invalidateSavedProofs(path);
   });
   function invalidateSavedProofs(path){
+    invalidateIndex();
     if(!isLean(path))return;
     for(const record of drafts.values()){
       record.reading=null;
@@ -308,6 +431,11 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     if(!artifact)throw Error('Compile the Markdown and select any ambiguous proof candidates before exporting Lean.');
     return artifact;
   }
+  byId('workspaceSource').onclick=()=>perform(async()=>{
+    capture();
+    download(active.content,active.path.split('/').at(-1),'text/plain;charset=utf-8');
+    status.textContent='Exported editor text · '+active.path;
+  });
   byId('workspaceRead').onclick=()=>perform(derive);
   byId('workspaceConvert').onclick=()=>perform(async()=>{
     const record=active,artifact=await derive();
@@ -338,15 +466,23 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
     job=new AbortController();
     controls();
     const {signal}=job,entries=[],outputs=new Set(),report=['# Conversion results',''];
+    let prefix='Sources';
+    while(chosen.some(p=>p.toLowerCase().startsWith(prefix.toLowerCase()+'/')))prefix='_'+prefix;
+    const originals=[];
     const requestedLanguage=language();
     try{
       for(const [index,path] of chosen.entries()){
         status.textContent=`Converting ${index+1}/${chosen.length} · ${path}`;
         try{
+          const record=await api('files/read',{path},{signal});
+          const draft=drafts.get(path);
+          const content=draft&&draft.content!==draft.saved?draft.content:record.content;
+          originals.push({path:prefix+'/'+path,content});
+          if(draft&&draft.revision!==record.revision)throw Error('Disk revision changed. Reload and review before conversion.');
+          if(/\.tex$/i.test(path))throw Error('Raw TeX preserved. TeX document conversion is unsupported.');
           const output=counterpart(path);
           const key=output.toLowerCase();
           if(outputs.has(key))throw Error('Another selected file already produces '+output);
-          const record=await api('files/read',{path},{signal});
           if(isLean(path)){
             const matchingDraft=drafts.get(path);
             const reading=await readingFor(matchingDraft?.revision===record.revision?matchingDraft:record,requestedLanguage,{
@@ -369,11 +505,12 @@ export function connectFileWorkspace({api,element,editor,activate,showReading,ma
           report.push('- '+inline(path)+' · '+inline(error.message));
         }
       }
+      report.push('', 'Original inputs (including edited text) · '+prefix+'/ · '+originals.length+'/'+chosen.length);
       let reportPath='Conversion report.md';
       while(entries.some(entry=>entry.path.toLowerCase()===reportPath.toLowerCase()))reportPath='_'+reportPath;
       entries.push({path:reportPath,content:report.join('\n')+'\n'});
       const response=await fetch('/api/files/archive',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({entries:linkReadings(entries,requestedLanguage)}),signal});
+        body:JSON.stringify({entries:[...linkReadings(entries,requestedLanguage),...originals]}),signal});
       if(!response.ok)throw Error((await response.json()).error);
       download(await response.blob(),'leanduet-conversion.zip','application/zip');
       status.textContent='Exported '+(entries.length-1)+' converted files and a conversion report.';

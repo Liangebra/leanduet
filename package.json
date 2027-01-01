@@ -1,0 +1,14 @@
+{
+  "name": "leanduet",
+  "version": "0.1.0-alpha.2",
+  "description": "Local mathematical document and Lean project workbench",
+  "license": "MIT",
+  "repository": "github:Liangebra/leanduet",
+  "homepage": "https://liangebra.github.io/leanduet/about.html",
+  "bugs": "https://github.com/Liangebra/leanduet/issues",
+  "bin": {"leanduet": "bin/leanduet.cjs"},
+  "files": ["bin/leanduet.cjs", "cli.py", "server.py", "semantic.py", "file_workspace.py", "native_environment.py", "lean_lsp.py", "web", "lean", "lean-toolchain", "examples", "docs/PACKAGES.md"],
+  "engines": {"node": ">=18"},
+  "publishConfig": {"access":"public", "tag":"alpha"},
+  "scripts": {"test": "node --test tests/*.test.mjs"}
+}

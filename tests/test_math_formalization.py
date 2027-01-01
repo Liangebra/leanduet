@@ -258,5 +258,121 @@ class MathFormalizationTests(unittest.TestCase):
         run_lean.assert_not_called()
 
 
+class AxiomEvidencePolicyTests(unittest.TestCase):
+    def audit(self, output, names=None):
+        with patch("server.check_source", return_value={"status": "passed", "output": "ok"}), \
+             patch("server.semantic._run_lean", return_value=output):
+            return server.check_source_with_axioms("theorem candidate : True := True.intro", names or ["candidate"])
+
+    def test_classical_foundation_and_custom_axiom_are_distinct(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [Classical.choice, megatheorem]\n")
+        self.assertEqual(result["status"], "passed_with_axioms")
+        self.assertEqual(result["axiomPolicy"]["status"], "additional_axioms")
+        self.assertEqual(result["axiomPolicy"]["additionalAxioms"], ["megatheorem"])
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+        self.assertIsNone(result["auditEvidence"]["environmentFingerprint"])
+        self.assertEqual(len(result["auditEvidence"]["sourceSha256"]), 64)
+
+    def test_default_foundation_is_not_axiom_free(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [propext, Quot.sound]\n")
+        self.assertTrue(result["axiomPolicy"]["policySatisfied"])
+        self.assertEqual(result["status"], "passed_with_axioms")
+
+    def test_preexisting_print_cannot_fill_missing_audit(self):
+        result = self.audit("candidate does not depend on any axioms\n"
+                            "LEANDUET_FORMALIZATION_AXIOM_AUDIT\n")
+        self.assertEqual(result["status"], "audit_failed")
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+
+    def test_duplicate_native_audit_is_not_accepted(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate does not depend on any axioms\n"
+                            "candidate does not depend on any axioms\n")
+        self.assertEqual(result["status"], "audit_failed")
+        self.assertFalse(result["auditEvidence"]["complete"])
+
+    def test_sorry_is_never_allowed_by_policy(self):
+        result = self.audit("LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                            "candidate depends on axioms: [sorryAx]\n")
+        self.assertEqual(result["axiomPolicy"]["status"], "unfinished")
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+
+
+class EnvironmentConfigurationTests(unittest.TestCase):
+    def test_configuration_digest_detects_lockfile_and_runtime_changes(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "lean-toolchain").write_text("leanprover/lean4:v4.19.0")
+            (root / "lake-manifest.json").write_text('{"packages":[]}')
+            with patch.object(semantic, "_runtime_lean_version", return_value="Lean (version 4.19.0)"):
+                first = semantic.environment_configuration(root)
+                second = semantic.environment_configuration(root)
+                stable = semantic.compare_environment_configuration(first, second)
+                self.assertEqual(stable["status"], "stable_observed_configuration")
+                self.assertEqual(len(stable["configurationFingerprint"]), 64)
+                self.assertFalse(stable["dependencyClosureVerified"])
+                self.assertIsNone(stable["environmentFingerprint"])
+                (root / "lake-manifest.json").write_text('{"packages":[{"name":"Mathlib","rev":"new"}]}')
+                changed = semantic.environment_configuration(root)
+                result = semantic.compare_environment_configuration(first, changed)
+                self.assertEqual(result["status"], "changed")
+                self.assertEqual(result["changedInputs"], ["file:lake-manifest.json"])
+                self.assertIsNone(result["configurationFingerprint"])
+            with patch.object(semantic, "_runtime_lean_version", return_value="Lean (version 4.20.0)"):
+                self.assertEqual(semantic.compare_environment_configuration(
+                    changed, semantic.environment_configuration(root))["status"], "changed")
+
+    def test_runtime_resolution_precedes_configuration_snapshot(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def resolve(*args, **kwargs):
+                (root / "lake-manifest.json").write_text('{"packages":[]}')
+                return "Lean (version 4.19.0)"
+            with patch.object(semantic, "_runtime_lean_version", side_effect=resolve):
+                first = semantic.environment_configuration(root)
+                second = semantic.environment_configuration(root)
+            self.assertEqual(first["files"]["lake-manifest.json"]["status"], "observed")
+            self.assertEqual(semantic.compare_environment_configuration(first, second)["status"],
+                             "stable_observed_configuration")
+
+    def test_missing_runtime_does_not_produce_fingerprint(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(semantic, "_runtime_lean_version", return_value=None):
+            snapshot = semantic.environment_configuration(Path(folder))
+        result = semantic.compare_environment_configuration(snapshot, snapshot)
+        self.assertEqual(result["status"], "incomplete_observation")
+        self.assertIsNone(result["configurationFingerprint"])
+
+    def test_configuration_change_invalidates_completed_axiom_audit(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(semantic, "_runtime_lean_version", side_effect=[
+                 "Lean (version 4.19.0)", "Lean (version 4.20.0)"]), \
+             patch("server.check_source", return_value={"status": "passed", "output": "ok"}), \
+             patch("server.semantic._run_lean", return_value=(
+                 "LEANDUET_FORMALIZATION_AXIOM_AUDIT\n"
+                 "candidate does not depend on any axioms\n")):
+            result = server.check_source_with_axioms("theorem candidate : True := True.intro",
+                                                      ["candidate"], Path(folder))
+        self.assertEqual(result["status"], "audit_failed")
+        self.assertFalse(result["axiomPolicy"]["policySatisfied"])
+        self.assertFalse(result["auditEvidence"]["complete"])
+        self.assertEqual(result["auditEvidence"]["environmentConfiguration"]["status"], "changed")
+
+    def test_search_path_values_not_exposed(self):
+        semantic = server.semantic
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(semantic, "_runtime_lean_version", return_value="Lean (version 4.19.0)"), \
+             patch.dict(os.environ, {"LEAN_PATH": "/private/example"}):
+            snapshot = semantic.environment_configuration(Path(folder))
+        self.assertNotIn("/private/example", json.dumps(snapshot))
+        self.assertEqual(len(snapshot["environmentVariableDigests"]["LEAN_PATH"]), 64)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,4 +60,4 @@ not part of the first container smoke test.
 No public package or release is created merely by adding this workflow.
 The image is a versioned build, not a bit-for-bit reproducible build: the
 base OS and elan installer may change. No API keys are included in artifacts.
-PyPI and desktop packaging are separate follow-up work.
+See [registry packages](PACKAGES.md) for npm and PyPI builds. Desktop extensions remain experimental design work.

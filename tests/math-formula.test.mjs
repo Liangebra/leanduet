@@ -308,6 +308,27 @@ test('context reindexing rejects changed identity sets, malformed projections, a
   error=>error?.name==='ScopedSemanticsError'&&error.code==='unsupported-context-projection');
 });
 
+test('equivalence accepts relational propositions without accepting chained comparisons',()=>{
+ const formula=compileFormula(String.raw`y \in S \iff \exists x : A, x \in T \land f(x) = y`,{syntax:'lean'});
+ assert.equal(formula.ast.op,'↔');
+ assert.equal(formula.ast.left.op,'∈');
+ assert.equal(formula.ast.right.op,'∃');
+ assert.deepEqual(compileFormula(formula.lean,{syntax:'lean'}).scoped,formula.scoped);
+ assert.throws(()=>compileFormula('a < b < c'),/Chained relations/);
+ assert.throws(()=>compileFormula('P ↔ Q ↔ R'),/Chained relations/);
+});
+
+test('typed contexts reject missing slots even when the formula does not reference them',()=>{
+ const x={id:'object-x',name:'x',type:'Nat'};
+ const sparse=[x,,];
+ const invalid=error=>error?.name==='ScopedSemanticsError'&&error.code==='invalid-context-entry';
+ assert.throws(()=>toScopedSemanticsInContext('True',{context:sparse}),invalid);
+ assert.throws(()=>toScopedSemanticsInContext('x = x',{context:sparse}),invalid);
+ const source=toScopedSemanticsInContext('True',{context:[x,{id:'object-y',name:'y',type:'Nat'}]});
+ assert.throws(()=>reindexScopedSemanticsContext(source,{context:sparse}),invalid);
+ assert.throws(()=>reindexScopedSemanticsContext({...source,context:sparse},{context:source.context}),invalid);
+});
+
 test('stable-ID reindexing is total on supported logical connectives under mixed binders',()=>{
  const context=[{id:'x',name:'x',type:'Nat'},{id:'y',name:'y',type:'Nat'}];
  const reversed=[{...context[1],name:'v'},{...context[0],name:'u'}];

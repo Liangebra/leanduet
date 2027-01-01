@@ -75,3 +75,9 @@ test('scanning modern module imports and inline attributes preserves source coor
  ]);
  assert.match(source.slice(result.declarations[0].start),/^@\[simp\]/);
 });
+
+test('module imports separate direct and indirect paths even with cycles',async()=>{
+ const {moduleDependencies}=await import('../web/lean-project.mjs');
+ const imports=[['a','b'],['b','c'],['c','a'],['b','d'],['a','d']].map(([path,resolved])=>({path,resolved}));
+ assert.deepEqual(moduleDependencies(imports,'a'),{direct:['b','d'],indirect:['c']});
+});

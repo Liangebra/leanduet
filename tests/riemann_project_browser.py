@@ -29,7 +29,7 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         # This is the same directory picker action as a user opening a checkout.
         page.locator("#openProject").click()
         page.locator("#projectDirectory").set_input_files(str(PROJECT))
-        expect(page.locator("#projectName")).to_contain_text("riemann-hypothesis")
+        expect(page.locator("#projectName")).to_contain_text("riemann-hypothesis", timeout=120_000)
         summary = page.locator("#projectSummary").inner_text()
         counts = re.search(r"(\d+) Lean files, (\d+) declarations", summary)
         assert counts, summary

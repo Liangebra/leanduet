@@ -15,3 +15,5 @@ A workflow that reports success with a skipped Deploy step is not a successful p
 ## Local server
 
 Run python server.py. Use --project for a built compatible Lean project. Run only trusted Lean source; this is not a sandbox. See docs/RESEARCH.md for the current limits.
+
+For an installed local service, see [CLI and packages](PACKAGES.md). Static deployments can index user-selected sources but cannot write to disk or invoke Lean.

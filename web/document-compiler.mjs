@@ -5,6 +5,8 @@ import {candidateChoice} from './proposition-constraints.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDependencies} from './proof-context-transport.mjs';
 import {validateOpenObligations,validateOpenApplication} from './contextual-obligations.mjs';
+import {validateJudgment} from './semantic-ir.mjs';
+import {recoverNativeExpressionFromEnvironment} from './expression-realizations.mjs';
 import {projectDraftReadiness} from './proof-readiness.mjs';
 
 // Partial concrete syntax of the existing scope-aware proof graph.
@@ -49,11 +51,11 @@ function splitPremises(text){
 }
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
-function scopedDocument(source){
+function scopedDocument(source,globalDefinition=false){
  const dependency='依赖[ \\t]+'+qualified+'[。][ \\t]*\\r?\\n';
  const universes='宇宙[ \\t]+([A-Za-z][A-Za-z0-9_]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_]*)*)[。][ \\t]*\\r?\\n';
  const header=rx('^\\s*(?:#[ \\t]+[^\\r\\n]+\\r?\\n\\s*)?((?:'+dependency+'\\s*)*)(?:'+universes+'\\s*)?'+
-  scopedTheoremHeading+'('+qualified+')?[ \\t]*\\r?\\n').exec(source);
+  (globalDefinition?'(?:\\*\\*定义\\*\\*|定义)[ \\t]*(?:[:：][ \\t]*)?':scopedTheoremHeading)+'('+qualified+')?[ \\t]*\\r?\\n').exec(source);
  if(!header)return null;
  const imports=[...new Set([...header[1].matchAll(new RegExp('依赖[ \\t]+('+qualified+')[。]','gu'))].map(match=>match[1]))];
  const levels=header[2]?.split(/\s+/u)||[];
@@ -81,6 +83,13 @@ function scopedDocument(source){
   const binder=name+' : '+leanType;
   telescope.push(kind==='实例'?'['+binder+']':'('+binder+')');
   lines.shift();
+ }
+ if(globalDefinition){
+  const type=rx('^定义类型[：:]\\s*('+math+')[。]$').exec(lines.shift()?.trim()||'');
+  const value=rx('^定义值[：:]\\s*('+math+')[。]$').exec(lines.shift()?.trim()||'');
+  if(!header[3]||!type||!value||lines.some(l=>l.trim()))throw Error('全局定义需要名称、显式类型和值。');
+  return {name:header[3],bindings,imports,levels,telescope:telescope.join(' '),
+   type:compileFormula(type[1],{syntax:'lean'}).lean,value:compileFormula(value[1],{syntax:'lean'}).lean};
  }
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
@@ -264,7 +273,8 @@ export function nativeDraftPlan(source){
    mode='intro';request=parseIntroDiscourse(proof);
   }else{
    mode='passage';
-   const passage=parseDiscoursePassage(proof);
+   // Proof formulas use the same syntax as the native telescope and goal.
+   const passage=parseDiscoursePassage(proof,{syntax:'lean'});
    request={steps:passage.steps.map(s=>({...(s.rule?{rule:s.rule,objects:s.objects}:{}),
     conclusion:s.conclusion.lean,premises:s.premises.map(p=>p.kind==='previous-conclusion'?{kind:p.kind}:{kind:'formula',text:p.lean})}))};
   }
@@ -330,4 +340,201 @@ export function nativeDraftResult(source,plan,checked,selected=null){
   candidateSource:candidate?plan.statement+term:'',readyToLoad:!!candidate,completeSourceCoverage:!!candidate,
   allSourceSpansAccounted:true,screening:{status:candidate?'not_checked':'no_candidate',reason},
   verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
+}
+
+/** Ordered named declarations sharing one native environment. A syntactic
+ * miss stays outside this migration slice; native failure never falls back. */
+function nativeDefinitionPlan(source){
+ try{
+  const d=scopedDocument(source,true);
+  if(!d||d.levels.length||d.bindings.length>32)return null;
+  const hasLets=d.bindings.some(b=>b.kind==='define');
+  if(hasLets&&d.bindings.some(b=>b.kind==='instance'))return null;
+  let type=d.type,body=d.value,binders=d.telescope?' '+d.telescope:'';
+  if(hasLets){
+   binders='';
+   type=d.bindings.reduceRight((tail,b)=>b.kind==='define'?
+    'let '+b.name+' : '+b.type+' := '+b.value+'; '+tail:
+    '∀ ('+b.name+' : '+b.type+'), '+tail,type);
+   body=d.bindings.map(b=>b.kind==='define'?'let '+b.name+' : '+b.type+' := '+b.value+'; ':
+    'fun ('+b.name+' : '+b.type+') => ').join('')+body;
+  }
+  return {kind:'definition',name:d.name,bindings:d.bindings,imports:d.imports,type:d.type,value:d.value,
+   statement:(d.imports.length?d.imports.map(m=>'import '+m).join('\n')+'\n\n':'')+
+    'noncomputable def '+d.name+binders+' : '+type+' := '+body+'\n'};
+ }catch{return null;}
+}
+
+// Only whole-line definition headings are global declarations; the existing
+// inline local definition syntax remains a telescope binding.
+function nativeSections(source){
+ const heading=new RegExp('^[ \\t]*(?:'+scopedTheoremHeading+'|(?:\\*\\*定义\\*\\*|定义)[ \\t]*(?:[:：][ \\t]*)?)('+qualified+')[ \\t]*\\r?$','gmu');
+ const matches=[...source.matchAll(heading)];
+ return matches.map((m,i)=>{
+  const start=i===0?0:m.index,end=matches[i+1]?.index??source.length;
+  return {name:m[1],start,end,text:source.slice(start,end),kind:/定义/u.test(m[0])?'definition':'theorem'};
+ });
+}
+
+export function nativeDocumentPlan(source){
+ if(typeof source!=='string'||source.length>12000)return null;
+ const sections=nativeSections(source);
+ if(!sections.length||(sections.length===1&&sections[0].kind!=='definition'))return null;
+ const plans=sections.map(s=>s.kind==='definition'?nativeDefinitionPlan(s.text):nativeDraftPlan(s.text));
+ if(plans.some(p=>!p)){
+  if(sections.some(s=>s.kind==='definition'))throw Error('含全局定义的文档超出当前原生声明语法；保留原文，不退回独立证明转换。');
+  return null;
+ }
+ if(sections.length>8||new Set(plans.map(p=>p.name)).size!==plans.length)
+  throw Error('Expected one to eight distinct native declaration names.');
+ return {sections,plans};
+}
+
+export function nativeDocumentResult(source,document,checked){
+ const {sections,plans}=document;
+ if(checked?.schema!==1||checked.format!=='leanduet.native-document'||
+    !Array.isArray(checked.sections)||checked.sections.length!==sections.length)
+  throw Error('Invalid native document response.');
+ const nodes=[],unresolved=[],steps=[],declarations=[],environment=[];
+ let candidateSource='',blocked=false,obligations=[],openApplication=null;
+ const prefix=[];
+ for(let i=0;i<sections.length;i++){
+  const s=sections[i],row=checked.sections[i],plan=plans[i],id='declaration:'+s.name;
+  if(row.name!==s.name||plan.name!==s.name)throw Error('Native declaration identity mismatch.');
+  nodes.push({id,kind:'prose',label:s.name,text:source.slice(s.start,s.end),sourceRange:{start:s.start,end:s.end}});
+  if(blocked){
+   if(row.status!=='not-elaborated'||row.result!==null)throw Error('Native result crossed an open declaration.');
+   unresolved.push({sourceNodeId:id,reason:'前序声明尚未完成，本声明未进行原生检查。'});
+   environment.push({name:s.name,status:row.status,dependencies:[],visiblePrefix:[...prefix]});
+   continue;
+  }
+  let result;
+  if(plan.kind==='definition'){
+   const j=row.result?.judgment;
+   if(row.status!=='kernel-admitted'||row.result?.format!=='leanduet.draft-definition'||
+      row.result.schema!==1||row.result.complete!==true||j?.roundTrip?.freshContextChecked!==true)
+    throw Error('Invalid native definition result.');
+   validateJudgment({schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],
+    path:'definition',judgment:j});
+   result={readyToLoad:true,candidateSource:plan.statement};
+  }else result=nativeDraftResult(s.text,plan,row.result);
+  if(row.status==='blocked'){
+   if(row.result.publication!==null)throw Error('Blocked declaration was published.');
+   blocked=true;obligations=result.nativeObligations;openApplication=result.nativeOpenApplication;
+   unresolved.push({sourceNodeId:id,reason:result.screening.reason});
+   environment.push({name:s.name,status:row.status,dependencies:[],visiblePrefix:[...prefix]});
+   continue;
+  }
+  const publication=row.result.publication;
+  if(row.status!=='kernel-admitted'||publication?.status!=='kernel-admitted'||!result.readyToLoad||
+   JSON.stringify(publication.visiblePrefix)!==JSON.stringify(prefix)||
+   !Array.isArray(publication.dependencies)||new Set(publication.dependencies).size!==publication.dependencies.length||
+   publication.dependencies.some(n=>!prefix.includes(n)))
+   throw Error('Invalid native declaration admission or dependency.');
+  const startByte=utf8(candidateSource);
+  candidateSource+=result.candidateSource+'\n';
+  steps.push({id,role:'declaration',sourceNodeIds:[id],
+   leanExcerpt:result.candidateSource,leanRange:{startByte,endByte:startByte+utf8(result.candidateSource)},
+   mathematicalExplanation:'Native kernel admitted; document dependencies: '+(publication.dependencies.join(', ')||'—')});
+  declarations.push({name:s.name,sourceNodeIds:[id]});
+  environment.push({name:s.name,kind:plan.kind||'theorem',status:row.status,dependencies:publication.dependencies,visiblePrefix:[...prefix],
+   ...(plan.kind==='definition'?{judgment:row.result.judgment}:{})});
+  prefix.push(s.name);
+ }
+ if(checked.complete!==!blocked)throw Error('Native document completion mismatch.');
+ return {schema:1,title:'Native mathematical document',origin:'deterministic',nativeDraft:true,nativeDocument:true,
+  nativeDocumentSections:environment,nativeObligations:obligations,nativeOpenApplication:openApplication,
+  sourceNodes:nodes,steps:blocked?[]:steps,declarations:blocked?[]:declarations,unresolved,
+  candidateSource:blocked?'':candidateSource,readyToLoad:!blocked,completeSourceCoverage:!blocked,
+  allSourceSpansAccounted:true,screening:{status:blocked?'no_candidate':'not_checked',
+   reason:blocked?unresolved[0].reason:'所有声明已在同一个原生环境中通过内核接纳；导出文本仍需独立编译。'},
+  verification:{status:'not_checked',axioms:[],axiomsByDeclaration:{}},fidelityStatus:'unreviewed'};
+}
+
+/** Project checked definition parameters and the native pretty-printed
+ * expressions into the existing mathematical document grammar. The formula
+ * parser is a presentation boundary, not a mathematical equivalence test. */
+export function projectNativeDefinitions(reading,realizations=null){
+ if(reading?.schema!==1||reading.format!=='leanduet.definition-reading'||
+   !Array.isArray(reading.entries)||!reading.entries.length||reading.entries.length>8||
+   !Array.isArray(reading.imports)||reading.imports.some(m=>!new RegExp('^'+qualified+'$','u').test(m)))
+  throw Error('Invalid native definition reading.');
+ const formula=text=>{
+  if(typeof text!=='string'||/[$\r\n]/u.test(text))throw Error('Definition expression requires an unsupported realization.');
+  const parsed=compileFormula(text,{syntax:'lean'});
+  return '$'+parsed.lean+'$';
+ };
+ const sections=reading.entries.map(entry=>{
+  const j=entry.judgment;
+  validateJudgment({schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],path:'definition',judgment:j});
+  if(!j.roundTrip?.freshContextChecked||!new RegExp('^'+qualified+'$','u').test(entry.name)||
+    !Array.isArray(entry.bindings)||entry.bindings.length!==j.context.length)
+   throw Error('Unsupported native definition context.');
+  const realized=realizations?.get(entry.name);
+  if(realizations&&!realized)throw Error('Missing compositional definition realization.');
+  const lines=['**定义** '+entry.name];
+  for(const [i,b] of entry.bindings.entries()){
+   const d=j.context[i];
+   if(b.kind!=='given'||d.display!==b.name||d.binder!=='explicit'||d.internal||d.value!==null||
+     !/^[A-Za-z][A-Za-z0-9_]{0,31}$/u.test(b.name))throw Error('Unsupported definition parameter.');
+   lines.push('给定 '+b.name+'：'+formula(realized?realized.bindings[i].lean:b.type)+'。');
+  }
+  lines.push('定义类型：'+formula(realized?realized.type.lean:j.typeDisplay)+'。',
+   '定义值：'+formula(realized?realized.value.lean:j.termDisplay)+'。');
+  return lines.join('\n');
+ });
+ const source=(reading.imports.length?reading.imports.map(m=>'依赖 '+m+'。').join('\n')+'\n':'')+sections.join('\n\n')+'\n';
+ const document=nativeDocumentPlan(source);
+ if(!document||document.plans.length!==reading.entries.length)throw Error('Recovered definition has no supported document representation.');
+ return {source,document,...(realizations?{realizationMode:'compositional-native'}:{})};
+}
+
+/** All fields are projections of a single checked judgment. Share one
+ * bounded signature inventory across the selected definitions, instead of
+ * inspecting each expression in a different mathematical environment.
+ * Never silently fall back to printed text on a structural projection miss. */
+export async function projectNativeDefinitionsFromEnvironment(reading,fetchSignatures){
+ if(reading?.schema!==1||reading.format!=='leanduet.definition-reading'||
+    !Array.isArray(reading.entries)||!reading.entries.length||reading.entries.length>8)
+  throw Error('Invalid native definition reading.');
+ const cache=new Map(),realizations=new Map();
+ const fetch=async names=>{
+  const needed=names.filter(name=>!cache.has(name));
+  if(cache.size+needed.length>16)throw Error('Definition signature budget exhausted.');
+  if(needed.length){
+   const result=await fetchSignatures(needed);
+   if(result?.schema!==1||result.format!=='leanduet.declaration-signatures'||
+      !Array.isArray(result.entries)||result.entries.length!==needed.length||
+      needed.some((name,i)=>result.entries[i]?.name!==name))
+    throw Error('Unexpected definition signature response.');
+   for(const entry of result.entries)cache.set(entry.name,entry);
+  }
+  return {schema:1,format:'leanduet.declaration-signatures',entries:names.map(name=>cache.get(name))};
+ };
+ for(const entry of reading.entries){
+  const ir={schema:1,format:'leanduet.kernel-judgment',declaration:[],universes:[],
+   path:'definition',judgment:entry.judgment};
+  validateJudgment(ir);
+  const recover=selection=>recoverNativeExpressionFromEnvironment(ir,selection,fetch);
+  const bindings=[];
+  for(const d of ir.judgment.context)bindings.push(await recover({kind:'binding-type',slot:d.slot}));
+  const type=await recover({kind:'type'}),value=await recover({kind:'term'});
+  realizations.set(entry.name,{bindings,type,value});
+ }
+ return projectNativeDefinitions(reading,realizations);
+}
+
+/** Compare the closed native syntax, not pretty text or mere definitional
+ * equality. The new result must come from a fresh document environment. */
+export function checkNativeDefinitionRoundTrip(reading,projection,checked){
+ const result=nativeDocumentResult(projection.source,projection.document,checked);
+ if(!result.readyToLoad)throw Error('Recovered definitions did not elaborate independently.');
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [i,original] of reading.entries.entries()){
+  const row=checked.sections[i];
+  if(row.name!==original.name||!Array.isArray(original.closedType)||!Array.isArray(original.closedValue)||
+    !eq(original.closedType,row.result.closedType)||!eq(original.closedValue,row.result.closedValue))
+   throw Error('Native closed definition structure changed: '+original.name);
+ }
+ return {source:projection.source,result,status:'exact-closed-structure'};
 }

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leanduet"
+version = "0.1.0a2"
+requires-python = ">=3.10"
+description = "Local mathematical document and Lean project workbench"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Liangebra/leanduet"
+Documentation = "https://github.com/Liangebra/leanduet/blob/main/docs/PACKAGES.md"
+
+[project.scripts]
+leanduet = "leanduet.cli:main"
+
+[tool.setuptools]
+packages = ["leanduet"]
+package-dir = {leanduet = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+leanduet = ["lean-toolchain", "lean/*.lean", "web/*.mjs", "web/*.html", "web/*.svg", "web/*.css", "examples/*", "docs/PACKAGES.md"]

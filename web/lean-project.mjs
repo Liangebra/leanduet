@@ -1,6 +1,6 @@
 const MAX_FILES=50000,MAX_SOURCE_BYTES=128*1024*1024,MAX_FILE_BYTES=8*1024*1024,MAX_METADATA_BYTES=2*1024*1024;
 const ignoredDirectories=new Set(['.git','.lake','node_modules','build','dist']);
-const textFilePattern=/\.(?:lean|md|mdx|toml|json|ya?ml|txt)$/i;
+const textFilePattern=/\.(?:lean|md|markdown|tex|mdx|toml|json|ya?ml|txt)$/i;
 const declarationPattern=/^[\t ]*(?:(?:public|private|protected|noncomputable|unsafe|partial|local|scoped|meta)\s+)*(theorem|lemma|def|abbrev|opaque|structure|inductive|class|axiom|constant)\s+([\p{L}_][\p{L}\p{N}_'.]*)/gmu;
 const scopePattern=/^[\t ]*(?:(?:public|private|noncomputable)[\t ]+)*(namespace|section|end)(?:[\t ]+([\p{L}_][\p{L}\p{N}_'.]*))?[\t ]*$/gmu;
 
@@ -126,4 +126,18 @@ export async function indexLeanProject(fileList,{onProgress=()=>{},signal}={}){
 
 export function findDeclarationRange(source,declaration){
   return {start:declaration.start,end:declaration.end};
+}
+
+// Local module graph only. Imported names do not imply proof-term use.
+export function moduleDependencies(imports,path){
+  const graph=new Map();
+  for(const item of imports){
+    if(!graph.has(item.path))graph.set(item.path,new Set());
+    graph.get(item.path).add(item.resolved||'external: '+item.module);
+  }
+  const direct=[...(graph.get(path)||[])],seen=new Set([path,...direct]),queue=[...direct];
+  for(const node of queue)for(const next of graph.get(node)||[]){
+    if(!seen.has(next)){seen.add(next);queue.push(next);}
+  }
+  return {direct,indirect:queue.slice(direct.length)};
 }

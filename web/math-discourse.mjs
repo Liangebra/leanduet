@@ -257,8 +257,8 @@ const predicateLexicon=[
  {language:'en',labels:['closed','a closed set'],declaration:'IsClosed'},
  {language:'en',labels:['continuous','a continuous map'],declaration:'Continuous'}
 ];
-function clauseCandidate(formula,tail,language){
- const math=compileFormula(formula,{qualifiedNames:true}).lean;
+function clauseCandidate(formula,tail,language,syntax){
+ const math=compileFormula(formula,{qualifiedNames:true,syntax}).lean;
  const text=tail.trim();
  if(!text)return {lean:math,kind:'formula'};
  const copula=language==='zh'?/^(?:是|为)\s*(.+)$/u:/^is\s+(.+)$/iu;
@@ -273,7 +273,7 @@ function clauseCandidate(formula,tail,language){
  * extra conclusions and unmatched delimiters are rejected, not dropped.
  * Native Lean resolves referents by proposition type in the live scope.
  */
-export function parseDiscourseInference(source,{previous=null}={}){
+export function parseDiscourseInference(source,{previous=null,syntax='math'}={}){
  if(typeof source!=='string'||source.length>3000)throw Error('Expected a bounded mathematical inference.');
  const tokens=new RegExp(formulaPattern.source+'|(上述结论|前一结论|the preceding conclusion)','giu');
  const matches=[...source.matchAll(tokens)];
@@ -301,7 +301,7 @@ export function parseDiscourseInference(source,{previous=null}={}){
   if(m[5]!==undefined){
    if(!previous||i===matches.length-1||tail.trim())throw Error('Unresolved or misplaced preceding conclusion.');
    clause={lean:previous.lean,kind:'previous-conclusion',antecedent:previous.sourceRange};
-  }else clause=clauseCandidate(body,tail,language);
+  }else clause=clauseCandidate(body,tail,language,syntax);
   clauses.push({...clause,sourceRange:{start:m.index,end:end+tail.length},source:source.slice(m.index,end+tail.length)});
  }
  if(boundary!==matches.length-1)throw Error('Expected one explicit concluding clause.');
@@ -313,7 +313,7 @@ export function parseDiscourseInference(source,{previous=null}={}){
 /** Ordered straight-line discourse. A reference is a dependency on an earlier
  * conclusion, not permission to introduce a fresh local assumption.
  * Native checking must establish that earlier conclusion before reuse. */
-export function parseDiscoursePassage(source){
+export function parseDiscoursePassage(source,{syntax='math'}={}){
  if(typeof source!=='string'||source.length>6000)throw Error('Expected a bounded mathematical passage.');
  const ranges=sentenceRanges(source,0,source.length);
  if(!ranges.length||ranges.length>3)throw Error('Use one to three consecutive inference sentences.');
@@ -323,7 +323,7 @@ export function parseDiscoursePassage(source){
   const text=source.slice(range.start,range.end);
   const witness=/^以\s*\$([A-Za-z_][A-Za-z0-9_']*)\$\s*为见证\s*[,，]\s*/u.exec(text);
   const offset=witness?.[0].length??0;
-  const frame=parseDiscourseInference(text.slice(offset),{previous});
+  const frame=parseDiscourseInference(text.slice(offset),{previous,syntax});
   if(witness){frame.rule='Exists.intro';frame.objects=[witness[1]];}
   if(steps.length&&frame.premises.filter(p=>p.kind==='previous-conclusion').length!==1)
    throw Error('Each subsequent step must explicitly reference the preceding conclusion exactly once.');

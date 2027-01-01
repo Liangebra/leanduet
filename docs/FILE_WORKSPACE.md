@@ -25,3 +25,13 @@ Lean reads and checks use the mounted directory's Lake project when it contains 
 - Select multiple files and use **Export selected** for a ZIP. **Select filtered** adds the current search results and keeps selections made with other filters. The archive retains both directions' relative paths, changes extensions, links references between included proof readings, and includes a conversion report. Markdown candidates can use `依赖 Module.Name。` to cite another exported Lean module by its intended Lake path. Check the generated project through Lake. A batch accepts up to 256 inputs and 16 MiB of output.
 
 For the generic browser regression, run `python tests/file_workspace_browser.py` with Lean, Node, and Playwright Chromium available. It creates its own fixture project, opens both file types through the editor, and builds two exported Lean files with a real cross-module import.
+
+## Saved project sources
+
+Run `leanduet open PATH` or `python cli.py open PATH`, then connect Local files. Use Index saved sources to search by kind, qualified name and module path. Select a match to see local direct imports and the remaining transitive imports. External modules are leaves. These are source-level candidates. For proof evidence use Read Lean, native checks or the imported project reader.
+
+For a move, enter the original relative path or select one file with the path field empty. Check Operate on folder for a directory. Trash moves to a unique path under .leanduet-trash. Recover files from there manually. Only source-only folders are eligible. Rename does not rewrite imports. Avoid concurrent filesystem operations. Close other editors before restructuring the tree.
+
+Export saved project preserves UTF-8 Lean, Markdown and TeX sources, root Lake files, hashes and candidate document links. TeX is raw source. Save all edited files first. Restore with `leanduet restore leanduet-workspace.zip --into NewProject`, inspect the sources and then open the new directory. Restore dependencies before building. The archive excludes hidden files, build products, unrelated assets, empty directories, editor history and unsaved candidates. Maximum size is 2 MiB per file and 128 MiB total. Export selected is a separate conversion report and output bundle. Keep the saved project ZIP alongside it.
+
+Export selected includes input copies under Sources/ (prefixed with additional underscores on conflict). The report records failed conversions. Read Lean also lists constants occurring directly in the elaborated type and proof term, separately from Lean's transitive axiom report. Export text downloads the active buffer, including raw TeX.

@@ -6,6 +6,8 @@
 <p align="center">A bidirectional mathematical language compiler and proof editor for Lean.</p>
 <p align="center"><a href="https://liangebra.github.io/leanduet/">Try the editor</a> · <a href="https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1">Download</a> · <a href="docs/RESEARCH.md">Research</a> · <a href="https://liangebra.github.io/leanduet/community.html#en">Community</a> · <a href="https://github.com/Liangebra/leanduet/discussions">Discussions</a></p>
 
+Open a trusted project from source · `python cli.py open PATH` · [CLI / npm / PyPI](https://github.com/Liangebra/leanduet/blob/main/docs/PACKAGES.md) · [Workspace](https://github.com/Liangebra/leanduet/blob/main/docs/FILE_WORKSPACE.md)
+
 ---
 
 [Research Preview v0.1.0-alpha.1](https://github.com/Liangebra/leanduet/releases/tag/v0.1.0-alpha.1) · [Portable ZIP](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.zip) · [SHA-256](https://github.com/Liangebra/leanduet/releases/download/v0.1.0-alpha.1/leanduet-v0.1.0-alpha.1.sha256) · [Setup and Docker](docs/DISTRIBUTION.md)

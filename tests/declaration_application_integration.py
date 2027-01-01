@@ -206,3 +206,35 @@ expected = next(d["type"] for d in original["judgment"]["context"] if d["display
 assert row["obligations"][0]["type"]==expected, result
 assert solve(original,"check",True,result)["unresolved"][0]["obligations"]==row["obligations"]
 print("Native inference reconstructs an application without the conclusion; an explicit proof hole remains a typed obligation:",rule)
+
+
+# A Goldbach-inspired reuse request supplies a pool of known evidence rather
+# than knowing the telescope order in advance. Lean alone checks the mappings.
+if not project:
+    source = "theorem reuse_trans (A : Type u) (a b c : A) (hab : a = b) (hbc : b = c) : a = c := Eq.trans hab hbc\n"
+    path = next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference") == "Eq.trans")
+    ir = inspect_ir(source, path)
+    inventory = declaration_signatures(["Eq.trans"], source=source)
+    script = """
+import fs from 'node:fs';
+import {planDeclarationReuse,resolveDeclarationReuse} from './web/typed-concept.mjs';
+const {inventory,ir,pool,budget,results}=JSON.parse(fs.readFileSync(0,'utf8'));
+const plan=planDeclarationReuse({rules:['Eq.trans'],required:pool},inventory,ir,{budget});
+console.log(JSON.stringify(results?resolveDeclarationReuse(plan,inventory,results):plan));
+"""
+    def reuse(pool, budget=8, results=None):
+        return json.loads(subprocess.run(["node", "--input-type=module", "-e", script],
+            input=json.dumps(dict(inventory=inventory, ir=ir, pool=pool, budget=budget, results=results)),
+            text=True, encoding="utf-8", cwd=ROOT, capture_output=True, check=True).stdout)
+    plan = reuse(["hbc", "hab"])
+    assert len(plan["plans"]) <= 8, plan
+    checked = reuse(["hbc", "hab"], results=apply_declaration_plans(source, path, plan["plans"]))
+    assert any(c["ir"]["judgment"]["term"] == ir["judgment"]["term"] for c in checked["candidates"]), checked
+    assert len(checked["candidates"]) == 1, checked
+    plan = reuse(["hab"])
+    checked = reuse(["hab"], results=apply_declaration_plans(source, path, plan["plans"]))
+    expected = next(d["type"] for d in ir["judgment"]["context"] if d["display"] == "hbc")
+    assert not checked["candidates"], checked
+    assert any(o["type"] == expected for a in checked["attempts"] for o in a["obligations"]), checked
+    assert reuse(["hbc", "hab"], 1)["truncated"], "Budget cutoff must remain explicit."
+    print("Unordered evidence reuse checked by Lean; missing dependent premise retained.")
