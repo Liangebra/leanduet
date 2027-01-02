@@ -16,3 +16,4 @@
 **/__pycache__/
 **/.lake/
 **/node_modules/
+web/local-gf/

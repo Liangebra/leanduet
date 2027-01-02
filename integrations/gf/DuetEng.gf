@@ -14,4 +14,13 @@ concrete DuetEng of Duet = open Prelude in {
     Claim p = ss ("claim" ++ p.s) ;
     Witness x = ss ("choose witness" ++ x.s) ;
     Conclude p = ss ("therefore" ++ p.s) ;
+    OrLeft x = ss ("introduce left disjunct from" ++ x.s) ;
+    OrRight x = ss ("introduce right disjunct from" ++ x.s) ;
+    Forward x y = ss ("apply" ++ x.s ++ "forward to" ++ y.s) ;
+    Backward x y = ss ("apply" ++ x.s ++ "backward to" ++ y.s) ;
+    Contradiction x = ss ("conclude from contradiction" ++ x.s) ;
+    Composition x y = ss ("compose outer" ++ x.s ++ "with inner" ++ y.s) ;
+    CompactImage x y = ss ("take compact image by" ++ x.s ++ "and" ++ y.s) ;
+    CompactUnion x y = ss ("take compact union by" ++ x.s ++ "and" ++ y.s) ;
+    LeChain x y = ss ("chain inequalities" ++ x.s ++ "and" ++ y.s) ;
 }

@@ -2,3 +2,7 @@ Definition: duetZero is (0 : Nat) .
 Theorem duetSelf : for all natural numbers n: n = n Proof: fun _ => rfl
 #duet_mean duetZero
 #duet_mean duetSelf
+Definition: duetFour is (2 + 2 : Nat) .
+Theorem duetSwap : for every natural number m: for every natural number n: m + n = n + m Proof: Nat.add_comm
+#duet_mean duetFour
+#duet_mean duetSwap

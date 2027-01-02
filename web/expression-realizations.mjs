@@ -13,7 +13,7 @@ const namePattern=/^[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)*$/;
 function nativeName(n){
  if(!Array.isArray(n))throw Error('Malformed native name.');
  if(!n.length)return '';
- if(n.length!==3||n[1]!=='str')throw Error('Unsupported native name component.');
+ if(n.length!==3||n[1]!=='str'||n[2].includes('.'))throw Error('Unsupported native name component.');
  const prefix=nativeName(n[0]);
  return prefix?prefix+'.'+n[2]:n[2];
 }
@@ -241,4 +241,41 @@ export function checkExpressionRealization(original,reelaborated){
  const alphaStructurePreserved=equal(alphaShape(a.type),alphaShape(b.formula.term));
  return {matchesGoal:b.formula.matchesGoal,structurePreserved,alphaStructurePreserved,
   status:!b.formula.matchesGoal?'different-proposition':structurePreserved?'exact-structure':alphaStructurePreserved?'alpha-equivalent-structure':'definitionally-equal-only'};
+}
+
+// Display projection only. Match the native head, never an alias in ppExpr.
+// Unknown heads, binders and implicit coercions retain Lean's delaboration.
+export function describeClaim(j){
+ const name=e=>{
+  if(e?.[0]!=='const')return '';
+  try{return nativeName(e[1]);}catch{return '';}
+ };
+ function read(e){
+  if(e[0]==='local'){
+   const d=j.context.find(x=>x.slot===e[1]);
+   return d&&!d.internal&&j.context.filter(x=>x.display===d.display).length===1?d.display:null;
+  }
+  const args=[];
+  while(e[0]==='app'){args.unshift(e[2]);e=e[1];}
+  const op=name(e),a=args.at(-1);
+  if(!a)return null;
+  const unary={IsCompact:'为紧集',Continuous:'连续',IsClosed:'为闭集',IsOpen:'为开集',
+   IsOpenMap:'为开映射',IsClosedMap:'为闭映射','Function.Injective':'为单射',
+   'Function.Surjective':'为满射','Function.Bijective':'为双射'};
+  if(Object.hasOwn(unary,op)){
+   const x=read(a);
+   return x&&x+' '+unary[op];
+  }
+  if(args.length<2)return null;
+  const binary=new Map([['Function.comp','∘'],['Inter.inter','∩'],['Union.union','∪'],
+   ['HAdd.hAdd','+'],['HMul.hMul','·'],['Eq','='],['LE.le','≤'],['LT.lt','<'],
+   ['And','且'],['Or','或'],['Iff','当且仅当'],['Membership.mem','∈']]);
+  if(!binary.has(op)&&!['Set.image','Set.preimage'].includes(op))return null;
+  const l=read(args.at(-2)),r=read(a);
+  if(!l||!r)return null;
+  if(op==='Set.image'||op==='Set.preimage')return l+(op==='Set.image'?'':'⁻¹')+'('+r+')';
+  if(op==='Membership.mem')return '('+r+' ∈ '+l+')';
+  return '('+l+' '+binary.get(op)+' '+r+')';
+ }
+ return read(j.type)||j.typeDisplay;
 }

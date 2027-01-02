@@ -46,7 +46,7 @@ function tokenize(s,{syntax='math',preimageNotation=false,qualifiedNames=false,a
    const v=commands[cmd];push(bin[v]||'¬∀∃'.includes(v)?'op':'id',v,pos);continue;
   }
   const name=(syntax==='lean'||qualifiedNames
-   ?/^[\p{L}][\p{L}\p{N}_']*(?:\.[\p{L}][\p{L}\p{N}_']*)*/u
+   ?/^(?:_root_\.)?[\p{L}][\p{L}\p{N}_']*(?:\.[\p{L}][\p{L}\p{N}_']*)*/u
    :/^[\p{L}][\p{L}\p{N}_']*/u).exec(s.slice(i));
   if(name){
    // Lean's elaborated targets often contain predicate-valued binders such

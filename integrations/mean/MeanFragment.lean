@@ -57,7 +57,8 @@ elab "#duet_mean " id:ident : command => Command.liftTermElabM do
   checkBinders e v
   unless ← isDefEq (← inferType e) (← inferType v) do throwError "type changed"
   unless ← isDefEq e v do throwError "expression changed"
+  let typeText := (← ppExpr (← inferType e)).pretty
   let report := Json.mkObj [("name", toJson n.toString), ("kind", toJson kind),
-    ("text", toJson text), ("status", toJson "expression-defeq")]
+    ("type", toJson typeText), ("text", toJson text), ("status", toJson "expression-defeq")]
   logInfo m!"LEANDUET_JSON:{report.compress}"
 end LeanDuetMean

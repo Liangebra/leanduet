@@ -45,11 +45,11 @@ function parseLine(raw){
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');
   return {raw,kind:/^(?:假设|设|assume)/iu.test(word)?'assume':'introduce',name,type:null,modifiers};
  }
- const typedFix=/^(Fix|Assume)\s+([A-Za-z_][A-Za-z0-9_']{0,63})\s*:\s*([^$\\\n]+)$/u.exec(body);
+ const typedFix=/^(Fix|Assume|任取|假设)\s+([A-Za-z_][A-Za-z0-9_']{0,63})\s*[:：]\s*([^$\\\n]+)$/u.exec(body);
  if(typedFix){
   const [,word,name,type]=typedFix;
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');
-  return {raw,kind:word==='Fix'?'introduce':'assume',name,type:compileFormula(type,{qualifiedNames:true}).lean,modifiers};
+  return {raw,kind:(word==='Fix'||word==='任取')?'introduce':'assume',name,type:compileFormula(type,{qualifiedNames:true}).lean,modifiers};
  }
  const elementRequest=parseElementRequest(body);
  if(elementRequest)return {...elementRequest,raw,modifiers};

@@ -1,0 +1,179 @@
+{
+  "seconds": 160.95,
+  "records": [
+    {
+      "name": "preimageSwap",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "lines": [
+        "由 合取右消去 使用 h",
+        "由 合取左消去 使用 h",
+        "由 合取引入 使用 step1 和 step2"
+      ],
+      "zh": [
+        "由于 (x ∈ f⁻¹((S ∩ T)))，故 (x ∈ f⁻¹(T))。",
+        "由于 (x ∈ f⁻¹((S ∩ T)))，故 (x ∈ f⁻¹(S))。",
+        "由（1）和（2），得 ((x ∈ f⁻¹(T)) 且 (x ∈ f⁻¹(S)))。"
+      ],
+      "term": "(_root_.And.intro (_root_.And.right h) (_root_.And.left h))",
+      "replay": {
+        "exact": true,
+        "routePreserved": true,
+        "affected": []
+      }
+    },
+    {
+      "name": "kernelSum",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "lines": [
+        "map_add",
+        "congrArg，使用 hx",
+        "zero_add",
+        "由 等式传递性 使用 step3 和 hy",
+        "由 等式传递性 使用 step2 和 step4",
+        "由 等式传递性 使用 step1 和 step5"
+      ],
+      "zh": [
+        "根据 map_add，可得 f (x + y) = f x + f y。",
+        "由于 f x = 0，故 f x + f y = 0 + f y。",
+        "根据 zero_add，可得 0 + f y = f y。",
+        "由（3）和f y = 0，得 (fun x => x + f y) 0 = 0。",
+        "由（2）和（4），得 f x + f y = 0。",
+        "由（1）和（5），得 f (x + y) = 0。"
+      ],
+      "term": "(_root_.Eq.trans (_root_.map_add (f) (x) (y)) (_root_.Eq.trans (_root_.congrArg (fun x => x + f y) hx) (_root_.Eq.trans (_root_.zero_add (f y)) hy)))",
+      "replay": {
+        "exact": false,
+        "routePreserved": true,
+        "affected": []
+      }
+    },
+    {
+      "name": "subgroupQuotient",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "lines": [
+        "Subgroup.inv_mem，使用 hy",
+        "由 子群乘法封闭性 使用 hx 和 step1"
+      ],
+      "zh": [
+        "由于 (y ∈ H)，故 y⁻¹ ∈ H。",
+        "由(x ∈ H)和（1），得 x * y⁻¹ ∈ H。"
+      ],
+      "term": "(_root_.Subgroup.mul_mem (H) hx (_root_.Subgroup.inv_mem (H) hy))",
+      "replay": {
+        "exact": true,
+        "routePreserved": true,
+        "affected": []
+      }
+    },
+    {
+      "name": "tripleContinuous",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "lines": [
+        "由 连续映射的复合 使用 hg 和 hf",
+        "由 连续映射的复合 使用 hk 和 step1"
+      ],
+      "zh": [
+        "由于 g 连续，且 f 连续，故 (g ∘ f) 连续。",
+        "由k 连续和（1），得 (k ∘ (g ∘ f)) 连续。"
+      ],
+      "term": "(_root_.Continuous.comp hk (_root_.Continuous.comp hg hf))",
+      "replay": {
+        "exact": true,
+        "routePreserved": true,
+        "affected": []
+      }
+    },
+    {
+      "name": "compactTwice",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "lines": [
+        "由 紧集的连续像 使用 hK 和 hf",
+        "由 紧集的连续像 使用 step1 和 hg"
+      ],
+      "zh": [
+        "由于 K 为紧集，且 f 连续，故 f(K) 为紧集。",
+        "由（1）和g 连续，得 g(f(K)) 为紧集。"
+      ],
+      "term": "(_root_.IsCompact.image (_root_.IsCompact.image hK hf) hg)",
+      "replay": {
+        "exact": true,
+        "routePreserved": true,
+        "affected": []
+      }
+    },
+    {
+      "name": "operatorKernel",
+      "dependencies": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "lines": [
+        "congrArg，使用 hx",
+        "map_zero",
+        "由 等式传递性 使用 step1 和 step2"
+      ],
+      "zh": [
+        "由于 A x = 0，故 B (A x) = B 0。",
+        "根据 map_zero，可得 B 0 = 0。",
+        "由（1）和（2），得 B (A x) = 0。"
+      ],
+      "term": "(_root_.Eq.trans (_root_.congrArg (⇑B) hx) (_root_.map_zero (B)))",
+      "replay": {
+        "exact": true,
+        "routePreserved": true,
+        "affected": []
+      }
+    }
+  ]
+}

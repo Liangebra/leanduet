@@ -227,3 +227,6 @@ body.notebook-layout.document-first .mathDocumentWorkspace{min-height:360px;heig
 #workspaceQuery { width:100%; min-width:0; }
 #workspaceFolder { width:auto; }
 @media(max-width:700px){ #workspaceMatches button { min-height:44px; } }
+#paragraph label { display:block; line-height:1.7; margin:.75rem 0; overflow-wrap:anywhere }
+#paragraph input { display:block; width:100%; box-sizing:border-box; font:inherit; margin-top:.3rem }
+#paragraph { min-width:0; overflow-wrap:anywhere }
