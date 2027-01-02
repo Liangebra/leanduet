@@ -1,0 +1,183 @@
+{
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "mathlib": "c44e0c8ee63ca166450922a373c7409c5d26b00b",
+  "fixtureSha256": "2a351631fa0d280a536ae7deb9f03c1d10a4f8566e071bc42c2381ef788d21ca",
+  "adapterRevision": "98d69dbec0a2af7fa88a9fc7d4c41bea3a08c96a",
+  "statementComparisons": [
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.Ialpha",
+      "left": "PD.Gauss.I",
+      "labels": [
+        "I",
+        "Ialpha"
+      ]
+    },
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.I'",
+      "left": "PD.Gauss.I",
+      "labels": [
+        "I",
+        "I_prime"
+      ]
+    },
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.Gp",
+      "left": "PD.Gauss.I",
+      "labels": [
+        "I",
+        "Gp"
+      ]
+    },
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.I'",
+      "left": "PD.Gauss.Ialpha",
+      "labels": [
+        "Ialpha",
+        "I_prime"
+      ]
+    },
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.Gp",
+      "left": "PD.Gauss.Ialpha",
+      "labels": [
+        "Ialpha",
+        "Gp"
+      ]
+    },
+    {
+      "statementDefEq": true,
+      "right": "PD.Gauss.Gp",
+      "left": "PD.Gauss.I'",
+      "labels": [
+        "I_prime",
+        "Gp"
+      ]
+    }
+  ],
+  "kernelProofAlphaEqualToI": {
+    "Ialpha": true,
+    "I_prime": false,
+    "Gp": false
+  },
+  "cases": {
+    "I": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "coverage": {
+        "partial": true,
+        "proofTermNodesIncluded": 332,
+        "projectionFailure": null,
+        "opaqueTerms": 0,
+        "sourceObservationsIncluded": 49,
+        "sourceBlocks": 15,
+        "identifierTokens": 3,
+        "identifierUnmapped": 0,
+        "identifierRefsTruncated": false,
+        "assertionAlignment": "unresolved"
+      },
+      "projectedEvents": 168,
+      "observedIdentifiers": 3
+    },
+    "Ialpha": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "coverage": {
+        "partial": true,
+        "proofTermNodesIncluded": 332,
+        "projectionFailure": null,
+        "opaqueTerms": 0,
+        "sourceObservationsIncluded": 49,
+        "sourceBlocks": 15,
+        "identifierTokens": 3,
+        "identifierUnmapped": 0,
+        "identifierRefsTruncated": false,
+        "assertionAlignment": "unresolved"
+      },
+      "projectedEvents": 168,
+      "observedIdentifiers": 3
+    },
+    "I_prime": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "coverage": {
+        "partial": true,
+        "proofTermNodesIncluded": 320,
+        "projectionFailure": null,
+        "opaqueTerms": 0,
+        "sourceObservationsIncluded": 56,
+        "sourceBlocks": 13,
+        "identifierTokens": 5,
+        "identifierUnmapped": 0,
+        "identifierRefsTruncated": false,
+        "assertionAlignment": "unresolved"
+      },
+      "projectedEvents": 160,
+      "observedIdentifiers": 5
+    },
+    "Gp": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "coverage": {
+        "partial": true,
+        "proofTermNodesIncluded": 124,
+        "projectionFailure": null,
+        "opaqueTerms": 0,
+        "sourceObservationsIncluded": 104,
+        "sourceBlocks": 29,
+        "identifierTokens": 20,
+        "identifierUnmapped": 0,
+        "identifierRefsTruncated": false,
+        "assertionAlignment": "unresolved"
+      },
+      "projectedEvents": 63,
+      "observedIdentifiers": 20
+    }
+  },
+  "focusedUse": {
+    "I": {
+      "binderId": "bind:proof/body/arg2/body",
+      "consumer": "term:proof/body/arg2/body/body/arg3/arg3/arg2/arg1",
+      "inputPosition": 0,
+      "sourceRange": null,
+      "tokenCountIH": 0
+    },
+    "Ialpha": {
+      "binderId": "bind:proof/body/arg2/body",
+      "consumer": "term:proof/body/arg2/body/body/arg3/arg3/arg2/arg1",
+      "inputPosition": 0,
+      "sourceRange": null,
+      "tokenCountIH": 0
+    },
+    "I_prime": {
+      "binderId": "bind:proof/body/arg2/body",
+      "consumer": "term:proof/body/arg2/body/body/arg2/arg3/arg2/arg1",
+      "inputPosition": 0,
+      "sourceRange": null,
+      "tokenCountIH": 0
+    }
+  },
+  "decisions": {
+    "Ialpha": "unique_port",
+    "I_prime": "unresolved",
+    "Gp": "unresolved"
+  },
+  "assertionAlignment": "unresolved",
+  "limits": "No general proof equivalence or source highlight inferred; completeness only for the exact alpha-renaming policy."
+}
