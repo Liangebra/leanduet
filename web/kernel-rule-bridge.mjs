@@ -137,7 +137,45 @@ export function recoverKernelArgument(ir){
   if(node.kind!=='application')return null;
   const {head,args}=application(j.term);
   const rule=[...ruleArity.keys()].find(n=>constant(head,n));
-  if(!rule)return null;
+  if(!rule){
+   // Generic native application: only replay fully accounted-for arguments.
+   // Explicit @ application retains argument order, including implicit slots.
+   // No guessed signature or inferred omission is allowed.
+   function components(n){
+    if(Array.isArray(n)&&n.length===0)return [];
+    if(!Array.isArray(n)||n.length!==3||n[1]!=='str'||!simple.test(n[2]))return null;
+    const prefix=components(n[0]);return prefix?[...prefix,n[2]]:null;
+   }
+   let target;
+   if(head[0]==='const'){
+    const parts=components(head[1]);
+    if(!parts?.length)return null;
+    target={kind:'constant',name:parts.join('.'),expression:head};
+   }else if(head[0]==='local'){
+    const d=j.context.find(x=>x.slot===head[1]);
+    if(!d)return null;
+    try{if(!bindings.has(d.slot)&&findName(j,d.display).slot!==d.slot)return null;}catch{return null;}
+    target={kind:'local',slot:d.slot,name:bindings.get(d.slot)??d.display,expression:head};
+   }else return null;
+   const premises=[];
+   for(let i=0;i<args.length;i++){
+    const edge=node.edges.find(e=>e.role==='argument'&&e.index===i);
+    let ref;
+    if(edge)ref=visit(edge.node);
+    else if(args[i][0]==='local'){
+     const d=j.context.find(x=>x.slot===args[i][1]);
+     if(!d)return null;
+     try{if(!bindings.has(d.slot)&&findName(j,d.display).slot!==d.slot)return null;}catch{return null;}
+     ref={kind:'local',slot:d.slot,label:bindings.get(d.slot)??d.display,type:d.type};
+    }
+    if(!ref)return null;
+    premises.push({...ref,argumentIndex:i});
+   }
+   const label=nextLabel();
+   steps.push({kind:'native-application',path:node.path,label,target,premises,type:j.type,
+    typeDisplay:j.typeDisplay??null,originalTerm:j.term});
+   return {kind:'step',path:node.path,label,type:j.type};
+  }
   const [arity,count]=ruleArity.get(rule);
   if(args.length!==arity||node.edges.length!==count)return null;
   const premises=[];
@@ -169,6 +207,7 @@ export function renderKernelArgument(ir,language='zh'){
  if(argument.status==='unresolved')return argument;
  const render=step=>{
   if(step.kind==='lambda'||step.kind==='let')return {path:step.path,label:step.label,kind:step.kind,binder:step.binder,binderSlot:step.binderSlot,children:step.children.map(render),narrative:language==='zh'?(step.kind==='lambda'?'引入 ':'令 ')+step.binder:null};
+  if(step.kind==='native-application')return {kind:step.kind,path:step.path,label:step.label,target:step.target,arguments:step.premises.map(p=>p.label),narrative:language==='zh'?'应用 '+step.target.name+' 于 '+step.premises.map(p=>p.label).join('、')+'，得到 '+(step.typeDisplay??step.label):null};
   const names=step.premises.map(p=>p.label);
   // Display-only mathematical sentence, paired with the editable controlled
   // citation. Pretty-printed types never participate in identity checks.
@@ -207,6 +246,13 @@ export function replayKernelArgument(ir,citations){
    const body=read(step.result);
    terms.set(step.path,step.kind==='lambda'?'(fun '+step.binder+' => '+body+')':'(let '+step.binder+' := '+read(step.value)+'; '+body+')');
    for(const child of step.children)terms.delete(child.path);
+   continue;
+  }
+  if(step.kind==='native-application'){
+   if(row.kind!==step.kind||JSON.stringify(row.target)!==JSON.stringify(step.target)||
+    JSON.stringify(row.arguments)!==JSON.stringify(step.premises.map(p=>p.label)))throw Error('Native application changed.');
+   const target=step.target.kind==='constant'?'_root_.'+step.target.name:step.target.name;
+   terms.set(step.path,'(@'+target+' '+step.premises.map(read).join(' ')+')');
    continue;
   }
   const parsed=parseRuleIntent(row.text,{ordered:true});
