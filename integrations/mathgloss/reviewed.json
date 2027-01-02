@@ -1,0 +1,74 @@
+{
+  "source": "https://github.com/MathGloss/MathGloss",
+  "revision": "b8f659605486f80f2816515f525af2c395c711fa",
+  "license": "MIT (repository), external sources retain their own terms",
+  "sha256": "933a72820fe7ede53a803b750a480def205677e5722ae5f9589b0d1d9bf832b2",
+  "entries": [
+    {
+      "qid": "Q1046291",
+      "declaration": "IsTopologicalGroup",
+      "en": "topological group",
+      "zh": "拓扑群",
+      "symbol": "",
+      "conditions": "给定群与拓扑，乘法与取逆连续。",
+      "related": [
+        "Q179899",
+        "Q170058"
+      ],
+      "documentation": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Algebra/Group/Defs.html#IsTopologicalGroup",
+      "status": "candidate",
+      "literature": [
+        "https://arxiv.org/pdf/1612.09375#page=44"
+      ]
+    },
+    {
+      "qid": "Q170058",
+      "declaration": "Continuous",
+      "en": "continuous function",
+      "zh": "连续映射",
+      "symbol": "C(X,Y)",
+      "conditions": "给定两端拓扑，目标中每个开集的原像都是开集。",
+      "related": [
+        "Q179899"
+      ],
+      "documentation": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Defs/Basic.html#Continuous",
+      "status": "candidate",
+      "literature": [
+        "https://emilyriehl.github.io/files/context.pdf#page=36"
+      ]
+    },
+    {
+      "qid": "Q179899",
+      "declaration": "TopologicalSpace",
+      "en": "topological space",
+      "zh": "拓扑空间",
+      "symbol": "τ",
+      "conditions": "指定开集族，包含全集，对有限交及任意并封闭。",
+      "related": [
+        "Q170058"
+      ],
+      "documentation": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Defs/Basic.html#TopologicalSpace",
+      "status": "candidate",
+      "literature": [
+        "https://arxiv.org/pdf/1612.09375#page=15",
+        "https://emilyriehl.github.io/files/context.pdf#page=22"
+      ]
+    },
+    {
+      "qid": "Q180953",
+      "declaration": "MetricSpace",
+      "en": "metric space",
+      "zh": "度量空间",
+      "symbol": "d",
+      "conditions": "距离满足正定性、对称性和三角不等式。",
+      "related": [
+        "Q179899"
+      ],
+      "documentation": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/Defs.html#MetricSpace",
+      "status": "candidate",
+      "literature": [
+        "https://arxiv.org/pdf/1612.09375#page=99"
+      ]
+    }
+  ]
+}

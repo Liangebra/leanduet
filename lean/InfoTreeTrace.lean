@@ -132,6 +132,41 @@ private def referencesFromAssignedGoals (ctx? : Option ContextInfo) (info : Tact
       references := mergeTermReferences references {termReferences with termInfoCount := 0}
   return (references, assignmentCount, assignmentCount > 0 && allAssignmentsClosed)
 
+/-- Paperproof-style goal changes, keyed by actual metavariables within
+    this tactic only. An absent assignment cannot justify a proof edge.
+    Keep the before/after snapshots even if a transition is unknown. -/
+private def goalChanges (ctx? : Option ContextInfo) (info : TacticInfo) : IO Json := do
+  let some ctx := ctx? | return Json.null
+  let mut changes := #[]
+  for (g, i) in info.goalsBefore.zipIdx do
+    if let some raw := info.mctxAfter.getExprAssignmentCore? g then
+      let term ← ({ctx with mctx := info.mctxAfter}).runMetaM {} do instantiateMVars raw
+      let mut targets := #[]
+      for (h, j) in info.goalsAfter.zipIdx do
+        -- Introduction assigns a lambda containing a delayed metavariable.
+        -- Its pending goal is the one visible in the post-state.
+        let reaches := term.find? fun e =>
+          if let .mvar id := e then
+            id == h || (info.mctxAfter.getDelayedMVarAssignmentCore? id).any
+              (fun d => d.mvarIdPending == h)
+          else false
+        if reaches.isSome then
+          let mut added := #[]
+          let mut removed := #[]
+          if let some old := info.mctxBefore.findDecl? g then
+            if let some new := info.mctxAfter.findDecl? h then
+              for d in new.lctx do
+                if !d.isImplementationDetail && !old.lctx.contains d.fvarId then
+                  added := added.push d.index
+              for d in old.lctx do
+                if !d.isImplementationDetail && !new.lctx.contains d.fvarId then
+                  removed := removed.push d.index
+          targets := targets.push (Json.mkObj [("after", toJson j),
+            ("introducedSlots", toJson added), ("removedSlots", toJson removed)])
+      changes := changes.push (Json.mkObj [("before", toJson i), ("targets", Json.arr targets),
+        ("closed", toJson (!term.hasExprMVar))])
+  return Json.arr changes
+
 private def traceTacticJson (fileMap : FileMap) (ctx? : Option ContextInfo)
     (info : TacticInfo) (children : PersistentArray InfoTree) : IO Json := do
   let termReferences := children.foldl (fun acc child =>
@@ -151,6 +186,7 @@ private def traceTacticJson (fileMap : FileMap) (ctx? : Option ContextInfo)
     ("sourceRange", range),
     ("contextAvailable", toJson ctx?.isSome),
     ("goalsBefore", before),
+    ("goalChanges", ← goalChanges ctx? info),
     ("goalsAfter", after),
     ("termInfoCount", toJson references.termInfoCount),
     ("assignedProofTermCount", toJson assignmentCount),

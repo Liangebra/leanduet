@@ -30,6 +30,9 @@ class SemanticTests(unittest.TestCase):
         self.assertEqual(r["provider"],"Informath")
         self.assertFalse(r["verifiedAlignment"])
         self.assertEqual(run.call_args.args[0][1:3],["-from-formalism=lean","-proof-text"])
+        self.assertEqual(run.call_args.kwargs["env"]["INFORMATH_ROOT"],str(run.call_args.kwargs["cwd"]))
+        self.assertTrue(run.call_args.args[0][3].startswith("-export-dir="))
+        self.assertEqual(r["declarations"],[])
         self.assertEqual(run.call_args.kwargs["env"]["ELAN_TOOLCHAIN"],"leanprover/lean4:v4.36.0")
 
     def test_ordered_application(self):

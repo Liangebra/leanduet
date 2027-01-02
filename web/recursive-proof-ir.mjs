@@ -56,6 +56,24 @@ export function reconstructProofIR(ir){
      require(equal(a,args[i]),'Proof argument changed.');args[i]=a;
     }
    }
+   // Evidence comes from the same Lean invocation as the judgment. Check
+   // its positional binding here, without reproducing definitional equality.
+   const info=node.applicationInfo;
+   if(info!=null){
+    const deps=(xs,n)=>Array.isArray(xs)&&xs.every((x,i)=>Number.isSafeInteger(x)&&
+     x>=0&&x<n&&(!i||xs[i-1]<x));
+    require(info.status==='lean-fun-info'&&Array.isArray(info.roles)&&info.roles.length===args.length&&
+     deps(info.resultDeps,args.length),'Invalid native application evidence.');
+    for(const [i,r] of info.roles.entries()){
+     require(r?.index===i&&deps(r.backDeps,i)&&typeof r.isProof==='boolean'&&
+      ['explicit','implicit','strictImplicit','instance'].includes(r.visibility)&&
+      (r.visibility==='instance'?r.role==='instance':r.isProof?r.role==='proof':
+       ['object','type-or-proposition'].includes(r.role))&&
+      r.isProof===used.has(i),'Native role or proof edge mismatch.');
+     validateJudgment({schema:1,format:'leanduet.kernel-judgment',declaration:ir.declaration,
+      universes:ir.universes,path,judgment:{...j,term:r.domain,type:['sort',['zero']]}});
+    }
+   }
    rebuilt=args.reduce((f,a)=>['app',f,a],h);
   }else if(node.kind==='lambda'||node.kind==='let'){
    const isLet=node.kind==='let';

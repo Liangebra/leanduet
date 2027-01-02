@@ -118,3 +118,32 @@ export function resolveDeclarationReuse(plan,inventory,results){
   status:plan.truncated?'budget-limited':resolved.status,
   exhaustiveWithinPool:!plan.truncated};
 }
+
+// Imported names nominate declarations. A signature links the exact
+// constant in the selected environment, never the truth of a lexical gloss.
+export async function lookupConceptResources(resource,query,fetchSignatures){
+ if(typeof query!=='string'||!query.trim()||!Array.isArray(resource?.entries)||
+    !/^[0-9a-f]{40}$/.test(resource.revision))throw Error('Invalid concept query or resource.');
+ const key=query.trim();
+ const matches=resource.entries.filter(e=>[e.qid,e.declaration,e.zh,e.en,e.symbol].includes(key));
+ const names=[...new Set(matches.map(e=>e.declaration))];
+ if(names.length>16)throw Error('Refine the concept query.');
+ if(!names.length)return [];
+ const inventory=await fetchSignatures(names);
+ if(inventory?.schema!==1||inventory.format!=='leanduet.declaration-signatures'||
+    !Array.isArray(inventory.entries)||inventory.entries.length!==names.length||
+    names.some((n,i)=>n!==inventory.entries[i]?.name))throw Error('Concept inventory mismatch.');
+ return matches.map(entry=>{
+  const signature=inventory.entries[names.indexOf(entry.declaration)];
+  const found=signature.status==='checked-signature';
+  if(found){
+   const ir=validateJudgment(signature.signature),j=ir.judgment;
+   const name=entry.declaration.split('.').reduce((n,x)=>[n,'str',x],[]);
+   if(!j.roundTrip||ir.path!=='signature'||j.context.length||j.term[0]!=='const'||
+      [j.term[1],ir.declaration].some(n=>JSON.stringify(n)!==JSON.stringify(name)))
+    throw Error('Native concept identity mismatch.');
+  }
+  return {entry,source:resource.source,revision:resource.revision,license:resource.license,
+   status:found?'signature-linked-candidate':'unresolved',signature:found?signature:null};
+ });
+}

@@ -79,3 +79,24 @@ for source, head, rules in [
     for key in ("context", "term", "type"):
         assert other["judgment"][key] == native["judgment"][key], other
 print("Composed Chinese and English citations re-elaborate to the original native proof expression.")
+
+# Check assignments that cannot be recovered by reading parameter spellings.
+source = "theorem dependent (P : Prop) (f : {Q : Prop} → Q → Q) (h : P) : P := f h\n"
+tree = inspect_recursive_proof(source, "root/body/body/body")
+info = tree["root"]["applicationInfo"]
+assert info["status"] == "lean-fun-info"
+assert info["resultDeps"] == [0]
+assert [(r["visibility"], r["role"], r["backDeps"]) for r in info["roles"]] == [
+    ("implicit", "type-or-proposition", []), ("explicit", "proof", [0])]
+assert info["roles"][1]["domain"] == ["local", 0]
+subprocess.run(["node", "--input-type=module", "-e", """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {renderKernelArgument,replayKernelArgument} from './web/kernel-rule-bridge.mjs';
+const ir=JSON.parse(fs.readFileSync(0,'utf8'));
+const a=renderKernelArgument(ir,'zh');
+assert.equal(a.steps[0].signatureEvidence.status,'lean-fun-info');
+assert.equal(replayKernelArgument(ir,a.citations).term,'(@f P h)');
+ir.root.edges=ir.root.edges.filter(e=>e.role!=='argument');
+assert.throws(()=>renderKernelArgument(ir,'zh'),/proof edge/);
+"""], input=json.dumps(tree), text=True, cwd=root, check=True)
