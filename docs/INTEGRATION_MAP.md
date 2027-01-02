@@ -118,3 +118,40 @@ This is a library-level bridge; it is not yet wired into the default
 workbench. Lambda/let regions, general Mathlib application signatures,
 prose grouping, source alignment, and new proof-route edits remain next
 integration steps. No new Lean kernel or competing proof IR is introduced.
+
+
+### Declaration-backed role evidence
+
+The recursive argument reader now has an environment-backed enrichment
+operation, `recoverArgumentRolesFromEnvironment`. It validates the native
+recursive projection, deduplicates exact constant names, requests at most
+16 signatures from the existing Lean environment service, and links the
+ordered native argument expressions to the declaration telescope using
+`recoverDeclarationApplication`. Types, objects, proofs and instances are
+classified by the native signature, not by variable spelling. Each row
+retains its original expression, argument index, local slot (if present),
+visibility and proof occurrence (if extracted). No source alignment is
+inferred from those paths.
+
+Missing signatures, over-budget declarations and unmatched telescopes are
+explicit unresolved rows. The role report can remain available even when
+the more restricted compositional textual replay cannot represent a
+nonlocal object or hidden argument. For uniquely named local proof
+arguments, the existing `recoverProofCitation` creates a native application
+plan, and `checkProofCitation` checks the complete re-elaborated expression
+in the same context, including inferred objects and universe arguments.
+A plan is not itself proof of a successful round trip.
+
+Use the same trusted Lean project/environment for the signature query and
+proof extraction; the JSON shape checks do not authenticate the environment.
+Local dependent Pi applications retain their separate conservative
+syntactic role projection. Further work should integrate the native
+role report into the workbench, use native type evidence for local heads,
+and introduce reviewed mathematical realizations for concepts rather than
+hard-code individual proof strings.
+
+The declaration application integration test now exercises this bridge
+on polymorphic equality and, when run with a Mathlib project, the
+continuous image of a compact set. It tests missing/inconsistent inventory
+responses and native citation replay against the original expression.
+These are new acceptance tests, not claims of already observed results.
