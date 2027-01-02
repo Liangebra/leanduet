@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {kernelRuleOccurrence,parseKernelRuleCitation,renderKernelRuleCitation,recoverKernelArgument,renderKernelArgument,replayKernelArgument} from '../web/kernel-rule-bridge.mjs';
+import {kernelRuleOccurrence,parseKernelRuleCitation,renderKernelRuleCitation,recoverKernelArgument,renderKernelArgument,replayKernelArgument,localApplicationRoles} from '../web/kernel-rule-bridge.mjs';
 const name=s=>s.split('.').reduce((p,k)=>[p,'str',k],[]);
 const con=(s,levels=[])=>['const',name(s),levels];
 const local=i=>['local',i];
@@ -134,8 +134,24 @@ test('general local implication application retains the actual function and argu
   root:{path:'proof',kind:'application',binderSlot:null,judgment:x.judgment,edges:[{role:'argument',index:0,node:leaf}]}};
  const a=renderKernelArgument(tree,'zh');
  assert.equal(a.steps[0].target.slot,2);
+ assert.equal(a.steps[0].signatureEvidence.roles[0].role,'proof');
  assert.equal(a.steps[0].premises[0].slot,3);
  assert.equal(replayKernelArgument(tree,a.citations).term,'(@f h)');
  const bad=structuredClone(a.citations);bad[0].target.slot=3;
  assert.throws(()=>replayKernelArgument(tree,bad),/Native application changed/);
+});
+
+test('dependent signature instantiates proposition parameter before proof argument',()=>{
+ const prop=['sort',['zero']],P=local(0),h=local(1),ctx=[decl(0,'P',prop),decl(1,'h',P)];
+ const sig=['pi',name('p'),'implicit',prop,['pi',name('hp'),'explicit',['bound',0],['bound',1]]];
+ const e=localApplicationRoles(sig,[P,h],[{type:prop},{type:P}],ctx,P);
+ assert.deepEqual(e.roles.map(r=>[r.visibility,r.role]),[['implicit','type-or-proposition'],['explicit','proof']]);
+ assert.equal(localApplicationRoles(sig,[P,h],[{type:prop},{type:prop}],ctx,P),null);
+ assert.equal(localApplicationRoles(sig,[P,h],[{type:prop},{type:P}],ctx,prop),null);
+});
+test('dependent signature substitution respects nested binder indices',()=>{
+ const prop=['sort',['zero']],P=local(0),ctx=[decl(0,'P',prop)];
+ const sig=['pi',name('p'),'explicit',prop,['pi',name('h'),'explicit',['bound',0],['bound',1]]];
+ const expected=['pi',name('h'),'explicit',P,P];
+ assert.deepEqual(localApplicationRoles(sig,[P],[{type:prop}],ctx,expected).resultType,expected);
 });
