@@ -181,3 +181,44 @@ def trace_reference(before, after, *, required, candidates, focus, complete=Fals
                 'witnesses': [first, alternate]}
     return {'decision': 'unique_port', 'producer': producer, 'port': target,
             'witnesses': [first]}
+
+
+def exact_path_domains(before, after, *, kernel_alpha_equal=False):
+    """Complete singleton domains for an explicitly restricted transport policy.
+
+    A caller must independently establish alpha-equivalence of the actual
+    proof expressions, not just definitional equality of their statements.
+    This is a conditional diagnostic on trusted proof-ports-v1 projections,
+    not an alpha-equivalence checker. It deliberately rejects changed paths,
+    changed sharing, missing ports and incomplete or differently scoped
+    projections. Source ranges and display names are not transport evidence.
+
+    None means unresolved; an empty dict is a valid zero-port domain.
+    """
+    if kernel_alpha_equal is not True:
+        return None
+    try:
+        old, new = _ports(before), _ports(after)
+        if old is None or new is None or old != new:
+            return None
+        # Raw occurrence identifiers are snapshot-local. They may be used as
+        # addresses only under the stated exact-path policy and external audit.
+        graph_fields = ('root', 'body', 'interface', 'witnesses',
+                        'definitionsWithoutReachableProofPort')
+        if any(before[k] != after[k] for k in graph_fields):
+            return None
+        def signature(graph):
+            return {
+                e['id']: (
+                    e['kind'], e['scope'], e['reference'], e['introduces'],
+                    e['evidence'], e['freeProofInputs'], e['directOffered'],
+                    tuple((p['role'], p['index'], p['producer'], p['evidence'],
+                           p['status']) for p in e['inputs'])
+                )
+                for e in graph['events']
+            }
+        if signature(before) != signature(after):
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {site: (site,) for site in old}
