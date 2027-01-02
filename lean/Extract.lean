@@ -1998,6 +1998,37 @@ private def occurrenceEvidence (e ty : Expr) : MetaM Json := do
     ("proofLet", toJson (← propositionLetParts? e).isSome),
     ("globalHead", toJson global), ("localHead", toJson slot)]
 
+/-- Per-occurrence evidence, including inserted implicits. Dependencies refer
+    to the abstract telescope, roles to the actual instantiated domains.
+    A type parameter may specialize to Prop, making a later argument a proof. -/
+def applicationEvidence (e ty : Expr) : MetaM Json := do
+  let head := e.getAppFn
+  let args := e.getAppArgs
+  if args.size > 128 then return Json.null
+  let info ← getFunInfoNArgs head args.size
+  -- A result can become a function only after specialization. Don't claim
+  -- complete dependencies when the abstract telescope ends early.
+  unless info.paramInfo.size == args.size do return Json.null
+  let mut signature ← inferType head
+  let mut rows := #[]
+  for i in [:args.size] do
+    let .forallE n domain body bi ← whnf signature | return Json.null
+    let a := args[i]!
+    let p := info.paramInfo[i]!
+    unless bi == p.binderInfo && (← isDefEq (← inferType a) domain) do return Json.null
+    let proof ← isProp domain
+    let isSort := (← whnf domain).isSort
+    let role := if bi == .instImplicit then "instance" else if proof then "proof"
+      else if isSort then "type-or-proposition" else "object"
+    rows := rows.push (Json.mkObj [
+      ("index", toJson i), ("binder", encodeName n), ("visibility", toJson (binderTag bi)),
+      ("role", toJson role), ("isProof", toJson proof), ("backDeps", toJson p.backDeps),
+      ("domain", (← (checkedEncode domain).run 2048).1)])
+    signature := body.instantiate1 a
+  unless ← isDefEq signature ty do return Json.null
+  return Json.mkObj [("status", toJson "lean-fun-info"), ("roles", Json.arr rows),
+    ("resultDeps", toJson info.resultDeps)]
+
 /-- A recursive proof projection of the native judgment, not a second type
     checker. Every child is checked in its actual local context. Retain the
     complete native expression as the complement of the proof projection.
@@ -2056,8 +2087,12 @@ partial def recursiveProofNode (e : Expr) (path : String) (fuel budget : Nat) (c
   | .fvar _ => kind := "hypothesis"
   | .const .. => kind := "reference"
   | _ => pure ()
-  return (Json.mkObj [("path", toJson path), ("kind", toJson kind),
-    ("judgment", judgment), ("binderSlot", binderSlot), ("edges", Json.arr edges)], remaining)
+  let extra ← if !compact && e.isApp then do
+    let info ← withoutModifyingState <| observing? (applicationEvidence e ty)
+    pure [("applicationInfo", info.getD Json.null)]
+  else pure []
+  return (Json.mkObj (extra ++ [("path", toJson path), ("kind", toJson kind),
+    ("judgment", judgment), ("binderSlot", binderSlot), ("edges", Json.arr edges)]), remaining)
 
 /-- One occurrence projection for checked draft terms and existing Lean proofs.
     Failure to inspect a large term does not turn a checked judgment into an

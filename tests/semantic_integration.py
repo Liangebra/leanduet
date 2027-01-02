@@ -388,6 +388,9 @@ def walk_trace(nodes):
 
 trace_nodes = list(walk_trace(trace_result["tactics"]))
 assert trace_nodes, trace_result
+split = next(t for t in trace_nodes if t["syntax"].strip() == "constructor")
+assert [child["after"] for child in split["goalChanges"][0]["targets"]] == [0, 1]
+assert not split["goalChanges"][0]["closed"]
 for node in trace_nodes:
     span = node["sourceRange"]
     assert 0 <= span["startByte"] < span["endByte"] <= len(trace_source.encode("utf-8")), node

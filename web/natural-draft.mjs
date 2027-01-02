@@ -37,15 +37,23 @@ function parseLine(raw){
   for(const n of [name,evidenceName])if(compileFormula(n).ast.kind!=='id')throw Error('Invalid witness or evidence name.');
   return {raw,kind:'obtain',source:cn||en,name,type:annotation?compileFormula(annotation,{qualifiedNames:true}).lean:null,evidenceName,modifiers};
  }
- const implicit=/^(任取|取任意|假设|设|take\s+|assume\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[。.]?$/iu.exec(body);
+ // Verbose's Fix and Assume share the existing introduction operations.
+ // A bare declaration still has to match the current dependent goal.
+ const implicit=/^(任取|取任意|假设|设|take\s+|fix\s+|assume\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[。.]?$/iu.exec(body);
  if(implicit){
   const [,word,name]=implicit;
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');
   return {raw,kind:/^(?:假设|设|assume)/iu.test(word)?'assume':'introduce',name,type:null,modifiers};
  }
+ const typedFix=/^(Fix|Assume)\s+([A-Za-z_][A-Za-z0-9_']{0,63})\s*:\s*([^$\\\n]+)$/u.exec(body);
+ if(typedFix){
+  const [,word,name,type]=typedFix;
+  if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');
+  return {raw,kind:word==='Fix'?'introduce':'assume',name,type:compileFormula(type,{qualifiedNames:true}).lean,modifiers};
+ }
  const elementRequest=parseElementRequest(body);
  if(elementRequest)return {...elementRequest,raw,modifiers};
- const intro=/^(任取|取任意|假设|设|take\s+|assume\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[:：]\s*(\$[^$\n]+\$|\\\([^]*?\\\))\s*[。.]?$/iu.exec(body);
+ const intro=/^(任取|取任意|假设|设|take\s+|fix\s+|assume\s+)\s*([A-Za-z_][A-Za-z0-9_']{0,63})\s*[:：]\s*(\$[^$\n]+\$|\\\([^]*?\\\))\s*[。.]?$/iu.exec(body);
  if(intro){
   const [,word,name,type]=intro;
   if(compileFormula(name).ast.kind!=='id')throw Error('Invalid introduction name.');

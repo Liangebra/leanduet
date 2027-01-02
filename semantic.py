@@ -1224,6 +1224,7 @@ def _trace_adapter(*, meta_helpers=False):
             ("private def tracePositionJson", "private meta def tracePositionJson"),
             ("private def traceRangeJson", "private meta def traceRangeJson"),
             ("private partial def countTacticNodes", "private meta partial def countTacticNodes"),
+            ("private def goalChanges", "private meta def goalChanges"),
             ("private def traceTacticJson", "private meta def traceTacticJson"),
             ("private def referencesFromAssignedGoals", "private meta def referencesFromAssignedGoals"),
             ("private partial def collectIdentifierRefs", "private meta partial def collectIdentifierRefs"),
@@ -1369,6 +1370,10 @@ def _coalesce_trace_observations(tactics):
             order.append(key)
             continue
         group = groups[key]
+        # Wrappers may disagree about the assigned goals. Never choose
+        # one set of edges on the basis of source order.
+        if group["record"].get("goalChanges") != tactic.get("goalChanges"):
+            group["record"]["goalChanges"] = None
         group["info_node_count"] += 1
         group["term_info_count"] = max(
             group["term_info_count"], tactic.get("termInfoCount", 0)
@@ -2471,24 +2476,35 @@ def interpret(source,path,alternatives,project=None):
 def informath(source, project=None):
     """Reuse the upstream CLI as an external, separately installed tool."""
     root = os.environ.get("LEANDUET_INFORMATH_ROOT")
-    executable = os.environ.get("LEANDUET_INFORMATH_BIN", "RunInformath")
-    if not root or not Path(root).is_dir() or not shutil.which(executable):
+    executable = shutil.which(os.environ.get("LEANDUET_INFORMATH_BIN", "RunInformath"))
+    if not root or not Path(root).is_dir() or not executable:
         raise ValueError("Install Informath separately and set LEANDUET_INFORMATH_ROOT and optionally LEANDUET_INFORMATH_BIN.")
     if project:
         raise ValueError("Informath project-mode interoperability is not yet implemented. Use a standalone proof.")
+    _safe_proof(source)
     # Upstream's current Lean exporter targets a newer Lean version. The user
     # must provide a compatible upstream installation and toolchain.
     with tempfile.TemporaryDirectory(prefix="leanduet-informath-") as directory:
         path = Path(directory) / "Proof.lean"
         path.write_text(source, encoding="utf-8")
         env = os.environ.copy()
+        env["INFORMATH_ROOT"] = str(Path(root).resolve())
         if os.environ.get("LEANDUET_INFORMATH_TOOLCHAIN"):
             env["ELAN_TOOLCHAIN"] = os.environ["LEANDUET_INFORMATH_TOOLCHAIN"]
-        r = subprocess.run([executable, "-from-formalism=lean", "-proof-text", str(path)],
+        r = subprocess.run([str(Path(executable).resolve()), "-from-formalism=lean", "-proof-text",
+                            "-export-dir=" + directory, str(path)],
                            cwd=Path(root).resolve(), env=env, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=90)
+        manifest = path.with_suffix(".json")
+        declarations = []
+        if not r.returncode and manifest.is_file() and manifest.stat().st_size <= MAX_OUTPUT:
+            records = json.loads(manifest.read_text(encoding="utf-8"))
+            if isinstance(records, list):
+                declarations = [{k: row[k] for k in ("lean", "dk", "statement", "line", "endLine") if k in row}
+                                for row in records if isinstance(row, dict) and row.get("kind") == "theorem"]
     if r.returncode:
         raise ValueError("Informath failed:\n" + r.stderr[-3000:])
     if not r.stdout.strip() or len(r.stdout.encode()) > MAX_OUTPUT:
         raise ValueError("Informath returned empty or oversized output.")
-    return {"narrative": r.stdout, "provider": "Informath", "verifiedAlignment": False}
+    return {"narrative": r.stdout, "provider": "Informath", "verifiedAlignment": False,
+            "sourceSha256": hashlib.sha256(source.encode()).hexdigest(), "declarations": declarations}

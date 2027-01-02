@@ -34,3 +34,10 @@ For a mathematical environment Gamma, let R_Gamma relate a supported semantic st
 The repository already contains scope-indexed mathematical models, a native kernel-judgment codec, a bounded controlled-language proof graph and actual Lean extraction/InfoTree observations. These are distinct representations, not a finished common IR. Existing language packs have separate rendering and alias tables. Free-document AI generation is an experimental opt-in feature, not a deterministic compiler. A bounded model-independent document bridge is under review in [#126](https://github.com/Liangebra/leanduet/pull/126). Complete textbook proof translation, fluent Chinese recovery for large projects, unrestricted round trips and an OAuth plugin system are not implemented. Third-party integration proposals are not claims of working integration.
 
 See [semantic IR](SEMANTIC_IR.md), [research references](RESEARCH.md), [research methods](RESEARCH_METHODS.md) and [community agenda](COMMUNITY.md).
+
+## Implemented integration boundary
+
+See [native evidence and optional language adapters](../integrations/README.md)
+for the executable paths, pinned upstream sources, tests and limits. The
+recursive projection and the trace report remain different views. Neither
+external vocabulary nor natural deduction line numbers enter kernel terms.

@@ -9,6 +9,7 @@ import {conceptLabels,parseRuleIntent} from './rule-intent.mjs';
 import {validateJudgment} from './semantic-ir.mjs';
 import {recoverExpressionFormulaFromEnvironment,checkExpressionRealization} from './expression-realizations.mjs';
 import {parseRuleIntentCandidates,planConceptCandidates,resolveCheckedConcept,planDeclarationReuse,resolveDeclarationReuse} from './typed-concept.mjs';
+import {renderKernelArgument,replayKernelArgument,compareInformathArgument} from './kernel-rule-bridge.mjs';
 import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {proofDeclarationName,recoverProofCitation,checkProofCitation} from './proof-route-realizations.mjs';
 import {compileFormula} from './math-formula.mjs';
@@ -919,6 +920,12 @@ function renderTacticTrace(result){
     item.append(element('pre',traceGoalText(tactic.goalsBefore||[]),'traceGoals'));
     item.append(element('h4',ui.t('Goals after')));
     item.append(element('pre',traceGoalText(tactic.goalsAfter||[]),'traceGoals'));
+    for(const edge of tactic.goalChanges??[]){
+      const routes=edge.targets.map(t=>'#'+(t.after+1)+
+        (t.introducedSlots.length?'  +['+t.introducedSlots.join(', ')+']':'')+
+        (t.removedSlots.length?'  −['+t.removedSlots.join(', ')+']':''));
+      item.append(element('p','#'+(edge.before+1)+' → '+(edge.closed?'✓':routes.join(', ')||'?'),'traceReferences'));
+    }
     const locals=[...new Set((tactic.referencedLocals||[]).map(ref=>ref.name))];
     const declarations=[...new Set(tactic.referencedDeclarations||[])];
     const references=[...locals,...declarations];
@@ -1300,6 +1307,46 @@ $('inspectRecursiveProof').onclick=async()=>{
     const result=reconstructProofIR(ir);
     $('irStatus').textContent=result.nodes+' checked proof occurrences · '+result.opaque+' opaque · exact native reconstruction (not prose fidelity)';
     $('irOutput').textContent=JSON.stringify(result,null,2);
+    // The checked reading remains visible even without a concrete grammar.
+    try{
+      const reading=renderKernelArgument(ir,$('typedLanguage').value);
+      const lines=[];
+      if(informathReading?.revision===revision&&$('typedLanguage').value==='zh'){
+        const match=compareInformathArgument(ir,informathReading.report);
+        if(match.lines)lines.push('Informath 行号对照（候选）',...match.lines.map(x=>x.narrative),'');
+      }
+      function show(rows,depth){
+        for(const row of rows){
+          const words=row.narrative??row.text;
+          if(words)lines.push('  '.repeat(depth)+words);
+          if(row.children)show(row.children,depth+1);
+        }
+      }
+      if(reading.citations)show(reading.citations,0);
+      $('irOutput').textContent=(lines.length?lines.join('\n')+'\n\n':'')+
+        JSON.stringify({...result,reading},null,2);
+      if(reading.citations?.length&&reading.citations.every(c=>c.text)){
+        const zh=reading.language==='zh';
+        const editor=element('textarea');
+        editor.rows=Math.min(12,reading.citations.length+1);
+        editor.setAttribute('aria-label',zh?'逐行编辑推理引用':'Edit inference citations');
+        editor.value=reading.citations.map(c=>c.text).join('\n');
+        const stage=element('button',zh?'从引用生成待检查的 Lean 项':'Stage Lean term from citations');
+        stage.type='button';
+        stage.onclick=()=>{
+          if(!current()||!clean())return;
+          try{
+            const edits=editor.value.trim().split(/\r?\n/);
+            const rows=edits.map((text,i)=>({...reading.citations[i],text}));
+            const candidate=replayKernelArgument(ir,rows);
+            $('patchTerm').value=candidate.term;
+            $('patchTerm').dispatchEvent(new Event('input'));
+            $('irStatus').textContent=zh?'引用顺序与前提一致，请检查生成的 Lean 项。':'Same citation route. Check the staged term in Lean.';
+          }catch(e){$('irStatus').textContent=e.message;}
+        };
+        $('irOutput').prepend(editor,stage,document.createTextNode('\n\n'));
+      }
+    }catch(e){$('irStatus').textContent+=' · '+e.message;}
   }catch(e){if(current())$('irStatus').textContent=e.message;}
   finally{$('inspectRecursiveProof').disabled=false;}
 };
@@ -1668,6 +1715,7 @@ $('applyPatch').onclick=()=>{
 };
 function scheduleTypedReading(){clearTimeout(liveTimer);if($('liveNarrative').checked)liveTimer=setTimeout(()=>{if(local&&clean())typedRequest('structure','reading');},400);}
 $('liveNarrative').onchange=scheduleTypedReading;
+let informathReading=null;
 async function typedRequest(mode,profile='full'){
   if(typedBusy)return;
   if(!clean()){notice('Synchronize first.',true);return;}
@@ -1678,7 +1726,7 @@ async function typedRequest(mode,profile='full'){
     const reusable=mode==='structure'&&profile==='reading'&&source===lastTypedSource&&lastTypedTree;
     const r=reusable?{tree:lastTypedTree}:await api(mode,{source,profile});if(snapshotRev!==rev)return;
     if(mode==='structure'){$('typedTree').replaceChildren();patchNode=null;patchCandidate=null;$('typedPatch').hidden=true;$('applyPatch').disabled=true;foldedPaths.clear();typedRoot=r.tree;proofIndex=indexProof(typedRoot);if(!reusable){lastTypedSource=source;lastTypedProfile=profile;lastTypedTree=r.tree;}$('typedNarrative').classList.remove('staleReading');$('typedTree').classList.remove('staleReading');showTypedNarrative();renderTyped(r.tree,$('typedTree'));$('typedStatus').textContent='Extracted from Lean elaboration. Tree is depth-limited; inspect the original proof separately.'+(profile==='reading'?' Live reading: alternative search deferred.':'');}
-    else{$('informathOutput').textContent=r.narrative;$('typedStatus').textContent='Informath output · alignment not certified.';}
+    else{informathReading={revision:snapshotRev,report:r};$('informathOutput').textContent=r.narrative;$('typedStatus').textContent='Informath output · alignment not certified.';}
   }catch(e){if(snapshotRev===rev)$('typedStatus').textContent=e.message;}
   finally{typedBusy=false;$('extractTerm').disabled=$('informath').disabled=false;if(snapshotRev!==rev&&$('liveNarrative').checked)scheduleTypedReading();}
 }

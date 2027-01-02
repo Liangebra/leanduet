@@ -210,7 +210,11 @@ export function recoverKernelArgument(ir){
    }
    const label=nextLabel();
    const signature=target.kind==='local'?j.context.find(d=>d.slot===target.slot)?.type:null;
-   const signatureEvidence=signature?localApplicationRoles(signature,args,premises,j.context,j.type):null;
+   // Missing field denotes a legacy/offline snapshot. Explicit null
+   // means Lean declined enrichment; never override that decision.
+   const signatureEvidence=Object.hasOwn(node,'applicationInfo')?node.applicationInfo:
+    signature?localApplicationRoles(signature,args,premises,j.context,j.type):null;
+   if(signatureEvidence?.roles.some(r=>r.role==='proof'&&!premises[r.index].path))return null;
    steps.push({kind:'native-application',path:node.path,label,target,premises,signatureEvidence,type:j.type,
     typeDisplay:j.typeDisplay??null,originalTerm:j.term});
    return {kind:'step',path:node.path,label,type:j.type};
@@ -231,7 +235,7 @@ export function recoverKernelArgument(ir){
   const label=nextLabel();
   steps.push({path:node.path,label,rule,premises,type:j.type,
    typeDisplay:j.typeDisplay??null,originalTerm:j.term,
-   implicitArguments:args.slice(0,arity-count)});
+   signatureEvidence:node.applicationInfo??null,implicitArguments:args.slice(0,arity-count)});
   return {kind:'step',path:node.path,label,type:j.type};
  }
  const result=visit(ir.root);
@@ -296,6 +300,7 @@ export function replayKernelArgument(ir,citations){
    terms.set(step.path,'(@'+target+' '+step.premises.map(read).join(' ')+')');
    continue;
   }
+  if(row.kind!==undefined||typeof row.text!=='string')throw Error('Expected a rule citation.');
   const parsed=parseRuleIntent(row.text,{ordered:true});
   if(parsed.rule!==step.rule||JSON.stringify(parsed.required)!==JSON.stringify(step.premises.map(p=>p.label)))
    throw Error('Citation changed the proof route.');
@@ -375,4 +380,44 @@ export async function recoverArgumentRolesFromEnvironment(ir,fetchSignatures,{la
  });
  return {schema:1,status:'native-signature-evidence',requested,applications,
   truncated:names.length>requested.length};
+}
+
+// A deliberately narrow comparison with Informath 0.5's natural deduction
+// table. Keep its entire output separate. Only a single linear table with
+// the same ordered dependencies can supply Chinese line references.
+export function compareInformathArgument(ir,report){
+ const unknown={status:'unresolved',verifiedAlignment:false};
+ const a=recoverKernelArgument(ir);
+ if(a.status==='unresolved'||!a.steps.length||report?.provider!=='Informath'||
+    ir.selectedPath.split('/').some(part=>!['root','body'].includes(part))||
+    report.declarations?.length!==1||typeof report.narrative!=='string')return unknown;
+ const name=report.declarations[0]?.lean;
+ if(typeof name!=='string'||!exactName(ir.declaration,name.split('.')))return unknown;
+ const tables=[...report.narrative.matchAll(/\\begin\{tabular\}\{[^\n]+\n([\s\S]*?)\\end\{tabular\}/g)];
+ if(tables.length!==1)return unknown;
+ const rows=tables[0][1].trim().split(/\r?\n/);
+ const tags=new Map([['andEl','And.left'],['andEr','And.right'],['andI','And.intro']]);
+ const lines=[],refs=new Map();
+ let assumption;
+ for(const [i,row] of rows.entries()){
+  const m=/^(\d+)\.\s*&\s*(.*?)\s*&\s*(?:\\texttt\{(\w+)\}\s+([\d, ]+?))?\s*\\\\\s*$/.exec(row);
+  if(!m||Number(m[1])!==i+1)return unknown;
+  if(i===0){
+   if(m[3]||!m[2].startsWith('Assume that '))return unknown;
+   continue;
+  }
+  const step=a.steps[i-1];
+  if(!step?.rule||tags.get(m[3])!==step.rule)return unknown;
+  const used=step.premises.map(p=>{
+   if(p.kind!=='local')return refs.get(p.path);
+   assumption??=p.slot;
+   return p.slot===assumption?1:null;
+  });
+  if(!used.every(Boolean)||JSON.stringify(used)!==JSON.stringify(m[4].split(',').map(Number)))return unknown;
+  refs.set(step.path,i+1);
+  lines.push({line:i+1,path:step.path,rule:step.rule,premises:used,
+   narrative:'由第 '+used.join('、')+' 行，'+rulePhrase('zh',step.rule)+'，得到 '+step.typeDisplay+'。'});
+ }
+ return lines.length===a.steps.length?{status:'matching-rule-dependencies',verifiedAlignment:false,
+  assumptionSlot:assumption,lines}:unknown;
 }

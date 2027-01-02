@@ -676,3 +676,13 @@ test('root proof contexts preserve validated caller-supplied object identities',
  assert.throws(()=>rootProofScope(['P'],new Map(),{scopeIds:['line:1']}),
   /reserved proof-node prefixes/);
 });
+
+test('Verbose typed and bare introductions reuse the Chinese scope graph',()=>{
+ for(const text of ['Fix x : Nat\nAssume hp : P(x)','Fix x\nAssume hp']){
+  const draft=text+'\n$P(x)$ | hp';
+  const r=draftProof(draft,scope,facts,{goal});
+  assert.equal(r.complete,true);
+  assert.deepEqual(r.graph.nodes.map(n=>n.kind),['context','introduce','assume','conclude']);
+  assert.equal(draftProof(draft,scope,facts,{goal:'P x'}).term,null);
+ }
+});
