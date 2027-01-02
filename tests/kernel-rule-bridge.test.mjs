@@ -123,3 +123,19 @@ test('lambda scope preserves binder slot and rejects changed scope citation',()=
  const bad=structuredClone(a.citations);bad[0].binderSlot=0;
  assert.throws(()=>replayKernelArgument(tree,bad),/Binder identity changed/);
 });
+
+test('general local implication application retains the actual function and argument',()=>{
+ const P=local(0),Q=local(1),ctx=[decl(0,'P',['sort',['zero']]),decl(1,'Q',['sort',['zero']]),
+  decl(2,'f',['pi',name('h'),'explicit',P,Q]),decl(3,'h',P)];
+ const x=ir(ctx,app(local(2),local(3)),Q);
+ const leaf={path:'proof/arg0',kind:'hypothesis',binderSlot:null,edges:[],
+  judgment:{...x.judgment,term:local(3),type:P}};
+ const tree={schema:1,format:'leanduet.recursive-proof-ir',selectedPath:x.path,declaration:x.declaration,universes:[],
+  root:{path:'proof',kind:'application',binderSlot:null,judgment:x.judgment,edges:[{role:'argument',index:0,node:leaf}]}};
+ const a=renderKernelArgument(tree,'zh');
+ assert.equal(a.steps[0].target.slot,2);
+ assert.equal(a.steps[0].premises[0].slot,3);
+ assert.equal(replayKernelArgument(tree,a.citations).term,'(@f h)');
+ const bad=structuredClone(a.citations);bad[0].target.slot=3;
+ assert.throws(()=>replayKernelArgument(tree,bad),/Native application changed/);
+});
