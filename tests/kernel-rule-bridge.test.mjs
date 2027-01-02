@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {kernelRuleOccurrence,parseKernelRuleCitation,renderKernelRuleCitation} from '../web/kernel-rule-bridge.mjs';
+import {kernelRuleOccurrence,parseKernelRuleCitation,renderKernelRuleCitation,recoverKernelArgument,renderKernelArgument,replayKernelArgument} from '../web/kernel-rule-bridge.mjs';
 const name=s=>s.split('.').reduce((p,k)=>[p,'str',k],[]);
 const con=(s,levels=[])=>['const',name(s),levels];
 const local=i=>['local',i];
@@ -46,4 +46,63 @@ test('strict native carrier, argument order and proof evidence checks',()=>{
  while(head[0]==='app')head=head[1];
  head[1]=[[],'str','Eq.trans'];
  assert.equal(kernelRuleOccurrence(counterfeit),null);
+});
+
+
+// A nested native-IR fixture. Independent Lean extraction is exercised by
+// kernel_rule_bridge_integration.py; these are structural regression inputs.
+function nestedIR(){
+ const x=eqIR(),ctx=x.judgment.context,levels=[['succ',['zero']]],a=local(0),b=local(1),c=local(2);
+ ctx.push(decl(5,'hac',eq(a,c)));
+ const proof=(path,term,type,kind,edges=[])=>({path,kind,binderSlot:null,edges,
+  judgment:{...x.judgment,context:ctx,term,type,typeDisplay:'display only'}});
+ const h=proof('proof/arg4/arg3',local(3),eq(a,b),'hypothesis');
+ const s=proof('proof/arg4',app(con('Eq.symm',levels),con('Nat'),a,b,local(3)),
+  eq(b,a),'application',[{role:'argument',index:3,node:h}]);
+ const k=proof('proof/arg5',local(5),eq(a,c),'hypothesis');
+ const root=proof('proof',app(con('Eq.trans',levels),con('Nat'),b,a,c,s.judgment.term,k.judgment.term),
+  eq(b,c),'application',[{role:'argument',index:4,node:s},{role:'argument',index:5,node:k}]);
+ return {schema:1,format:'leanduet.recursive-proof-ir',selectedPath:x.path,
+  declaration:x.declaration,universes:x.universes,root};
+}
+test('nested native rules compose into a bilingual argument and replay',()=>{
+ const x=nestedIR(),before=JSON.stringify(x);
+ const a=recoverKernelArgument(x);
+ assert.equal(a.status,'native-structural-argument');
+ assert.deepEqual(a.steps.map(s=>s.rule),['Eq.symm','Eq.trans']);
+ assert.equal(a.steps[1].premises[0].path,a.steps[0].path);
+ assert.equal(a.steps[0].premises[0].slot,3);
+ assert.equal(a.steps[1].premises[1].slot,5);
+ for(const lang of ['zh','en']){
+  const reading=renderKernelArgument(x,lang);
+  assert.equal(reading.citations.length,2);
+  const r=replayKernelArgument(x,reading.citations);
+  assert.equal(r.status,'requires-native-reelaboration');
+  assert.equal(r.term,'(_root_.Eq.trans (_root_.Eq.symm hab) hac)');
+ }
+ assert.equal(JSON.stringify(x),before);
+});
+test('replay rejects citation reordering and changed same-typed proof identity',()=>{
+ const x=nestedIR();
+ x.root.judgment.context.push(decl(6,'hab2',eq(local(0),local(1))));
+ const rows=renderKernelArgument(x,'zh').citations;
+ assert.throws(()=>replayKernelArgument(x,[...rows].reverse()),/occurrence changed/);
+ assert.throws(()=>replayKernelArgument(x,[{...rows[0],text:rows[0].text.replace('hab','hab2')},rows[1]]),/proof route/);
+ assert.throws(()=>replayKernelArgument(x,rows.slice(1)),/complete citations/);
+});
+test('omitted or opaque proof evidence never becomes a completed argument',()=>{
+ const x=nestedIR();
+ x.root.edges.pop();
+ assert.equal(recoverKernelArgument(x).status,'unresolved');
+ assert.deepEqual(recoverKernelArgument(x).steps,[]);
+ const y=nestedIR(),node=y.root.edges[0].node;
+ node.kind='opaque';node.edges=[];
+ assert.equal(renderKernelArgument(y,'zh').status,'unresolved');
+});
+test('generated presentation labels never shadow existing locals',()=>{
+ const x=nestedIR();
+ x.root.judgment.context.push(decl(6,'duet_step1',eq(local(0),local(1))));
+ const reading=renderKernelArgument(x,'zh');
+ assert.equal(reading.steps[0].label,'duet_step2');
+ assert.equal(reading.steps[1].premises[0].label,'duet_step2');
 });
