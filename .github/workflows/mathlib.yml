@@ -7,6 +7,8 @@ on:
       - 'lean/Extract.lean'
       - 'semantic.py'
       - 'tests/mathlib_integration.py'
+      - 'integrations/paragraphs/Compact419.lean'
+      - 'tests/alexander_composition_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
       - 'tests/discourse_inference_integration.py'
@@ -25,6 +27,8 @@ on:
       - 'web/math-formula.mjs'
       - 'web/natural-draft.mjs'
       - 'tests/mathlib_integration.py'
+      - 'integrations/paragraphs/Compact419.lean'
+      - 'tests/alexander_composition_integration.py'
       - 'tests/declaration_signatures_integration.py'
       - 'tests/declaration_application_integration.py'
       - 'tests/discourse_inference_integration.py'
@@ -65,3 +69,9 @@ jobs:
       - run: python tests/discourse_inference_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/declaration_application_integration.py "$RUNNER_TEMP/mathlib4"
       - run: python tests/expression_realizations_integration.py "$RUNNER_TEMP/mathlib4"
+      - run: python tests/alexander_composition_integration.py "$RUNNER_TEMP/mathlib4" --lean419
+      - name: Replay six bilingual paragraphs with the operator library
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          (cd "$RUNNER_TEMP/mathlib4" && lake exe cache get Mathlib/Analysis/Normed/Operator/ContinuousLinearMap.lean)
+          python integrations/paragraphs/run.py "$RUNNER_TEMP/mathlib4"

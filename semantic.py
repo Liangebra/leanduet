@@ -1326,7 +1326,7 @@ def extract(source, project=None, *, reading_only=False):
     if re.search(r"\b(?:sorry|admit|sorryAx)\b", source):
         raise ValueError("Incomplete proofs cannot be inspected as verified derivations.")
     return _run_lean("import Lean\n" + source.rstrip() + "\n\n" + _adapter() +
-                     ("\n#duet_extract_fast " if reading_only else "\n#duet_extract ") + name + "\n", project)
+                     ("\n#duet_extract_fast " if reading_only else "\n#duet_extract ") + name + "\n", project, timeout_seconds=180)
 
 
 
@@ -1492,7 +1492,7 @@ def patch(source, path, replacement, project=None):
     adapter = _adapter()
     args = " ".join(json.dumps(x,ensure_ascii=False) for x in (path,replacement))
     result = _run_lean("import Lean\n" + source.rstrip() + "\n\n" + adapter +
-                       "\n#duet_patch " + name + " " + args + "\n", project)
+                       "\n#duet_patch " + name + " " + args + "\n", project, timeout_seconds=180)
     unchanged = result.get("unchanged") is True
     candidate = source if unchanged else _safe_proof(_candidate(name, result["type"], result["term"], prelude))
     _run_lean(candidate + '\n#eval "LEANDUET_EXPORT_OK"\n', project, "LEANDUET_EXPORT_OK")
@@ -1505,7 +1505,7 @@ def patch(source, path, replacement, project=None):
         raise ValueError("Reserved preview declaration name.")
     renamed = _candidate(other, result["type"], result["term"], "")
     _run_lean("import Lean\n" + source.rstrip() + "\n\n" + renamed + "\n" + adapter +
-              "\n#duet_compare " + name + " " + other + " " + args + "\n", project, "LEANDUET_TYPE_AND_SHAPE_MATCH")
+              "\n#duet_compare " + name + " " + other + " " + args + "\n", project, "LEANDUET_TYPE_AND_SHAPE_MATCH", timeout_seconds=180)
     return {"source":candidate, "path":path, "localType":result["localType"],
             "oldTerm":result["oldTerm"], "status":"checked",
             "statementDefEq":True, "proofShapePreserved":True, "surfaceHeaderChanged":True, "unchanged":False}
@@ -2058,7 +2058,7 @@ def apply_declaration_plans(source, path, plans, project=None):
         raise ValueError("Declaration application batch exceeds size limit.")
     args = " ".join(json.dumps(x, ensure_ascii=False) for x in (path, payload))
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
-                       "\n#duet_apply_plans "+name+" "+args+"\n", project)
+                       "\n#duet_apply_plans "+name+" "+args+"\n", project, timeout_seconds=180)
     if (result.get("schema") != 1 or result.get("format") != "leanduet.declaration-application-results"
             or [(row.get("index"), row.get("rule")) for row in result.get("results", [])]
                != [(i, row["rule"]) for i, row in enumerate(rows)]):
@@ -2094,7 +2094,7 @@ def inspect_recursive_proof(source, path, project=None):
     if not isinstance(path,str) or not re.fullmatch(r"root(?:/(?:body|value|arg[0-9]+)){0,16}",path):
         raise ValueError("Invalid proof node path.")
     result = _run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+
-                       "\n#duet_proof_ir "+name+" "+json.dumps(path)+"\n",project)
+                       "\n#duet_proof_ir "+name+" "+json.dumps(path)+"\n",project, timeout_seconds=180, max_output_bytes=2 * 1024 * 1024)
     if result.get("schema")!=1 or result.get("format")!="leanduet.recursive-proof-ir" or result.get("selectedPath")!=path:
         raise ValueError("Unexpected recursive proof IR.")
     return result
@@ -2109,7 +2109,7 @@ def inspect_ir(source, path, formula="", project=None):
     if not isinstance(formula,str) or len(formula)>4000 or re.search(r"[\r\n;{}]|/-|--|:=|\b(?:by|sorry|admit)\b",formula):
         raise ValueError("Expected a single formula expression.")
     args=" ".join(json.dumps(x,ensure_ascii=False) for x in (path,formula))
-    result=_run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+"\n#duet_ir "+name+" "+args+"\n",project)
+    result=_run_lean("import Lean\n"+source.rstrip()+"\n\n"+_adapter()+"\n#duet_ir "+name+" "+args+"\n",project, timeout_seconds=180)
     if result.get("format")!="leanduet.kernel-judgment" or result.get("schema")!=1:
         raise ValueError("Unexpected semantic IR format.")
     return result

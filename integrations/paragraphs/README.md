@@ -98,3 +98,21 @@ They do not fulfill the separate real-provider review in
 [Distribution](../../docs/DISTRIBUTION.md). No provider endpoint or model
 was configured for this run. Keep publication blocked until that review,
 the precise main revision checks and the release workflow gates are met.
+
+### Mathlib compatibility
+
+For the same generated Alexander argument on v4.19.0 run
+`python tests/alexander_composition_integration.py "$MATHLIB" --lean419`.
+This opt-in mode supplies [a proof](Compact419.lean) of the closed-family
+intersection lemma missing from that release using the compact-universe
+finite-intersection criterion. Three generated lemmas and the handwritten
+cylinder bridge compose. The cover contradiction has no axioms. Lean
+reports propext, Classical.choice and Quot.sound for the other four
+declarations, including the auxiliary lemma. The newer project test
+continues to use its own library theorem.
+
+A cold adapter compilation exceeded 45 seconds on the test host. The
+typed editor requests used for paragraph edits allow up to 180 seconds
+per native invocation. The operator projection needed about 760 kB.
+The recursive endpoint allows 2 MiB and retains the depth and node limits.
+The six-case batch uses a standalone Lean file and independent replay.

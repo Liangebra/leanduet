@@ -21,7 +21,7 @@ def exercise(browser, width):
     q('[data-view="typed"]').click()
     q("#typedLanguage").select_option("zh")
     q("#extractTerm").click()
-    expect(q("#typedStatus")).to_contain_text("Extracted from Lean", timeout=180000)
+    expect(q("#typedStatus")).to_contain_text("Extracted from Lean", timeout=600000)
     q("#typedTree").evaluate("""t=>{
       const n=[...t.querySelectorAll('.typedNode')].find(n=>
         n.querySelector(':scope > summary')?.textContent.includes('And.intro'));
@@ -32,12 +32,12 @@ def exercise(browser, width):
     q("#gfEnabled").check()
     q("#readParagraph").click()
     fields = q("#paragraph input")
-    expect(fields).to_have_count(3, timeout=180000)
+    expect(fields).to_have_count(3, timeout=600000)
     assert fields.first.input_value() == "取 h 的右合取项"
     fields.first.fill("取 k 的右合取项")
     fields.nth(1).fill("由 h 可得其第一项。")
     q("#paragraph button").click()
-    expect(q("#applyPatch")).to_be_enabled(timeout=180000)
+    expect(q("#applyPatch")).to_be_enabled(timeout=600000)
     assert q("#lean").input_value() == source
     q("#applyPatch").click()
     assert "⟨k.right, h.left⟩" in q("#lean").input_value()
