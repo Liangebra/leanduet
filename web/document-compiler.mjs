@@ -1,3 +1,4 @@
+import {mathGloss} from './mathgloss.mjs';
 import {analyzeMathDocument,parseDiscoursePassage,parseWitnessDiscourse,parseIntroDiscourse,parseObjectConstructionRequest} from './math-discourse.mjs';
 import {compileFormula,sameScopedFormula} from './math-formula.mjs';
 import {compileNaturalDraft,createDraftSession} from './natural-draft.mjs';
@@ -51,6 +52,45 @@ function splitPremises(text){
 }
 // Document syntax for an explicit telescope. The proof lines belong to the
 // same scoped draft language used by the interactive proof editor.
+// Explicit gloss syntax nominates a declaration. The normal document
+// elaborator checks the resulting type in the current environment.
+function documentFormula(text){
+ if(/^\$for (?:every natural number|all natural numbers) /u.test(text)&&text.endsWith('$'))
+  return compileFormula(meanFormula(text.slice(1,-1)),{syntax:'lean'});
+ const resolved=text.replace(/《([^《》]+)》/gu,(_,key)=>{
+  const entries=mathGloss.entries.filter(e=>[e.zh,e.qid,e.en].includes(key));
+  if(entries.length!==1)throw Error('概念缺失或有歧义，请指定声明。');
+  return '_root_.'+entries[0].declaration;
+ });
+ return compileFormula(resolved,{syntax:'lean'});
+}
+
+// Mean syntax is isolated in the exporter. Parse only leading Nat binders,
+// then delegate the formula and the entire declaration to existing paths.
+export function meanFormula(text){
+ const names=[];
+ for(;;){
+  const match=/^for (?:every natural number|all natural numbers) ([A-Za-z][A-Za-z0-9_]*)\s*:\s*/u.exec(text);
+  if(!match)break;
+  if(names.includes(match[1])||names.length>=16)throw Error('Unsupported Mean binder.');
+  names.push(match[1]);text=text.slice(match[0].length);
+ }
+ return documentFormula(names.map(n=>'∀ ('+n+' : Nat), ').join('')+text).lean;
+}
+
+export function meanDocument(records){
+ const sections=records.map(r=>{
+  if(r.status!=='expression-defeq'||!new RegExp('^'+qualified+'$','u').test(r.name)||
+     !['definition','statement'].includes(r.kind))throw Error('Unsupported Mean record.');
+  const value=meanFormula(r.text);
+  if(r.kind==='statement')return '**定理** '+r.name+'\n证明目标：$'+value+'$。\n\n**证明**\n';
+  return '**定义** '+r.name+'\n定义类型：$'+documentFormula(r.type).lean+'$。\n定义值：$'+value+'$。\n';
+ });
+ return sections.map((source,i)=>records[i].kind==='statement'?
+  {source,goal:scopedDocument(source).goal.lean,obligation:records[i].name}:
+  {source,document:nativeDocumentPlan(source)});
+}
+
 function scopedDocument(source,globalDefinition=false){
  const dependency='依赖[ \\t]+'+qualified+'[。][ \\t]*\\r?\\n';
  const universes='宇宙[ \\t]+([A-Za-z][A-Za-z0-9_]*(?:[ \\t]+[A-Za-z][A-Za-z0-9_]*)*)[。][ \\t]*\\r?\\n';
@@ -70,14 +110,14 @@ function scopedDocument(source,globalDefinition=false){
   if(defined){
    const [,name,type,value]=defined;
    if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
-   const leanType=compileFormula(type,{syntax:'lean'}).lean,leanValue=compileFormula(value,{syntax:'lean'}).lean;
+   const leanType=documentFormula(type).lean,leanValue=documentFormula(value).lean;
    context.set(name,leanType);bindings.push({name,type:leanType,kind:'define',value:leanValue});
    lines.shift();continue;
   }
   if(!match)break;
   const [,kind,name,type]=match;
   if(context.has(name))throw Error('定理陈述中的局部名称重复：'+name);
-  const leanType=compileFormula(type,{syntax:'lean'}).lean;
+  const leanType=documentFormula(type).lean;
   context.set(name,leanType);
   bindings.push({name,type:leanType,kind:({给定:'given',假设:'assume',实例:'instance'})[kind]});
   const binder=name+' : '+leanType;
@@ -89,12 +129,12 @@ function scopedDocument(source,globalDefinition=false){
   const value=rx('^定义值[：:]\\s*('+math+')[。]$').exec(lines.shift()?.trim()||'');
   if(!header[3]||!type||!value||lines.some(l=>l.trim()))throw Error('全局定义需要名称、显式类型和值。');
   return {name:header[3],bindings,imports,levels,telescope:telescope.join(' '),
-   type:compileFormula(type[1],{syntax:'lean'}).lean,value:compileFormula(value[1],{syntax:'lean'}).lean};
+   type:documentFormula(type[1]).lean,value:documentFormula(value[1]).lean};
  }
  const target=conclusion.exec(lines.shift()?.trim()||'');
  while(lines[0]?.trim()==='')lines.shift();
  if(!target||!rx('^'+mark('证明')+'$').test(lines.shift()?.trim()||''))throw Error('请给出证明目标，并在独立的证明标题下填写推理。');
- return {name:header[3],context,bindings,imports,levels,goal:compileFormula(target[1],{syntax:'lean'}),proof:lines.join('\n').trimEnd(),
+ return {name:header[3],context,bindings,imports,levels,goal:documentFormula(target[1]),proof:lines.join('\n').trimEnd(),
   prefix:(imports.length?imports.map(module=>'import '+module).join('\n')+'\n\n':'')+(levels.length?'universe '+levels.join(' ')+'\n\n':''),
   telescope:telescope.join(' ')};
 }

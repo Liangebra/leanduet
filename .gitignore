@@ -10,3 +10,4 @@ extracted/
 build/
 *.egg-info/
 testdata/
+/web/local-gf/

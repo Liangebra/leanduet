@@ -1,3 +1,7 @@
+import {proofParagraph,stageParagraph,verifyParagraph} from './proof-paragraph.mjs';
+import {readCitation} from './gf-citations.mjs';
+import {lookupConceptResources} from './typed-concept.mjs';
+import {mathGloss} from './mathgloss.mjs';
 import {connectFileWorkspace,deterministicExport} from './file-workspace.mjs';
 import {parseLean,renderLean,renderProse,planSync,sameStatement,stepSentence,sentenceFragment,EXAMPLES} from './core.mjs';
 import {replaceStep,snapshot,restore,lineRange} from './workspace.mjs';
@@ -1174,7 +1178,7 @@ function refreshLanguageOptions(selected){
   for(const p of languagePacks()){const o=element('option',p.label);o.value=p.id;select.append(o);}
   select.value=languagePacks().some(p=>p.id===selected)?selected:'en';
   $('ruleConcepts').replaceChildren();
-  for(const label of conceptLabels()){const o=element('option');o.value=label;$('ruleConcepts').append(o);}
+  for(const label of [...conceptLabels(),...mathGloss.entries.map(e=>e.zh)]){const o=element('option');o.value=label;$('ruleConcepts').append(o);}
 }
 for(const p of COMMUNITY_PACKS)registerPack(p);
 try{for(const p of JSON.parse(localStorage.getItem('leanduet.languages.v1')||'[]'))registerPack(p);}catch(e){$('languageStatus').textContent='Stored language pack rejected: '+e.message;}
@@ -1197,8 +1201,75 @@ $('narrativeStyle').onchange=showTypedNarrative;
 $('collapseProof').onclick=()=>{foldedPaths=outlinePaths(typedRoot);showTypedNarrative();};
 $('expandProof').onclick=()=>{foldedPaths.clear();showTypedNarrative();};
 $('draftProjectNarrative').onclick=draftProjectNarrative;
+let paragraphVersion=0;
+$('readParagraph').onclick=async()=>{
+  if(!patchNode||!clean()||!local)return;
+  const node=patchNode,revision=rev,source=lean.value,version=++paragraphVersion;
+  const lang=$('typedLanguage').value==='zh'?'zh':'en',useGF=$('gfEnabled').checked;
+  const current=()=>version===paragraphVersion&&revision===rev&&node===patchNode&&source===lean.value&&clean();
+  const panel=$('paragraph'),status=element('p','正在读取证明与局部上下文…','hint');
+  panel.replaceChildren(status);
+  try{
+    const grammar=useGF?(await import('./local-gf/grammar.mjs')).default:null;
+    const ir=await api('recursive-proof-ir',{source,path:node.path});
+    if(!current())return;
+    const view=proofParagraph(ir,{lang,grammar});
+    const inputs=[],objects=new Map();
+    for(const row of view.rows){
+      const label=element('label',row.number+' · '+row.prose);
+      const field=element('input');field.value=row.text;field.maxLength=512;
+      field.title=row.rule+' · '+row.path;
+      label.append(field);panel.append(label);inputs.push(field);
+      field.oninput=()=>{
+        $('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));
+        status.textContent='引用已更改，请重新检查。';
+      };
+      for(const item of row.inputs.filter(x=>x.editable)){
+        const box=element('label','第 '+row.number+' 步 · 实参 '+(item.index+1));
+        const value=element('input');value.value=item.value;value.oninput=field.oninput;
+        objects.set(row.path+'/arg'+item.index,value);box.append(value);panel.append(box);
+      }
+      const observations=lastTacticTrace?.tactics?.filter(t=>t.sourceRange&&t.referencedDeclarations?.includes(row.rule)&&t.goalChanges?.length);
+      if(observations?.length)panel.append(element('small','源码中引用同一声明并记录目标变化的行（供对照） '+[...new Set(observations.map(t=>t.sourceRange.start.line))].join('、')));
+    }
+    if(lang==='zh'&&informathReading?.revision===revision){
+      const match=compareInformathArgument(ir,informathReading.report);
+      if(match.lines)panel.append(element('p','Informath 对照（候选） '+match.lines.map(l=>l.narrative).join(' ')));
+    }
+    const check=element('button','检查段落修改 / Check paragraph');
+    status.textContent='可修改局部依据。步骤编号及其引用关系保留。';
+    panel.append(check,status);
+    check.onclick=async()=>{
+      if(!current())return;
+      check.disabled=true;
+      const texts=()=>[...inputs,...objects.values()].map(x=>x.value),snapshot=texts();
+      $('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));
+      const valid=()=>current()&&JSON.stringify(snapshot)===JSON.stringify(texts())&&!$('patchTerm').value;
+      try{
+        const candidate=stageParagraph(view,snapshot.slice(0,inputs.length),new Map([...objects].map(([k,v])=>[k,v.value])));
+        status.textContent='Lean 正在核对证明项，影响 '+candidate.affected.length+' 步。';
+        const r=await api('patch',{source,path:node.path,replacement:candidate.term});
+        if(!valid())return;
+        if(r.status!=='checked'||!r.statementDefEq||!r.proofShapePreserved)throw Error('Lean 未确认导出结构。');
+        const after=await api('recursive-proof-ir',{source:r.source,path:node.path});
+        if(!valid())return;
+        const result=verifyParagraph(view,candidate,after);
+        if(result.routePreserved){status.textContent='Lean 已核验，证明路线未变，原文保持不变。';return;}
+        const parsed=parseLean(r.source);
+        $('patchTerm').value=candidate.term;
+        patchCandidate=parsed;$('patchPreview').textContent=r.source;
+        $('patchStatus').textContent='Lean 已核验改动，原证明路线已改变。应用前请检查完整导出。';
+        $('applyPatch').disabled=false;
+        status.textContent='核验通过。受影响的步骤 '+view.rows.filter(x=>candidate.affected.includes(x.path)).map(x=>x.number).join('、');
+        $('patchPreview').scrollIntoView({block:'nearest'});
+      }catch(e){if(valid())status.textContent='待解决 · '+e.message;}
+      finally{check.disabled=false;}
+    };
+  }catch(e){if(current())status.textContent=e.message;}
+};
 function openPatch(node){
   if(!clean()||!typedRoot||proofIndex?.find(node.path)!==node)return;
+  paragraphVersion++;$('paragraph').replaceChildren();$('readParagraph').hidden=node.kind==='witness';
   clearDraftChoices();draftSession.reset();patchNode=node;patchCandidate=null;interpretVersion++;clearTimeout(interpretTimer);$('interpretPanel').hidden=node.kind==='witness';$('interpretPanel').open=false;$('interpretText').value='';$('aiInterpretText').value='';$('includeAiInterpret').checked=false;$('aiInterpretStatus').textContent='';$('interpretAiPanel').open=false;$('interpretResults').replaceChildren();$('interpretStatus').textContent='';$('typedPatch').hidden=false;$('applyPatch').disabled=true;
   $('irOutput').textContent='';$('irStatus').textContent='';$('irInspector').open=false;
   $('abstractPanel').hidden=node.kind==='witness';$('abstractPanel').open=false;$('abstractOutput').textContent='';$('abstractStatus').textContent='';$('factorProof').disabled=true;
@@ -1481,7 +1552,21 @@ $('resolveTypedConcept').onclick=async()=>{
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';
   try{
     if(reuse&&mode==='infer')throw Error('Evidence-pool reuse checks a selected goal; turn off conclusion inference.');
-    const intent=parseRuleIntentCandidates(query);
+    const lang=$('typedLanguage').value;
+    const glossary=await lookupConceptResources(mathGloss,query,names=>api('declaration-signatures',{source,names}));
+    if(!current())return;
+    if(glossary.length){
+      for(const {entry,signature} of glossary){
+        const row=element('div',undefined,'ruleResult');
+        row.append(element('strong',entry.zh+' · '+entry.declaration+' · '+entry.qid),element('small',entry.conditions),
+          element('code',signature?.signature.judgment.typeDisplay||'当前环境未解析'));
+        target.append(row);
+      }
+      $('ruleStatus').textContent='MathGloss 概念候选。类型签名仅用于核对声明。';
+      return;
+    }
+    const grammar=$('gfEnabled').checked?(await import('./local-gf/grammar.mjs')).default:null;
+    const intent=readCitation(grammar,lang,query,parseRuleIntentCandidates);
     const formula=formulaInput.trim()?compileFormula(formulaInput,{preimageNotation:notation}).lean:'';
     const ir=await api('ir',{source,path:node.path,formula});
     if(!current())return;

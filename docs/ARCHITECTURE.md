@@ -41,3 +41,15 @@ See [native evidence and optional language adapters](../integrations/README.md)
 for the executable paths, pinned upstream sources, tests and limits. The
 recursive projection and the trace report remain different views. Neither
 external vocabulary nor natural deduction line numbers enter kernel terms.
+
+## Editing a checked application tree
+
+The [argument editor](../integrations/paragraphs/README.md) maps each
+typed application to a row, with argument edges as references and explicit
+data arguments as fields. The original judgment supplies the complement.
+The reverse path rebuilds an expected native term and a Lean candidate.
+After Lean checks the patch, the editor compares the exported occurrence
+with the expected term modulo bound names. This comparison distinguishes
+two witnesses or two hypotheses of the same type. Existing binder, scope,
+trace and document editing paths remain separate when an application
+cannot be projected safely.

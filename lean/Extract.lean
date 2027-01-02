@@ -2017,11 +2017,13 @@ def applicationEvidence (e ty : Expr) : MetaM Json := do
     let p := info.paramInfo[i]!
     unless bi == p.binderInfo && (← isDefEq (← inferType a) domain) do return Json.null
     let proof ← isProp domain
+    let operand ← if bi == .default && !proof then do pure (toJson (← ppExpr a).pretty) else pure Json.null
     let isSort := (← whnf domain).isSort
     let role := if bi == .instImplicit then "instance" else if proof then "proof"
       else if isSort then "type-or-proposition" else "object"
     rows := rows.push (Json.mkObj [
       ("index", toJson i), ("binder", encodeName n), ("visibility", toJson (binderTag bi)),
+      ("operand", operand),
       ("role", toJson role), ("isProof", toJson proof), ("backDeps", toJson p.backDeps),
       ("domain", (← (checkedEncode domain).run 2048).1)])
     signature := body.instantiate1 a

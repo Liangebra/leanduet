@@ -7,7 +7,7 @@ const fail=message=>{throw Error(message);};
 // Free local slots, constants, universe levels, binder modes and all
 // constructors still participate in equality. Never use proof irrelevance
 // to equate two proof occurrences.
-function alpha(e){
+export function alpha(e){
  if(e===null)return null;
  switch(e[0]){
   case 'pi':case 'lambda':return [e[0],[],e[2],alpha(e[3]),alpha(e[4])];

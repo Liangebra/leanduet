@@ -4,6 +4,8 @@ The default path needs no model, GF service, Mean installation or Informath
 binary. LeanDuet still targets Lean 4.19.0. All source execution, including
 optional exporters, is for trusted local files.
 
+See [checked paragraph edits and mathematical results](paragraphs/README.md).
+
 ## Where data flows
 
 1. Markdown and delimited mathematics enter `math-discourse.mjs`,
@@ -102,7 +104,7 @@ cat integrations/mean/MeanFragment.lean integrations/mean/example.lean.txt > /tm
 lean /tmp/DuetMean.lean
 ```
 
-The two LEANDUET_JSON records carry expression text and the original
+Run `python integrations/mean/check.py` to project two definitions and two statements through the document compiler. Statements remain open until a proof is supplied. The four LEANDUET_JSON records carry expression text and the original
 declaration name. Parsing and re-elaboration check inferred type, binder
 visibility and definitional equality. This fragment does not compare
 proof terms or all declaration metadata. The full upstream library
@@ -126,13 +128,19 @@ node check.mjs /tmp/gf-runtime.ts
 
 The TS adapter uses parseTree because this revision's variadic Fun
 constructor drops its first argument. It normalizes quoted identifier
-literals before reparsing. Five inference rules pass both directions in
+literals before reparsing. Fourteen inference rules pass both directions in
 Chinese and English. “取 h 的一项” keeps both conjunction eliminations.
 `planGFCitations` feeds each reading to the existing typed planner, then
 the caller applies plans in Lean and uses `resolveCheckedConcept`.
 The remaining GF sentence forms are syntax probes with one-token formula
 slots. The small browser runtime is injectable and offline. The native
 compiler remains a build tool. Neither executes as part of normal startup.
+
+For local editor use, run `node install.mjs "$GF_TYPESCRIPT"` in integrations/gf
+after the GF build with Node 24. Restart the local workbench and enable
+GF in the typed editor. The generated grammar and LGPL runtime stay in
+web/local-gf and are excluded from version control and packages.
+Turn GF off to use the built-in grammar. Rebuild after upstream changes.
 
 ### MathGloss
 
@@ -141,7 +149,7 @@ python integrations/mathgloss/import.py "$MATHGLOSS/data/database.csv" b8f659605
 ```
 
 Omit --reviewed to obtain the full candidate list (298 eligible rows at
-this revision). The four reviewed pairs include Chinese terms, symbols,
+this revision). The seventeen reviewed pairs include Chinese terms, symbols,
 conditions and related QIDs. Use `lookupConceptResources(resource, query,
 fetchSignatures)` in typed-concept.mjs with the current document signature
 service. Importing Mathlib.Topology.Compactness.Compact at Mathlib v4.19.0
@@ -168,7 +176,7 @@ These are source inspection pins. The tested release binaries and their versions
 | [informath 4d76732a](https://github.com/GrammaticalFramework/informath/tree/4d76732acb31f91d36abb37846ca01f38f452788) | BSD-3-Clause with third-party exceptions | scripts/lean/Export.lean, mapping.tsv, src/InformathAPI.hs, ProofText.hs, share/nd.dk, scripts/lean/tests | Use the binary and exporter independently. Keep Dedukti as supplementary evidence. |
 | [gf-core 4ffebc77](https://github.com/GrammaticalFramework/gf-core/tree/4ffebc771ea050250d3cc61ff7354b03a121a7e3) | GPL compiler, LGPL/BSD runtime | src/runtime/haskell/PGF.hs, compiler output, testsuite | Build and cross-check PGF outside the server. |
 | [gf-rgl 00759dab](https://github.com/GrammaticalFramework/gf-rgl/tree/00759dabaf62b7ace86fe1d191bb21f512b6c0fe) | LGPL/BSD with grammar API exception | src/chinese/StructuralChi.gf, ResChi.gf, ParadigmsChi.gf | Reuse the Chinese conjunction. No lexicon redistribution. |
-| [gf-typescript af978f4d](https://github.com/GrammaticalFramework/gf-typescript/tree/af978f4d0ca9bf084ab188f50d9fbdf579b7d4c7) | LGPL-3.0-or-later | src/index.ts, pgf-json.ts, test/grammars | Inject separately into the five-rule experiment. No runtime bundle. |
+| [gf-typescript af978f4d](https://github.com/GrammaticalFramework/gf-typescript/tree/af978f4d0ca9bf084ab188f50d9fbdf579b7d4c7) | LGPL-3.0-or-later | src/index.ts, pgf-json.ts, test/grammars | Inject separately into the optional editor. No runtime bundle. |
 | [verbose-lean4 ea52f4bf](https://github.com/PatrickMassot/verbose-lean4/tree/ea52f4bf6c60d986cb3fa2a5b7d7a8429b886eed) | Apache-2.0 | Verbose/English/Fix.lean, Assume.lean, Claim.lean, Lets.lean, Examples.lean | Adapt typed and bare Fix/Assume into existing scoped introductions. Keep existing witness, cases, chain and local fact operations. No dependency on its Lean 4.31 macros or automatic tactics. |
 | [MathGloss b8f65960](https://github.com/MathGloss/MathGloss/tree/b8f659605486f80f2816515f525af2c395c711fa) | MIT repository, check linked sources separately | scripts/building/build_database.py, data/database.csv | Import exact URL fragments and QIDs. Preserve ambiguous labels. |
 | [paperproof 86dd2b80](https://github.com/Paper-Proof/paperproof/tree/86dd2b804aec63768b6f2359f570c912abfdbf06) | MIT | lean/v4.27.0/Paperproof.lean, lean/Tests.lean | Adapt assignment-based transitions and common-goal exclusion to existing InfoTree capture. Avoid coupling to the extension or its 4.29 RC pin. |

@@ -36,6 +36,14 @@ export function parseRuleIntent(value,options={}){
 }
 // Unlike legacy search, this route preserves competing declaration identities.
 export function parseRuleIntentCandidates(value){
+  const part=/^(?:取\s*([A-Za-z][A-Za-z0-9_']{0,63})\s*的(一|左合取|右合取)项|由\s*([A-Za-z][A-Za-z0-9_']{0,63})\s*可得其第(一|二)项)$/u.exec(clean(value));
+  if(part){
+    const rules=part[2]==='一'?['And.left','And.right']:
+      [part[2]==='左合取'||part[4]==='一'?'And.left':'And.right'];
+    return {rules,required:[part[1]||part[3]],ruleText:value};
+  }
+  if(clean(value)==='利用连续映射保持紧致性')
+   return {rules:['IsCompact.image'],required:['?','?'],ruleText:value};
   const {ruleText,required}=splitRuleIntent(value,{ordered:true});
   const stripped=clean(ruleText).replace(new RegExp('^(?:'+group('prefix')+')\\s*','i'),'');
   if(!stripped||grammarWords('automatic').includes(stripped))throw Error('Name a mathematical concept or declaration.');

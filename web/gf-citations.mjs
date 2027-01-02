@@ -3,6 +3,16 @@
 import {planConceptCandidates} from './typed-concept.mjs';
 
 const rules=new Map([
+ ['OrLeft',['Or.inl']],
+ ['OrRight',['Or.inr']],
+ ['Forward',['Iff.mp']],
+ ['Backward',['Iff.mpr']],
+ ['Contradiction',['False.elim']],
+ ['Composition',['Continuous.comp']],
+ ['CompactImage',['IsCompact.image']],
+ ['CompactUnion',['IsCompact.union']],
+ ['LeChain',['le_trans']],
+
  ['Symmetry',['Eq.symm']],['Transitivity',['Eq.trans']],
  ['LeftPart',['And.left']],['RightPart',['And.right']],
  ['UnspecifiedPart',['And.left','And.right']],['Conjunction',['And.intro']]
@@ -49,4 +59,14 @@ export async function planGFCitations(grammar,lang,text,ir,fetchSignatures){
   readings.push({intent,inventory,plan:planConceptCandidates(intent,inventory,ir)});
  }
  return readings;
+}
+
+// Resolve a complete reading or fail closed when parses disagree on slots.
+export function readCitation(grammar,lang,text,fallback){
+ const readings=grammar?parseGFCitations(grammar,lang,text.trim().replace(/。$/u,'')):[];
+ if(!readings.length)return fallback(text);
+ const required=readings[0].required;
+ if(readings.some(r=>JSON.stringify(r.required)!==JSON.stringify(required)))
+  throw Error('Ambiguous premise order. Specify the ordered references.');
+ return {rules:[...new Set(readings.flatMap(r=>r.rules))],required};
 }
