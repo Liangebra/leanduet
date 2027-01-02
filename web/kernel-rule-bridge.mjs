@@ -4,6 +4,8 @@ import {matchInferenceSchema} from './inference-schemas.mjs';
 import {concreteRuleCitation} from './shared-rule-citation.mjs';
 import {parseRuleIntent} from './rule-intent.mjs';
 import {rulePhrase} from './languages.mjs';
+import {recoverDeclarationApplication} from './declaration-application.mjs';
+import {proofDeclarationName,recoverProofCitation} from './proof-route-realizations.mjs';
 
 // Exact name components, not the pretty-printer's potentially ambiguous name.
 // Do not conflate a name component containing '.' with nested namespaces.
@@ -300,4 +302,75 @@ export function replayKernelArgument(ir,citations){
  }
  replay(a.steps,citations);
  return {status:'requires-native-reelaboration',term:read(a.result),argument:a};
+}
+
+
+// Connect the recursive proof projection to Lean's existing declaration
+// telescope service. This is evidence enrichment, not another type checker.
+// A readable application may be recovered even when textual replay cannot
+// represent a hidden nonlocal argument.
+function declarationOccurrences(ir){
+ reconstructProofIR(ir);
+ const result=[];
+ function visit(n){
+  if(n.kind==='application'){
+   const snapshot={schema:1,format:'leanduet.kernel-judgment',declaration:ir.declaration,
+    universes:ir.universes,path:ir.selectedPath+n.path.slice('proof'.length),judgment:n.judgment};
+   let rule=null;
+   try{rule=proofDeclarationName(snapshot);}catch{}
+   if(rule)result.push({occurrence:n.path,rule,snapshot,edges:n.edges});
+  }
+  for(const e of n.edges)visit(e.node);
+ }
+ visit(ir.root);
+ return result;
+}
+export async function recoverArgumentRolesFromEnvironment(ir,fetchSignatures,{language='zh',maxDeclarations=16}={}){
+ if(!Number.isSafeInteger(maxDeclarations)||maxDeclarations<1||maxDeclarations>16)
+  throw Error('Invalid declaration budget.');
+ const occurrences=declarationOccurrences(ir);
+ const names=[...new Set(occurrences.map(o=>o.rule))];
+ const requested=names.slice(0,maxDeclarations),entries=new Map();
+ if(requested.length){
+  const inventory=await fetchSignatures(requested);
+  if(inventory?.schema!==1||inventory.format!=='leanduet.declaration-signatures'||
+   !Array.isArray(inventory.entries)||inventory.entries.length!==requested.length||
+   requested.some((name,i)=>inventory.entries[i]?.name!==name))
+   throw Error('Unexpected declaration inventory response.');
+  for(const e of inventory.entries)entries.set(e.name,e);
+ }
+ const applications=occurrences.map(o=>{
+  const base={occurrence:o.occurrence,path:o.snapshot.path,rule:o.rule};
+  const entry=entries.get(o.rule);
+  if(!entry)return {...base,status:'unresolved',reason:'declaration-budget'};
+  if(entry.status!=='checked-signature'||!entry.resultIsProp)
+   return {...base,status:'unresolved',reason:'signature-unavailable'};
+  const route=recoverDeclarationApplication(entry,o.snapshot);
+  if(!route)return {...base,status:'unresolved',reason:'application-telescope-mismatch'};
+  const args=route.arguments.map(a=>{
+   const d=o.snapshot.judgment.context.find(d=>d.slot===a.localSlot);
+   const edge=o.edges.find(e=>e.role==='argument'&&e.index===a.index);
+   const display=d&&!d.internal&&typeof d.display==='string'&&simple.test(d.display)&&
+    o.snapshot.judgment.context.filter(x=>x.display===d.display).length===1?d.display:null;
+   return {...a,visibility:entry.binders[a.index].binder,display,
+    occurrence:edge?.node.path??null};
+  });
+  // Preserve proof edges even when a readable local name is unavailable.
+  // A missing edge is explicit, never interpreted as absent evidence.
+  const proofArguments=args.filter(a=>a.role==='proof');
+  let citation=null;
+  try{
+   citation=recoverProofCitation(o.snapshot,{schema:1,format:'leanduet.declaration-signatures',entries:[entry]},language);
+  }catch{}
+  const names=proofArguments.map(a=>a.display??(a.occurrence?'子证明 '+a.occurrence:'未展开的证明参数 '+a.index));
+  const result=o.snapshot.judgment.typeDisplay;
+  const label=rulePhrase(language,o.rule)??o.rule;
+  const narrative=language==='zh'&&typeof result==='string'&&result.length?
+   (names.length?'根据 '+names.join('、')+'，':'')+'利用 '+label+'，得到 '+result+'。':null;
+  return {...base,status:'signature-linked',arguments:args,route,narrative,citation,
+   proofEvidenceComplete:proofArguments.every(a=>a.occurrence!==null),
+   replayStatus:citation?'requires-native-replay':'retained-native-evidence'};
+ });
+ return {schema:1,status:'native-signature-evidence',requested,applications,
+  truncated:names.length>requested.length};
 }
