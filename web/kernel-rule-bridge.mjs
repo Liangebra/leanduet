@@ -96,7 +96,9 @@ export function renderKernelRuleCitation(ir,language){
 // normalization, proof sharing inference or source alignment is performed.
 export function recoverKernelArgument(ir){
  reconstructProofIR(ir);
- const steps=[],occupied=new Set(ir.root.judgment.context.map(d=>d.display));
+ const steps=[],occupied=new Set(),bindings=new Map();
+ function reserve(n){for(const d of n.judgment.context)occupied.add(d.display);for(const e of n.edges)reserve(e.node);}
+ reserve(ir.root);
  let serial=0;
  function nextLabel(){
   let label;
@@ -108,10 +110,29 @@ export function recoverKernelArgument(ir){
   if(node.kind==='hypothesis'){
    const d=j.context.find(x=>x.slot===j.term[1]);
    try{
-    if(!d||findName(j,d.display).slot!==d.slot||
+    if(!d||(!bindings.has(d.slot)&&findName(j,d.display).slot!==d.slot)||
        JSON.stringify(d.type)!==JSON.stringify(j.type))return null;
    }catch{return null;}
-   return {kind:'local',path:node.path,slot:d.slot,label:d.display,type:j.type};
+   return {kind:'local',path:node.path,slot:d.slot,label:bindings.get(d.slot)??d.display,type:j.type};
+  }
+  if(node.kind==='lambda'||node.kind==='let'){
+   const isLet=node.kind==='let',body=node.edges.find(e=>e.role==='body');
+   const d=body.node.judgment.context.at(-1);
+   if(d.internal||(!isLet&&d.binder!=='explicit'))return null;
+   const valueEdge=node.edges.find(e=>e.role==='value');
+   const value=isLet&&valueEdge?visit(valueEdge.node):null;
+   if(isLet&&!value)return null;
+   const binder=nextLabel(),start=steps.length;
+   const previous=bindings.get(d.slot);
+   bindings.set(d.slot,binder);
+   const result=visit(body.node);
+   if(previous===undefined)bindings.delete(d.slot);else bindings.set(d.slot,previous);
+   if(!result)return null;
+   const children=steps.splice(start),label=nextLabel();
+   steps.push({kind:node.kind,path:node.path,label,binder,binderSlot:d.slot,
+    binderType:d.type,binderDisplay:d.display,type:j.type,originalTerm:j.term,
+    value,children,result});
+   return {kind:'step',path:node.path,label,type:j.type};
   }
   if(node.kind!=='application')return null;
   const {head,args}=application(j.term);
@@ -146,7 +167,8 @@ export function recoverKernelArgument(ir){
 export function renderKernelArgument(ir,language='zh'){
  const argument=recoverKernelArgument(ir);
  if(argument.status==='unresolved')return argument;
- const citations=argument.steps.map(step=>{
+ const render=step=>{
+  if(step.kind==='lambda'||step.kind==='let')return {path:step.path,label:step.label,kind:step.kind,binder:step.binder,binderSlot:step.binderSlot,children:step.children.map(render),narrative:language==='zh'?(step.kind==='lambda'?'引入 ':'令 ')+step.binder:null};
   const names=step.premises.map(p=>p.label);
   // Display-only mathematical sentence, paired with the editable controlled
   // citation. Pretty-printed types never participate in identity checks.
@@ -155,8 +177,8 @@ export function renderKernelArgument(ir,language='zh'){
    ?'由 '+names.join('、')+'，'+wording+'，得到 '+step.typeDisplay+'（记为 '+step.label+'）。'
    :null;
   return {path:step.path,label:step.label,text:concreteRuleCitation(step.rule,names,language),narrative};
- });
- return {...argument,language,citations};
+ };
+ return {...argument,language,citations:argument.steps.map(render)};
 }
 
 // Parse the ordered citations back into the same recovered argument.
@@ -174,13 +196,25 @@ export function replayKernelArgument(ir,citations){
   if(p.kind==='step'&&terms.has(p.path))return terms.get(p.path);
   throw Error('Missing earlier proof step.');
  };
- for(const [i,step] of a.steps.entries()){
-  const row=citations[i];
+ function replay(steps,rows){
+ if(!Array.isArray(rows)||rows.length!==steps.length)throw Error('Expected complete scoped citations.');
+ for(const [i,step] of steps.entries()){
+  const row=rows[i];
   if(row?.path!==step.path||row.label!==step.label)throw Error('Citation occurrence changed.');
+  if(step.kind==='lambda'||step.kind==='let'){
+   if(row.kind!==step.kind||row.binder!==step.binder||row.binderSlot!==step.binderSlot)throw Error('Binder identity changed.');
+   replay(step.children,row.children);
+   const body=read(step.result);
+   terms.set(step.path,step.kind==='lambda'?'(fun '+step.binder+' => '+body+')':'(let '+step.binder+' := '+read(step.value)+'; '+body+')');
+   for(const child of step.children)terms.delete(child.path);
+   continue;
+  }
   const parsed=parseRuleIntent(row.text,{ordered:true});
   if(parsed.rule!==step.rule||JSON.stringify(parsed.required)!==JSON.stringify(step.premises.map(p=>p.label)))
    throw Error('Citation changed the proof route.');
   terms.set(step.path,'(_root_.'+step.rule+' '+step.premises.map(read).join(' ')+')');
  }
+ }
+ replay(a.steps,citations);
  return {status:'requires-native-reelaboration',term:read(a.result),argument:a};
 }
