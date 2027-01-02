@@ -94,6 +94,41 @@ export function renderKernelRuleCitation(ir,language){
 // A compositional projection of the existing native recursive proof IR.
 // All steps belong to one selected local context. No new theorem search,
 // normalization, proof sharing inference or source alignment is performed.
+
+// Instantiate one Pi binder in the native encoding. Bound indices under
+// inner binders must be shifted; local slots are not de Bruijn indices.
+function mapBound(e,fn,depth=0){
+ switch(e[0]){
+ case 'bound':return fn(e[1],depth);
+ case 'app':return ['app',mapBound(e[1],fn,depth),mapBound(e[2],fn,depth)];
+ case 'lambda':case 'pi':return [e[0],e[1],e[2],mapBound(e[3],fn,depth),mapBound(e[4],fn,depth+1)];
+ case 'let':return ['let',e[1],mapBound(e[2],fn,depth),mapBound(e[3],fn,depth),mapBound(e[4],fn,depth+1),e[5]];
+ case 'projection':return ['projection',e[1],e[2],mapBound(e[3],fn,depth)];
+ default:return e;
+ }
+}
+function instantiate(body,arg){
+ return mapBound(body,(i,d)=>i===d?mapBound(arg,(k,n)=>['bound',k>=n?k+d:k]):['bound',i>d?i-1:i]);
+}
+// Only syntactically evidenced roles. A proposition parameter P : Prop
+// is not a proof of P. Unknown sort information stays unknown.
+export function localApplicationRoles(signature,args,premises,context,resultType){
+ let type=signature;
+ const roles=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(let i=0;i<args.length;i++){
+  if(type?.[0]!=='pi')return null;
+  const domain=type[3],p=premises[i];
+  if(!p||!eq(domain,p.type))return null;
+  const local=domain[0]==='local'?context.find(d=>d.slot===domain[1]):null;
+  const role=type[2]==='instance'?'instance':
+   domain[0]==='sort'?'type-or-proposition':
+   local&&eq(local.type,['sort',['zero']])?'proof':'unknown';
+  roles.push({index:i,binder:type[1],visibility:type[2],role,domain,argument:args[i]});
+  type=instantiate(type[4],args[i]);
+ }
+ return eq(type,resultType)?{status:'exact-local-signature',roles,resultType:type}:null;
+}
+
 export function recoverKernelArgument(ir){
  reconstructProofIR(ir);
  const steps=[],occupied=new Set(),bindings=new Map();
@@ -172,7 +207,9 @@ export function recoverKernelArgument(ir){
     premises.push({...ref,argumentIndex:i});
    }
    const label=nextLabel();
-   steps.push({kind:'native-application',path:node.path,label,target,premises,type:j.type,
+   const signature=target.kind==='local'?j.context.find(d=>d.slot===target.slot)?.type:null;
+   const signatureEvidence=signature?localApplicationRoles(signature,args,premises,j.context,j.type):null;
+   steps.push({kind:'native-application',path:node.path,label,target,premises,signatureEvidence,type:j.type,
     typeDisplay:j.typeDisplay??null,originalTerm:j.term});
    return {kind:'step',path:node.path,label,type:j.type};
   }
