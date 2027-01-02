@@ -1,4 +1,5 @@
 import {validateJudgment} from './semantic-ir.mjs';
+import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {matchInferenceSchema} from './inference-schemas.mjs';
 import {concreteRuleCitation} from './shared-rule-citation.mjs';
 import {parseRuleIntent} from './rule-intent.mjs';
@@ -86,4 +87,93 @@ export function renderKernelRuleCitation(ir,language){
  if(recovered.rule!==occurrence.rule||JSON.stringify(recovered.premiseSlots)!==JSON.stringify(occurrence.premiseSlots))
   throw Error('Round trip changed the proof occurrence.');
  return {text,language,occurrence,recovered,roundTrip:'native-structural-candidate'};
+}
+
+
+// A compositional projection of the existing native recursive proof IR.
+// All steps belong to one selected local context. No new theorem search,
+// normalization, proof sharing inference or source alignment is performed.
+export function recoverKernelArgument(ir){
+ reconstructProofIR(ir);
+ const steps=[],occupied=new Set(ir.root.judgment.context.map(d=>d.display));
+ let serial=0;
+ function nextLabel(){
+  let label;
+  do{label='duet_step'+(++serial);}while(occupied.has(label));
+  occupied.add(label);return label;
+ }
+ function visit(node){
+  const j=node.judgment;
+  if(node.kind==='hypothesis'){
+   const d=j.context.find(x=>x.slot===j.term[1]);
+   try{
+    if(!d||findName(j,d.display).slot!==d.slot||
+       JSON.stringify(d.type)!==JSON.stringify(j.type))return null;
+   }catch{return null;}
+   return {kind:'local',path:node.path,slot:d.slot,label:d.display,type:j.type};
+  }
+  if(node.kind!=='application')return null;
+  const {head,args}=application(j.term);
+  const rule=[...ruleArity.keys()].find(n=>constant(head,n));
+  if(!rule)return null;
+  const [arity,count]=ruleArity.get(rule);
+  if(args.length!==arity||node.edges.length!==count)return null;
+  const premises=[];
+  for(let i=arity-count;i<arity;i++){
+   const edge=node.edges.find(e=>e.role==='argument'&&e.index===i);
+   if(!edge)return null;
+   const ref=visit(edge.node);
+   if(!ref)return null;
+   premises.push({...ref,argumentIndex:i});
+  }
+  if(!matchInferenceSchema(rule,premises.map(p=>formula(p.type)),formula(j.type)))return null;
+  const label=nextLabel();
+  steps.push({path:node.path,label,rule,premises,type:j.type,
+   typeDisplay:j.typeDisplay??null,originalTerm:j.term,
+   implicitArguments:args.slice(0,arity-count)});
+  return {kind:'step',path:node.path,label,type:j.type};
+ }
+ const result=visit(ir.root);
+ if(!result)return {schema:1,status:'unresolved',reason:'unsupported-proof-region',steps:[]};
+ return {schema:1,status:'native-structural-argument',origin:{
+  declaration:ir.declaration,selectedPath:ir.selectedPath},steps,result};
+}
+
+// The same shared lexical grammar used for single citations is composed
+// across the recovered argument. The labels are presentation-local; paths
+// and slots, not those labels or proposition equality, identify evidence.
+export function renderKernelArgument(ir,language='zh'){
+ const argument=recoverKernelArgument(ir);
+ if(argument.status==='unresolved')return argument;
+ const citations=argument.steps.map(step=>{
+  const names=step.premises.map(p=>p.label);
+  return {path:step.path,label:step.label,text:concreteRuleCitation(step.rule,names,language)};
+ });
+ return {...argument,language,citations};
+}
+
+// Parse the ordered citations back into the same recovered argument.
+// This is a wording-edit/no-route-change contract, not arbitrary proof
+// editing. Recompute the native argument from the trusted snapshot, reject
+// any changed path, rule, order or premise, and emit a Lean candidate.
+// The caller must independently elaborate/check that candidate in Lean.
+export function replayKernelArgument(ir,citations){
+ const a=recoverKernelArgument(ir);
+ if(a.status==='unresolved'||!Array.isArray(citations)||citations.length!==a.steps.length)
+  throw Error('Expected complete citations for a supported native argument.');
+ const terms=new Map();
+ const read=p=>{
+  if(p.kind==='local')return p.label;
+  if(p.kind==='step'&&terms.has(p.path))return terms.get(p.path);
+  throw Error('Missing earlier proof step.');
+ };
+ for(const [i,step] of a.steps.entries()){
+  const row=citations[i];
+  if(row?.path!==step.path||row.label!==step.label)throw Error('Citation occurrence changed.');
+  const parsed=parseRuleIntent(row.text,{ordered:true});
+  if(parsed.rule!==step.rule||JSON.stringify(parsed.required)!==JSON.stringify(step.premises.map(p=>p.label)))
+   throw Error('Citation changed the proof route.');
+  terms.set(step.path,'(_root_.'+step.rule+' '+step.premises.map(read).join(' ')+')');
+ }
+ return {status:'requires-native-reelaboration',term:read(a.result),argument:a};
 }
