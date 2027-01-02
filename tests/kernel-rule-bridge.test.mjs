@@ -155,3 +155,13 @@ test('dependent signature substitution respects nested binder indices',()=>{
  const expected=['pi',name('h'),'explicit',P,P];
  assert.deepEqual(localApplicationRoles(sig,[P],[{type:prop}],ctx,expected).resultType,expected);
 });
+test('a checked reference head is not an extra premise and cannot mask a missing one',()=>{
+ const x=nestedIR(),n=x.root;
+ let head=n.judgment.term;
+ while(head[0]==='app')head=head[1];
+ const judgment={...n.judgment,term:head,type:['pi',name('P'),'implicit',['sort',['zero']],['bound',0]]};
+ n.edges.unshift({role:'head',node:{path:'proof/head',kind:'reference',edges:[],binderSlot:null,judgment}});
+ assert.deepEqual(recoverKernelArgument(x).steps.map(s=>s.rule),['Eq.symm','Eq.trans']);
+ n.edges.pop();
+ assert.equal(recoverKernelArgument(x).status,'unresolved');
+});

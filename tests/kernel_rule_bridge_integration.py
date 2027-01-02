@@ -58,11 +58,11 @@ for(const r of out){
 }
 console.log(JSON.stringify(out.map(r=>replayKernelArgument(ir,r.citations).term)));
 """
-for source, head, rules, required in [
+for source, head, rules in [
     ("theorem nested_eq (A : Type u) (a b c : A) (hab : a = b) (hac : a = c) : b = c := Eq.trans (Eq.symm hab) hac\n",
-     "Eq.trans", ["Eq.symm", "Eq.trans"], ["hab", "hac"]),
+     "Eq.trans", ["Eq.symm", "Eq.trans"]),
     ("theorem nested_and (P Q : Prop) (h : P ∧ Q) : Q ∧ P := And.intro (And.right h) (And.left h)\n",
-     "And.intro", ["And.right", "And.left", "And.intro"], ["h"]),
+     "And.intro", ["And.right", "And.left", "And.intro"]),
 ]:
     path = next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference") == head)
     tree = inspect_recursive_proof(source, path)
@@ -70,11 +70,12 @@ for source, head, rules, required in [
     terms = json.loads(subprocess.run(["node", "--input-type=module", "-e", argument_script],
         input=json.dumps(dict(ir=tree, rules=rules), ensure_ascii=False),
         cwd=root, encoding="utf-8", check=True, capture_output=True).stdout)
-    checked = interpret(source, path, [{"term": term, "required": required} for term in terms])
-    assert all(r["status"] == "locally-checked" for r in checked["interpretations"]), checked
-    for term in terms:
-        candidate = source.rsplit(" := ", 1)[0] + " := " + term + "\n"
-        other = inspect_ir(candidate, path)
-        assert other["judgment"]["term"] == native["judgment"]["term"], other
-        assert other["judgment"]["type"] == native["judgment"]["type"], other
+    # Nested terms exceed interpret's flat grammar. Re-elaborate
+    # the complete declaration, including its original universe binders.
+    assert len(terms) == 2 and terms[0] == terms[1]
+    candidate = source.rsplit(" := ", 1)[0] + " := " + terms[0] + "\n"
+    other = inspect_ir(candidate, path)
+    assert other["universes"] == native["universes"]
+    for key in ("context", "term", "type"):
+        assert other["judgment"][key] == native["judgment"][key], other
 print("Composed Chinese and English citations re-elaborate to the original native proof expression.")

@@ -216,7 +216,9 @@ export function recoverKernelArgument(ir){
    return {kind:'step',path:node.path,label,type:j.type};
   }
   const [arity,count]=ruleArity.get(rule);
-  if(args.length!==arity||node.edges.length!==count)return null;
+  // Theorem constants can themselves be proofs. The separate head
+  // edge was checked by reconstructProofIR and is not a premise.
+  if(args.length!==arity||node.edges.filter(e=>e.role==='argument').length!==count)return null;
   const premises=[];
   for(let i=arity-count;i<arity;i++){
    const edge=node.edges.find(e=>e.role==='argument'&&e.index===i);
