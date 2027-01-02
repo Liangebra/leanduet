@@ -1,4 +1,4 @@
-import {proofParagraph,stageParagraph,verifyParagraph} from './proof-paragraph.mjs';
+import {proofParagraph,stageParagraph,verifyParagraph,reconcileCitations} from './proof-paragraph.mjs';
 import {readCitation} from './gf-citations.mjs';
 import {lookupConceptResources} from './typed-concept.mjs';
 import {mathGloss} from './mathgloss.mjs';
@@ -1201,12 +1201,17 @@ $('narrativeStyle').onchange=showTypedNarrative;
 $('collapseProof').onclick=()=>{foldedPaths=outlinePaths(typedRoot);showTypedNarrative();};
 $('expandProof').onclick=()=>{foldedPaths.clear();showTypedNarrative();};
 $('draftProjectNarrative').onclick=draftProjectNarrative;
-let paragraphVersion=0;
+let paragraphVersion=0,lastParagraph=null;
+$('gfEnabled').onchange=()=>{
+  paragraphVersion++;$('paragraph').replaceChildren();
+  $('patchTerm').dispatchEvent(new Event('input'));
+};
 $('readParagraph').onclick=async()=>{
   if(!patchNode||!clean()||!local)return;
   const node=patchNode,revision=rev,source=lean.value,version=++paragraphVersion;
   const lang=$('typedLanguage').value==='zh'?'zh':'en',useGF=$('gfEnabled').checked;
   const current=()=>version===paragraphVersion&&revision===rev&&node===patchNode&&source===lean.value&&clean();
+  $('patchTerm').dispatchEvent(new Event('input'));
   const panel=$('paragraph'),status=element('p','正在读取证明与局部上下文…','hint');
   panel.replaceChildren(status);
   try{
@@ -1215,12 +1220,19 @@ $('readParagraph').onclick=async()=>{
     if(!current())return;
     const view=proofParagraph(ir,{lang,grammar});
     const inputs=[],objects=new Map();
+    const prior=lastParagraph?.key===nativeDocumentKey()?lastParagraph:null;
+    const spellings=reconcileCitations(prior,view);
+    const memo={view,key:nativeDocumentKey(),lines:spellings.lines.slice()};
+    lastParagraph=memo;
+    for(const old of spellings.detached)panel.append(element('p','原引用已脱离当前证明，请核对 · '+old.text,'hint'));
     for(const row of view.rows){
       const label=element('label',row.number+' · '+row.prose);
-      const field=element('input');field.value=row.text;field.maxLength=512;
+      const field=element('input');field.value=spellings.lines[row.number-1];field.maxLength=512;
       field.title=row.rule+' · '+row.path;
       label.append(field);panel.append(label);inputs.push(field);
       field.oninput=()=>{
+        memo.lines[row.number-1]=field.value;
+        lastParagraph=memo;
         $('patchTerm').value='';$('patchTerm').dispatchEvent(new Event('input'));
         status.textContent='引用已更改，请重新检查。';
       };
@@ -1254,6 +1266,7 @@ $('readParagraph').onclick=async()=>{
         const after=await api('recursive-proof-ir',{source:r.source,path:node.path});
         if(!valid())return;
         const result=verifyParagraph(view,candidate,after);
+        lastParagraph={view:proofParagraph(after,{lang,grammar}),key:memo.key,lines:snapshot.slice(0,inputs.length)};
         if(result.routePreserved){status.textContent='Lean 已核验，证明路线未变，原文保持不变。';return;}
         const parsed=parseLean(r.source);
         $('patchTerm').value=candidate.term;
@@ -1545,8 +1558,9 @@ $('discoverDiscourse').onclick=async()=>{
 $('resolveTypedConcept').onclick=async()=>{
   if(!patchNode||!clean()||patchNode.kind==='witness'||!local)return;
   const node=patchNode,revision=rev,source=lean.value,query=$('ruleIntent').value,formulaInput=$('formulaGoal').value,notation=$('setPreimageNotation').checked;
+  const gfMode=$('gfEnabled').checked,language=$('typedLanguage').value;
   const mode=$('inferConceptConclusion').checked?'infer':'check',reuse=$('reusePremisePool').checked;
-  const current=()=>$('reusePremisePool').checked===reuse&&($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
+  const current=()=>$('gfEnabled').checked===gfMode&&$('typedLanguage').value===language&&$('reusePremisePool').checked===reuse&&($('inferConceptConclusion').checked?'infer':'check')===mode&&revision===rev&&patchNode===node&&lean.value===source&&$('ruleIntent').value===query&&$('formulaGoal').value===formulaInput&&$('setPreimageNotation').checked===notation;
   const target=$('ruleResults');target.replaceChildren();
   $('resolveTypedConcept').disabled=true;$('findRules').disabled=true;
   $('ruleStatus').textContent='Checking lexical alternatives in the native context…';

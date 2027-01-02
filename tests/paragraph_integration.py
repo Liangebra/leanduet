@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 import semantic
 
 JS = """
-import {proofParagraph,stageParagraph,verifyParagraph} from './web/proof-paragraph.mjs';
+import {proofParagraph,stageParagraph,verifyParagraph,reconcileCitations} from './web/proof-paragraph.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const {ir,after,witness}=JSON.parse(fs.readFileSync(0,'utf8'));
@@ -29,7 +29,16 @@ if(!witness)assert.throws(()=>stageParagraph(view,[...lines.slice(0,-1),lines.at
 if(after){
  assert.equal(verifyParagraph(view,next,after).routePreserved,false);
  assert.throws(()=>verifyParagraph(view,old,after));
- if(!witness)assert.equal(proofParagraph(after).rows[1].text,lines[1]);
+ if(!witness){
+  const changed=proofParagraph(after);
+  assert.equal(changed.rows[1].text,lines[1]);
+  const spelling=['And.right using h','由 h 可得其第一项。',lines[2]];
+  const mapped=reconcileCitations({view,lines:spelling},changed);
+  assert.deepEqual(mapped.retained,[2]);
+  assert.equal(mapped.detached[0].text,spelling[0]);
+  assert.equal(mapped.lines[1],spelling[1]);
+  assert.deepEqual(stageParagraph(changed,mapped.lines).affected,[]);
+ }
 }
 console.log(JSON.stringify({lines,edited,term:next.term,affected:next.affected}));
 """

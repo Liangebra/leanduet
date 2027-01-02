@@ -81,3 +81,20 @@ comparison remains limited to the previously recorded rename. In
 the source introduces the radius, momentum bounds and smallness condition
 and uses two rewrites with the reference-mode theorem. Source inspection
 only. No Lean 4.37, Physlib, C19Core or TauCeti verification is claimed here.
+
+For the optional browser test, install GF as in the parent guide and install
+Playwright Chromium. Start the local server and run
+`python integrations/paragraphs/browser.py http://127.0.0.1:8765`.
+When a Lean edit changes one premise, reopen the same selection to compare
+the last paragraph. Only the last reading is held in memory. An edited
+citation can survive on an unchanged sibling if it still parses to the
+same declaration and ordered references. Conflicting wording is shown
+separately. A change of context discards that association.
+
+### Preview gate
+
+The package version remains 0.1.0-alpha.2. These experiments use no model.
+They do not fulfill the separate real-provider review in
+[Distribution](../../docs/DISTRIBUTION.md). No provider endpoint or model
+was configured for this run. Keep publication blocked until that review,
+the precise main revision checks and the release workflow gates are met.

@@ -115,3 +115,32 @@ export function verifyParagraph(view,candidate,checked){
   'Lean 重新展开后的上下文、命题或证明路径与预期不符。');
  return {exact:same(candidate.expected,j.term),routePreserved:!candidate.affected.length,affected:candidate.affected};
 }
+
+// Preserve only author spellings that parse to the same ordered citation.
+// Cache no choices or Lean validation results. Identical conclusions alone
+// cannot transfer wording. Include the entire subtree and local context.
+export function reconcileCitations(previous,view){
+ const fresh=view.rows.map(row=>row.text);
+ const a=previous?.view,b=view;
+ if(!a||a.lang!==b.lang||a.grammar!==b.grammar||
+    !['declaration','universes','selectedPath'].every(k=>same(a.ir[k],b.ir[k]))||
+    !same(a.ir.root.judgment.context,b.ir.root.judgment.context)||
+    !same(a.ir.root.judgment.type,b.ir.root.judgment.type))
+  return {lines:fresh,retained:[],detached:[]};
+ const retained=[],detached=[];
+ for(const [i,prior] of a.rows.entries()){
+  const text=previous.lines[i];
+  if(text===prior.text)continue;
+  const j=b.rows.findIndex(row=>row.path===prior.path),row=b.rows[j];
+  if(row&&same(prior.head,row.head)&&same(prior.args,row.args)&&same(prior.names,row.names)){
+   try{
+    const parsed=readCitation(b.grammar,b.lang,text,parseRuleIntentCandidates);
+    if(same(parsed.rules,[row.rule])&&same(parsed.required,row.names)){
+     fresh[j]=text;retained.push(row.number);continue;
+    }
+   }catch{}
+  }
+  detached.push({path:prior.path,text});
+ }
+ return {lines:fresh,retained,detached};
+}
