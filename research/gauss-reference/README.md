@@ -59,3 +59,20 @@ The observed report was run against LeanDuet main `98d69db`; assertion alignment
 remained unresolved in all four cases. Candidate completeness is restricted to
 the full alpha-renaming with exact raw path transport. The extracted-step and
 pairing cases intentionally remain unresolved, not false proof claims.
+
+## Whole-proof transport follow-up
+
+The restricted exact-path policy now checks all projected ports, including
+repeated uses of one producer, rather than only the selected induction
+hypothesis. Given independently established proof-expression alpha
+equivalence, matching raw paths, scopes, producer links and proof interfaces
+supply singleton candidate domains. The joint matcher then checks the
+complete alignment family. A mismatch returns unresolved rather than
+inferring an alternative correspondence. Equal statement types alone
+never activate this policy.
+
+The new runner reports `wholePathTransport` separately. The committed
+`observed.json` is the historical #188 experiment, not a measurement of
+this extension. A new run is needed to obtain the whole-proof count.
+The extracted-step and pairing proofs remain unresolved, and no source
+highlight or editor rewrite is authorized by the diagnostic.
