@@ -238,3 +238,58 @@ console.log(JSON.stringify(results?resolveDeclarationReuse(plan,inventory,result
     assert any(o["type"] == expected for a in checked["attempts"] for o in a["obligations"]), checked
     assert reuse(["hbc", "hab"], 1)["truncated"], "Budget cutoff must remain explicit."
     print("Unordered evidence reuse checked by Lean; missing dependent premise retained.")
+
+
+# Recursive proof occurrences now consume the same native declaration
+# inventory as the existing application planner. Exercise this with the
+# actual Mathlib compact-image case in the project-enabled run.
+from semantic import inspect_recursive_proof
+if project:
+    cases = json.loads((ROOT/"tests/fixtures/mathlib-cases.json").read_text(encoding="utf-8"))
+    case = next(c for c in cases if c["id"] == "compact-image-continuous")
+    source = case["leanImport"]+"\n\n"+case["leanTheoremHeader"]+" := "+case["leanProofBody"]+"\n"
+    rule, names = "IsCompact.image", ["hs", "hf"]
+else:
+    source = "theorem role_demo (A : Type u) (a b c : A) (hab : a = b) (hbc : b = c) : a = c := Eq.trans hab hbc\n"
+    rule, names = "Eq.trans", ["hab", "hbc"]
+path = next(n["path"] for n in walk(extract(source,project)["tree"]) if n.get("reference")==rule)
+tree = inspect_recursive_proof(source,path,project)
+original = inspect_ir(source,path,project=project)
+inventory = declaration_signatures([rule],source=source,project=project)
+role_script = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {recoverArgumentRolesFromEnvironment} from './web/kernel-rule-bridge.mjs';
+import {checkProofCitation} from './web/proof-route-realizations.mjs';
+const {tree,original,inventory,rule,names,results}=JSON.parse(fs.readFileSync(0,'utf8'));
+const before=JSON.stringify(tree),queries=[];
+const report=await recoverArgumentRolesFromEnvironment(tree,async requested=>{
+ queries.push(requested);
+ assert.deepEqual(requested,[rule]);
+ return inventory;
+});
+assert.deepEqual(queries,[[rule]]);
+const app=report.applications[0];
+assert.equal(app.status,'signature-linked');
+assert.equal(app.path,original.path);
+assert.deepEqual(app.route.originalTerm,original.judgment.term);
+assert.deepEqual(app.arguments.map(a=>a.role),inventory.entries[0].binders.map(b=>b.role));
+assert.deepEqual(app.arguments.filter(a=>a.role==='proof').map(a=>a.display),names);
+assert.ok(app.proofEvidenceComplete);
+assert.equal(app.replayStatus,'requires-native-replay');
+assert.ok(app.citation.plan.plans.length===1);
+assert.equal(JSON.stringify(tree),before);
+const missing=await recoverArgumentRolesFromEnvironment(tree,async()=>({...inventory,entries:[{name:rule,status:'missing'}]}));
+assert.equal(missing.applications[0].status,'unresolved');
+await assert.rejects(recoverArgumentRolesFromEnvironment(tree,async()=>({...inventory,entries:[]})),/inventory response/);
+console.log(JSON.stringify(results?checkProofCitation(original,inventory,app.citation,results):app));
+"""
+def recover_roles(results=None):
+    return json.loads(subprocess.run(["node","--input-type=module","-e",role_script],
+        input=json.dumps(dict(tree=tree,original=original,inventory=inventory,rule=rule,names=names,results=results)),
+        text=True,encoding="utf-8",cwd=ROOT,check=True,capture_output=True).stdout)
+
+roles = recover_roles()
+results = apply_declaration_plans(source,path,roles["citation"]["plan"]["plans"],project)
+assert recover_roles(results)["status"] == "exact-proof-route", results
+print("Recursive argument roles and native citation replay checked for",rule)
