@@ -106,3 +106,20 @@ test('generated presentation labels never shadow existing locals',()=>{
  assert.equal(reading.steps[0].label,'duet_step2');
  assert.equal(reading.steps[1].premises[0].label,'duet_step2');
 });
+
+test('lambda scope preserves binder slot and rejects changed scope citation',()=>{
+ const P=local(0),ctx=[decl(0,'P',['sort',['zero']])],d=decl(1,'h',P);
+ const type=['pi',name('h'),'explicit',P,P];
+ const x=ir(ctx,['lambda',name('h'),'explicit',P,['bound',0]],type);
+ const body={path:'proof/body',kind:'hypothesis',binderSlot:null,edges:[],
+  judgment:{...x.judgment,context:[...ctx,d],term:local(1),type:P}};
+ const tree={schema:1,format:'leanduet.recursive-proof-ir',selectedPath:x.path,
+  declaration:x.declaration,universes:[],root:{path:'proof',kind:'lambda',binderSlot:1,
+   judgment:x.judgment,edges:[{role:'body',node:body}]}};
+ const a=renderKernelArgument(tree,'zh');
+ assert.equal(a.steps[0].binderSlot,1);
+ assert.equal(a.steps[0].result.slot,1);
+ assert.equal(replayKernelArgument(tree,a.citations).term,'(fun duet_step1 => duet_step1)');
+ const bad=structuredClone(a.citations);bad[0].binderSlot=0;
+ assert.throws(()=>replayKernelArgument(tree,bad),/Binder identity changed/);
+});
