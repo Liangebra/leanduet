@@ -39,3 +39,43 @@ terms = [{"term": row["recovered"]["term"], "required": ["hab", "hbc"]} for row 
 checked = interpret(source, path, terms)
 assert all(r["status"] == "locally-checked" for r in checked["interpretations"]), checked
 print("Universe-polymorphic native proof recovered in three languages and locally checked in original Lean context.")
+
+
+# Real nested proof -> high-level argument -> multilingual citations -> Lean.
+# Re-elaborate the resulting theorem and compare the actual proof expression,
+# not only the proposition or proof-irrelevant definitional equality.
+from semantic import inspect_recursive_proof
+argument_script = """
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {renderKernelArgument,replayKernelArgument} from './web/kernel-rule-bridge.mjs';
+const {ir,rules}=JSON.parse(fs.readFileSync(0,'utf8'));
+const out=['zh','en'].map(lang=>renderKernelArgument(ir,lang));
+for(const r of out){
+ assert.equal(r.status,'native-structural-argument');
+ assert.deepEqual(r.steps.map(s=>s.rule),rules);
+ assert.equal(r.steps.at(-1).premises[0].path,r.steps[0].path);
+}
+console.log(JSON.stringify(out.map(r=>replayKernelArgument(ir,r.citations).term)));
+"""
+for source, head, rules in [
+    ("theorem nested_eq (A : Type u) (a b c : A) (hab : a = b) (hac : a = c) : b = c := Eq.trans (Eq.symm hab) hac\n",
+     "Eq.trans", ["Eq.symm", "Eq.trans"]),
+    ("theorem nested_and (P Q : Prop) (h : P ∧ Q) : Q ∧ P := And.intro (And.right h) (And.left h)\n",
+     "And.intro", ["And.right", "And.left", "And.intro"]),
+]:
+    path = next(n["path"] for n in walk(extract(source)["tree"]) if n.get("reference") == head)
+    tree = inspect_recursive_proof(source, path)
+    native = inspect_ir(source, path)
+    terms = json.loads(subprocess.run(["node", "--input-type=module", "-e", argument_script],
+        input=json.dumps(dict(ir=tree, rules=rules), ensure_ascii=False),
+        cwd=root, encoding="utf-8", check=True, capture_output=True).stdout)
+    # Nested terms exceed interpret's flat grammar. Re-elaborate
+    # the complete declaration, including its original universe binders.
+    assert len(terms) == 2 and terms[0] == terms[1]
+    candidate = source.rsplit(" := ", 1)[0] + " := " + terms[0] + "\n"
+    other = inspect_ir(candidate, path)
+    assert other["universes"] == native["universes"]
+    for key in ("context", "term", "type"):
+        assert other["judgment"][key] == native["judgment"][key], other
+print("Composed Chinese and English citations re-elaborate to the original native proof expression.")

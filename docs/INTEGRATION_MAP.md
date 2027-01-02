@@ -87,3 +87,71 @@ checks the resulting candidate in its original Lean context using the existing
 JavaScript or establish general proof fidelity. JSON validation is not an
 authentication mechanism; use trusted backend judgments. The bridge is a
 library integration milestone, not yet the default editor reading path.
+
+## Compositional native argument recovery (initial fragment)
+
+The existing recursive proof IR is now projected into an ordered argument
+by `recoverKernelArgument` in `kernel-rule-bridge.mjs`. The fragment covers
+nested applications of the five shared inference schemas (equality
+symmetry/transitivity and conjunction introduction/elimination) and local
+hypothesis leaves, in one selected local context. Every step retains the
+native result type, original expression, implicit arguments, ordered premise
+occurrences and local slots. Step labels are presentation-local and never
+used to infer mathematical identity across revisions.
+
+`renderKernelArgument` generates controlled multilingual citations and
+Chinese display sentences. `replayKernelArgument` parses the citations using
+the existing shared grammar, checks the same ordered rule and premises,
+and reconstructs a nested Lean term candidate. Changed or incomplete
+citations are rejected. This is a first wording-edit/no-route-change
+contract, not arbitrary proof editing or general natural-language parsing.
+
+The existing CI integration script now exercises actual nested
+universe-polymorphic equality and conjunction proofs: extract, render,
+parse, locally check, and independently re-elaborate the candidate for an
+exact native-expression comparison. Synthetic regressions cover omitted
+proof edges, opaque evidence, label collisions and equal-type distinct
+hypotheses. Unsupported regions are unresolved rather than replaced by
+new proofs. No original source spans are inferred from occurrence paths.
+
+This is a library-level bridge; it is not yet wired into the default
+workbench. Lambda/let regions, general Mathlib application signatures,
+prose grouping, source alignment, and new proof-route edits remain next
+integration steps. No new Lean kernel or competing proof IR is introduced.
+
+
+### Declaration-backed role evidence
+
+The recursive argument reader now has an environment-backed enrichment
+operation, `recoverArgumentRolesFromEnvironment`. It validates the native
+recursive projection, deduplicates exact constant names, requests at most
+16 signatures from the existing Lean environment service, and links the
+ordered native argument expressions to the declaration telescope using
+`recoverDeclarationApplication`. Types, objects, proofs and instances are
+classified by the native signature, not by variable spelling. Each row
+retains its original expression, argument index, local slot (if present),
+visibility and proof occurrence (if extracted). No source alignment is
+inferred from those paths.
+
+Missing signatures, over-budget declarations and unmatched telescopes are
+explicit unresolved rows. The role report can remain available even when
+the more restricted compositional textual replay cannot represent a
+nonlocal object or hidden argument. For uniquely named local proof
+arguments, the existing `recoverProofCitation` creates a native application
+plan, and `checkProofCitation` checks the complete re-elaborated expression
+in the same context, including inferred objects and universe arguments.
+A plan is not itself proof of a successful round trip.
+
+Use the same trusted Lean project/environment for the signature query and
+proof extraction; the JSON shape checks do not authenticate the environment.
+Local dependent Pi applications retain their separate conservative
+syntactic role projection. Further work should integrate the native
+role report into the workbench, use native type evidence for local heads,
+and introduce reviewed mathematical realizations for concepts rather than
+hard-code individual proof strings.
+
+The declaration application integration test now exercises this bridge
+on polymorphic equality and, when run with a Mathlib project, the
+continuous image of a compact set. It tests missing/inconsistent inventory
+responses and native citation replay against the original expression.
+These are new acceptance tests, not claims of already observed results.
