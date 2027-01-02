@@ -3,7 +3,7 @@ from copy import deepcopy
 from itertools import permutations, product
 
 from scripts.proof_dependencies import project
-from scripts.proof_references import enumerate_alignments, trace_reference
+from scripts.proof_references import enumerate_alignments, exact_path_domains, trace_reference
 from scripts.proof_certainty import proof_certainty
 
 
@@ -188,3 +188,64 @@ class AlignmentFamilyTests(unittest.TestCase):
                 self.assertTrue(r['complete'])
                 self.assertEqual(set(actual), expected, (old, new, mask))
                 self.assertEqual(len(actual), len(expected))
+
+
+class ExactPathTransportTests(unittest.TestCase):
+    def test_complete_family_includes_all_ports_and_shared_uses(self):
+        before = projected_pair()
+        after = deepcopy(before)
+        after['events'].reverse()  # storage order is not a proof address
+        for event in after['events']:
+            event['candidateBlocks'] = ['different source block']
+        after['identifierEvidence'] = {'unrelated': {'spelling': 'renamed'}}
+        domains = exact_path_domains(before, after, kernel_alpha_equal=True)
+        expected = {(e['id'], i): ((e['id'], i),)
+                    for e in before['events'] for i in range(len(e['inputs']))}
+        self.assertEqual(domains, expected)
+        self.assertEqual(len(domains), 2)
+        family = enumerate_alignments(before, after, required=domains,
+                                      candidates=domains, complete=True,
+                                      max_checks=len(domains) + 1)
+        self.assertEqual(family['alignments'], [{s: s for s in domains}])
+        for focus in domains:
+            result = trace_reference(before, after, required=domains,
+                                     candidates=domains, focus=focus, complete=True)
+            self.assertEqual(result['port'], focus)
+
+    def test_equal_graphs_without_independent_evidence_remain_unresolved(self):
+        before = projected_pair()
+        for evidence in (False, None, 1, 'true'):
+            self.assertIsNone(exact_path_domains(before, deepcopy(before),
+                                               kernel_alpha_equal=evidence))
+
+    def test_changes_fail_closed_even_with_external_alpha_evidence(self):
+        before = projected_pair()
+        def pair(g):
+            return next(e for e in g['events'] if e['id'] == 'term:pair')
+        edits = [
+            lambda g: pair(g)['inputs'].reverse(),
+            lambda g: pair(g)['inputs'][0].update(evidence='different'),
+            lambda g: pair(g)['inputs'][0].update(status='missing'),
+            lambda g: pair(g)['inputs'][0].update(producer='h'),
+            lambda g: pair(g).update(scope=[]),
+            lambda g: pair(g).update(reference='changed'),
+            lambda g: g.update(root='different'),
+            lambda g: g['witnesses'].clear(),
+            lambda g: g.pop('interface'),
+            lambda g: g['events'].append(deepcopy(pair(g))),
+            lambda g: g.update(status='unresolved'),
+        ]
+        for edit in edits:
+            after = deepcopy(before)
+            edit(after)
+            self.assertIsNone(exact_path_domains(before, after, kernel_alpha_equal=True))
+
+    def test_zero_ports_is_a_complete_empty_domain(self):
+        g = dict(status='projected', profile='proof-ports-v1', root='h',
+                 body='term:proof', interface=['h'], events=[],
+                 witnesses={}, definitionsWithoutReachableProofPort=[])
+        domains = exact_path_domains(g, deepcopy(g), kernel_alpha_equal=True)
+        self.assertEqual(domains, {})
+        family = enumerate_alignments(g, g, required=domains, candidates=domains,
+                                      complete=True)
+        self.assertEqual(family['alignments'], [{}])
