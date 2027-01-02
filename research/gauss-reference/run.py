@@ -1,6 +1,7 @@
 """Read-only proof reference calibration on a disposable pinned Mathlib checkout."""
 import argparse
 import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 import subprocess
@@ -11,7 +12,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from server import project_benchmark_evidence
 from scripts.proof_dependencies import project
-from scripts.proof_references import enumerate_alignments, trace_reference
+from scripts.proof_references import enumerate_alignments, exact_path_domains, trace_reference
 
 PIN = "c44e0c8ee63ca166450922a373c7409c5d26b00b"
 LABELS = [('I', 'I'), ('Ialpha', 'Ialpha'), ('I_prime', "I'"), ('Gp', 'Gp')]
@@ -52,6 +53,8 @@ def main():
     parser.add_argument('output', type=Path, help='New JSON report')
     parser.add_argument('--evidence', type=Path, help='Optional new raw evidence JSON (~100 MB)')
     args = parser.parse_args()
+    if not __debug__:
+        parser.error('Do not disable the experimental checks with Python optimization.')
     for p in (args.output, args.evidence):
         if p and p.exists():
             parser.error('Choose a new output path.')
@@ -74,8 +77,14 @@ def main():
     cases = [dict(label=label, path=path, declaration='PD.Gauss.' + name,
                   sha256=sha(raw)) for label, name in LABELS]
     batch = project_benchmark_evidence(root, cases)
-    assert all(p['statementDefEq'] for p in batch['statementComparisons'])
+    comparisons = batch['statementComparisons']
+    expected_pairs = {frozenset(pair) for pair in combinations([label for label, _ in LABELS], 2)}
+    assert len(comparisons) == len(expected_pairs)
+    assert {frozenset(p['labels']) for p in comparisons} == expected_pairs
+    assert all(p['statementDefEq'] is True for p in comparisons)
     contexts = {c['label']: c['context'] for c in batch['cases']}
+    assert len(batch['cases']) == len(LABELS)
+    assert contexts.keys() == {label for label, _ in LABELS}
     graphs = {label: project(c) for label, c in contexts.items()}
     assert all(g['status'] == 'projected' for g in graphs.values())
     assert all(set(c['axioms']) == AXIOMS for c in contexts.values())
@@ -104,6 +113,25 @@ def main():
                                   candidates={old: [rename]}, complete=True)
     assert positive['decision'] == 'unique_port'
     assert family['complete'] and len(family['alignments']) == 1
+
+
+    # Lift the checked path policy from one selected use to every projected
+    # port. The external audit above is indispensable: equal path labels
+    # alone are not evidence that two independent proofs are alpha-equivalent.
+    domains = exact_path_domains(graphs['I'], graphs['Ialpha'], kernel_alpha_equal=True)
+    whole = {'decision': 'unresolved'}
+    if domains is not None:
+        full = enumerate_alignments(graphs['I'], graphs['Ialpha'], required=domains,
+                                    candidates=domains, complete=True,
+                                    max_checks=len(domains) + 1)
+        assert full['complete'] and full['alignments'] == [{site: site for site in domains}]
+        assert domains[old] == (rename,)
+        focus = trace_reference(graphs['I'], graphs['Ialpha'], required=domains,
+                                candidates=domains, focus=old, complete=True)
+        assert focus['decision'] == 'unique_port' and focus['port'] == rename
+        whole = {'decision': 'unique_alignment', 'ports': len(domains), 'alignments': 1}
+    for label in ('I_prime', 'Gp'):
+        assert exact_path_domains(graphs['I'], graphs[label], kernel_alpha_equal=False) is None
 
     # Extracted step: observed scoped candidate, but consumer context changed.
     # No complete relation for general route transport has been established.
@@ -137,6 +165,8 @@ def main():
                                     ('Ialpha', b, rename, raw_b), ('I_prime', c, step, raw_c)]},
         'decisions': {'Ialpha': positive['decision'], 'I_prime': granularity['decision'],
                       'Gp': negative['decision']},
+        'wholePathTransport': {'Ialpha': whole, 'I_prime': {'decision': 'unresolved'},
+                               'Gp': {'decision': 'unresolved'}},
         'assertionAlignment': 'unresolved',
         'limits': 'No general proof equivalence or source highlight inferred; completeness only for the exact alpha-renaming policy.'
     }
