@@ -3,6 +3,7 @@ import {reconstructProofIR} from './recursive-proof-ir.mjs';
 import {matchInferenceSchema} from './inference-schemas.mjs';
 import {concreteRuleCitation} from './shared-rule-citation.mjs';
 import {parseRuleIntent} from './rule-intent.mjs';
+import {rulePhrase} from './languages.mjs';
 
 // Exact name components, not the pretty-printer's potentially ambiguous name.
 // Do not conflate a name component containing '.' with nested namespaces.
@@ -147,7 +148,13 @@ export function renderKernelArgument(ir,language='zh'){
  if(argument.status==='unresolved')return argument;
  const citations=argument.steps.map(step=>{
   const names=step.premises.map(p=>p.label);
-  return {path:step.path,label:step.label,text:concreteRuleCitation(step.rule,names,language)};
+  // Display-only mathematical sentence, paired with the editable controlled
+  // citation. Pretty-printed types never participate in identity checks.
+  const wording=rulePhrase(language,step.rule);
+  const narrative=language==='zh'&&wording&&step.typeDisplay
+   ?'由 '+names.join('、')+'，'+wording+'，得到 '+step.typeDisplay+'（记为 '+step.label+'）。'
+   :null;
+  return {path:step.path,label:step.label,text:concreteRuleCitation(step.rule,names,language),narrative};
  });
  return {...argument,language,citations};
 }
